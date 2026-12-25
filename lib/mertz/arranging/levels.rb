@@ -74,11 +74,14 @@ module Mertz
         CEILINGS.map { |ceiling| Simplifier.new(@full, ceiling:, highlights:).call }
       end
 
-      # The fullest that is easy enough, or else the easiest that keeps the tune.
+      # The fullest that is easy enough, or else the easiest that keeps the tune, or the one that
+      # keeps the most of it.
       sig { params(tabs: T::Array[Tab]).returns(Tab) }
       def main_of(tabs)
         whole = tabs.select { |tab| kept(tab) >= TUNE_KEPT }
-        whole.find { |tab| main?(tab) } || T.must(whole.min_by { |tab| strain(tab) })
+        whole.find { |tab| main?(tab) } ||
+          whole.min_by { |tab| strain(tab) } ||
+          T.must(tabs.max_by { |tab| kept(tab) })
       end
 
       sig { params(tab: Tab).returns(T::Boolean) }

@@ -7,7 +7,7 @@ module Mertz
     # systems grade: ABRSM, Trinity, the Royal Conservatory of Music, the New Zealand Music
     # Examinations Board and This Is Classical Guitar. On pieces they share, they agree to
     # within half a grade on average. Tested on books that the fit hasn't seen, this misses by
-    # 0.76 grades.
+    # 0.77 grades.
     #
     # What says the most about a grade is how much there is to learn, as Learning counts it.
     # After that come notes from outside the key, and keys with many sharps or flats. The
@@ -16,11 +16,11 @@ module Mertz
       extend T::Sig
 
       # Per note to learn, on a logarithmic scale: twice as many always add the same.
-      BASE = -8.138
-      PER_NOTE = 2.364
-      PER_STRAIN = 0.262
-      PER_ACCIDENTAL = 3.668
-      PER_SHARP = 0.262
+      BASE = -8.192
+      PER_NOTE = 2.359
+      PER_STRAIN = 0.268
+      PER_ACCIDENTAL = 3.749
+      PER_SHARP = 0.283
 
       # Semitones above C of the notes with no sharps or flats.
       MAJOR = T.let([0, 2, 4, 5, 7, 9, 11].freeze, T::Array[Integer])

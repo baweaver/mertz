@@ -19,6 +19,7 @@ module Mertz
   #   Rules      harmony corrections, open basses, clashes and a closing bell
   #   Solo       a tune over a bass that rings
   #   Patterns   arpeggios and scales, which a hand plays without thinking of each note
+  #   Plucking   which finger of the plucking hand plays each note
   #   Learning   how much there is to learn in a tab
   #   Levels     the same tab for easy, middling and advanced players
   #   Lament     a heavier bass, fuller chords and rising arpeggios
@@ -122,6 +123,8 @@ require_relative "arranging/hand"
 require_relative "arranging/solver"
 require_relative "arranging/tab"
 require_relative "arranging/patterns"
+require_relative "arranging/plucking"
+require_relative "arranging/chord_changes"
 require_relative "arranging/learning"
 require_relative "arranging/grade"
 require_relative "arranging/note_value"

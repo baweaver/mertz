@@ -29,6 +29,7 @@ gem install mertz
 | Something you can hear | `mertz song.mid -o song.mp3` |
 | A file for [MuseScore](https://musescore.org) or [Guitar Pro](https://en.wikipedia.org/wiki/Guitar_Pro) | `mertz song.mid -o song.musicxml` |
 | Something easier | `mertz song.mid --difficulty 4`, from 1 to 10 |
+| Which finger plucks each string | It's on the page, as p, i, m and a |
 | A version for each level | `mertz song.mid --levels` |
 | The whole tune, over a ringing bass | `mertz song.mid --tune top`, or `--tune voice` for a song |
 | Parts for two guitars | `mertz song.mid --duet` |

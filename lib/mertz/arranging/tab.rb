@@ -49,6 +49,19 @@ module Mertz
       sig { returns(T::Array[Integer]) }
       def tuning = Fretboard.parse_tuning(result.tuning)
 
+      # Tick => which finger of the plucking hand plays each string.
+      sig { returns(T::Hash[Integer, Plucking::Pluck]) }
+      def plucks
+        @plucks ||= T.let(
+          steps.map(&:tick).zip(Plucking.new.call(steps, clock:)).to_h.compact,
+          T.nilable(T::Hash[Integer, Plucking::Pluck])
+        )
+      end
+
+      # Tick => the shape that the fretting hand holds.
+      sig { returns(T::Hash[Integer, Hand::Shape]) }
+      def shapes = steps.to_h { |step| [step.tick, step.shape] }
+
       # The same tab with another fingering. usual is how to play figures that come back.
       sig { params(usual: T::Hash[Integer, T::Array[[Integer, Integer]]]).returns(Tab) }
       def fingered(usual: {})

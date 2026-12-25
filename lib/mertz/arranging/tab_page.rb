@@ -34,13 +34,14 @@ module Mertz
       STRING_GAP = 7.0
 
       # From one line of music to the next.
-      SYSTEM_HEIGHT = 84.0
+      SYSTEM_HEIGHT = 91.0
 
       # More room for a tab with tempos and words, which go in a row of their own.
       TEMPO_ROW = 11.0
 
-      # Room below the strings.
-      RHYTHM_HEIGHT = 28
+      # Room below the strings: a row for the plucking hand, and the stems.
+      PLUCKING_ROW = 7
+      RHYTHM_HEIGHT = 35
       HEADER_HEIGHT = 50
 
       # How far a crowded line may shrink.
@@ -92,6 +93,7 @@ module Mertz
       FRET_SIZE = 8
       SMALL_SIZE = 7
       DOT_SIZE = 10
+      PLUCKING_SIZE = 6
 
       # An onset, how long until the next one, and where it goes in its measure.
       class Onset < T::Struct
@@ -123,6 +125,9 @@ module Mertz
         )
         # The top string of the line being drawn.
         @y = T.let(0.0, Float)
+
+        # How the measure before was plucked.
+        @pattern = T.let(nil, T.untyped)
       end
 
       sig { returns(String) }
@@ -276,6 +281,7 @@ module Mertz
         draw_dynamics(box, left:, scale:)
         draw_tempos(box, left:, scale:)
         box.onsets.each { |onset| draw_frets(onset, x: left + onset.x * scale) }
+        draw_plucking(box, left:, scale:)
         beats = box.onsets.group_by { |onset|
           (onset.tick - box.measure.start) / beat_of(box.measure)
         }
@@ -362,6 +368,23 @@ module Mertz
         end
       end
 
+      # The letters p, i, m and a below the strings, low to high. A measure that goes on with
+      # the pattern of the one before it goes without.
+      sig { params(box: Box, left: Float, scale: Float).void }
+      def draw_plucking(box, left:, scale:)
+        pattern = box.onsets.map { |onset| [onset.tick - box.measure.start, @tab.plucks[onset.tick]&.grasp] }
+        same = pattern == @pattern
+        @pattern = pattern
+        return if same
+
+        box.onsets.each do |onset|
+          pluck = @tab.plucks[onset.tick] or next
+          letters = onset.places.map { |place| place[1] }.sort.map { |string| pluck.finger(string) }
+          x = left + onset.x * scale
+          text(letters.join, x:, y: bottom - PLUCKING_ROW - 4, size: PLUCKING_SIZE, centered: true)
+        end
+      end
+
       # A fret number, in angle brackets for a harmonic.
       sig { params(place: Place, tick: Integer).returns(String) }
       def label(place, tick:)
@@ -372,7 +395,7 @@ module Mertz
       # Stems hang below the strings, joined by beams inside a beat.
       sig { params(stems: T::Array[Stem]).void }
       def draw_rhythm(stems)
-        top = bottom - STEM_START
+        top = bottom - STEM_START - PLUCKING_ROW
         foot = top - STEM_LENGTH
         stems.each_with_index do |stem, index|
           value = stem.value

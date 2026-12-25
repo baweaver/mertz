@@ -410,9 +410,20 @@ module Mertz
         notations = add(note, "notations")
         ties.each { |type| add(notations, "tied", attributes: {"type" => type}) }
         technical = add(notations, "technical")
+        write_fingers(technical, place:, start:) unless ties.include?("stop")
         add(technical, "string", Hand::STRINGS - string)
         add(technical, "fret", fret)
         add(add(technical, "harmonic"), "natural") if harmonic?(pitch, start:)
+      end
+
+      # Which finger frets a note, and which one plucks it.
+      sig { params(technical: REXML::Element, place: Place, start: Integer).void }
+      def write_fingers(technical, place:, start:)
+        string = place[1]
+        fretting = @tab.shapes[start]&.fingers&.[](string)
+        add(technical, "fingering", fretting) if fretting
+        plucking = @tab.plucks[start]
+        add(technical, "pluck", plucking.finger(string)) if plucking && plucking.grasp.key?(string)
       end
 
       sig { params(pitch: Integer, start: Integer).returns(T::Boolean) }

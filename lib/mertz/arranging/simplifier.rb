@@ -107,10 +107,10 @@ module Mertz
       end
       def initialize(tab, ceiling:, highlights: [])
         @tab = tab
-        @height = T.let(Height.new(tab.tuning), Height)
         @ceiling = T.let(ceiling.to_f, Float)
         @highlights = T.let(highlights, T::Array[T::Range[Integer]])
         @lead = T.let(tab.markings.lead.empty? ? tops : tab.markings.lead, T::Hash[Integer, Integer])
+        @height = T.let(Height.new(tab, lead: @lead), Height)
         @levels = T.let({}, T::Hash[Measure, Integer])
 
         # Where the hand lands after a jump, and needs a lighter chord.
@@ -149,7 +149,7 @@ module Mertz
       # Whether a phrase goes higher than the ceiling allows, and could come down.
       sig { returns(T::Boolean) }
       def high?
-        Phrases.of(@tab).any? { |phrase| @height.comes_down?(sung_in(phrase), limit: frets_for(phrase)) }
+        @height.phrases.any? { |phrase| @height.comes_down?(phrase, limit: frets_for(phrase)) }
       end
 
       # The share of its tempo at which a tab would be easy enough, if there is one.
@@ -174,8 +174,7 @@ module Mertz
 
       sig { params(ceiling: Float).returns(Integer) }
       def highest_fret(ceiling)
-        frets = (FRETS_PER_LEVEL * ceiling + FIRST_FRETS).round
-        ceiling < FREE ? frets : [frets, Height::FREE_FRETS].max
+        ceiling < FREE ? (FRETS_PER_LEVEL * ceiling + FIRST_FRETS).round : Height::FREE_FRETS
       end
 
       # The measures of every passage that is too hard.
@@ -496,23 +495,16 @@ module Mertz
       def keep_tune(notes, level:, into:, measure:)
         return [] if level >= QUICK_TUNE && !(into % HALF_BEAT).zero? && short?(notes)
 
-        lowered(notes, phrase: phrase_of(measure))
+        lowered(notes, phrase: @height.phrase_of(measure))
       end
 
       # A phrase that goes too high comes down an octave, if there is room. It moves as one,
       # so that its shape stays and the tune only changes octave where it breathes.
       sig { params(notes: T::Array[Part], phrase: T::Array[Measure]).returns(T::Array[Part]) }
       def lowered(notes, phrase:)
-        return notes unless @height.comes_down?(sung_in(phrase), limit: frets_for(phrase))
+        return notes unless @height.comes_down?(phrase, limit: frets_for(phrase))
 
         notes.map { |note| note.with(pitch: note.pitch - OCTAVE) }
-      end
-
-      # The pitches of the tune in a phrase.
-      sig { params(phrase: T::Array[Measure]).returns(T::Array[Integer]) }
-      def sung_in(phrase)
-        first, last = T.must(phrase.first).start, T.must(phrase.last).stop
-        @lead.filter_map { |tick, pitch| pitch if tick >= first && tick < last }
       end
 
       # How high a phrase may go.
@@ -521,15 +513,6 @@ module Mertz
         return LOW_FRETS if phrase.any? { |measure| level_of(measure) >= HIGH_TUNE }
 
         highest_fret(T.must(phrase.map { |measure| ceiling_of(measure) }.max))
-      end
-
-      sig { params(measure: Measure).returns(T::Array[Measure]) }
-      def phrase_of(measure)
-        @phrases ||= T.let(
-          Phrases.of(@tab).flat_map { |phrase| phrase.map { |inside| [inside, phrase] } }.to_h,
-          T.nilable(T::Hash[Measure, T::Array[Measure]])
-        )
-        @phrases.fetch(measure)
       end
 
       sig { params(notes: T::Array[Part]).returns(T::Boolean) }

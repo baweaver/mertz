@@ -28,24 +28,27 @@ module Mertz
       LEVELS = T.let(1..10, T::Range[Integer])
 
       # Times the cost of an average moment.
-      AVERAGE = 1.5
+      AVERAGE = 1.2
+
+      # What plucking counts for beside the fretting hand.
+      PLUCKING = 0.5
 
       # Times the cost of a hard one.
-      HARD_PASSAGE = 0.415
+      HARD_PASSAGE = 0.332
 
       # A hard moment costs more than this share of them.
       HARD_SHARE = 0.9
-      SPEED = 0.457
+      SPEED = 0.366
 
       # What a moment counts for in the speed when it only goes on with an arpeggio or a scale.
       FLOWING = 0.5
-      BARRES = 2.5
-      JUMPS = 4.15
+      BARRES = 2.0
+      JUMPS = 3.32
 
       # Past this a measure counts for less and less, so that one awful measure can't decide
       # what a whole piece gets. It keeps measures that are hopeless apart from hard ones.
-      BEND = 5.0
-      GIVE = 1.66
+      BEND = 4.0
+      GIVE = 1.33
 
       # In millimeters, wide enough to grade a chord that no hand could hold.
       ANY_SPAN = 1000
@@ -67,6 +70,8 @@ module Mertz
       sig { params(steps: T::Array[Step], clock: Clock).returns(Grade) }
       def self.for(steps, clock:)
         costs = costs_of(steps, clock:)
+          .zip(ChordChanges.costs(steps, clock:), plucking(steps, clock:))
+          .map { |cost, change, pluck| cost + T.must(change) + T.must(pluck) }
         jumps = jumps_of(steps, clock:)
         seconds = [1.0, clock.seconds_at(T.must(steps.last).tick) - clock.seconds_at(T.must(steps.first).tick)].max
         new(
@@ -100,6 +105,11 @@ module Mertz
           load += BARRES * barres_in(inside.map(&:first))
           load + JUMPS * inside.sum { |_, _, jump| T.must(jump) } / seconds
         end
+      end
+
+      sig { params(steps: T::Array[Step], clock: Clock).returns(T::Array[Float]) }
+      def self.plucking(steps, clock:)
+        Plucking.new.call(steps, clock:).map { |pluck| PLUCKING * pluck.cost }
       end
 
       # What most of the moments cost at most.

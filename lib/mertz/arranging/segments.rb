@@ -62,25 +62,28 @@ module Mertz
     module Phrases
       extend T::Sig
 
-      # Measures, cut wherever the tune rests or holds a long note over the barline.
-      sig { params(tab: Tab).returns(T::Array[T::Array[Measure]]) }
-      def self.of(tab)
+      # Measures, cut wherever the tune rests or holds a long note before the barline. among is
+      # which of them to look at, usually all.
+      sig do
+        params(tab: Tab, long: Integer, among: T::Array[Measure]).returns(T::Array[T::Array[Measure]])
+      end
+      def self.of(tab, long: HALF, among: tab.measures)
         lead = tab.markings.lead
         sung = tab.steps.filter_map { |step|
           pitch = lead.empty? ? step.ends.keys.max : lead[step.tick]
           [step.tick, step.ends.fetch(pitch, step.tick)] if pitch
         }
-        tab.measures.slice_when { |_, following| breath?(sung, at: following.start) }.to_a
+        among.slice_when { |_, following| breath?(sung, at: following.start, long:) }.to_a
       end
 
       # sung is where each note of the tune starts and stops.
-      sig { params(sung: T::Array[[Integer, Integer]], at: Integer).returns(T::Boolean) }
-      def self.breath?(sung, at:)
+      sig { params(sung: T::Array[[Integer, Integer]], at: Integer, long: Integer).returns(T::Boolean) }
+      def self.breath?(sung, at:, long:)
         index = sung.bsearch_index { |start, _| start >= at } || sung.size
         return true if index.zero?
 
         start, stop = T.must(sung[index - 1])
-        stop < at || at - start >= HALF
+        stop < at || at - start >= long
       end
     end
   end

@@ -39,6 +39,12 @@ sections:
 
 It keeps the whole tune, lets low bells ring on open strings while the hand moves, and thins the chords to what lies near the hand. It takes the top note for the tune, so a tune in the left hand gets lost. Dynamics come from the score: loud passages get full chords, with the bells struck in octaves, and quiet ones stay thin. Tempos come from the score too. Add `bpm_at_end` to a section that speeds up or slows down. Better octaves are up to you.
 
+## Fingers
+
+Under the strings are the letters of the [plucking hand](https://en.wikipedia.org/wiki/Classical_guitar_technique#Plucking_hand): p for the thumb, i for the index, m for the middle and a for the ring finger, from the lowest string up. A measure that goes on with the pattern of the one before it has none. The `.musicxml` file has them on every note, and the fingers of the fretting hand as well.
+
+The thumb takes the basses, higher strings go to fingers further from it, and fingers take turns. Compared with 1,900 notes that people fingered in 38 scores, Mertz agrees about thumb or finger for 90% of them, and about the exact finger for 62%. Where it differs, there is often more than one good answer.
+
 ## A tune over a bass
 
 `--tune` arranges in another way, for songs and for piano pieces with a clear tune. It keeps every note of the tune, lets each bass note ring until the next one, and fits in as much between them as the hand has room for. It tries A, C, D, E and G in standard and drop D tuning and takes the one that keeps the most, unless you give `--transpose` and `--tuning`.
@@ -55,7 +61,7 @@ A tune changes octave only where it has to, and where it rests if possible. The 
 
 ## Difficulty
 
-Every tab gets a grade from 1 to 10. Each measure is graded by itself, by grips, speed, shifts and how far up the neck the hand is, and the tab gets the average. In an arpeggio or a straight scale, speed counts for half. Jumping to a whole chord counts most, and grows with the square of the speed. Past 5 a measure counts for less and less, so one awful measure can't decide what a whole piece gets.
+Every tab gets a grade from 1 to 10. Each measure is graded by itself, by grips, chord changes, shifts, speed, how far up the neck the hand is and how hard it is to pluck, and the tab gets the average. In an arpeggio or a straight scale, speed counts for half. Jumping to a whole chord counts most, and grows with the square of the speed. Past 4 a measure counts for less and less, so one awful measure can't decide what a whole piece gets.
 
 `--difficulty 4` sets a ceiling for the whole piece. No three measures in a row may be more than two and a half times as hard, and no single one more than five times. Where they are, Mertz sheds a little more each time:
 
@@ -69,7 +75,7 @@ Every tab gets a grade from 1 to 10. Each measure is graded by itself, by grips,
 Measures that are easy enough stay as they are. Passages that end up easier than they have to be get notes back. If the notes alone don't get there, Mertz says at what tempo it would be easy enough. It also says where a tab suddenly gets harder, and whether it goes past the twelfth fret.
 
 `--levels` writes up to three versions: a main one at difficulty 4 or less if there is one that keeps the tune, an easy one at about 2, and a full one. The main one keeps to the frets that a ceiling of 4 allows, even if the full one is easy enough. 
-Next to the difficulty comes an estimate of the [ABRSM](https://www.abrsm.org) grade of the whole piece. The two can be far apart: a long, easy song is a lot to learn. The estimate is fitted to 162 guitar pieces that ABRSM, [Trinity](https://www.trinitycollege.com/qualifications/music/grade-exams/classical-guitar), the [Royal Conservatory of Music](https://www.rcmusic.com), the [New Zealand Music Examinations Board](https://nzmeb.org) and [This Is Classical Guitar](https://www.thisisclassicalguitar.com/graded-classical-guitar-sheet-music-and-lessons/) have graded. What counts most is how much your hands have to learn. An arpeggio over a held chord counts as one grip, and a straight scale for less than half of its notes. A measure that is nearly like an earlier one, or has the same shapes at another fret or on other strings, only counts for what is different and a little more. Accidentals, sharps and flats in the key, and difficulty add to that. It misses by 0.76 grades on average, and by two or more for one piece in fourteen. For the easiest pieces it tends to say a grade too much.
+Next to the difficulty comes an estimate of the [ABRSM](https://www.abrsm.org) grade of the whole piece. The two can be far apart: a long, easy song is a lot to learn. The estimate is fitted to 162 guitar pieces that ABRSM, [Trinity](https://www.trinitycollege.com/qualifications/music/grade-exams/classical-guitar), the [Royal Conservatory of Music](https://www.rcmusic.com), the [New Zealand Music Examinations Board](https://nzmeb.org) and [This Is Classical Guitar](https://www.thisisclassicalguitar.com/graded-classical-guitar-sheet-music-and-lessons/) have graded. What counts most is how much your hands have to learn. An arpeggio over a held chord counts as one grip, and a straight scale for less than half of its notes. A measure that is nearly like an earlier one, or has the same shapes at another fret or on other strings, only counts for what is different and a little more. Accidentals, sharps and flats in the key, and difficulty add to that. It misses by 0.77 grades on average, and by two or more for one piece in fourteen. For the easiest pieces it tends to say a grade too much.
 
 `--segments` writes up to three parts of a piece that are below Grade 6, the longest first. Each has eight measures or more and starts and ends where the tune breathes.
 

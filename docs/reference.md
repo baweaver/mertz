@@ -55,7 +55,7 @@ A tune changes octave only where it has to, and where it rests if possible. The 
 
 ## Difficulty
 
-Every tab gets a grade from 1 to 10. Each measure is graded by itself, by grips, speed and shifts, and the tab gets the average. Jumping to a whole chord counts most, and grows with the square of the speed. Past 6 a measure counts for less and less, so one awful measure can't decide what a whole piece gets. Of ten pieces that [ABRSM](https://www.abrsm.org) sets for its guitar exams, those for Grades 1 to 3 come out at 2 or 3, and those for Grade 8 at 5 or 6.
+Every tab gets a grade from 1 to 10. Each measure is graded by itself, by grips, speed and shifts, and the tab gets the average. Jumping to a whole chord counts most, and grows with the square of the speed. Past 6 a measure counts for less and less, so one awful measure can't decide what a whole piece gets. Of ten pieces that [ABRSM](https://www.abrsm.org) sets for its guitar exams, those for Grades 1 to 3 come out at 1 to 3, and those for Grade 8 at 4 to 6.
 
 `--difficulty 4` sets a ceiling for the whole piece. No three measures in a row may be more than two and a half times as hard, and no single one more than five times. Where they are, Mertz sheds a little more each time:
 

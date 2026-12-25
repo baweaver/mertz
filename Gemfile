@@ -11,5 +11,7 @@ gem "rake"
 gem "rspec"
 gem "rubocop", require: false
 gem "simplecov", require: false
-gem "sorbet"
+
+# The version the types were checked with. Newer ones can find more to say.
+gem "sorbet", "0.6.13427"
 gem "tapioca", require: false

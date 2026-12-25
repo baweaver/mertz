@@ -9,9 +9,9 @@ module Mertz
     module Abrsm
       extend T::Sig
 
-      BASE = 0.912
-      PER_FRET = 0.284
-      PER_STRAIN = 0.538
+      BASE = 0.831
+      PER_FRET = 0.286
+      PER_STRAIN = 0.568
       GRADES = T.let(1..8, T::Range[Integer])
 
       # On a scale that goes past Grade 8.

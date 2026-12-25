@@ -9,6 +9,7 @@ AllCops:
     - sorbet/**/*
     - spec/**/*
     - tmp/**/*
+    - vendor/**/*
 
 # Lines in the body, without comments and blank lines.
 Metrics/MethodLength:

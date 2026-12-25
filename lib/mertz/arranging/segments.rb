@@ -8,6 +8,9 @@ module Mertz
     class Segments
       extend T::Sig
 
+      # An estimate below this rounds to Grade 5 or less.
+      BELOW_SIX = 5.5
+
       # Measures. A shorter one is a phrase and not a piece.
       SHORTEST = 8
       MOST = 3
@@ -30,7 +33,7 @@ module Mertz
         found = runs.filter_map { |measures|
           numbers = T.must(measures.first).number..T.must(measures.last).number
           part = @tab.excerpt(numbers)
-          [numbers, part] if Abrsm.estimate(part) < Levels::BELOW_SIX
+          [numbers, part] if Abrsm.estimate(part) < BELOW_SIX
         }
         found.max_by(MOST) { |numbers, _| numbers.count }.to_h
       end

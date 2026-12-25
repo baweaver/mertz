@@ -117,7 +117,7 @@ module Mertz
       # More than one tab at once.
       sig { params(on: OptionParser).void }
       def version_options(on)
-        on.on("--levels", "an easy version, one below ABRSM Grade 6, and a full one") {
+        on.on("--levels", "an easy version, one of moderate difficulty, and a full one") {
           @options.levels = true
         }
         on.on("--segments", "only the longest parts that are below ABRSM Grade 6") {

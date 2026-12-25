@@ -101,7 +101,7 @@ module Mertz
       sig { params(tab: Arranging::Tab, path: String).returns(String) }
       def write_as(tab, path:)
         Arranging::Export.write(tab, path:)
-        said = "Wrote #{path}. Difficulty #{tab.difficulty}, #{Arranging::Abrsm.name(tab)}."
+        said = "Wrote #{path}. Difficulty #{tab.difficulty} to play, #{Arranging::Abrsm.name(tab)} as a whole."
         [said, Arranging::Spikes.of(tab).to_s_or_nil].compact.join(" ")
       end
 

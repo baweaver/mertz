@@ -99,8 +99,8 @@ module Mertz
       Arranging::Segments.new(Arranging::Levels.new(full, highlights: []).main).call
     end
 
-    # The music for two guitars. Each part is under the ceiling, or below ABRSM Grade 6 if
-    # there is none and it can be.
+    # The music for two guitars. Each part is under the ceiling, or thinned like the main
+    # version of a solo if there is none.
     sig { returns(T::Array[Arranging::Tab]) }
     def duet
       transpose = @transpose || Arranging::Converter::AUTO

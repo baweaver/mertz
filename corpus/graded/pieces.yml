@@ -1,0 +1,42 @@
+# Grade is the one in ABRSM's guitar syllabus from 2019. pdmx is the file's path in
+# mid.tar.gz at https://zenodo.org/records/15571083, where all of these are marked CC0.
+mertz-schule-no9:
+  title: "J. K. Mertz: Romanze, No. 9 from Schule für die Guitare"
+  grade: 4
+  pdmx: 17/55/QmZYHPsdo62KpnKKdsfoHdCDR6ATSmxTfmB4NpGq7LBzFV.mid
+  sha256: c888aeb5970252033bc0bee13c1dff92a4afc287c249fddce27953367f95351d
+mertz-schule-no15:
+  title: "J. K. Mertz: Allegretto, No. 15 from Schule für die Guitare"
+  grade: 5
+  pdmx: 15/33/QmXnTNET4HSQ4CLq6eqTKh4FJREXHEUpc7LW2w775YuU1e.mid
+  sha256: 0f3661bc67250dd0e229b664ec8d1ce2427ec865ee1b1c5d8aac4683999ee902
+tarrega-lagrima:
+  title: "F. Tárrega: Lágrima"
+  grade: 5
+  pdmx: 11/30/QmTLAhZLviqVaZBM894ENeZch6HiNye3aWqnJhrhX37Vzw.mid
+  sha256: d1278f659662c6fefa8e8240f969b69d5b03e453a81c7f0269db0dbf28c52070
+tarrega-tango:
+  title: "Attributed to F. Tárrega: Tango"
+  grade: 5
+  pdmx: 12/48/QmUv9NY1kBQJtC7Dc5EPqV9JcFnUPFbVfhX2N9UNFT8Ypn.mid
+  sha256: 7ce6d9c327902dfdefb933f558d8a7bef08ed64d278197843a3f6cfb60404584
+aguado-allegro-in-g:
+  title: "D. Aguado: Allegro in G"
+  grade: 6
+  pdmx: 17/15/QmZdzUaTg5oPWSU2VAV3qFY9ZLjSxapF9maqhFBojj5u4R.mid
+  sha256: 738a5900be6f69f2e4088b4b63f5cae00e56c293ed690d2ebeed363c1b04d8a2
+tarrega-sueno:
+  title: "F. Tárrega: Sueño"
+  grade: 6
+  pdmx: 4/37/QmePQocaJj4bhhnCbEhLgUsTbF6uGzaFPpLfnCHqpq74sz.mid
+  sha256: 3f0692869980c4bbcaca8d08aae6e2261d0ed4e3559c04747ff425a80a4d1b9c
+tarrega-gran-vals:
+  title: "F. Tárrega: Gran vals"
+  grade: 8
+  pdmx: 3/14/QmdCdRUyVAD64pL8yLHn317K43CvSJ5UG6779mxZrZuujr.mid
+  sha256: ad152724c8318213e20dd9c1bdcb6879edaa97627981765385b4dbd9fd2ef60b
+bach-bwv997-gigue:
+  title: "J. S. Bach: Gigue from BWV 997"
+  grade: 8
+  pdmx: 1/26/Qmbj9ySZRFbBXZ9ApY69puqUUuU4LhjPo3ShvPvUb83YEg.mid
+  sha256: 753273ef004c9abfc53040dc19e4e91b6b3809720a883b2e799ac4fa6a55c287

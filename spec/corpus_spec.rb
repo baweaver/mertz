@@ -6,6 +6,16 @@ require "digest"
 require_relative "../corpus/measurement"
 
 RSpec.describe Corpus do
+  it "comes near the grades that ABRSM gives" do
+    folder = File.expand_path("../corpus/graded", __dir__)
+    misses = YAML.load_file(File.join(folder, "pieces.yml")).map { |name, piece|
+      tab = Mertz.tab(File.join(folder, "#{name}.mid"))
+      (Mertz::Arranging::Abrsm.estimate(tab) - piece["grade"]).abs
+    }
+    expect(misses.sum / misses.size).to(be < 1.3)
+    expect(misses.max).to(be < 3)
+  end
+
   guitar = Corpus::PIECES.select { |piece| piece.kind == "guitar" }
 
   def piece(name) = Corpus::PIECES.find { |found| found.name == name }

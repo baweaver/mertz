@@ -73,15 +73,26 @@ module Mertz
     end
 
     RSpec.describe Abrsm do
-      # A note in each of forty measures, some of them high.
-      def climbing(high:)
-        notes = Array.new(40) { |bar| [bar * BAR, (bar + 1) * BAR, bar < high ? 76 : 65] }
+      # Measures of four notes. Each number stands for a different one.
+      def piece(*figures)
+        notes = figures.each_with_index.flat_map { |figure, bar|
+          Array.new(4) { |beat|
+            start = bar * BAR + beat * BEAT
+            [start, start + BEAT, 57 + (figure * (beat + 1)) % 12]
+          }
+        }
         tab_of(notes, octaves: false)
       end
 
-      it "doesn't count a high note or two" do
-        expect(Abrsm.usual_fret(climbing(high: 1))).to eq(Abrsm.usual_fret(climbing(high: 0)))
-        expect(Abrsm.usual_fret(climbing(high: 10))).to be > Abrsm.usual_fret(climbing(high: 0))
+      it "counts what there is to learn, and a repeat only once" do
+        expect(Abrsm.material(piece(1, 2, 3))).to eq(12)
+        expect(Abrsm.material(piece(1, 2, 3, 1, 2, 3, 1))).to eq(12)
+      end
+
+      it "says less for a short piece than for a long one" do
+        long = Array.new(60) { |bar| bar % 11 + 1 }
+        expect(Abrsm.name(piece(1, 2))).to eq("about ABRSM Grade 1")
+        expect(Abrsm.estimate(piece(*long))).to be > Abrsm.estimate(piece(1, 2))
       end
     end
   end

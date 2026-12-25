@@ -55,7 +55,7 @@ A tune changes octave only where it has to, and where it rests if possible. The 
 
 ## Difficulty
 
-Every tab gets a grade from 1 to 10. Each measure is graded by itself, by grips, speed and shifts, and the tab gets the average. Jumping to a whole chord counts most, and grows with the square of the speed. Past 6 a measure counts for less and less, so one awful measure can't decide what a whole piece gets. Of ten pieces that [ABRSM](https://www.abrsm.org) sets for its guitar exams, those for Grades 1 to 3 come out at 1 to 3, and those for Grade 8 at 4 to 6.
+Every tab gets a grade from 1 to 10. Each measure is graded by itself, by grips, speed and shifts, and the tab gets the average. Jumping to a whole chord counts most, and grows with the square of the speed. Past 6 a measure counts for less and less, so one awful measure can't decide what a whole piece gets.
 
 `--difficulty 4` sets a ceiling for the whole piece. No three measures in a row may be more than two and a half times as hard, and no single one more than five times. Where they are, Mertz sheds a little more each time:
 
@@ -68,7 +68,8 @@ Every tab gets a grade from 1 to 10. Each measure is graded by itself, by grips,
 
 Measures that are easy enough stay as they are. Passages that end up easier than they have to be get notes back. If the notes alone don't get there, Mertz says at what tempo it would be easy enough. It also says where a tab suddenly gets harder, and whether it goes past the twelfth fret.
 
-`--levels` writes up to three versions: a main one below [ABRSM](https://www.abrsm.org) Grade 6 if there is one that keeps the tune, an easy one at about Grade 3, and a full one. The grades are estimates from Mertz's own difficulty and from how high most of the measures go, up to fret 12. They miss by about 1.3 grades on average, and don't count how long a piece is.
+`--levels` writes up to three versions: a main one at difficulty 4 or less if there is one that keeps the tune, an easy one at about 2, and a full one. 
+Next to the difficulty comes an estimate of the [ABRSM](https://www.abrsm.org) grade of the whole piece. The two can be far apart: a long, easy song is a lot to learn. The estimate is fitted to 54 pieces from ABRSM's guitar syllabus. What counts most is how many notes there are in measures that differ from one another. It misses by 0.9 grades on average, and by two or more for one piece in ten.
 
 `--segments` writes up to three parts of a piece that are below Grade 6, the longest first. Each has eight measures or more and starts and ends where the tune breathes.
 

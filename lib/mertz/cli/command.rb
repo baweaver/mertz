@@ -1,0 +1,96 @@
+# typed: strict
+# frozen_string_literal: true
+
+module Mertz
+  class CLI
+    # What the commands share: the arguments, and the score or MIDI file they work on.
+    class Command
+      extend T::Sig
+      extend T::Helpers
+
+      abstract!
+
+      sig { params(options: Options, arguments: T::Array[String]).void }
+      def initialize(options, arguments)
+        @options = options
+        @arguments = arguments
+      end
+
+      sig { abstract.params(command: String).returns(T.nilable(Answer)) }
+      def answer(command)
+      end
+
+      private
+
+      # The argument at a place on the command line. what says what it should be.
+      sig { params(index: Integer, what: String).returns(String) }
+      def argument(index, what:)
+        @arguments[index] or
+          raise(
+            Error,
+            "Give #{what}. Run mertz with no arguments to see how to use it."
+          )
+      end
+
+      sig { returns(Score) }
+      def score = Score.new(argument(0, what: "a score"), guitar: @options.guitar)
+
+      sig { returns(Fretboard) }
+      def board = @board ||= T.let(
+        Fretboard.new(tuning: @options.tuning || "standard", stretch: @options.stretch),
+        T.nilable(Fretboard)
+      )
+
+      # How many notes a voicing may have.
+      sig { returns(T::Range[Integer]) }
+      def sizes
+        voices = @options.voices
+        voices ? voices..voices : Fretboard::FULL_CHORDS
+      end
+
+      # How many notes a voicing may have.
+      sig { returns(T::Range[Integer]) }
+      def sizes
+        voices = @options.voices
+        voices ? voices..voices : Fretboard::FULL_CHORDS
+      end
+
+      sig { returns(String) }
+      def midi
+        path = argument(0, what: "a MIDI file")
+        raise Error, "#{path}: no such file" unless File.file?(path)
+
+        File.binread(path)
+      end
+
+      # A chord symbol, or a shape such as x32010 whose notes name the chord.
+      sig { params(text: String).returns([Chord, T.nilable(Shape)]) }
+      def read_chord(text)
+        return [Chord.parse(text), nil] if text.match?(/\A[A-G]/)
+
+        shape = board.parse_shape(text)
+        chord = Chord.identify(
+          shape.midis.map { |midi| midi % OCTAVE },
+          bass: T.must(shape.midis.first) % OCTAVE
+        )
+        raise Error, "Can't name the chord in #{text}. Give its symbol instead." unless chord
+
+        [chord, shape]
+      end
+
+      sig { params(voicing: Voicing).returns(T::Hash[Symbol, T.untyped]) }
+      def describe(voicing)
+        {
+          chord: voicing.chord.to_s,
+          shape: voicing.shape.to_s,
+          notes: voicing.pitches.map(&:to_s),
+          missing: voicing.missing
+        }
+      end
+
+      # Beats read better without a trailing .0.
+      sig { params(beat: Numeric).returns(String) }
+      def beat_name(beat) = format("%.2f", beat).sub(/\.?0+\z/, "")
+    end
+  end
+end

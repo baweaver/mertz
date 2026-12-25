@@ -1,0 +1,18 @@
+#!/bin/sh
+# Installs the mertz command from this folder. Safe to run again.
+set -e
+cd "$(dirname "$0")/.."
+
+if ! ruby -e 'exit(Gem::Version.new(RUBY_VERSION) >= Gem::Version.new("4.0"))' 2>/dev/null; then
+  echo "Mertz needs Ruby 4.0 or later, and this is $(ruby --version 2>/dev/null || echo "no Ruby at all")."
+  echo "The easiest way to get it is mise (https://mise.jdx.dev): mise use --global ruby@4"
+  exit 1
+fi
+
+package="$(mktemp -d)/mertz.gem"
+gem build mertz.gemspec --output "$package" >/dev/null
+gem install "$package"
+
+echo
+echo "Try it:"
+echo "  mertz corpus/greensleaves.mid"

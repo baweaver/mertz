@@ -1,0 +1,155 @@
+# typed: strict
+# frozen_string_literal: true
+
+require "optparse"
+
+module Mertz
+  class CLI
+    # Reads the command line into Options.
+    class OptionReader
+      extend T::Sig
+
+      METER = T.let(%r{\A(\d+)/(2|4|8|16)\z}, Regexp)
+
+      sig { params(options: Options).void }
+      def initialize(options)
+        @options = options
+      end
+
+      sig { returns(OptionParser) }
+      def parser
+        OptionParser.new do |on|
+          on.program_name = "mertz"
+          on.version = VERSION
+          on.banner = "#{USAGE}\n#{MORE}\nOptions:"
+          score_options(on)
+          chord_options(on)
+          harmony_options(on)
+          tab_options(on)
+          listening_options(on)
+          output_options(on)
+        end
+      end
+
+      private
+
+      # What the score is, and the guitar it is for.
+      sig { params(on: OptionParser).void }
+      def score_options(on)
+        on.on("--key KEY", "key of the music, such as G or Em") { |key| @options.key = key }
+        on.on(
+          "--tuning NAME",
+          "standard, drop-d, drop-d-g, lute, or six pitches"
+        ) { |name| @options.tuning = name }
+        on.on(
+          "--guitar",
+          "the score is guitar notation on a plain treble clef, sounding an octave lower"
+        ) {
+          @options.guitar = true
+        }
+        on.on("--stretch FACTOR", Float, "hand size, 1.1 for a large hand") { |factor|
+          @options.stretch = factor
+        }
+      end
+
+      # What a chord may be.
+      sig { params(on: OptionParser).void }
+      def chord_options(on)
+        on.on("--melody PITCH", "highest note of a voicing") { |pitch| @options.melody = pitch }
+        on.on("--bass PITCH", "lowest note of a voicing") { |pitch| @options.bass = pitch }
+        on.on("--voices N", Integer, "notes in a chord, or inner notes to add with fill") { |count|
+          @options.voices = count
+        }
+      end
+
+      # How to join chords and fill them in.
+      sig { params(on: OptionParser).void }
+      def harmony_options(on)
+        on.on("--strategy A,B", Array, "blend only these ways") { |names|
+          @options.strategies = names.map(&:to_sym)
+        }
+        on.on("--style NAME", "blend in one style: #{Blender::STYLES.join(", ")}") { |name|
+          @options.style = name.to_sym
+        }
+        on.on("--rhythm NAME", "fill as #{ChordFiller::RHYTHMS.join(", ")}") { |name|
+          @options.rhythm = name.to_sym
+        }
+        on.on(
+          "--chords LIST",
+          "chords for fill, bars split by |: \"G | C D7 | G\""
+        ) { |list| @options.chords = list }
+      end
+
+      # Where the notes of a tab go.
+      sig { params(on: OptionParser).void }
+      def tab_options(on)
+        on.on("--transpose N", "semitones, or auto") { |shift|
+          @options.transpose = shift_from(shift)
+        }
+        on.on("--capo N", Integer, "fret of the capo") { |fret| @options.capo = fret }
+        on.on(
+          "--pickup BEATS",
+          Float,
+          "quarter notes before the first full bar"
+        ) { |beats|
+          @options.pickup = beats
+        }
+      end
+
+      # What a recording or a MIDI file can't say.
+      sig { params(on: OptionParser).void }
+      def listening_options(on)
+        on.on(
+          "--bpm N",
+          Float,
+          "beats a minute in a recording"
+        ) { |bpm| @options.bpm = bpm }
+        on.on("--meter N/N", "beats in a measure of a recording, such as 3/4") { |meter|
+          @options.meter = meter_from(meter)
+        }
+        on.on("--plan FILE", "another plan than SONG-plan.yml") { |path|
+          @options.plan = path
+        }
+        on.on("--against TAB", "someone else's text tab of the same piece, for check") { |path|
+          @options.against = path
+        }
+      end
+
+      # What to print and where.
+      sig { params(on: OptionParser).void }
+      def output_options(on)
+        on.on("--limit N", Integer, "how many results to show") { |count| @options.limit = count }
+        on
+          .on(
+            "-o",
+            "--out FILE",
+            "write here; tab can be " \
+              "#{Arranging::Export::KINDS.join(" ")}, and -o again for more"
+          ) do |path|
+            @options.files += [path]
+          end
+
+        on.on("--json", "print JSON") { @options.json = true }
+      end
+
+      sig { params(text: String).returns(T.any(Integer, String)) }
+      def shift_from(text)
+        return text if text == Arranging::Converter::AUTO
+
+        unless text.match?(/\A-?\d+\z/)
+          raise Error, "--transpose takes a number of semitones, or auto"
+        end
+
+        text.to_i
+      end
+
+      sig { params(text: String).returns([Integer, Integer]) }
+      def meter_from(text)
+        match = METER.match(text)
+        raise Error, "--meter takes two numbers, such as 3/4" unless match
+
+        [match[1].to_i, match[2].to_i]
+      end
+    end
+  end
+end

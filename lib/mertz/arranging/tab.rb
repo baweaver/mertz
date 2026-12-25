@@ -1,0 +1,108 @@
+# typed: strict
+# frozen_string_literal: true
+
+module Mertz
+  module Arranging
+    # Something to print over a moment: a dynamic, words, or a hairpin that opens or closes.
+    class Cue < T::Struct
+      const :tick, Integer
+      const :dynamic, T.nilable(String)
+      const :words, T.nilable(String)
+      const :hairpin, T.nilable(String)
+    end
+
+    # What a tab says beyond its notes. lead is the tune, written in a voice of its
+    # own so it can be held.
+    class Markings < T::Struct
+      # Tick => pitch.
+      const :lead, T::Hash[Integer, Integer], default: {}
+      const :cues, T::Array[Cue], default: []
+      const :harmonics, T::Set[Strike], factory: -> { Set.new }
+    end
+
+    # A finished tab.
+    class Tab < T::Struct
+      extend T::Sig
+
+      const :title, String
+      const :result, Solver::Result
+      const :measures, T::Array[Measure]
+      const :clock, Clock
+
+      # The key signature in sharps, or minus flats.
+      const :key, Integer
+
+      # Beat => the grid its notes are on.
+      const :grids, T::Hash[Integer, Integer]
+      const :markings, Markings
+      const :note_count, Integer
+
+      # Notes that differ from the MIDI on purpose.
+      const :corrected, Integer
+
+      sig { returns(T::Array[Step]) }
+      def steps = result.steps
+
+      sig { returns(T::Array[Integer]) }
+      def tuning = Fretboard.parse_tuning(result.tuning)
+
+      # The names of the open strings, low to high.
+      sig { returns(T::Array[String]) }
+      def string_names = tuning.map { |pitch| T.must(Arranging.note_name(pitch)[0...-1]) }
+
+      sig { params(tick: Integer).returns(Measure) }
+      def measure_at(tick) = T.must(measures.find { |measure| measure.include?(tick) })
+
+      # Such as 4/10, or 10/10 with how far beyond it goes.
+      sig { returns(String) }
+      def difficulty
+        beyond = grade.strain.round
+        most = Grade::LEVELS.end
+        beyond > most ? "#{level}/#{most}, #{beyond} without the ceiling" : "#{level}/#{most}"
+      end
+
+      # The tempos to print a marker for.
+      sig { returns(T::Array[Tempos::Change]) }
+      def tempo_marks = Tempos.sudden(clock.tempos)
+
+      # How hard it is, or how hard some of its measures are.
+      sig { params(measures: T.nilable(T::Range[Integer])).returns(Grade) }
+      def grade(measures: nil)
+        return Grade.for(steps, clock:) unless measures
+
+        some = steps.select { |step| measures.cover?(measure_at(step.tick).number) }
+        raise Error, "there are no notes in measures #{measures}" if some.empty?
+
+        Grade.for(some, clock:)
+      end
+
+      # From 1 (beginner) to 10 (virtuoso).
+      sig { returns(Integer) }
+      def level = grade.level
+
+      sig { returns(String) }
+      def text = TextTab.new(self).to_s
+
+      # The notes as a player would sound them, in a MIDI file.
+      sig { returns(String) }
+      def midi
+        spans = steps.flat_map { |step| step.ends.map { |pitch, stop| [step.tick, stop, pitch] } }
+        meters = measures
+          .slice_when { |one, following|
+            one.meter != following.meter
+          }
+          .filter_map(&:first)
+        song = Midi::Song.new(
+          tracks: [],
+          tempos: clock.tempos.map { |tick, bpm| [tick.to_f, bpm] },
+          meters: meters.map { |measure| [measure.start, measure.beats, measure.beat_type] },
+          keys: []
+        )
+        Midi.write(spans.sort, like: song)
+      end
+
+      sig { returns(String) }
+      def musicxml = Engraver.new(self).to_s
+    end
+  end
+end

@@ -1,0 +1,262 @@
+# typed: strict
+# frozen_string_literal: true
+
+require "midilib"
+require "stringio"
+
+module Mertz
+  module Arranging
+    # Reads and writes MIDI files, and snaps the notes in them to a grid.
+    module Midi
+      extend T::Sig
+      include Kernel
+
+      class Unreadable < Error
+      end
+
+      Tick = T.type_alias { T.any(Integer, Float) }
+
+      # What a file holds, in our own ticks. A file's ticks rarely divide evenly into
+      # ours, so times stay fractions until quantise snaps them.
+      class Song < T::Struct
+        extend T::Sig
+
+        const :tracks, T::Array[T::Array[[Tick, Tick, Integer]]]
+
+        # Tick, beats per minute.
+        const :tempos, T::Array[[Float, Float]]
+
+        # Tick, beats, beat type.
+        const :meters, T::Array[[Integer, Integer, Integer]]
+
+        # Tick, sharps (or minus flats).
+        const :keys, T::Array[[Float, Integer]]
+
+        # For each track, where its loudness changes.
+        const :dynamics, T::Array[T::Array[Dynamics::Change]], default: []
+
+        sig { returns(T::Array[[Tick, Tick, Integer]]) }
+        def notes = tracks.flatten(1)
+
+        # The dynamics of the highest track that has any, which is where the tune usually is.
+        sig { params(among: T::Array[Integer]).returns(T::Array[Dynamics::Change]) }
+        def dynamics_of(among: dynamics.each_index.to_a)
+          marked = among.select { |track| dynamics[track]&.any? }
+          highest = marked.max_by { |track|
+            notes = T.must(tracks[track])
+            notes.sum(0.0, &:last) / [notes.size, 1].max
+          }
+          highest ? T.must(dynamics[highest]) : []
+        end
+
+        # The notes of each track that has any, snapped to the grid.
+        sig { returns(T::Array[T::Array[Span]]) }
+        def parts = tracks.reject(&:empty?).map { |track| Midi.quantise(track).first }
+      end
+
+      # What a file means when it doesn't say.
+      DEFAULT_TEMPO = 100.0
+      DEFAULT_METER = T.let([0, 4, 4].freeze, [Integer, Integer, Integer])
+      DEFAULT_KEY = T.let([0.0, 0].freeze, [Float, Integer])
+
+      HEADER = "MThd"
+
+      # The tenth channel, counting from 0.
+      PERCUSSION = 9
+
+      VELOCITY = 80
+
+      # What a time signature says about the metronome.
+      CLOCKS_IN_CLICK = 24
+      THIRTY_SECONDS_IN_QUARTER = 8
+
+      # At one tick, tempos and meters come first, then notes that stop, then notes
+      # that start.
+      SETTING = 0
+      STOPPING = 1
+      STARTING = 2
+
+      # Ticks between two grid lines, and how much better triplets must fit to win.
+
+      # Thirty-second notes.
+      BINARY_GRID = 6
+
+      # Triplets of thirty-second notes.
+      TRIPLET_GRID = 4
+      TRIPLET_ADVANTAGE = 0.8
+
+      # How many ticks a note may come before its beat.
+      EARLY = 1.5
+
+      module_function
+
+      sig { params(data: String).returns(Song) }
+      def read(data)
+        raise Unreadable, "not a MIDI file" unless data.b.start_with?(HEADER)
+
+        sequence = MIDI::Sequence.new
+        sequence.read(StringIO.new(data))
+        tracks = sequence.tracks.map { |track| notes_in(track) }
+        raise Unreadable, "no pitched notes" if tracks.all?(&:empty?)
+
+        song_from(sequence, tracks:)
+      end
+
+      # Puts everything in a file on our own ticks.
+      sig do
+        params(
+          sequence: MIDI::Sequence,
+          tracks: T::Array[T::Array[[Integer, Integer, Integer]]]
+        )
+          .returns(Song)
+      end
+      def song_from(sequence, tracks:)
+        scale = BEAT.fdiv(sequence.ppqn)
+        tempos = timed(sequence, kind: MIDI::Tempo).map { |tick, event|
+          [tick, MIDI::Tempo.mpq_to_bpm(event.tempo)]
+        }
+        meters = timed(sequence, kind: MIDI::TimeSig).map { |tick, event|
+          [T.cast(tick.round(half: :even), Integer), event.numerator, 1 << event.denominator]
+        }
+        keys = timed(sequence, kind: MIDI::KeySig).map { |tick, event| [tick, event.sharpflat] }
+        Song.new(
+          tracks: tracks.map { |notes| scaled(notes, by: scale) },
+          tempos: tempos.empty? ? [[0.0, DEFAULT_TEMPO]] : tempos.uniq.sort,
+          meters: meters.empty? ? [DEFAULT_METER] : meters.uniq.sort,
+          keys: keys.empty? ? [DEFAULT_KEY] : keys.uniq.sort,
+          dynamics: sequence.tracks.map { |track| dynamics_in(track, scale:) }
+        )
+      end
+
+      # scale is how many of our ticks one of the file's is worth.
+      sig { params(track: MIDI::Track, scale: Float).returns(T::Array[Dynamics::Change]) }
+      def dynamics_in(track, scale:)
+        starts = track.events.grep(MIDI::NoteOn).reject { |event| event.channel == PERCUSSION }
+        struck = starts.group_by(&:time_from_start).map do |time, together|
+          [(time * scale).round, together.map(&:velocity).max]
+        end
+
+        names = lilypond?(track.sequence) ? Dynamics::LILYPOND : Dynamics::USUAL
+        Dynamics.changes(struck.sort, scale: names)
+      end
+
+      # LilyPond signs its files.
+      sig { params(sequence: MIDI::Sequence).returns(T::Boolean) }
+      def lilypond?(sequence)
+        events = sequence.tracks.flat_map(&:events).grep(MIDI::MetaEvent)
+        texts = events.select { |event| event.meta_type == MIDI::META_TEXT }
+        texts.any? { |event| event.data_as_str.include?("LilyPond") }
+      end
+
+      # The events of one kind, each with its time in our own ticks.
+      sig do
+        params(
+          sequence: MIDI::Sequence,
+          kind: T::Class[MIDI::Event]
+        )
+          .returns(T::Array[[Float, T.untyped]])
+      end
+      def timed(sequence, kind:)
+        events = sequence.tracks.flat_map(&:events).grep(kind)
+        events.map { |event| [event.time_from_start * BEAT.fdiv(sequence.ppqn), event] }
+      end
+
+      sig do
+        params(notes: T::Array[[Integer, Integer, Integer]], by: Float)
+          .returns(T::Array[[Float, Float, Integer]])
+      end
+      def scaled(notes, by:) = notes.map { |start, stop, pitch| [start * by, stop * by, pitch] }
+
+      # Every note in a track that isn't percussion, in the file's own ticks.
+      sig { params(track: MIDI::Track).returns(T::Array[[Integer, Integer, Integer]]) }
+      def notes_in(track)
+        starts = track.events.grep(MIDI::NoteOn).reject { |event| event.channel == PERCUSSION }
+        starts.map { |event| [event.time_from_start, event.off.time_from_start, event.note] }
+      end
+
+      # Snaps each beat to a thirty-second grid or a triplet grid, whichever fits it
+      # better. Returns the notes, and the grid used for each beat.
+      sig do
+        params(
+          notes: T::Array[[Tick, Tick, Integer]]
+        )
+          .returns([T::Array[Span], T::Hash[Integer, Integer]])
+      end
+      def quantise(notes)
+        ticks = notes.flat_map { |start, stop, _| [start, stop] }
+        beats = ticks.group_by { |tick| beat_of(tick) }
+        grids = beats.transform_values { |inside| best_grid(inside) }
+        # Doubled notes become one, as long as the longer.
+        longest = T.let({}, T::Hash[Strike, Integer])
+        notes.each do |start, stop, pitch|
+          first = snap(start, grid: grids.fetch(beat_of(start)))
+          last = snap(stop, grid: grids.fetch(beat_of(stop)))
+          last = first + grids.fetch(first / BEAT, BINARY_GRID) if last <= first
+          longest[[first, pitch]] = [last, longest.fetch([first, pitch], 0)].max
+        end
+
+        [longest.map { |(start, pitch), stop| [start, stop, pitch] }.sort, grids]
+      end
+
+      sig { params(tick: Tick).returns(Integer) }
+      def beat_of(tick) = ((tick + EARLY) / BEAT).floor
+
+      sig { params(tick: Tick, grid: Integer).returns(Integer) }
+      def snap(tick, grid:) = tick.fdiv(grid).round(half: :even).to_i * grid
+
+      sig { params(ticks: T::Array[Tick]).returns(Integer) }
+      def best_grid(ticks)
+        triplets = misfit(ticks, grid: TRIPLET_GRID)
+        triplets < misfit(ticks, grid: BINARY_GRID) * TRIPLET_ADVANTAGE ? TRIPLET_GRID : BINARY_GRID
+      end
+
+      # How far these times are from the grid, added up.
+      sig { params(ticks: T::Array[Tick], grid: Integer).returns(Float) }
+      def misfit(ticks, grid:) = ticks.sum { |tick| (tick - snap(tick, grid:)).abs }.to_f
+
+      # A file with one track, at the tempo and meter of another song.
+      sig { params(notes: T::Array[Span], like: Song).returns(String) }
+      def write(notes, like:)
+        sequence = MIDI::Sequence.new
+        sequence.ppqn = BEAT
+        track = MIDI::Track.new(sequence)
+        track.events = events_for(notes, like:)
+        track.recalc_delta_from_times
+        sequence.tracks << track
+        file = StringIO.new("".b)
+        sequence.write(file)
+        file.string
+      end
+
+      # Everything that happens, in the order it has to be written.
+      sig { params(notes: T::Array[Span], like: Song).returns(T::Array[MIDI::Event]) }
+      def events_for(notes, like:)
+        events = settings_for(like)
+        events += notes.map { |_, stop, pitch|
+          [[stop, STOPPING, pitch], MIDI::NoteOff.new(0, pitch, 0)]
+        }
+        events += notes.map { |start, _, pitch|
+          [[start, STARTING, pitch], MIDI::NoteOn.new(0, pitch, VELOCITY)]
+        }
+        events.sort_by(&:first).map do |(tick, _, _), event|
+          event.time_from_start = tick
+          event
+        end
+      end
+
+      # Tempos and meters, each with what it is sorted by.
+      sig { params(song: Song).returns(T::Array[[[Integer, Integer, Integer], MIDI::Event]]) }
+      def settings_for(song)
+        tempos = song.tempos.map { |tick, bpm|
+          [[tick.to_i, SETTING, 0], MIDI::Tempo.new(MIDI::Tempo.bpm_to_mpq(bpm).to_i)]
+        }
+        meters = song.meters.map { |tick, beats, type|
+          exponent = type.bit_length - 1
+          meter = MIDI::TimeSig.new(beats, exponent, CLOCKS_IN_CLICK, THIRTY_SECONDS_IN_QUARTER)
+          [[tick, SETTING, 1], meter]
+        }
+        tempos + meters
+      end
+    end
+  end
+end

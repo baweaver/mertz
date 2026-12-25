@@ -1,0 +1,504 @@
+# typed: strict
+# frozen_string_literal: true
+
+module Mertz
+  module Arranging
+    # Writes a tab as MusicXML, with string and fret on every note.
+    #
+    # Guitar music is written in voices: the upper line and the bass, and the tune in
+    # one of its own when we know which notes it is, so it can be held.
+    class Engraver
+      extend T::Sig
+
+      MUSICXML_VERSION = "3.1"
+
+      # Nylon strings, as MIDI numbers instruments.
+      ACOUSTIC_GUITAR = 25
+      LOUDNESS = T.let(
+        {
+          "ppp" => 20,
+          "pp" => 35,
+          "p" => 50,
+          "mp" => 65,
+          "mf" => 80,
+          "f" => 100,
+          "ff" => 120,
+          "fff" => 127
+        }.freeze,
+        T::Hash[String, Integer]
+      )
+
+      # Which notes belong to the bass voice.
+      # G3, the open third string
+      BASS_BELOW = 55
+
+      # The lowest note of a chord may be higher.
+      BASS_CHORD_BELOW = 60
+      BASS_UNDER_TUNE_BELOW = 53
+
+      # Notes struck together in one voice.
+      class Chord < T::Struct
+        const :start, Integer
+        const :stop, Integer
+        const :places, T::Array[Place]
+      end
+
+      sig { params(tab: Tab).void }
+      def initialize(tab)
+        @tab = tab
+        @voices = T.let(
+          tab.markings.lead.empty? ? two_voices : three_voices,
+          T::Array[T::Array[Chord]]
+        )
+        @document = T.let(MusicXml.document, REXML::Document)
+      end
+
+      sig { returns(String) }
+      def to_s
+        write_score if @document.root.nil?
+        @document.to_s
+      end
+
+      private
+
+      # --- voices ------------------------------------------------------------------
+
+      sig { returns(T::Array[T::Array[Chord]]) }
+      def two_voices
+        upper = T.let([], T::Array[Chord])
+        bass = T.let([], T::Array[Chord])
+        @tab.steps.each_with_index do |step, index|
+          low, *rest = step.shape.places.sort
+          pitch = T.must(low).first
+          if pitch < BASS_BELOW || (rest.any? && pitch < BASS_CHORD_BELOW)
+            bass << Chord.new(start: step.tick, stop: step.ends.fetch(pitch), places: [T.must(low)])
+            upper << chord(rest, index:) if rest.any?
+          else
+            upper << chord([T.must(low), *rest], index:)
+          end
+        end
+
+        [clip(upper), clip(bass)]
+      end
+
+      sig { returns(T::Array[T::Array[Chord]]) }
+      def three_voices
+        voices = @tab.steps.each_with_index.map do |step, index|
+          tune, bass, middle = split(step)
+          [tune, middle, bass].map { |places| chord(places, index:) if places.any? }
+        end
+
+        voices.transpose.map(&:compact).reject(&:empty?).map { |voice| clip(voice) }
+      end
+
+      # The notes of the tune, the bass and what lies between, in that order.
+      sig { params(step: Step).returns([T::Array[Place], T::Array[Place], T::Array[Place]]) }
+      def split(step)
+        places = step.shape.places.sort
+        sung = @tab.markings.lead[step.tick]
+        tune = [places.find { |pitch, _, _| pitch == sung } || places.last].compact if sung
+        places -= tune || []
+        bass = places.first(1).select { |pitch, _, _| pitch < BASS_UNDER_TUNE_BELOW }
+        [tune || [], bass, places - bass]
+      end
+
+      # A chord is written as one length, so it ends where one of its strings is reused.
+      sig { params(places: T::Array[Place], index: Integer).returns(Chord) }
+      def chord(places, index:)
+        step = T.must(@tab.steps[index])
+        strings = places.map { |_, string, _| string }
+        stop = T.must(places.map { |pitch, _, _| step.ends.fetch(pitch) }.max)
+        reused = @tab.steps.drop(index + 1).take_while { |later| later.tick < stop }.find { |later|
+          later.shape.strings.intersect?(strings)
+        }
+        Chord.new(start: step.tick, stop: reused ? reused.tick : stop, places:)
+      end
+
+      # Within a voice, each chord ends where the next one starts.
+      sig { params(voice: T::Array[Chord]).returns(T::Array[Chord]) }
+      def clip(voice)
+        voice.zip(voice.drop(1)).map do |chord, following|
+          stop = following ? [chord.stop, following.start].min : chord.stop
+          Chord.new(start: chord.start, stop:, places: chord.places)
+        end
+      end
+
+      # --- the document ------------------------------------------------------------
+
+      sig { void }
+      def write_score
+        root = add(@document, "score-partwise", attributes: {"version" => MUSICXML_VERSION})
+        break_line(root)
+        add(add(root, "work"), "work-title", @tab.title)
+        break_line(root)
+        write_part_list(root)
+        break_line(root)
+        part = add(root, "part", attributes: {"id" => "P1"})
+        break_line(part)
+        previous = T.let(nil, T.nilable(Measure))
+        @tab.measures.each do |measure|
+          write_measure(part, measure:, previous:)
+          break_line(part)
+          previous = measure
+        end
+      end
+
+      sig do
+        params(
+          parent: REXML::Element,
+          name: String,
+          value: MusicXml::Text,
+          attributes: T::Hash[String, String]
+        )
+          .returns(REXML::Element)
+      end
+      def add(parent, name, value = nil, attributes: {})
+        MusicXml.add(parent, name:, value:, attributes:)
+      end
+
+      # Keeps the file readable, and changes to it easy to compare.
+      sig { params(element: REXML::Element).void }
+      def break_line(element)
+        element.add(REXML::Text.new("\n"))
+      end
+
+      sig { params(root: REXML::Element).void }
+      def write_part_list(root)
+        part = add(add(root, "part-list"), "score-part", attributes: {"id" => "P1"})
+        add(part, "part-name", "Guitar")
+        instrument = add(part, "midi-instrument", attributes: {"id" => "P1-I1"})
+        add(instrument, "midi-program", ACOUSTIC_GUITAR)
+      end
+
+      # --- measures ----------------------------------------------------------------
+
+      # A measure numbered 0 is a pickup, which MusicXML calls implicit.
+      sig { params(part: REXML::Element, measure: Measure, previous: T.nilable(Measure)).void }
+      def write_measure(part, measure:, previous:)
+        element = add(part, "measure", attributes: {"number" => measure.number.to_s})
+        element.add_attribute("implicit", "yes") if measure.number.zero?
+        break_line(element)
+        if previous.nil?
+          write_opening(element, measure:)
+          write_tempo(element, change: T.must(@tab.clock.tempos.first))
+        elsif !same_meter?(measure, previous)
+          write_meter(add(element, "attributes"), measure:)
+          break_line(element)
+        end
+
+        @voices.each_with_index do |voice, index|
+          back_up(element, by: measure.length) if index.positive?
+          write_voice(element, voice:, number: index + 1, measure:)
+        end
+      end
+
+      sig { params(one: Measure, other: Measure).returns(T::Boolean) }
+      def same_meter?(one, other)
+        one.beats == other.beats && one.beat_type == other.beat_type
+      end
+
+      # Key, meter, clef and tuning.
+      sig { params(element: REXML::Element, measure: Measure).void }
+      def write_opening(element, measure:)
+        attributes = add(element, "attributes")
+        add(attributes, "divisions", BEAT)
+        add(add(attributes, "key"), "fifths", @tab.key)
+        write_meter(attributes, measure:)
+        clef = add(attributes, "clef")
+        add(clef, "sign", "G")
+        add(clef, "line", 2)
+        add(clef, "clef-octave-change", -1)
+        write_tuning(add(attributes, "staff-details"))
+        break_line(element)
+      end
+
+      sig { params(attributes: REXML::Element, measure: Measure).void }
+      def write_meter(attributes, measure:)
+        time = add(attributes, "time")
+        add(time, "beats", measure.beats)
+        add(time, "beat-type", measure.beat_type)
+      end
+
+      sig { params(details: REXML::Element).void }
+      def write_tuning(details)
+        add(details, "staff-lines", @tab.tuning.size)
+        @tab.tuning.each_with_index do |pitch, index|
+          name = Arranging.note_name(pitch)
+          string = add(details, "staff-tuning", attributes: {"line" => (index + 1).to_s})
+          add(string, "tuning-step", name[0])
+          add(string, "tuning-alter", 1) if name.include?("#")
+          add(string, "tuning-octave", name[-1])
+        end
+
+        add(details, "capo", @tab.result.capo) if @tab.result.capo.positive?
+      end
+
+      # Guitar Pro only reads a tempo that comes with words, so these are blank. The marker
+      # is a direction of its own.
+      sig { params(element: REXML::Element, change: Tempos::Change).void }
+      def write_tempo(element, change:)
+        speed = change.last.round(half: :even).to_s
+        write_metronome(element, speed:) if @tab.tempo_marks.include?(change)
+        direction = add(element, "direction")
+        add(add(direction, "direction-type"), "words", " ")
+        add(direction, "sound", attributes: {"tempo" => speed})
+        break_line(element)
+      end
+
+      sig { params(element: REXML::Element, speed: String).void }
+      def write_metronome(element, speed:)
+        direction = add(element, "direction", attributes: {"placement" => "above"})
+        metronome = add(add(direction, "direction-type"), "metronome")
+        add(metronome, "beat-unit", "quarter")
+        add(metronome, "per-minute", speed)
+      end
+
+      # The first voice carries the tempos, apart from the one that opens the piece.
+      sig { params(measure: Measure, voice: Integer).returns(T::Array[Tempos::Change]) }
+      def tempos_in(measure, voice:)
+        return [] if voice > 1
+
+        @tab.clock.tempos.drop(1).select { |tick, _| measure.include?(tick.round) }
+      end
+
+      # Goes back to the start of the measure, for the next voice.
+      sig { params(element: REXML::Element, by: Integer).void }
+      def back_up(element, by:)
+        add(add(element, "backup"), "duration", by)
+        break_line(element)
+      end
+
+      # --- notes -------------------------------------------------------------------
+
+      sig do
+        params(
+          element: REXML::Element,
+          voice: T::Array[Chord],
+          number: Integer,
+          measure: Measure
+        )
+          .void
+      end
+      def write_voice(element, voice:, number:, measure:)
+        cues = cues_in(measure, voice: number)
+        tempos = tempos_in(measure, voice: number)
+        cursor = measure.start
+        chords = voice.select { |chord| chord.stop > measure.start && chord.start < measure.stop }
+        # With nothing to play, what is said in this measure goes over its rest.
+        cues.each { |cue| write_cue(element, cue:, voice: number) } if chords.empty?
+        chords.each do |chord|
+          from = [chord.start, measure.start].max
+          to = [chord.stop, measure.stop].min
+          write_rest(element, from: cursor, to: from, voice: number)
+          cues, tempos = write_due(element, cues:, tempos:, measure:, voice: number, upto: from)
+          write_chord(element, chord:, from:, to:, voice: number)
+          cursor = to
+        end
+
+        write_rest(element, from: cursor, to: measure.stop, voice: number)
+        write_tempos(element, changes: tempos, upto: measure.stop)
+      end
+
+      # Writes what is due, and returns the rest. Guitar Pro keeps the last words on a beat,
+      # so the blank ones of a tempo go first.
+      sig do
+        params(
+          element: REXML::Element,
+          cues: T::Array[Cue],
+          tempos: T::Array[Tempos::Change],
+          measure: Measure,
+          voice: Integer,
+          upto: Integer
+        )
+          .returns([T::Array[Cue], T::Array[Tempos::Change]])
+      end
+      def write_due(element, cues:, tempos:, measure:, voice:, upto:)
+        later = write_tempos(element, changes: tempos, upto:)
+        [write_cues(element, cues:, measure:, voice:, upto:), later]
+      end
+
+      # Writes the cues that are due, and returns the others.
+      sig do
+        params(
+          element: REXML::Element,
+          cues: T::Array[Cue],
+          measure: Measure,
+          voice: Integer,
+          upto: Integer
+        )
+          .returns(T::Array[Cue])
+      end
+      def write_cues(element, cues:, measure:, voice:, upto:)
+        due, others = cues.partition { |cue| cue_tick(cue, measure:, voice:) <= upto }
+        due.each { |cue| write_cue(element, cue:, voice:) }
+        others
+      end
+
+      # Writes the changes that are due, and returns the others.
+      sig do
+        params(element: REXML::Element, changes: T::Array[Tempos::Change], upto: Integer)
+          .returns(T::Array[Tempos::Change])
+      end
+      def write_tempos(element, changes:, upto:)
+        due, others = changes.partition { |tick, _| tick.round <= upto }
+        # The others are over before a note is struck.
+        heard = due.select { |change| change == due.last || @tab.tempo_marks.include?(change) }
+        heard.each { |change| write_tempo(element, change:) }
+        others
+      end
+
+      # Rests in the lower voices are hidden, since the voices share a staff.
+      sig { params(element: REXML::Element, from: Integer, to: Integer, voice: Integer).void }
+      def write_rest(element, from:, to:, voice:)
+        NoteValue.split(from, to, grids: @tab.grids).each do |value|
+          note = add(element, "note")
+          note.add_attribute("print-object", "no") if voice > 1
+          add(note, "rest")
+          add(note, "duration", value.length)
+          add(note, "voice", voice)
+          write_type(note, value:)
+          break_line(element)
+        end
+      end
+
+      sig do
+        params(
+          element: REXML::Element,
+          chord: Chord,
+          from: Integer,
+          to: Integer,
+          voice: Integer
+        )
+          .void
+      end
+      def write_chord(element, chord:, from:, to:, voice:)
+        tick = from
+        NoteValue.split(from, to, grids: @tab.grids).each do |value|
+          ties = []
+          ties << "stop" if tick > chord.start
+          tick += value.length
+          ties << "start" if tick < chord.stop
+          chord.places.each_with_index do |place, index|
+            note = add(element, "note")
+            add(note, "chord") if index.positive?
+            write_note(note, place:, start: chord.start, value:, ties:, voice:)
+            break_line(element)
+          end
+        end
+      end
+
+      sig do
+        params(
+          note: REXML::Element,
+          place: Place,
+          start: Integer,
+          value: NoteValue,
+          ties: T::Array[String],
+          voice: Integer
+        )
+          .void
+      end
+      def write_note(note, place:, start:, value:, ties:, voice:)
+        pitch, string, fret = place
+        write_pitch(add(note, "pitch"), pitch:)
+        add(note, "duration", value.length)
+        ties.each { |type| add(note, "tie", attributes: {"type" => type}) }
+        add(note, "voice", voice)
+        write_type(note, value:)
+        add(note, "stem", voice == 1 ? "up" : "down")
+
+        notations = add(note, "notations")
+        ties.each { |type| add(notations, "tied", attributes: {"type" => type}) }
+        technical = add(notations, "technical")
+        add(technical, "string", Hand::STRINGS - string)
+        add(technical, "fret", fret)
+        add(add(technical, "harmonic"), "natural") if harmonic?(pitch, start:)
+      end
+
+      sig { params(pitch: Integer, start: Integer).returns(T::Boolean) }
+      def harmonic?(pitch, start:) = @tab.markings.harmonics.include?([start, pitch])
+
+      # The name of a note value, with its dot or triplet.
+      sig { params(note: REXML::Element, value: NoteValue).void }
+      def write_type(note, value:)
+        add(note, "type", value.name)
+        add(note, "dot") if value.dotted
+        return unless value.triplet
+
+        triplet = add(note, "time-modification")
+        add(triplet, "actual-notes", NoteValue::NOTES_IN_TRIPLET)
+        add(triplet, "normal-notes", NoteValue::NOTES_REPLACED)
+      end
+
+      # The clef already says "sounds an octave lower", so this is the sounding pitch.
+      sig { params(element: REXML::Element, pitch: Integer).void }
+      def write_pitch(element, pitch:)
+        names = @tab.key.negative? ? FLATS : SHARPS
+        name = T.must(names[pitch % OCTAVE])
+        alter = Fifths.accidentals(name[1..].to_s)
+        add(element, "step", name[0])
+        add(element, "alter", alter) unless alter.zero?
+        add(element, "octave", pitch / OCTAVE - 1)
+      end
+
+      # --- dynamics and words ------------------------------------------------------
+
+      sig { params(measure: Measure, voice: Integer).returns(T::Array[Cue]) }
+      def cues_in(measure, voice:)
+        @tab.markings.cues.select { |cue| measure.include?(cue_tick(cue, measure:, voice:)) }
+      end
+
+      # Guitar Pro pulls a dynamic in the middle of a measure back to the barline in
+      # the lower voices, so those voices take it at the next one.
+      sig { params(cue: Cue, measure: Measure, voice: Integer).returns(Integer) }
+      def cue_tick(cue, measure:, voice:)
+        late = (cue.tick - measure.start) % measure.length
+        voice == 1 || late.zero? ? cue.tick : cue.tick - late + measure.length
+      end
+
+      # One direction each: Guitar Pro misplaces a dynamic that shares one with words.
+      # Words and hairpins are only printed once, over the first voice.
+      sig { params(element: REXML::Element, cue: Cue, voice: Integer).void }
+      def write_cue(element, cue:, voice:)
+        write_dynamic(element, cue:, voice:)
+        if voice == 1
+          write_words(element, cue:)
+          write_hairpin(element, cue:)
+        end
+
+        break_line(element)
+      end
+
+      sig { params(element: REXML::Element, cue: Cue, voice: Integer).void }
+      def write_dynamic(element, cue:, voice:)
+        dynamic = cue.dynamic
+        return unless dynamic
+
+        direction = add(element, "direction", attributes: {"placement" => "below"})
+        add(add(add(direction, "direction-type"), "dynamics"), dynamic)
+        add(direction, "voice", voice)
+        add(direction, "sound", attributes: {"dynamics" => LOUDNESS.fetch(dynamic).to_s})
+      end
+
+      sig { params(element: REXML::Element, cue: Cue).void }
+      def write_words(element, cue:)
+        return unless cue.words
+
+        direction = add(element, "direction", attributes: {"placement" => "above"})
+        style = {"font-style" => "italic"}
+        add(add(direction, "direction-type"), "words", cue.words, attributes: style)
+        add(direction, "voice", 1)
+      end
+
+      sig { params(element: REXML::Element, cue: Cue).void }
+      def write_hairpin(element, cue:)
+        hairpin = cue.hairpin
+        return unless hairpin
+
+        direction = add(element, "direction", attributes: {"placement" => "below"})
+        add(add(direction, "direction-type"), "wedge", attributes: {"type" => hairpin})
+        add(direction, "voice", 1)
+      end
+    end
+  end
+end

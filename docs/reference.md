@@ -1,0 +1,129 @@
+# Reference
+
+`mertz help` lists every command and option.
+
+## How it decides
+
+1. It reads the song. A MusicXML score also gives the pickup, the meter and the staves. A recording gives only pitches and times, so the beat is a guess.
+2. It fingers the music as written, trying the usual tunings. Guitar music that is stored at its written pitch, [an octave above where it sounds](https://en.wikipedia.org/wiki/Transposing_instrument#Transposition_at_the_octave), comes down an octave.
+3. If more than 1% of the notes don't fit, or more than 3% of the music lies above the twelfth fret, it arranges the music by a plan. Music on a single track stays as it is, because its hands can't be told apart.
+
+Give `--tuning`, `--transpose`, `--capo` or `--pickup` to overrule it.
+
+## Files
+
+`-o` takes a file name, and the extension decides what you get. Repeat it for more than one.
+
+| Extension | What you get |
+| --- | --- |
+| `.pdf` | Tab with measures, and stems that show the rhythm |
+| `.txt` | Text tab, one column for each note or chord |
+| `.musicxml` | Notation and tab for a notation program |
+| `.mid` | The notes as the tab plays them |
+| `.wav`, `.mp3` | The tab played on a [synthesized string](https://en.wikipedia.org/wiki/Karplus%E2%80%93Strong_string_synthesis), dry and without a player's touch. MP3 needs [LAME](https://lame.sourceforge.io) or [FFmpeg](https://ffmpeg.org) |
+
+## Plans
+
+When Mertz arranges a song, it writes `SONG-plan.yml` with the choices that no rule makes well. Edit it and run the same command again. Delete it to start over. It is [YAML](https://yaml.org), and the top of the file explains each setting.
+
+```yaml
+tuning: drop-d
+transpose: 1
+right: [1, 2]
+left: [3, 4]
+sections:
+  - {from: 0.1, texture: chords, octave: -1, notes: 3, bpm: 44}
+  - {from: 13.1, texture: chords, octave: 0, notes: 3, bpm: 44, bpm_at_end: 34}
+  - {from: 14.1, texture: arpeggio, octave: 0, notes: 4, bpm: 138}
+```
+
+It keeps the whole tune, lets low bells ring on open strings while the hand moves, and thins the chords to what lies near the hand. It takes the top note for the tune, so a tune in the left hand gets lost. Dynamics come from the score: loud passages get full chords, with the bells struck in octaves, and quiet ones stay thin. Tempos come from the score too. Add `bpm_at_end` to a section that speeds up or slows down. Better octaves are up to you.
+
+## Recordings
+
+The first recording takes longer, because Mertz gets a gem and a small model, Spotify's [basic-pitch](https://github.com/spotify/basic-pitch). It needs [FFmpeg](https://ffmpeg.org), and [yt-dlp](https://github.com/yt-dlp/yt-dlp) for web addresses, and says how to install them if they are missing. Only use recordings you're allowed to copy.
+
+It does best on one clean guitar or piano. On eight recordings it wasn't fitted to, it [scored 0.91](https://en.wikipedia.org/wiki/F-score) for finding the right notes at the right time, where 1.0 is perfect. Rhythm is weaker: 48% of the notes land on the right beat when it guesses the tempo, and 90% with `--bpm`. Those recordings are synthesized, so expect less from a microphone in a room. `--meter 3/4` and `--pickup 1` move the barlines.
+
+## Difficulty
+
+From 1 to 10, by grips, speed and shifts. Jumping to a whole chord counts most, and grows with the square of the speed. Past 10 it also says how far, such as `10/10, 61 without the ceiling`.
+
+`mertz audit tab.musicxml` lists the measures that are hard or impossible to play. `mertz check song.mid` points out notes in a MIDI file that are likely to be wrong.
+
+## Theory
+
+Notes keep their [spelling](https://en.wikipedia.org/wiki/Enharmonic_equivalence), so flat keys come out in flats and an augmented fourth is not a diminished fifth.
+
+```ruby
+require "mertz"
+include Mertz
+
+Scale["Ab"].notes.join(" ")                                 # => "Ab Bb C Db Eb F G"
+Scale["C"].mode(:dorian).to_s                               # => "D dorian"
+Scale["A", :harmonic_minor].chords.join(" ")                # => "Am Bdim Caug Dm E F G#dim"
+(PitchClass["C"] + :minor_third).to_s                       # => "Eb"
+Chord["C", :min7].to_s                                      # => "Cm7"
+Chord.parse("D7/F#").tones.map { |t| Fifths.spell(t.fifths) } # => ["D", "F#", "A", "C"]
+```
+
+## Harmony
+
+```ruby
+top = Pitch.parse("E4")
+Fretboard.new.voicings(Chord.parse("Am"), melody: top).first.to_s # => "Am x02x10"
+```
+
+From the command line, these work on [MusicXML](https://www.musicxml.com) scores (`.musicxml`, `.xml` or `.mxl`). `mertz help` lists them all:
+
+```bash
+mertz chords score.musicxml
+mertz voicings D7/F# --limit 3
+mertz blend C Dm --style baroque
+mertz fill skeleton.musicxml -o filled.musicxml
+```
+
+Shapes read from the sixth string to the first, so `x02x10` is an A minor with the third string left out. Add `--json` for output another program can read.
+
+`mertz chords` labels each answer `clear`, `likely` or `unsure`. On 100 movements [kept out of the fitting](https://en.wikipedia.org/wiki/Training,_validation,_and_test_data_sets), those labels agreed with a human analyst 94.5%, 78.1% and 48.4% of the time. `mertz bass` is the weakest tool: 25% of its notes were the composer's own, so use it for ideas.
+
+## Overruling one measure
+
+This plays measure 2 in first position and corrects a wrong note in measure 22:
+
+```ruby
+tab = Arranging::Converter.call(
+  File.binread("piece.mid"),
+  title: "Piece",
+  pins: {2 => 1},
+  fixes: [Arranging::Fix.new(measure: 22, from: "D3", to: "D#3")]
+)
+Arranging::Export.write(tab, path: "piece.pdf")
+```
+
+## Classes
+
+| Part | Classes |
+| --- | --- |
+| Theory | `Pitch`, `PitchClass`, `Interval`, `Scale`, `Chord`, `Key` |
+| Scores | [`Score`](../lib/mertz/score.rb), [`ScoreReader`](../lib/mertz/score_reader.rb), [`ScoreWriter`](../lib/mertz/score_writer.rb) |
+| Harmony | `ChordFinder`, `KeyAdvisor`, `Fretboard`, `Blender`, `ChordFiller`, `BassWriter`, `RuleOfTheOctave`, `Thinner`, `VoiceLeading` |
+| Everything at once | [`Source`](../lib/mertz/source.rb), [`Maker`](../lib/mertz/maker.rb) |
+| Recordings | `Listening::Transcription` and the classes it uses, listed in [`listening.rb`](../lib/mertz/listening.rb) |
+| MIDI and tab | everything under `Arranging`, listed in [`arranging.rb`](../lib/mertz/arranging.rb) |
+
+There are two models of the hand. [`Fretboard`](../lib/mertz/fretboard.rb) measures stretches in millimeters and judges one chord at a time. [`Arranging::Hand`](../lib/mertz/arranging/hand.rb) also prices the movement between chords. They can disagree about a hard grip. Neither knows a [barre](https://en.wikipedia.org/wiki/Barre_chord) that starts above the lowest fret, so both turn down `x35555`, which guitarists play with the ring finger flat. [`data/instrument.json`](../data/instrument.json) holds the limits of the first and [`data/weights.json`](../data/weights.json) the prices of the second.
+
+## Credits
+
+| What | Whose |
+| --- | --- |
+| Finding chords | Pardo and Birmingham, [Algorithms for Chordal Analysis](https://doi.org/10.1162/014892602760137167), 2002. The weights were fitted to analyses in the [When in Rome](https://github.com/MarkGotham/When-in-Rome) corpus, which is not included here. |
+| Finding the key | Krumhansl and Kessler's [key profiles](https://doi.org/10.1037/0033-295X.89.4.334), 1982 |
+| [Voice leading](https://en.wikipedia.org/wiki/Voice_leading) | Tymoczko, [The Geometry of Musical Chords](https://doi.org/10.1126/science.1126287), 2006 |
+| Harmonizing a bass line | The eighteenth-century [rule of the octave](https://en.wikipedia.org/wiki/Rule_of_the_octave) |
+| Finding the beat | Ellis, [Beat Tracking by Dynamic Programming](https://doi.org/10.1080/09298210701653344), 2007 |
+| The sound of a string | Karplus and Strong, [Digital Synthesis of Plucked-String and Drum Timbres](https://doi.org/10.2307/3680062), 1983 |
+| Hearing notes | Spotify's [basic-pitch](https://github.com/spotify/basic-pitch) |
+
+Mertz depends on [midilib](https://github.com/jimm/midilib), [Prawn](https://prawnpdf.org), [REXML](https://github.com/ruby/rexml), [rubyzip](https://github.com/rubyzip/rubyzip), [WaveFile](https://wavefilegem.com) and [sorbet-runtime](https://sorbet.org/docs/runtime), and on [onnxruntime](https://github.com/ankane/onnxruntime-ruby) if you use `listen`. Each keeps its own license, and none of them is bundled here.

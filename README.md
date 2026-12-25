@@ -1,0 +1,52 @@
+# Mertz
+
+Guitar tab from any music.
+
+```bash
+mertz song.mid
+```
+
+That writes `song-guitar.pdf`. The song can be a [MIDI](https://en.wikipedia.org/wiki/MIDI) file, a [MusicXML](https://www.musicxml.com) score, a recording, a video or a web address:
+
+```bash
+mertz "https://www.youtube.com/watch?v=VIDEO_ID"
+```
+
+Mertz picks the key, the tuning and every fingering. If a guitar can't play the music as written, as with most piano music, it arranges it.
+
+## Install
+
+You need [Ruby](https://www.ruby-lang.org/en/documentation/installation/) 4.0 or later.
+
+```bash
+gem install mertz
+```
+
+## Change the result
+
+| To get | Do this |
+| --- | --- |
+| Something you can hear | `mertz song.mid -o song.mp3` |
+| A file for [MuseScore](https://musescore.org) or [Guitar Pro](https://en.wikipedia.org/wiki/Guitar_Pro) | `mertz song.mid -o song.musicxml` |
+| Another arrangement | Edit the `song-plan.yml` it wrote, and run the same command again |
+| Better rhythm from a recording | Count the beats and add `--bpm 72` |
+
+The same input always gives the same tab.
+
+## From Ruby
+
+```ruby
+require "mertz"
+
+tab = Mertz.tab("song.mid")
+puts tab.text
+```
+
+## More
+
+- [Reference](docs/reference.md): plans, chords, keys and voicings
+- [Limits](docs/limits.md)
+- [Contributing](docs/contributing.md)
+- [Credits](docs/reference.md#credits)
+
+It is named after [Johann Kaspar Mertz](https://en.wikipedia.org/wiki/Johann_Kaspar_Mertz), whose guitar pieces taught it to finger. [MIT license](LICENSE.txt).

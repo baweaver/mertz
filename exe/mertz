@@ -1,0 +1,8 @@
+#!/usr/bin/env ruby
+# typed: strict
+# frozen_string_literal: true
+
+Encoding.default_external = Encoding::UTF_8
+require "mertz/cli"
+
+exit Mertz::CLI.run(ARGV)

@@ -1,0 +1,50 @@
+# Only the metrics. rubyfmt does the formatting, and Sorbet the types.
+#
+# These catch a method that does two jobs. They can't tell whether the code is clear.
+AllCops:
+  DisabledByDefault: true
+  SuggestExtensions: false
+  TargetRubyVersion: 4.0
+  Exclude:
+    - sorbet/**/*
+    - spec/**/*
+    - tmp/**/*
+
+# Lines in the body, without comments and blank lines.
+Metrics/MethodLength:
+  Enabled: true
+  Max: 15
+
+# Ways through a method. Blocks and safe navigation count too.
+Metrics/CyclomaticComplexity:
+  Enabled: true
+  Max: 10
+
+Metrics/PerceivedComplexity:
+  Enabled: true
+  Max: 10
+
+# Assignments, calls and conditions together. The default of 17 suits web applications.
+# Code that works out positions and costs needs more names than that.
+Metrics/AbcSize:
+  Enabled: true
+  Max: 40
+
+Metrics/BlockNesting:
+  Enabled: true
+  Max: 2
+
+# Keyword arguments say what they are, so only the others count.
+Metrics/ParameterLists:
+  Enabled: true
+  Max: 3
+  CountKeywordArgs: false
+
+# Without comments and blank lines. Signatures count, and often take several.
+Metrics/ClassLength:
+  Enabled: true
+  Max: 450
+
+Metrics/ModuleLength:
+  Enabled: true
+  Max: 450

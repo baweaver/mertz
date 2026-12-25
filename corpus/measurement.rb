@@ -1,0 +1,237 @@
+# typed: strict
+# frozen_string_literal: true
+
+require "tmpdir"
+
+require_relative "piece"
+
+module Corpus
+  # How well one tab turned out.
+  class Measurement < T::Struct
+    extend T::Sig
+
+    BASELINE = T.let(File.join(FOLDER, "baseline.json"), String)
+
+    const :name, String
+
+    # 1 to 10
+    const :difficulty, Integer
+
+    # Percent of moments with the highest note at its own pitch.
+    const :top_kept, Integer
+
+    # Percent of moments with the lowest note, in any octave.
+    const :bass_kept, Integer
+
+    # Percent of notes that are there, in any octave.
+    const :notes_kept, Integer
+
+    # Notes no hand could reach.
+    const :left_out, Integer
+
+    # Notes moved an octave to avoid a jump.
+    const :octaved, Integer
+
+    # Measures with something a hand can't do.
+    const :impossible, Integer
+
+    # Hard grips.
+    const :hard, Integer
+
+    # Measures with a lot of movement.
+    const :flagged, Integer
+
+    # Whether the notes alone give the key signature.
+    const :key_found, T::Boolean
+
+    class << self
+      extend T::Sig
+
+      # Every piece as a tab, and one song as a solo.
+      sig { returns(T::Array[Measurement]) }
+      def all
+        solo = T.must(PIECES.find { |piece| piece.name == SOLO })
+        PIECES.map { |piece| of_tab(piece) } << of_solo(solo)
+      end
+
+      sig { params(piece: Piece).returns(Measurement) }
+      def of_tab(piece)
+        tab = piece.tab
+        top = percent(moments(piece)) { |tick, pitches|
+          heard_in(tab).fetch(tick, []).include?(pitches.max)
+        }
+        measure(tab, piece:, name: piece.name, top_kept: top)
+      end
+
+      sig { params(piece: Piece).returns(Measurement) }
+      def of_solo(piece)
+        made = piece.solo
+        measure(made.tab, piece:, name: "#{piece.name} (solo)", top_kept: made.tune_kept)
+      end
+
+      sig { returns(T::Array[Measurement]) }
+      def baseline = JSON.parse(File.read(BASELINE), symbolize_names: true).map { |row| new(**row) }
+
+      sig { params(rows: T::Array[Measurement]).void }
+      def save_baseline(rows)
+        File.write(BASELINE, "#{JSON.pretty_generate(rows.map(&:serialize))}\n")
+      end
+
+      private
+
+      sig do
+        params(
+          tab: Mertz::Arranging::Tab,
+          piece: Piece,
+          name: String,
+          top_kept: Integer
+        )
+          .returns(Measurement)
+      end
+      def measure(tab, piece:, name:, top_kept:)
+        report = audit(tab)
+        new(
+          name:,
+          difficulty: tab.level,
+          top_kept:,
+          bass_kept: bass_kept(tab, piece:),
+          notes_kept: notes_kept(tab, piece:),
+          left_out: tab.result.dropped.size,
+          octaved: tab.result.octaved.values.sum,
+          impossible: report.impossible.size,
+          hard: report.hard_grips.size,
+          flagged: report.rows.count(&:flagged),
+          key_found: key_found?(piece)
+        )
+      end
+
+      sig { params(tab: Mertz::Arranging::Tab, piece: Piece).returns(Integer) }
+      def bass_kept(tab, piece:)
+        heard = heard_in(tab)
+        percent(moments(piece)) { |tick, pitches|
+          same_name?(pitches.min, among: heard.fetch(tick, []))
+        }
+      end
+
+      sig { params(tab: Mertz::Arranging::Tab, piece: Piece).returns(Integer) }
+      def notes_kept(tab, piece:)
+        heard = heard_in(tab)
+        notes = moments(piece).flat_map { |tick, pitches| pitches.map { |pitch| [tick, pitch] } }
+        percent(notes) { |tick, pitch| same_name?(pitch, among: heard.fetch(tick, [])) }
+      end
+
+      # The original, transposed: tick => pitches struck there.
+      sig { params(piece: Piece).returns(T::Hash[Integer, T::Array[Integer]]) }
+      def moments(piece)
+        notes, = Mertz::Arranging::Midi.quantise(Mertz::Arranging::Midi.read(piece.midi).notes)
+        notes.group_by(&:first).transform_values { |struck|
+          struck.map { |_, _, pitch| pitch + piece.transpose }
+        }
+      end
+
+      # What a player would sound: tick => pitches struck there.
+      sig { params(tab: Mertz::Arranging::Tab).returns(T::Hash[Integer, T::Array[Integer]]) }
+      def heard_in(tab) = tab.steps.to_h { |step| [step.tick, step.shape.pitches] }
+
+      sig { params(pitch: Integer, among: T::Array[Integer]).returns(T::Boolean) }
+      def same_name?(pitch, among:) = among.any? { |other| (other - pitch) % Mertz::OCTAVE == 0 }
+
+      # Rounded down, so 100 means every one of them.
+      sig do
+        params(
+          items: T::Enumerable[T.untyped],
+          test: T.proc.params(first: T.untyped, second: T.untyped).returns(T::Boolean)
+        )
+          .returns(Integer)
+      end
+      def percent(items, &test) = 100 * T.unsafe(items).count(&test) / items.count
+
+      sig { params(tab: Mertz::Arranging::Tab).returns(Mertz::Arranging::Audit) }
+      def audit(tab)
+        Dir.mktmpdir do |folder|
+          path = File.join(folder, "tab.musicxml")
+          Mertz::Arranging::Export.write(tab, path:)
+          Mertz::Arranging::Audit.new(path)
+        end
+      end
+
+      sig { params(piece: Piece).returns(T::Boolean) }
+      def key_found?(piece)
+        song = Mertz::Arranging::Midi.read(piece.midi)
+        weights = Array.new(Mertz::OCTAVE, 0.0)
+        song.notes.each { |start, stop, pitch| weights[pitch % Mertz::OCTAVE] += stop - start }
+        Mertz::Key.from_weights(weights).signature == T.must(song.keys.first).last
+      end
+    end
+
+    # Which way each number goes when a result gets worse.
+    WORSE = T.let(
+      {
+        "difficulty" => 1,
+        "top_kept" => -1,
+        "bass_kept" => -1,
+        "notes_kept" => -1,
+        "left_out" => 1,
+        "octaved" => 1,
+        "impossible" => 1,
+        "hard" => 1,
+        "flagged" => 1
+      }.freeze,
+      T::Hash[String, Integer]
+    )
+
+    # What got worse since an earlier measurement, such as "left_out 0 -> 2".
+    sig { params(earlier: Measurement).returns(T::Array[String]) }
+    def worse_than(earlier)
+      now, before = serialize, earlier.serialize
+      worse = WORSE.filter_map do |name, direction|
+        change = now.fetch(name) - before.fetch(name)
+        "#{name} #{before[name]} -> #{now[name]}" if (change * direction).positive?
+      end
+
+      worse << "key_found true -> false" if earlier.key_found && !key_found
+      worse
+    end
+
+    HEADINGS = T.let(
+      %w[
+        difficulty
+        top_kept
+        bass_kept
+        notes_kept
+        left_out
+        octaved
+        impossible
+        hard
+        flagged
+        key_found
+      ].freeze,
+      T::Array[String]
+    )
+    NAME_WIDTH = 34
+    COLUMN_WIDTH = 11
+
+    sig { returns(String) }
+    def self.headings
+      " " * NAME_WIDTH + HEADINGS.map { |heading| heading.rjust(COLUMN_WIDTH) }.join
+    end
+
+    # One line of a table under those headings.
+    sig { returns(String) }
+    def to_s
+      values = [
+        difficulty,
+        top_kept,
+        bass_kept,
+        notes_kept,
+        left_out,
+        octaved,
+        impossible,
+        hard,
+        flagged,
+        key_found
+      ]
+      name.ljust(NAME_WIDTH) + values.map { |value| value.to_s.rjust(COLUMN_WIDTH) }.join
+    end
+  end
+end

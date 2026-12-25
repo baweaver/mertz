@@ -43,14 +43,9 @@ module Mertz
       # Frets on the first string that need no shift from the lowest positions.
       LOW_FRETS = 5
 
-      # How far up the neck a beginner's ceiling lets a piece go. From FREE on, anything up to
-      # the twelfth fret is fine, and so is the fifteenth for a few notes.
+      # From this ceiling on, a phrase may go as high as Height allows. Below it, the limit is
+      # for a beginner.
       FREE = 3
-      FREE_FRETS = 12
-      FEW_FRETS = 15
-
-      # The share of a phrase's notes that may lie between the two.
-      FEW = 0.25
       FRETS_PER_LEVEL = 2
       FIRST_FRETS = 1
 
@@ -112,6 +107,7 @@ module Mertz
       end
       def initialize(tab, ceiling:, highlights: [])
         @tab = tab
+        @height = T.let(Height.new(tab.tuning), Height)
         @ceiling = T.let(ceiling.to_f, Float)
         @highlights = T.let(highlights, T::Array[T::Range[Integer]])
         @lead = T.let(tab.markings.lead.empty? ? tops : tab.markings.lead, T::Hash[Integer, Integer])
@@ -150,6 +146,12 @@ module Mertz
       sig { params(tab: Tab).returns(T::Array[Integer]) }
       def stubborn(tab) = too_hard(tab).map(&:number)
 
+      # Whether a phrase goes higher than the ceiling allows, and could come down.
+      sig { returns(T::Boolean) }
+      def high?
+        Phrases.of(@tab).any? { |phrase| @height.comes_down?(sung_in(phrase), limit: frets_for(phrase)) }
+      end
+
       # The share of its tempo at which a tab would be easy enough, if there is one.
       sig { params(tab: Tab).returns(T.nilable(Float)) }
       def tempo_for(tab)
@@ -173,7 +175,7 @@ module Mertz
       sig { params(ceiling: Float).returns(Integer) }
       def highest_fret(ceiling)
         frets = (FRETS_PER_LEVEL * ceiling + FIRST_FRETS).round
-        ceiling < FREE ? frets : [frets, FREE_FRETS].max
+        ceiling < FREE ? frets : [frets, Height::FREE_FRETS].max
       end
 
       # The measures of every passage that is too hard.
@@ -501,23 +503,16 @@ module Mertz
       # so that its shape stays and the tune only changes octave where it breathes.
       sig { params(notes: T::Array[Part], phrase: T::Array[Measure]).returns(T::Array[Part]) }
       def lowered(notes, phrase:)
-        first, last = T.must(phrase.first).start, T.must(phrase.last).stop
-        sung = @lead.filter_map { |tick, pitch| pitch if tick >= first && tick < last }
-        low = sung.min or return notes
-        return notes unless too_high?(sung, limit: T.must(@tab.tuning.last) + frets_for(phrase))
-        return notes if low - OCTAVE < T.must(@tab.tuning.first)
+        return notes unless @height.comes_down?(sung_in(phrase), limit: frets_for(phrase))
 
         notes.map { |note| note.with(pitch: note.pitch - OCTAVE) }
       end
 
-      # Past the limit by a few notes and a few frets is all right, unless the limit is there
-      # for a beginner.
-      sig { params(sung: T::Array[Integer], limit: Integer).returns(T::Boolean) }
-      def too_high?(sung, limit:)
-        over = sung.count { |pitch| pitch > limit }
-        return over.positive? if limit < T.must(@tab.tuning.last) + FREE_FRETS
-
-        over > FEW * sung.size || T.must(sung.max) > limit + FEW_FRETS - FREE_FRETS
+      # The pitches of the tune in a phrase.
+      sig { params(phrase: T::Array[Measure]).returns(T::Array[Integer]) }
+      def sung_in(phrase)
+        first, last = T.must(phrase.first).start, T.must(phrase.last).stop
+        @lead.filter_map { |tick, pitch| pitch if tick >= first && tick < last }
       end
 
       # How high a phrase may go.

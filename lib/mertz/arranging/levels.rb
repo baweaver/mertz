@@ -8,9 +8,9 @@ module Mertz
     class Levels
       extend T::Sig
 
-      # The most that each may be, on the scale of Grade#strain.
-      MAIN = 4.0
-      EASY = 2.2
+      # The most that each may be before rounding, on the scale of Grade#strain.
+      MAIN = 4.5
+      EASY = 2.5
 
       # The ceilings to try, from the hardest.
       CEILINGS = T.let([4, 3, 2, 1].freeze, T::Array[Integer])
@@ -39,15 +39,24 @@ module Mertz
         {
           main:,
           easy: (easy if easy && strain(easy) < strain(main) - APART),
-          full: (@full if strain(@full) > strain(main) + APART)
+          full: (@full if high? || strain(@full) > strain(main) + APART)
         }.compact
       end
 
       # The fullest that is easy enough, or as near as it gets.
       sig { returns(Tab) }
-      def main = @main ||= T.let(main?(@full) ? @full : main_of([@full, *easier]), T.nilable(Tab))
+      def main
+        @main ||= T.let(
+          main?(@full) && !high? ? @full : main_of([*(@full unless high?), *easier]),
+          T.nilable(Tab)
+        )
+      end
 
       private
+
+      # Whether the full version spends too long high up the neck.
+      sig { returns(T::Boolean) }
+      def high? = Simplifier.new(@full, ceiling: T.must(CEILINGS.first)).high?
 
       # From the hardest. Being playable matters more than a fuller high point.
       sig { returns(T::Array[Tab]) }

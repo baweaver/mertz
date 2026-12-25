@@ -3,6 +3,7 @@
 ## Unreleased
 
 - Barlines stay in place after a measure that is split in two at a repeat, in MusicXML scores.
+- A tempo change after the last note no longer stops the text tab from being written.
 - Tempo markers are only printed for speeds that last a measure, so a recorded performance no longer fills the page with them.
 
 ## 0.1.0 (2026-12-25)

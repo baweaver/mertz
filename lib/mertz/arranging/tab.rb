@@ -63,7 +63,11 @@ module Mertz
 
       # The tempos to print a marker for.
       sig { returns(T::Array[Tempos::Change]) }
-      def tempo_marks = Tempos.sudden(clock.tempos)
+      def tempo_marks
+        # Some files set another tempo after the music is over.
+        finish = T.must(measures.last).stop
+        Tempos.sudden(clock.tempos.select { |tick, _| tick.round < finish })
+      end
 
       # How hard it is, or how hard some of its measures are.
       sig { params(measures: T.nilable(T::Range[Integer])).returns(Grade) }

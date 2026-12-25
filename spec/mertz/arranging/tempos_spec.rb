@@ -62,6 +62,15 @@ module Mertz
         expect(score[/<measure number="1">.*?<\/measure>/m]).to include("Lento")
       end
 
+      it "ignores a tempo that comes after the last note" do
+        song = blank_song.with(
+          tracks: [[[0, BAR, 60]]],
+          tempos: [[0.0, 60.0], [BAR - 0.2, 90.0], [9.0 * BAR, 120.0]]
+        )
+        tab = Converter.new(song, title: "x").tab(tuning: "standard")
+        expect(tab.text).not_to include("Tempo by bar")
+      end
+
       it "grades some of its measures" do
         slow, fast = tab.grade(measures: 1..2), tab.grade(measures: 3..4)
         expect(fast.speed).to be > 2 * slow.speed

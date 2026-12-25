@@ -21,6 +21,10 @@ module Mertz
     sig { returns(T::Boolean) }
     attr_reader :easy_enough
 
+    # The measures that were allowed to be harder, because they matter most.
+    sig { returns(T::Array[T::Range[Integer]]) }
+    attr_reader :highlights
+
     # Measures that are harder than was asked, though the whole is not.
     sig { returns(T::Array[Integer]) }
     attr_reader :stubborn
@@ -35,7 +39,8 @@ module Mertz
     attr_reader :draft
 
     # pickup overrules what the source says. difficulty is the hardest the tab may be, from
-    # 1 to 10, and overrules the plan.
+    # 1 to 10, and highlights are measures that may be harder. Both overrule the plan. Without
+    # highlights Mertz looks for the high point itself.
     sig do
       params(
         source: Source,
@@ -44,7 +49,8 @@ module Mertz
         transpose: T.nilable(T.any(Integer, String)),
         capo: Integer,
         pickup: T.nilable(Float),
-        difficulty: T.nilable(Integer)
+        difficulty: T.nilable(Integer),
+        highlights: T.nilable(T::Array[T::Range[Integer]])
       )
         .void
     end
@@ -55,7 +61,8 @@ module Mertz
       transpose: nil,
       capo: 0,
       pickup: nil,
-      difficulty: nil
+      difficulty: nil,
+      highlights: nil
     )
       @source = source
       @plan = plan
@@ -64,6 +71,8 @@ module Mertz
       @capo = capo
       @pickup = T.let(pickup || source.pickup, Float)
       @difficulty = T.let(difficulty || plan&.difficulty, T.nilable(Integer))
+      @wanted = T.let(highlights || plan&.passages, T.nilable(T::Array[T::Range[Integer]]))
+      @highlights = T.let([], T::Array[T::Range[Integer]])
       @draft = T.let(nil, T.nilable(String))
       @slower = T.let(nil, T.nilable(Float))
       @natural = T.let(nil, T.nilable(Arranging::Natural))
@@ -89,12 +98,21 @@ module Mertz
     sig { params(tab: Arranging::Tab).returns(Arranging::Tab) }
     def eased(tab)
       ceiling = @difficulty or return tab
-      simplifier = Arranging::Simplifier.new(tab, ceiling:)
+      @highlights = @wanted || [Arranging::Climax.new(tab).measures].compact
+      simplifier = Arranging::Simplifier.new(tab, ceiling:, highlights: @highlights)
       easier = simplifier.call
-      @easy_enough = easier.grade.strain.round <= ceiling
+      @easy_enough = simplifier.strain(easier).round <= ceiling
       @stubborn = simplifier.stubborn(easier)
       @slower = simplifier.tempo_for(easier) unless @easy_enough
+      @draft = note_highlights(@draft) if @draft
       easier
+    end
+
+    # Adds what was found to the plan, so that a person can change it.
+    sig { params(draft: String).returns(String) }
+    def note_highlights(draft)
+      places = @highlights.map { |numbers| Arranging::Piano::Plan.place_of(numbers) }
+      draft + YAML.dump("highlights" => places).delete_prefix("---\n")
     end
 
     sig { returns(Arranging::Midi::Song) }

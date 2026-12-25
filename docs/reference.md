@@ -41,7 +41,7 @@ It keeps the whole tune, lets low bells ring on open strings while the hand move
 
 ## Difficulty
 
-Every tab gets a grade from 1 to 10. Of ten pieces that [ABRSM](https://www.abrsm.org) sets for its guitar exams, those for Grades 1 to 3 come out at 2 or 3, and those for Grade 8 at 5 or 6.
+Every tab gets a grade from 1 to 10, by grips, speed and shifts. Jumping to a whole chord counts most, and grows with the square of the speed. Past 10 it also says how far, such as `10/10, 61 without the ceiling`. Of ten pieces that [ABRSM](https://www.abrsm.org) sets for its guitar exams, those for Grades 1 to 3 come out at 2 or 3, and those for Grade 8 at 5 or 6.
 
 `--difficulty 4` sets a ceiling for the whole piece. No three measures in a row may be more than two and a half times as hard. Where they are, Mertz sheds a little more each time:
 
@@ -54,19 +54,35 @@ Every tab gets a grade from 1 to 10. Of ten pieces that [ABRSM](https://www.abrs
 
 Measures that are easy enough stay as they are. If the notes alone don't get there, Mertz says which measures stay hard, or at what tempo it would be easy enough.
 
+Chords get lighter too:
+
+| Ceiling | Notes in a chord | Fingers that land after a quick jump |
+| --- | --- | --- |
+| 1 to 2 | 3 | 1 |
+| 3 to 4 | 4 | 2 |
+| 5 | 4 | 3 |
+| 6 to 7 | 5 | 3 |
+| 8 to 10 | 5 | 4 |
+
+Inner notes stay at least a minor third from their neighbors, and a fourth low down. Open strings don't count as fingers.
+
+The high point of a piece may be up to three levels harder than the ceiling. Mertz looks for where it is loudest, the tune is highest and there are the most notes, and says which measures it chose. `--highlight 45-52` picks others, more than once if you like, and `--highlight none` holds the whole piece to the ceiling. In a plan it is a list:
+
+```yaml
+difficulty: 4
+highlights:
+- 45-52
+```
+
 It also says how hard the music is as written, with every note the composer put down. Rachmaninoff's Prelude in C sharp minor is a 61 with 17% of its notes out of reach.
+
+`mertz audit tab.musicxml` lists the measures that are hard or impossible to play. `mertz check song.mid` points out notes in a MIDI file that are likely to be wrong.
 
 ## Recordings
 
 The first recording takes longer, because Mertz gets a gem and a small model, Spotify's [basic-pitch](https://github.com/spotify/basic-pitch). It needs [FFmpeg](https://ffmpeg.org), and [yt-dlp](https://github.com/yt-dlp/yt-dlp) for web addresses, and says how to install them if they are missing. Only use recordings you're allowed to copy.
 
 It does best on one clean guitar or piano. On eight recordings it wasn't fitted to, it [scored 0.91](https://en.wikipedia.org/wiki/F-score) for finding the right notes at the right time, where 1.0 is perfect. Rhythm is weaker: 48% of the notes land on the right beat when it guesses the tempo, and 90% with `--bpm`. Those recordings are synthesized, so expect less from a microphone in a room. `--meter 3/4` and `--pickup 1` move the barlines.
-
-## Difficulty
-
-From 1 to 10, by grips, speed and shifts. Jumping to a whole chord counts most, and grows with the square of the speed. Past 10 it also says how far, such as `10/10, 61 without the ceiling`.
-
-`mertz audit tab.musicxml` lists the measures that are hard or impossible to play. `mertz check song.mid` points out notes in a MIDI file that are likely to be wrong.
 
 ## Theory
 

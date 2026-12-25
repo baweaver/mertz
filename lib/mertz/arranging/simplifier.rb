@@ -56,6 +56,25 @@ module Mertz
       # Semitones that make a chord what it is, counted from the bass: thirds and sevenths.
       TELLING = T.let([3, 4, 10, 11].freeze, T::Array[Integer])
 
+      # The most notes in a chord, up to each ceiling.
+      MOST_NOTES = T.let({2.0 => 3, 5.0 => 4, 10.0 => 5}.freeze, T::Hash[Float, Integer])
+
+      # The fewest semitones between two notes of a chord. Low down they need more room, or
+      # they turn to mud.
+      CLOSEST = 3
+      CLOSEST_LOW = 5
+      LOW = 53
+
+      # How many fingers may land together after a jump, up to each ceiling.
+      LANDING = T.let({2.0 => 1, 4.0 => 2, 7.0 => 3, 10.0 => 4}.freeze, T::Hash[Float, Integer])
+
+      # A jump goes at least this many frets, in less than this many seconds.
+      JUMP = 2
+      TIME_TO_LAND = 1.0
+
+      # How often to look for jumps again, since a new fingering has new ones.
+      LOOKS = 4
+
       # Semitones between the tune and what lies under it.
       CLEARANCE = 2
 
@@ -68,42 +87,53 @@ module Mertz
       # A sixteenth note, or a note of a triplet, is quick.
       HALF_BEAT = T.let(BEAT / 2, Integer)
 
-      # ceiling is on the scale of Grade#level, from 1 to 10.
-      sig { params(tab: Tab, ceiling: Numeric).void }
-      def initialize(tab, ceiling:)
+      # How many levels harder the passages that matter most may be.
+      STRETCH = 3
+
+      # ceiling is on the scale of Grade#level, from 1 to 10. highlights are the numbers of
+      # measures that may be harder.
+      sig do
+        params(tab: Tab, ceiling: Numeric, highlights: T::Array[T::Range[Integer]]).void
+      end
+      def initialize(tab, ceiling:, highlights: [])
         @tab = tab
         @ceiling = T.let(ceiling.to_f, Float)
+        @highlights = T.let(highlights, T::Array[T::Range[Integer]])
         @lead = T.let(tab.markings.lead.empty? ? tops : tab.markings.lead, T::Hash[Integer, Integer])
         @levels = T.let({}, T::Hash[Measure, Integer])
+
+        # Where the hand lands after a jump, and needs a lighter chord.
+        @landings = T.let(Set.new, T::Set[Integer])
       end
 
       # The first version under the ceiling, or the easiest there is.
       sig { returns(Tab) }
       def call
-        return @tab if under?(@tab)
+        return @tab if airy? && landings(@tab).empty? && under?(@tab)
 
         best = shed(down: 0)
         return best if under?(best) || !room_below?
 
         lower = shed(down: OCTAVE)
-        lower.grade.strain < best.grade.strain ? lower : best
+        strain(lower) < strain(best) ? lower : best
       end
 
       # Whether the whole and every passage are easy enough.
       sig { params(tab: Tab, clock: Clock).returns(T::Boolean) }
       def under?(tab, clock: tab.clock)
-        whole = Grade.for(tab.steps, clock:).strain
-        whole.round <= @ceiling && passages(tab, clock:).none? { |_, strain| strain > allowed }
+        strain(tab, clock:).round <= @ceiling && passages(tab, clock:).none? { |_, load| load > 1 }
+      end
+
+      # How hard a tab is, apart from the passages that may be harder.
+      sig { params(tab: Tab, clock: Clock).returns(Float) }
+      def strain(tab, clock: tab.clock)
+        rest = tab.steps.reject { |step| highlight_at(measure_of(step.tick)) }
+        rest.empty? ? 0.0 : Grade.for(rest, clock:).strain
       end
 
       # The numbers of the measures that are still too hard.
       sig { params(tab: Tab).returns(T::Array[Integer]) }
-      def stubborn(tab)
-        passages(tab)
-          .select { |_, strain| strain > allowed }
-          .flat_map { |measures, _| measures.map(&:number) }
-          .uniq
-      end
+      def stubborn(tab) = too_hard(tab).map(&:number)
 
       # The share of its tempo at which a tab would be easy enough, if there is one.
       sig { params(tab: Tab).returns(T.nilable(Float)) }
@@ -116,33 +146,92 @@ module Mertz
 
       private
 
-      sig { returns(Integer) }
-      def highest_fret = (FRETS_PER_LEVEL * @ceiling + FIRST_FRETS).round
+      sig { params(measure: Measure).returns(T.nilable(T::Range[Integer])) }
+      def highlight_at(measure) = @highlights.find { |numbers| numbers.cover?(measure.number) }
+
+      sig { params(measure: Measure).returns(Float) }
+      def ceiling_of(measure) = highlight_at(measure) ? stretched : @ceiling
 
       sig { returns(Float) }
-      def allowed = [PASSAGE * @ceiling, EASIEST_PASSAGE].max
+      def stretched = [@ceiling + STRETCH, Grade::LEVELS.end.to_f].min
+
+      sig { params(measure: Measure).returns(Integer) }
+      def highest_fret(measure) = (FRETS_PER_LEVEL * ceiling_of(measure) + FIRST_FRETS).round
+
+      # The measures of every passage that is too hard.
+      sig { params(tab: Tab).returns(T::Array[Measure]) }
+      def too_hard(tab) = passages(tab).select { |_, load| load > 1 }.flat_map(&:first).uniq
 
       # Sheds a step at a time until the tab is easy enough or there is nothing left to shed.
       sig { params(down: Integer).returns(Tab) }
       def shed(down:)
         @levels.clear
+        @landings.clear
         best = T.let(nil, T.nilable(Tab))
         loop do
-          tab = solve(down:)
-          best = tab if best.nil? || tab.grade.strain < best.grade.strain
+          tab = lighten(solve(down:), down:)
+          best = tab if best.nil? || strain(tab) < strain(best)
           return give_back(tab, down:) if under?(tab)
           return relieved(best, last: tab, down:) unless ease(tab)
         end
+      end
+
+      # Takes weight off the chords that the hand has to jump to, until none is too heavy.
+      sig { params(tab: Tab, down: Integer).returns(Tab) }
+      def lighten(tab, down:)
+        LOOKS.times do
+          found = landings(tab).reject { |tick| @landings.include?(tick) }
+          break if found.empty?
+
+          @landings.merge(found)
+          tab = solve(down:)
+        end
+
+        tab
+      end
+
+      # Where too many fingers land together after a jump. An open string on the way gives
+      # the hand time to move.
+      sig { params(tab: Tab).returns(T::Array[Integer]) }
+      def landings(tab)
+        hand = T.let(nil, T.nilable(Integer))
+        before = T.let(nil, T.nilable(Step))
+        tab
+          .steps
+          .select do |step|
+            from = hand
+            hand, = Hand.yardstick.move(hand, shape: step.shape)
+            frets = from && hand ? (hand - from).abs : 0
+            heavy = heavy?(step, after: before, frets:, clock: tab.clock)
+            before = step
+            heavy
+          end
+          .map(&:tick)
+      end
+
+      sig { params(step: Step, after: T.nilable(Step), frets: Integer, clock: Clock).returns(T::Boolean) }
+      def heavy?(step, after:, frets:, clock:)
+        return false if frets < JUMP || after.nil? || after.shape.hand.nil?
+
+        most = up_to(LANDING, measure: measure_of(step.tick))
+        time = clock.seconds_at(step.tick) - clock.seconds_at(after.tick)
+        step.shape.fingers.values.uniq.size > most && time < TIME_TO_LAND
+      end
+
+      # What a table allows under the ceiling of a measure.
+      sig { params(table: T::Hash[Float, Integer], measure: Measure).returns(Integer) }
+      def up_to(table, measure:)
+        ceiling = ceiling_of(measure)
+        T.must(table.find { |most, _| ceiling <= most }).last
       end
 
       # Where nothing helped, the bass comes back: a passage that stays hard may as well sound
       # like something.
       sig { params(best: Tab, last: Tab, down: Integer).returns(Tab) }
       def relieved(best, last:, down:)
-        stubborn = passages(last).select { |_, strain| strain > allowed }.flat_map(&:first).uniq
-        stubborn.each { |measure| @levels[measure] = [level_of(measure), INNER].min }
+        too_hard(last).each { |measure| @levels[measure] = [level_of(measure), INNER].min }
         fuller = solve(down:)
-        worth_it = fuller.grade.strain <= [@ceiling, best.grade.strain].max
+        worth_it = strain(fuller) <= [@ceiling, strain(best)].max
         worth_it ? fuller : best
       end
 
@@ -153,7 +242,7 @@ module Mertz
           before = @levels.dup
           @levels.transform_values! { |level| level - 1 }
           @levels.reject! { |_, level| level.zero? }
-          fuller = solve(down:)
+          fuller = lighten(solve(down:), down:)
           if !under?(fuller)
             @levels.replace(before)
             break
@@ -169,11 +258,11 @@ module Mertz
       sig { params(tab: Tab).returns(T::Boolean) }
       def ease(tab)
         found = passages(tab)
-        over = found.select { |_, strain| strain > allowed }
+        over = found.select { |_, load| load > 1 }
         over = hardest(found) if over.empty?
         steps = Hash.new(0)
-        over.each do |measures, strain|
-          step = strain > FAR_OVER * allowed ? 2 : 1
+        over.each do |measures, load|
+          step = load > FAR_OVER ? 2 : 1
           measures.each { |measure| steps[measure] = [steps[measure], step].max }
         end
 
@@ -191,19 +280,34 @@ module Mertz
           .returns(T::Array[[T::Array[Measure], Float]])
       end
       def hardest(found)
-        open = found.select { |measures, _| measures.any? { |measure| level_of(measure) < LAST } }
-        open.max_by((HARDEST_SHARE * found.size).ceil) { |_, strain| strain }
+        open = found.select { |measures, _|
+          measures.any? { |measure| level_of(measure) < LAST && !highlight_at(measure) }
+        }
+        open.max_by((HARDEST_SHARE * found.size).ceil) { |_, load| load }
       end
 
-      # Every few measures in a row, with how hard they are.
+      # Every few measures in a row, with how hard they are as a share of how hard they may
+      # be. A highlight is one more of those, and has to fit its own ceiling as a whole.
       sig { params(tab: Tab, clock: Clock).returns(T::Array[[T::Array[Measure], Float]]) }
       def passages(tab, clock: tab.clock)
         steps = tab.steps.group_by { |step| measure_of(step.tick) }
         size = [PASSAGE_MEASURES, @tab.measures.size].min
-        @tab.measures.each_cons(size).filter_map do |measures|
+        marked = @highlights.map { |numbers|
+          @tab.measures.select { |measure| numbers.cover?(measure.number) }
+        }
+        [
+          *marked.map { |measures| [measures, stretched] },
+          *@tab.measures.each_cons(size).map { |measures| [measures, allowed(measures)] }
+        ].filter_map do |measures, most|
           inside = measures.flat_map { |measure| steps.fetch(measure, []) }
-          [measures, Grade.for(inside, clock:).strain] if inside.any?
+          [measures, Grade.for(inside, clock:).strain / most] if inside.any?
         end
+      end
+
+      sig { params(measures: T::Array[Measure]).returns(Float) }
+      def allowed(measures)
+        ceiling = T.must(measures.map { |measure| ceiling_of(measure) }.max)
+        [PASSAGE * ceiling, EASIEST_PASSAGE].max
       end
 
       sig { params(tick: Integer).returns(Measure) }
@@ -214,7 +318,9 @@ module Mertz
       # Fingers what is left.
       sig { params(down: Integer).returns(Tab) }
       def solve(down:)
-        kept = parts.flat_map { |tick, notes| beneath(keep(notes, tick:), down:) }
+        kept = parts.flat_map { |tick, notes|
+          beneath(keep(notes, tick:), down: highlight_at(measure_of(tick)) ? 0 : down)
+        }
         spans = kept.map { |note| [note.start, note.stop, note.pitch] }
         spans = spans.uniq { |start, _, pitch| [start, pitch] }.sort
         lead = kept.select { |note| note.role == :tune }.to_h { |note| [note.start, note.pitch] }
@@ -318,15 +424,31 @@ module Mertz
         measure = measure_of(tick)
         level = level_of(measure)
         into = tick - measure.start
-        tune = notes.select { |note| note.role == :tune }
-        bass = notes.select { |note| note.role == :bass }
-        tune = lowered(tune, measure:, above: level >= HIGH_TUNE ? LOW_FRETS : highest_fret)
-        tune = [] if level >= QUICK_TUNE && !(into % HALF_BEAT).zero? && short?(tune)
-        [
-          *tune,
-          *keep_bass(bass, tune:, level:, into:, measure:),
-          *keep_inner(notes.select { |note| note.role == :inner }, around: tune + bass, level:, into:)
-        ]
+        tune, bass, inner = %i[tune bass inner].map { |role| notes.select { |note| note.role == role } }
+        tune = keep_tune(T.must(tune), level:, into:, measure:)
+        bass = keep_bass(T.must(bass), tune:, level:, into:, measure:)
+        inner = keep_inner(T.must(inner), around: tune + bass, level:, into:)
+        kept = [*tune, *bass, *with_room(inner, around: tune + bass, measure:)]
+        @landings.include?(tick) ? light(kept, measure:) : kept
+      end
+
+      # A chord to land on: the tune, and then what costs no finger or is left of them.
+      sig { params(notes: T::Array[Part], measure: Measure).returns(T::Array[Part]) }
+      def light(notes, measure:)
+        most = up_to(LANDING, measure:)
+        open, fretted = notes.partition { |note| @tab.tuning.include?(note.pitch) }
+        order = %i[tune bass inner]
+        open + fretted.sort_by { |note| T.must(order.index(note.role)) }.first(most)
+      end
+
+      sig do
+        params(notes: T::Array[Part], level: Integer, into: Integer, measure: Measure)
+          .returns(T::Array[Part])
+      end
+      def keep_tune(notes, level:, into:, measure:)
+        return [] if level >= QUICK_TUNE && !(into % HALF_BEAT).zero? && short?(notes)
+
+        lowered(notes, measure:, above: level >= HIGH_TUNE ? LOW_FRETS : highest_fret(measure))
       end
 
       # The tune of a measure that goes higher than this many frets comes down an octave, if
@@ -357,13 +479,53 @@ module Mertz
         level >= CROWDED ? most_telling(notes, bass: around.map(&:pitch).min) : notes
       end
 
+      # Whether no chord is crowded as it is.
+      sig { returns(T::Boolean) }
+      def airy?
+        @levels.clear
+        parts.all? { |tick, notes| keep(notes, tick:).size == notes.size }
+      end
+
+      # As many inner notes as there is room for: those that tell the most about the chord
+      # first, then new names, then the highest.
+      sig do
+        params(notes: T::Array[Part], around: T::Array[Part], measure: Measure)
+          .returns(T::Array[Part])
+      end
+      def with_room(notes, around:, measure:)
+        most = up_to(MOST_NOTES, measure:)
+        chosen = T.let([], T::Array[Part])
+        ranked(notes, around:).each do |note|
+          others = around + chosen
+          chosen << note if others.size < most && others.all? { |other| apart?(note, other) }
+        end
+
+        chosen
+      end
+
+      sig { params(notes: T::Array[Part], around: T::Array[Part]).returns(T::Array[Part]) }
+      def ranked(notes, around:)
+        bass = around.map(&:pitch).min
+        names = around.map { |note| note.pitch % OCTAVE }
+        notes.sort_by do |note|
+          doubled = names.include?(note.pitch % OCTAVE)
+          [telling?(note, bass:) ? 0 : 1, doubled ? 1 : 0, -note.pitch]
+        end
+      end
+
+      sig { params(one: Part, other: Part).returns(T::Boolean) }
+      def apart?(one, other)
+        low, high = [one.pitch, other.pitch].minmax
+        T.must(high) - T.must(low) >= (T.must(low) < LOW ? CLOSEST_LOW : CLOSEST)
+      end
+
+      sig { params(note: Part, bass: T.nilable(Integer)).returns(T::Boolean) }
+      def telling?(note, bass:) = !bass.nil? && TELLING.include?((note.pitch - bass) % OCTAVE)
+
       # The third or the seventh if there is one, or else the highest.
       sig { params(notes: T::Array[Part], bass: T.nilable(Integer)).returns(T::Array[Part]) }
       def most_telling(notes, bass:)
-        notes.max_by(1) { |note|
-          telling = bass && TELLING.include?((note.pitch - bass) % OCTAVE)
-          [telling ? 1 : 0, note.pitch]
-        }
+        notes.max_by(1) { |note| [telling?(note, bass:) ? 1 : 0, note.pitch] }
       end
 
       sig do

@@ -41,7 +41,8 @@ module Mertz
           transpose: @options.transpose,
           capo: @options.capo,
           pickup: @options.pickup,
-          difficulty: @options.difficulty
+          difficulty: @options.difficulty,
+          highlights: @options.highlights
         )
       end
 
@@ -72,10 +73,19 @@ module Mertz
           ("Left out #{lost} notes that no hand can reach." if lost.positive?),
           ("Left out #{tab.shed} notes to make it easier." if tab.shed.positive?),
           (slower_hint(maker.slower) unless maker.easy_enough),
+          highlight_hint(maker.highlights),
           stubborn_hint(maker.stubborn),
-          ("As written it would be #{maker.natural}." if maker.draft || tab.shed.positive?),
+          ("As written it would be #{maker.natural}." if maker.natural && (maker.draft || tab.shed.positive?)),
           tempo_hint(source.guessed_bpm)
         ].compact
+      end
+
+      sig { params(highlights: T::Array[T::Range[Integer]]).returns(T.nilable(String)) }
+      def highlight_hint(highlights)
+        return if highlights.empty?
+
+        places = highlights.map { |numbers| Arranging::Piano::Plan.place_of(numbers) }
+        "Kept fuller, as the high point: measures #{places.join(", ")}."
       end
 
       sig { params(measures: T::Array[Integer]).returns(T.nilable(String)) }

@@ -104,6 +104,17 @@ module Mertz
           Integer,
           "the hardest it may be, 1 to 10; notes are left out to get there"
         ) { |level| @options.difficulty = level_from(level) }
+        on.on(
+          "--highlight MEASURES",
+          "may be harder than that, such as 45-52; repeat for more, or none"
+        ) { |place| add_highlight(place) }
+      end
+
+      sig { params(place: String).void }
+      def add_highlight(place)
+        found = @options.highlights || []
+        found += [Arranging::Piano::Plan.measures(place)] unless place == "none"
+        @options.highlights = found
       end
 
       sig { params(level: Integer).returns(Integer) }

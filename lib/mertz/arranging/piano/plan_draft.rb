@@ -32,6 +32,7 @@ module Mertz
           # always gives the same tab.
           #
           # difficulty the hardest it may be, from 1 to 10. Leave it out for no limit.
+          # highlights measures that may be harder, such as 45-52, because they matter most
           # sections   each lasts until the next one starts. from is measure.beat, so 12.1.5
           #            is measure 12, beat 1 and a half.
           #   texture  chords, arpeggio or toccata (the hands taking turns)

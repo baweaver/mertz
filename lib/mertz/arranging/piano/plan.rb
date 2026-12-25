@@ -49,6 +49,10 @@ module Mertz
         # The hardest the tab may be, from 1 to 10. Notes are left out to get there.
         const :difficulty, T.nilable(Integer)
 
+        # Measures that may be harder than that, such as 45-52, because they matter most. Mertz
+        # looks for the high point itself if this is left out, and an empty list means none.
+        const :highlights, T.nilable(T::Array[String])
+
         # Quarter notes before the first full measure.
         const :pickup, Float, default: 0.0
 
@@ -63,8 +67,24 @@ module Mertz
         # Dynamics and words, such as {"at" => "14.1", "dynamic" => "mf"}.
         const :cues, T::Array[T::Hash[String, String]], default: []
 
+        sig { returns(T.nilable(T::Array[T::Range[Integer]])) }
+        def passages = highlights&.map { |place| Plan.measures(place) }
+
         class << self
           extend T::Sig
+
+          # Measures such as 45-52, or just 45.
+          sig { params(place: String).returns(T::Range[Integer]) }
+          def measures(place)
+            first, last = place.match(/\A(\d+)(?:-(\d+))?\z/)&.captures
+            raise Error, "#{place} isn't measures such as 45-52" unless first
+
+            Integer(first, 10)..Integer(last || first, 10)
+          end
+
+          # The other way around.
+          sig { params(numbers: T::Range[Integer]).returns(String) }
+          def place_of(numbers) = numbers.minmax.uniq.join("-")
 
           sig { params(path: String).returns(Plan) }
           def load(path)
@@ -81,16 +101,25 @@ module Mertz
             raise Error, "a plan is a list of settings" unless fields.is_a?(Hash)
 
             check(fields, names: props.keys, needed: %w[right left sections])
-            fields["sections"] = fields["sections"].map { |section| read_section(section) }
-            fields["pickup"] = fields["pickup"].to_f
-            fields["bells"] = Array(fields["bells"]).map(&:to_s)
-            fields["cues"] = Array(fields["cues"]).map { |cue| cue.transform_values(&:to_s) }
-            T.unsafe(self).new(**fields.transform_keys(&:to_sym))
+            T.unsafe(self).new(**converted(fields))
           rescue Psych::SyntaxError, TypeError => e
             raise Error, "can't read the plan: #{e.message.lines.first&.strip}"
           end
 
           private
+
+          # YAML's values as the types that the settings have.
+          sig { params(fields: T::Hash[String, T.untyped]).returns(T::Hash[Symbol, T.untyped]) }
+          def converted(fields)
+            {
+              **fields.transform_keys(&:to_sym),
+              sections: fields["sections"].map { |section| read_section(section) },
+              pickup: fields["pickup"].to_f,
+              bells: Array(fields["bells"]).map(&:to_s),
+              highlights: fields["highlights"]&.map(&:to_s),
+              cues: Array(fields["cues"]).map { |cue| cue.transform_values(&:to_s) }
+            }
+          end
 
           sig { params(fields: T::Hash[String, T.untyped]).returns(Section) }
           def read_section(fields)

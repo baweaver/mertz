@@ -64,6 +64,7 @@ module Mertz
       prop :pickup, T.nilable(Float)
       prop :bpm, T.nilable(Float)
       prop :difficulty, T.nilable(Integer)
+      prop :highlights, T.nilable(T::Array[T::Range[Integer]])
       prop :meter, [Integer, Integer], default: [4, 4]
       prop :against, T.nilable(String)
       prop :plan, T.nilable(String)

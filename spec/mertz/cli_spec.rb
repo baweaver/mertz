@@ -133,6 +133,9 @@ RSpec.describe Mertz::CLI do
         expect(status).to(eq(0))
         expect(printed).to(include("to make it easier", "As written it would be"))
         expect(File.read("schumann-ich-grolle-nicht-plan.yml")).to(include("difficulty: 4"))
+        expect(run(song, "--highlight", "3-4", "--highlight", "9", "-o", "easy.txt")[1]).to(
+          include("the high point: measures 3-4, 9.")
+        )
       end
     end
   end
@@ -152,6 +155,7 @@ RSpec.describe Mertz::CLI do
     ["check", "missing.mid"],
     ["a.mp3", "--meter", "waltz"],
     ["missing.mid", "--difficulty", "40"],
+    ["missing.mid", "--highlight", "loud"],
     %w[blend C],
     ["missing.mid", "-o", "a.docx"]
   ].each do |words|

@@ -40,7 +40,8 @@ module Mertz
           tuning: @options.tuning || Arranging::Converter::AUTO,
           transpose: @options.transpose,
           capo: @options.capo,
-          pickup: @options.pickup
+          pickup: @options.pickup,
+          difficulty: @options.difficulty
         )
       end
 
@@ -69,8 +70,30 @@ module Mertz
           ("Followed #{path}." if File.file?(path) && !maker.draft),
           ("Arranged for guitar. To change how, edit #{path} and run this again." if maker.draft),
           ("Left out #{lost} notes that no hand can reach." if lost.positive?),
+          ("Left out #{tab.shed} notes to make it easier." if tab.shed.positive?),
+          (slower_hint(maker.slower) unless maker.easy_enough),
+          stubborn_hint(maker.stubborn),
+          ("As written it would be #{maker.natural}." if maker.draft || tab.shed.positive?),
           tempo_hint(source.guessed_bpm)
         ].compact
+      end
+
+      sig { params(measures: T::Array[Integer]).returns(T.nilable(String)) }
+      def stubborn_hint(measures)
+        return if measures.empty?
+
+        runs = measures.sort.slice_when { |one, following| following > one + 1 }
+        places = runs.map { |run| run.minmax.uniq.join("-") }
+        "Harder than the rest: measures #{places.join(", ")}."
+      end
+
+      sig { params(share: T.nilable(Float)).returns(String) }
+      def slower_hint(share)
+        as_easy = "That is as easy as it gets"
+        return "#{as_easy}." unless share
+
+        "#{as_easy} at full speed. At #{(share * 100).round}% of the tempo " \
+          "it is as easy as you asked."
       end
 
       # The rhythm depends on the tempo, and these are the ones that are easy to confuse.

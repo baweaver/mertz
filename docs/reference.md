@@ -39,6 +39,23 @@ sections:
 
 It keeps the whole tune, lets low bells ring on open strings while the hand moves, and thins the chords to what lies near the hand. It takes the top note for the tune, so a tune in the left hand gets lost. Dynamics come from the score: loud passages get full chords, with the bells struck in octaves, and quiet ones stay thin. Tempos come from the score too. Add `bpm_at_end` to a section that speeds up or slows down. Better octaves are up to you.
 
+## Difficulty
+
+Every tab gets a grade from 1 to 10. Of ten pieces that [ABRSM](https://www.abrsm.org) sets for its guitar exams, those for Grades 1 to 3 come out at 2 or 3, and those for Grade 8 at 5 or 6.
+
+`--difficulty 4` sets a ceiling for the whole piece. No three measures in a row may be more than two and a half times as hard. Where they are, Mertz sheds a little more each time:
+
+1. High phrases of the tune come down an octave
+2. Notes that double another one
+3. All but one note between the tune and the bass, keeping the third or the seventh
+4. What is left between them, first off the beat and then on it
+5. The bass off the beat, then on weak beats, then everywhere but the first beat
+6. The quickest notes of the tune
+
+Measures that are easy enough stay as they are. If the notes alone don't get there, Mertz says which measures stay hard, or at what tempo it would be easy enough.
+
+It also says how hard the music is as written, with every note the composer put down. Rachmaninoff's Prelude in C sharp minor is a 61 with 17% of its notes out of reach.
+
 ## Recordings
 
 The first recording takes longer, because Mertz gets a gem and a small model, Spotify's [basic-pitch](https://github.com/spotify/basic-pitch). It needs [FFmpeg](https://ffmpeg.org), and [yt-dlp](https://github.com/yt-dlp/yt-dlp) for web addresses, and says how to install them if they are missing. Only use recordings you're allowed to copy.

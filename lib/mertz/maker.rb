@@ -13,11 +13,29 @@ module Mertz
     MOST_LOST = 0.01
     MOST_HIGH = 0.03
 
+    # How hard the music is as it was written, once there is a tab. Nil when following a plan.
+    sig { returns(T.nilable(Arranging::Natural)) }
+    attr_reader :natural
+
+    # Whether the tab is as easy as was asked.
+    sig { returns(T::Boolean) }
+    attr_reader :easy_enough
+
+    # Measures that are harder than was asked, though the whole is not.
+    sig { returns(T::Array[Integer]) }
+    attr_reader :stubborn
+
+    # How much slower to play it to stay under the ceiling, as a share of its tempo, or nil
+    # if it is easy enough or nothing helps.
+    sig { returns(T.nilable(Float)) }
+    attr_reader :slower
+
     # The plan that was drafted for the music, or nil if it needed none.
     sig { returns(T.nilable(String)) }
     attr_reader :draft
 
-    # pickup overrules what the source says.
+    # pickup overrules what the source says. difficulty is the hardest the tab may be, from
+    # 1 to 10, and overrules the plan.
     sig do
       params(
         source: Source,
@@ -25,7 +43,8 @@ module Mertz
         tuning: String,
         transpose: T.nilable(T.any(Integer, String)),
         capo: Integer,
-        pickup: T.nilable(Float)
+        pickup: T.nilable(Float),
+        difficulty: T.nilable(Integer)
       )
         .void
     end
@@ -35,7 +54,8 @@ module Mertz
       tuning: Arranging::Converter::AUTO,
       transpose: nil,
       capo: 0,
-      pickup: nil
+      pickup: nil,
+      difficulty: nil
     )
       @source = source
       @plan = plan
@@ -43,18 +63,39 @@ module Mertz
       @transpose = transpose
       @capo = capo
       @pickup = T.let(pickup || source.pickup, Float)
+      @difficulty = T.let(difficulty || plan&.difficulty, T.nilable(Integer))
       @draft = T.let(nil, T.nilable(String))
+      @slower = T.let(nil, T.nilable(Float))
+      @natural = T.let(nil, T.nilable(Arranging::Natural))
+      @easy_enough = T.let(true, T::Boolean)
+      @stubborn = T.let([], T::Array[Integer])
     end
 
     sig { returns(Arranging::Tab) }
-    def tab
+    def tab = eased(made)
+
+    private
+
+    sig { returns(Arranging::Tab) }
+    def made
       return follow(@plan) if @plan
 
       written = as_written
+      @natural = Arranging::Natural.of(written)
       fits?(written) ? written : arranged || written
     end
 
-    private
+    # Leaves notes out until the tab is under the ceiling, if there is one.
+    sig { params(tab: Arranging::Tab).returns(Arranging::Tab) }
+    def eased(tab)
+      ceiling = @difficulty or return tab
+      simplifier = Arranging::Simplifier.new(tab, ceiling:)
+      easier = simplifier.call
+      @easy_enough = easier.grade.strain.round <= ceiling
+      @stubborn = simplifier.stubborn(easier)
+      @slower = simplifier.tempo_for(easier) unless @easy_enough
+      easier
+    end
 
     sig { returns(Arranging::Midi::Song) }
     def song = @source.song
@@ -62,7 +103,9 @@ module Mertz
     # Nil if no hand can play what the draft asks for.
     sig { returns(T.nilable(Arranging::Tab)) }
     def arranged
-      text = Arranging::Piano::PlanDraft.new(song, title: @source.title, pickup: @pickup).to_s
+      text = Arranging::Piano::PlanDraft
+        .new(song, title: @source.title, pickup: @pickup, difficulty: @difficulty)
+        .to_s
       tab = follow(Arranging::Piano::Plan.parse(text))
       @draft = text
       tab

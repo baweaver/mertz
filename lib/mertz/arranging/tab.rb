@@ -37,6 +37,9 @@ module Mertz
       const :markings, Markings
       const :note_count, Integer
 
+      # Notes that were left out to make it easier.
+      const :shed, Integer, default: 0
+
       # Notes that differ from the MIDI on purpose.
       const :corrected, Integer
 
@@ -91,18 +94,22 @@ module Mertz
       sig { returns(String) }
       def midi
         spans = steps.flat_map { |step| step.ends.map { |pitch, stop| [step.tick, stop, pitch] } }
-        meters = measures
-          .slice_when { |one, following|
-            one.meter != following.meter
-          }
-          .filter_map(&:first)
-        song = Midi::Song.new(
-          tracks: [],
+        Midi.write(spans.sort, like: song([]))
+      end
+
+      # Other notes with the tempos, meters and key of this tab.
+      sig { params(notes: T::Array[Span]).returns(Midi::Song) }
+      def song(notes)
+        changes = measures.slice_when { |one, following| one.meter != following.meter }
+        meters = changes.filter_map(&:first).map { |measure|
+          [measure.start, measure.beats, measure.beat_type]
+        }
+        Midi::Song.new(
+          tracks: [notes],
           tempos: clock.tempos.map { |tick, bpm| [tick.to_f, bpm] },
-          meters: meters.map { |measure| [measure.start, measure.beats, measure.beat_type] },
-          keys: []
+          meters:,
+          keys: [[0.0, key]]
         )
-        Midi.write(spans.sort, like: song)
       end
 
       sig { returns(String) }

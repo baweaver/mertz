@@ -112,7 +112,7 @@ module Mertz
       end
 
       # markings are the song's own dynamics unless others are given. bpm replaces the
-      # song's tempos. The fingering is always solved at the
+      # song's tempos, and shed counts the notes left out on purpose. The fingering is always solved at the
       # song's own.
       sig do
         params(
@@ -120,11 +120,19 @@ module Mertz
           transpose: Integer,
           constraints: Constraints,
           markings: T.nilable(Markings),
-          bpm: T.nilable(Integer)
+          bpm: T.nilable(Integer),
+          shed: Integer
         )
           .returns(Tab)
       end
-      def tab(tuning:, transpose: 0, constraints: Constraints.new, markings: nil, bpm: nil)
+      def tab(
+        tuning:,
+        transpose: 0,
+        constraints: Constraints.new,
+        markings: nil,
+        bpm: nil,
+        shed: 0
+      )
         clock = bpm ? Clock.new([[0, bpm.to_f]]) : @clock
         Tab.new(
           title: @title.tr("_", " "),
@@ -135,6 +143,7 @@ module Mertz
           clock:,
           key: Arranging.transposed_key(T.must(@song.keys.first).last, by: transpose),
           note_count: @notes.size,
+          shed:,
           corrected: @corrected
         )
       end

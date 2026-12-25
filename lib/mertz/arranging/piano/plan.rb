@@ -46,6 +46,9 @@ module Mertz
         # In semitones.
         const :transpose, Integer, default: 0
 
+        # The hardest the tab may be, from 1 to 10. Notes are left out to get there.
+        const :difficulty, T.nilable(Integer)
+
         # Quarter notes before the first full measure.
         const :pickup, Float, default: 0.0
 

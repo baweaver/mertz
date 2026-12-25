@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- `--difficulty N` sets a ceiling. Mertz leaves notes out to get under it, the least missed first and only in the measures that are too hard. `difficulty` in a plan does the same.
+- Mertz says how hard music is as it was written, beside how hard the tab is.
 - Barlines stay in place after a measure that is split in two at a repeat, in MusicXML scores.
 - A tempo change after the last note no longer stops the text tab from being written.
 - Tempo markers are only printed for speeds that last a measure, so a recorded performance no longer fills the page with them.

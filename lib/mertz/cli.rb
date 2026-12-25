@@ -63,6 +63,7 @@ module Mertz
       prop :capo, Integer, default: 0
       prop :pickup, T.nilable(Float)
       prop :bpm, T.nilable(Float)
+      prop :difficulty, T.nilable(Integer)
       prop :meter, [Integer, Integer], default: [4, 4]
       prop :against, T.nilable(String)
       prop :plan, T.nilable(String)

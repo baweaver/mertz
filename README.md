@@ -28,6 +28,7 @@ gem install mertz
 | --- | --- |
 | Something you can hear | `mertz song.mid -o song.mp3` |
 | A file for [MuseScore](https://musescore.org) or [Guitar Pro](https://en.wikipedia.org/wiki/Guitar_Pro) | `mertz song.mid -o song.musicxml` |
+| Something easier | `mertz song.mid --difficulty 4`, from 1 to 10 |
 | Another arrangement | Edit the `song-plan.yml` it wrote, and run the same command again |
 | Better rhythm from a recording | Count the beats and add `--bpm 72` |
 

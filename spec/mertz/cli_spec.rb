@@ -125,6 +125,18 @@ RSpec.describe Mertz::CLI do
     expect(run("blend", "x32010", "xx0231", "--strategy", "suspension").first).to(eq(0))
   end
 
+  it "makes music easier on request, and says what that took" do
+    song = File.expand_path("../../corpus/schumann-ich-grolle-nicht.mid", __dir__)
+    in_folder do |folder|
+      Dir.chdir(folder) do
+        status, printed = run(song, "--difficulty", "4", "-o", "easy.txt")
+        expect(status).to(eq(0))
+        expect(printed).to(include("to make it easier", "As written it would be"))
+        expect(File.read("schumann-ich-grolle-nicht-plan.yml")).to(include("difficulty: 4"))
+      end
+    end
+  end
+
   it "says which version it is" do
     asked = -> { Mertz::CLI.run(%w[--version]) }
     printed = output("mertz #{Mertz::VERSION}\n").to_stdout
@@ -139,6 +151,7 @@ RSpec.describe Mertz::CLI do
     ["audit", "missing.musicxml"],
     ["check", "missing.mid"],
     ["a.mp3", "--meter", "waltz"],
+    ["missing.mid", "--difficulty", "40"],
     %w[blend C],
     ["missing.mid", "-o", "a.docx"]
   ].each do |words|

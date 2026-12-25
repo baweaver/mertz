@@ -129,6 +129,7 @@ module Mertz
             "#{result.moved} moved an octave to fit the guitar, " \
             "#{result.octaved.values.sum} to stay in position"
         ]
+        lines << "Left out to make it easier: #{@tab.shed} notes" if @tab.shed.positive?
         lines << "Left out (bar:note): #{names_left_out}" if result.dropped.any?
         bars = numbers(result.octaved.keys).join(", ")
         lines << "Octaved to stay in position, bars: #{bars}" if result.octaved.any?

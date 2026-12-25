@@ -26,6 +26,7 @@ module Mertz
           chord_options(on)
           harmony_options(on)
           tab_options(on)
+          difficulty_option(on)
           listening_options(on)
           output_options(on)
         end
@@ -94,6 +95,22 @@ module Mertz
         ) { |beats|
           @options.pickup = beats
         }
+      end
+
+      sig { params(on: OptionParser).void }
+      def difficulty_option(on)
+        on.on(
+          "--difficulty N",
+          Integer,
+          "the hardest it may be, 1 to 10; notes are left out to get there"
+        ) { |level| @options.difficulty = level_from(level) }
+      end
+
+      sig { params(level: Integer).returns(Integer) }
+      def level_from(level)
+        return level if Arranging::Grade::LEVELS.cover?(level)
+
+        raise Error, "--difficulty goes from 1 to 10"
       end
 
       # What a recording or a MIDI file can't say.

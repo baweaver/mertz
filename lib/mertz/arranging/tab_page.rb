@@ -204,7 +204,8 @@ module Mertz
         middle = WIDTH / 2.0
         facts = ["Tuning #{@tab.string_names.join(" ")}", "Difficulty #{@tab.difficulty}"]
         facts << "Capo #{result.capo}" if result.capo.positive?
-        facts << "#{result.dropped.size} notes left out" if result.dropped.any?
+        lost = result.dropped.size + @tab.shed
+        facts << "#{lost} notes left out" if lost.positive?
         text(@tab.title, x: middle, y: @y, size: TITLE_SIZE, bold: true, centered: true)
         text(
           facts.join("   "),

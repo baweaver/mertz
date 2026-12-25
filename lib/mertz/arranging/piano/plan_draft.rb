@@ -31,6 +31,7 @@ module Mertz
           # How Mertz arranges this song. Change what you like and run it again. The same plan
           # always gives the same tab.
           #
+          # difficulty the hardest it may be, from 1 to 10. Leave it out for no limit.
           # sections   each lasts until the next one starts. from is measure.beat, so 12.1.5
           #            is measure 12, beat 1 and a half.
           #   texture  chords, arpeggio or toccata (the hands taking turns)
@@ -42,8 +43,17 @@ module Mertz
           # cues       such as {at: 14.1, dynamic: mf, words: Agitato}
         TEXT
 
-        sig { params(song: Midi::Song, title: String, pickup: Float).void }
-        def initialize(song, title:, pickup: 0.0)
+        sig do
+          params(
+            song: Midi::Song,
+            title: String,
+            pickup: Float,
+            difficulty: T.nilable(Integer)
+          )
+            .void
+        end
+        def initialize(song, title:, pickup: 0.0, difficulty: nil)
+          @difficulty = difficulty
           @song = song
           @title = title
           @pickup = pickup
@@ -62,6 +72,7 @@ module Mertz
             "title" => @title,
             "tuning" => @tuning,
             "transpose" => @transpose,
+            "difficulty" => @difficulty,
             "pickup" => @pickup,
             "right" => @right,
             "left" => @left,
@@ -69,7 +80,7 @@ module Mertz
             "bells" => [],
             "cues" => cues
           }
-          HEADER + YAML.dump(fields)
+          HEADER + YAML.dump(fields.compact)
         end
 
         private

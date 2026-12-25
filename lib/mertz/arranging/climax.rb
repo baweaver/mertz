@@ -95,9 +95,14 @@ module Mertz
         }
       end
 
+      # How many notes are struck together. Fast notes one by one aren't fuller than a slow
+      # chord.
       sig { returns(T::Array[Float]) }
       def fullness
-        @measures.map { |measure| steps.fetch(measure, []).sum { |step| step.ends.size }.to_f }
+        @measures.map { |measure|
+          sizes = steps.fetch(measure, []).map { |step| step.ends.size }
+          sizes.empty? ? 0.0 : sizes.sum.fdiv(sizes.size)
+        }
       end
 
       sig { returns(T::Hash[Measure, T::Array[Step]]) }

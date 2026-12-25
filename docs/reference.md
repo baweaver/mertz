@@ -41,7 +41,7 @@ It keeps the whole tune, lets low bells ring on open strings while the hand move
 
 ## Difficulty
 
-Every tab gets a grade from 1 to 10, by grips, speed and shifts. Jumping to a whole chord counts most, and grows with the square of the speed. Past 10 it also says how far, such as `10/10, 61 without the ceiling`. Of ten pieces that [ABRSM](https://www.abrsm.org) sets for its guitar exams, those for Grades 1 to 3 come out at 2 or 3, and those for Grade 8 at 5 or 6.
+Every tab gets a grade from 1 to 10, by grips, speed and shifts. Jumping to a whole chord counts most, and grows with the square of the speed. A single one in an easy stretch counts a quarter as much as one of many in a row. Past 10 it also says how far, such as `10/10, 58 without the ceiling`. Of ten pieces that [ABRSM](https://www.abrsm.org) sets for its guitar exams, those for Grades 1 to 3 come out at 2 or 3, and those for Grade 8 at 5 or 6.
 
 `--difficulty 4` sets a ceiling for the whole piece. No three measures in a row may be more than two and a half times as hard. Where they are, Mertz sheds a little more each time:
 
@@ -66,7 +66,7 @@ Chords get lighter too:
 
 Inner notes stay at least a minor third from their neighbors, and a fourth low down. Open strings don't count as fingers.
 
-The high point of a piece may be up to three levels harder than the ceiling. Mertz looks for where it is loudest, the tune is highest and there are the most notes, and says which measures it chose. `--highlight 45-52` picks others, more than once if you like, and `--highlight none` holds the whole piece to the ceiling. In a plan it is a list:
+The high point of a piece may be up to three levels harder than the ceiling. Mertz looks for where it is loudest, the tune is highest and the chords are fullest, and says which measures it chose. `--highlight 45-52` picks others, more than once if you like, and `--highlight none` holds the whole piece to the ceiling. In a plan it is a list:
 
 ```yaml
 difficulty: 4
@@ -74,7 +74,7 @@ highlights:
 - 45-52
 ```
 
-It also says how hard the music is as written, with every note the composer put down. Rachmaninoff's Prelude in C sharp minor is a 61 with 17% of its notes out of reach.
+It also says how hard the music is as written, with every note the composer put down. Rachmaninoff's Prelude in C sharp minor is a 58 with 17% of its notes out of reach.
 
 `mertz audit tab.musicxml` lists the measures that are hard or impossible to play. `mertz check song.mid` points out notes in a MIDI file that are likely to be wrong.
 

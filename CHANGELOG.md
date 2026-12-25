@@ -1,11 +1,12 @@
 # Changelog
 
-## Unreleased
+## 0.2.0 (2026-12-25)
 
 - `--difficulty N` sets a ceiling. Mertz leaves notes out to get under it, the least missed first and only in the measures that are too hard. `difficulty` in a plan does the same.
-- The high point of a piece may be up to three levels harder than the ceiling. Mertz finds it from the dynamics, the height of the tune and the number of notes. `--highlight 45-52`, or `highlights` in a plan, names other measures.
+- The high point of a piece may be up to three levels harder than the ceiling. Mertz finds it from the dynamics, the height of the tune and how full the chords are. `--highlight 45-52`, or `highlights` in a plan, names other measures.
 - Under a ceiling, chords have fewer notes with more room between them, and fewer fingers land together after a jump.
 - Mertz says how hard music is as it was written, beside how hard the tab is.
+- A short burst of jumps counts for less than jumps that go on for several seconds, so some tabs get a lower grade than in 0.1.0.
 - Barlines stay in place after a measure that is split in two at a repeat, in MusicXML scores.
 - A tempo change after the last note no longer stops the text tab from being written.
 - Tempo markers are only printed for speeds that last a measure, so a recorded performance no longer fills the page with them.

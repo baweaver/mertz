@@ -36,6 +36,13 @@ module Mertz
       BARRES = 3
       JUMPS = 5
 
+      # A burst is over before it tires the hand, so a jump only counts in full if there are
+      # jumps in this many of the seconds around it.
+      TIRING = 4
+
+      # How many seconds before and after a jump are around it.
+      AROUND = 4
+
       # In millimeters, wide enough to grade a chord that no hand could hold.
       ANY_SPAN = 1000
 
@@ -68,25 +75,33 @@ module Mertz
         )
       end
 
-      # What the jumps between chords cost altogether. Open strings give the hand time
-      # to move, so only fretted moments count.
+      # What the jumps between chords cost altogether, with less for those in a short burst.
       sig { params(steps: T::Array[Step], clock: Clock).returns(Float) }
       def self.jumps_in(steps, clock:)
-        yardstick = Hand.yardstick
-        fretted = steps.select { |step| step.shape.hand }
-        hand = T.let(nil, T.nilable(Integer))
-        costs = fretted.each_with_index.map do |step, index|
-          before = hand
-          shape = T.must(yardstick.finger(step.shape.places, max_span: ANY_SPAN))
-          hand = T.must(yardstick.move(before, shape:).first)
-          next 0.0 unless before
-
-          previous = T.must(fretted[index - 1])
-          seconds = clock.seconds_at(step.tick) - clock.seconds_at(previous.tick)
-          yardstick.chord_jump(from: before, to: hand, shape:, seconds:)
+        jumps = jumps_of(steps, clock:).select { |_, cost| cost.positive? }
+        busy = jumps.map { |time, _| time.floor }.uniq
+        jumps.sum(0.0) do |time, cost|
+          around = busy.count { |second| (second - time.floor).abs <= AROUND }
+          cost * [around.fdiv(TIRING), 1.0].min
         end
+      end
 
-        costs.sum(0.0)
+      # When each chord is played, and what the jump to it costs. Open strings give the hand
+      # time to move, so only fretted moments count.
+      sig { params(steps: T::Array[Step], clock: Clock).returns(T::Array[[Float, Float]]) }
+      def self.jumps_of(steps, clock:)
+        yardstick = Hand.yardstick
+        hand = T.let(nil, T.nilable(Integer))
+        before = T.let(0.0, Float)
+        steps.select { |step| step.shape.hand }.map do |step|
+          now = clock.seconds_at(step.tick)
+          from = hand
+          shape = T.must(yardstick.finger(step.shape.places, max_span: ANY_SPAN))
+          hand = T.must(yardstick.move(from, shape:).first)
+          cost = from ? yardstick.chord_jump(from:, to: hand, shape:, seconds: now - before) : 0.0
+          before = now
+          [now, cost]
+        end
       end
 
       # What each moment costs, coming from the one before.

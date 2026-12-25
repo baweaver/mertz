@@ -48,6 +48,22 @@ module Mertz
         expect(leaping(24, chords: [[41], [81]]).jumps).to eq(0)
       end
 
+      it "counts a burst for less than jumps that go on" do
+        # The share of what the jumps cost that ends up in the grade.
+        counted = -> (jumps) {
+          notes = Array.new(jumps + 1) { |index|
+            [[41, 48, 53], [74, 78, 81]][index % 2].map { |pitch|
+              [index * BEAT, (index + 1) * BEAT, pitch]
+            }
+          }
+          tab = tab_of(notes.flatten(1), octaves: false)
+          costs = Grade.jumps_of(tab.steps, clock: tab.clock).sum(&:last)
+          Grade.jumps_in(tab.steps, clock: tab.clock) / costs
+        }
+        expect(counted[1]).to be_within(0.01).of(0.25)
+        expect(counted[32]).to be_within(0.01).of(1.0)
+      end
+
       it "goes on counting past the top level" do
         grade = leaping(12)
         expect(grade.level).to eq(10)

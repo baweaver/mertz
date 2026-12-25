@@ -39,8 +39,10 @@ module Mertz
       # Frets on the first string that need no shift from the lowest positions.
       LOW_FRETS = 5
 
-      # How far up the neck a ceiling lets a piece go. Exam boards hardly ever ask a beginner
-      # to leave the first position.
+      # How far up the neck a beginner's ceiling lets a piece go. From FREE on, anything up to
+      # the twelfth fret is fine.
+      FREE = 3
+      FREE_FRETS = 12
       FRETS_PER_LEVEL = 2
       FIRST_FRETS = 1
 
@@ -71,6 +73,11 @@ module Mertz
       # A jump goes at least this many frets, in less than this many seconds.
       JUMP = 2
       TIME_TO_LAND = 1.0
+
+      # Passages that use less than this share of what they may get notes back, and how often
+      # to try.
+      SPARE = 0.7
+      REFILLS = 3
 
       # How often to look for jumps again, since a new fingering has new ones.
       LOOKS = 4
@@ -155,8 +162,11 @@ module Mertz
       sig { returns(Float) }
       def stretched = [@ceiling + STRETCH, Grade::LEVELS.end.to_f].min
 
-      sig { params(measure: Measure).returns(Integer) }
-      def highest_fret(measure) = (FRETS_PER_LEVEL * ceiling_of(measure) + FIRST_FRETS).round
+      sig { params(ceiling: Float).returns(Integer) }
+      def highest_fret(ceiling)
+        frets = (FRETS_PER_LEVEL * ceiling + FIRST_FRETS).round
+        ceiling < FREE ? frets : [frets, FREE_FRETS].max
+      end
 
       # The measures of every passage that is too hard.
       sig { params(tab: Tab).returns(T::Array[Measure]) }
@@ -171,7 +181,7 @@ module Mertz
         loop do
           tab = lighten(solve(down:), down:)
           best = tab if best.nil? || strain(tab) < strain(best)
-          return give_back(tab, down:) if under?(tab)
+          return refill(give_back(tab, down:), down:) if under?(tab)
           return relieved(best, last: tab, down:) unless ease(tab)
         end
       end
@@ -241,6 +251,30 @@ module Mertz
         while @levels.any?
           before = @levels.dup
           @levels.transform_values! { |level| level - 1 }
+          @levels.reject! { |_, level| level.zero? }
+          fuller = lighten(solve(down:), down:)
+          if !under?(fuller)
+            @levels.replace(before)
+            break
+          end
+
+          tab = fuller
+        end
+
+        tab
+      end
+
+      # Undoes a step where a passage is easier than it has to be, so that thinning one place
+      # doesn't leave its neighbors bare.
+      sig { params(tab: Tab, down: Integer).returns(Tab) }
+      def refill(tab, down:)
+        REFILLS.times do
+          before = @levels.dup
+          bare = passages(tab).select { |_, load| load < SPARE }.flat_map(&:first).uniq
+          bare &= @levels.keys
+          break if bare.empty?
+
+          bare.each { |measure| @levels[measure] = level_of(measure) - 1 }
           @levels.reject! { |_, level| level.zero? }
           fuller = lighten(solve(down:), down:)
           if !under?(fuller)
@@ -448,20 +482,38 @@ module Mertz
       def keep_tune(notes, level:, into:, measure:)
         return [] if level >= QUICK_TUNE && !(into % HALF_BEAT).zero? && short?(notes)
 
-        lowered(notes, measure:, above: level >= HIGH_TUNE ? LOW_FRETS : highest_fret(measure))
+        lowered(notes, phrase: phrase_of(measure))
       end
 
-      # The tune of a measure that goes higher than this many frets comes down an octave, if
-      # there is room. It moves as one, so that its shape stays.
-      sig { params(notes: T::Array[Part], measure: Measure, above: Integer).returns(T::Array[Part]) }
-      def lowered(notes, measure:, above:)
-        sung = @lead.filter_map { |tick, pitch| pitch if measure.include?(tick) }
+      # A phrase that goes too high comes down an octave, if there is room. It moves as one,
+      # so that its shape stays and the tune only changes octave where it breathes.
+      sig { params(notes: T::Array[Part], phrase: T::Array[Measure]).returns(T::Array[Part]) }
+      def lowered(notes, phrase:)
+        first, last = T.must(phrase.first).start, T.must(phrase.last).stop
+        sung = @lead.filter_map { |tick, pitch| pitch if tick >= first && tick < last }
         low, high = sung.minmax
         return notes unless low && high
-        return notes if high <= T.must(@tab.tuning.last) + above
+        return notes if high <= T.must(@tab.tuning.last) + frets_for(phrase)
         return notes if low - OCTAVE < T.must(@tab.tuning.first)
 
         notes.map { |note| note.with(pitch: note.pitch - OCTAVE) }
+      end
+
+      # How high a phrase may go.
+      sig { params(phrase: T::Array[Measure]).returns(Integer) }
+      def frets_for(phrase)
+        return LOW_FRETS if phrase.any? { |measure| level_of(measure) >= HIGH_TUNE }
+
+        highest_fret(T.must(phrase.map { |measure| ceiling_of(measure) }.max))
+      end
+
+      sig { params(measure: Measure).returns(T::Array[Measure]) }
+      def phrase_of(measure)
+        @phrases ||= T.let(
+          Phrases.of(@tab).flat_map { |phrase| phrase.map { |inside| [inside, phrase] } }.to_h,
+          T.nilable(T::Hash[Measure, T::Array[Measure]])
+        )
+        @phrases.fetch(measure)
       end
 
       sig { params(notes: T::Array[Part]).returns(T::Boolean) }

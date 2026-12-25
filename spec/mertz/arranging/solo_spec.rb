@@ -40,6 +40,26 @@ module Mertz
         expect(tab.steps.flat_map { |step| step.shape.frets }.max).to be <= 15
       end
 
+      it "keeps the shape of a bass line that goes below the lowest string" do
+        # G F E D C B, which a guitar has no room for in the octave it is written in.
+        falling = [43, 41, 40, 38, 36, 35]
+        bass = falling.each_with_index.map { |pitch, index|
+          [index * BEAT, (index + 1) * BEAT, pitch]
+        }
+        tune = [[0, 6 * BEAT, 79]]
+        piece = Solo::Piece.of(blank_song.with(tracks: [tune, bass]), title: "x", tune: :voice, pickup: 0.0)
+        line = Solo::Attempt.new(piece, tuning: "standard", shift: 0).support.bass.map(&:pitch)
+        expect(line.each_cons(2).map { |one, other| other - one }).to eq([-2, -1, -2, -2, -1])
+        expect(line.min).to be >= 40
+      end
+
+      it "shares the notes between two guitars" do
+        first, second = Solo::Reducer.new(song, title: "x", tune: :voice).duet(tuning: "standard", transpose: 0)
+        expect(first.markings.lead.keys).to eq([0, BAR, 3 * BAR])
+        expect(second.steps.map(&:tick)).to include(2 * BAR)
+        expect(first.steps.flat_map { |step| step.shape.pitches }.min).to be > second.steps.first.shape.pitches.min
+      end
+
       it "doesn't take the accompaniment for a tune where the voice rests" do
         voices = Solo::Voices.new(song, kind: :voice)
         expect(voices.tune.map(&:start)).to eq([0, BAR, 3 * BAR])

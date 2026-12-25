@@ -19,7 +19,8 @@ module Mertz
         Arranging::Export.check(@options.files)
         source = source_from(name)
         maker = maker_for(source)
-        return levels(maker, source:) if @options.levels
+        several = several_from(maker, source:)
+        return several if several
 
         tab = maker.tab
         File.write(plan_path(source), maker.draft) if maker.draft
@@ -41,22 +42,67 @@ module Mertz
         key ? source.in_key(Key.parse(key)) : source
       end
 
-      # A file for each level, such as song-guitar.pdf and song-guitar-easy.pdf.
-      sig { params(maker: Maker, source: Source).returns(Answer) }
-      def levels(maker, source:)
-        tabs = maker.levels
-        lines = tabs.flat_map { |name, tab|
-          files(source).map do |path|
-            path = path.sub(/(\.\w+)\z/, "-#{name}\\1") unless name == :main
-            Arranging::Export.write(tab, path:)
-            "Wrote #{path}. Difficulty #{tab.difficulty}, #{Arranging::Abrsm.name(tab)}."
-          end
+      # What was asked for if that is more than one tab.
+      sig { params(maker: Maker, source: Source).returns(T.nilable(Answer)) }
+      def several_from(maker, source:)
+        if @options.levels
+          named = maker.levels.transform_keys { |name| name == :main ? "" : "-#{name}" }
+          each_tab(named, source:, maker:)
+        elsif @options.duet
+          duet(maker.duet, source:, maker:)
+        elsif @options.segments
+          parts = maker.segments
+          raise Error, "No eight measures in a row are easy enough. Try --levels." if parts.empty?
+
+          named = parts.transform_keys { |numbers| "-measures-#{numbers.minmax.join("-")}" }
+          each_tab(named, source:, maker:)
+        end
+      end
+
+      # A file for each, such as song-guitar.pdf and song-guitar-easy.pdf. named is what to
+      # add to the name of the file.
+      sig do
+        params(named: T::Hash[String, Arranging::Tab], source: Source, maker: Maker)
+          .returns(Answer)
+      end
+      def each_tab(named, source:, maker:)
+        lines = named.flat_map { |suffix, tab|
+          files(source).map { |path| write_as(tab, path: with_suffix(path, suffix:)) }
         }
         lines << "As written it would be #{maker.natural}." if maker.natural
-        data = tabs.transform_values { |tab|
-          {difficulty: tab.difficulty, abrsm: Arranging::Abrsm.estimate(tab).round(1)}
+        data = named.map { |suffix, tab|
+          {name: suffix.delete_prefix("-"), difficulty: tab.difficulty, abrsm: Arranging::Abrsm.estimate(tab).round(1)}
         }
-        Answer.new(lines:, data: {title: source.title, levels: data})
+        Answer.new(lines:, data: {title: source.title, tabs: data})
+      end
+
+      # A tab for each guitar, and one recording of both.
+      sig do
+        params(tabs: T::Array[Arranging::Tab], source: Source, maker: Maker).returns(Answer)
+      end
+      def duet(tabs, source:, maker:)
+        heard, seen = files(source).partition { |path|
+          Arranging::Export::SOUNDS.include?(Arranging::Export.kind_of(path))
+        }
+        lines = tabs.each_with_index.flat_map { |tab, index|
+          seen.map { |path| write_as(tab, path: with_suffix(path, suffix: "-#{index + 1}")) }
+        }
+        heard.each do |path|
+          Arranging::Export.write(T.must(tabs.first), path:, others: tabs.drop(1))
+          lines << "Wrote #{path}, both guitars together."
+        end
+
+        Answer.new(lines:, data: {title: source.title, tabs: tabs.map(&:difficulty)})
+      end
+
+      sig { params(path: String, suffix: String).returns(String) }
+      def with_suffix(path, suffix:) = path.sub(/(\.\w+)\z/, "#{suffix}\\1")
+
+      sig { params(tab: Arranging::Tab, path: String).returns(String) }
+      def write_as(tab, path:)
+        Arranging::Export.write(tab, path:)
+        said = "Wrote #{path}. Difficulty #{tab.difficulty}, #{Arranging::Abrsm.name(tab)}."
+        [said, Arranging::Spikes.of(tab).to_s_or_nil].compact.join(" ")
       end
 
       sig { params(source: Source).returns(T::Array[String]) }
@@ -107,7 +153,8 @@ module Mertz
           ("Left out #{tab.shed} notes to make it easier." if tab.shed.positive?),
           (slower_hint(maker.slower) unless maker.easy_enough),
           highlight_hint(maker.highlights),
-          stubborn_hint(maker.stubborn),
+          Arranging::Spikes.of(tab).to_s_or_nil,
+          high_hint(tab),
           ("As written it would be #{maker.natural}." if maker.natural && (maker.draft || tab.shed.positive?)),
           tempo_hint(source.guessed_bpm)
         ].compact
@@ -121,13 +168,15 @@ module Mertz
         "Kept fuller, as the high point: measures #{places.join(", ")}."
       end
 
-      sig { params(measures: T::Array[Integer]).returns(T.nilable(String)) }
-      def stubborn_hint(measures)
-        return if measures.empty?
+      # Going past the twelfth fret is worth knowing about before you start.
+      sig { params(tab: Arranging::Tab).returns(T.nilable(String)) }
+      def high_hint(tab)
+        high = tab.steps.select { |step| (step.shape.frets.max || 0) > Arranging::Abrsm::HIGHEST }
+        return if high.empty?
 
-        runs = measures.sort.slice_when { |one, following| following > one + 1 }
-        places = runs.map { |run| run.minmax.uniq.join("-") }
-        "Harder than the rest: measures #{places.join(", ")}."
+        measures = high.map { |step| tab.measure_at(step.tick).number }.uniq
+        highest = high.flat_map { |step| step.shape.frets }.max
+        "It goes up to fret #{highest}, in #{measures.size} of #{tab.measures.size} measures."
       end
 
       sig { params(share: T.nilable(Float)).returns(String) }

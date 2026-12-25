@@ -27,6 +27,7 @@ module Mertz
           harmony_options(on)
           tab_options(on)
           arranging_options(on)
+          version_options(on)
           difficulty_option(on)
           listening_options(on)
           output_options(on)
@@ -111,8 +112,19 @@ module Mertz
             "keep the tune whole over a ringing bass: voice (the first part), top, or slow " \
               "(over quick figures)"
           ) { |kind| @options.tune = kind }
+      end
+
+      # More than one tab at once.
+      sig { params(on: OptionParser).void }
+      def version_options(on)
         on.on("--levels", "an easy version, one below ABRSM Grade 6, and a full one") {
           @options.levels = true
+        }
+        on.on("--segments", "only the longest parts that are below ABRSM Grade 6") {
+          @options.segments = true
+        }
+        on.on("--duet", "for two guitars, the tune and the accompaniment") {
+          @options.duet = true
         }
       end
 

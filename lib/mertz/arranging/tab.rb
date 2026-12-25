@@ -49,6 +49,50 @@ module Mertz
       sig { returns(T::Array[Integer]) }
       def tuning = Fretboard.parse_tuning(result.tuning)
 
+      # The same tab with another fingering. usual is how to play figures that come back.
+      sig { params(usual: T::Hash[Integer, T::Array[[Integer, Integer]]]).returns(Tab) }
+      def fingered(usual: {})
+        strikes = spans.to_set { |start, _, pitch| [start, pitch] }
+        constraints = Constraints.new(held: strikes, tune: markings.lead.to_a.to_set, usual:)
+        steps = again(song(spans), constraints:, markings:, title:, opening: measures.first).steps
+        Tab.new(
+          title:,
+          result: result.fingered(steps),
+          measures:,
+          clock:,
+          key:,
+          grids:,
+          markings:,
+          note_count:,
+          shed:,
+          corrected:
+        )
+      end
+
+      # Some of its measures, as a tab of their own.
+      sig { params(numbers: T::Range[Integer]).returns(Tab) }
+      def excerpt(numbers)
+        inside = measures.select { |measure| numbers.cover?(measure.number) }
+        from, to = T.must(inside.first).start, T.must(inside.last).stop
+        kept = markings_between(from, to)
+        strikes = spans.filter_map { |start, _, pitch|
+          [start - from, pitch] if start >= from && start < to
+        }
+        again(
+          song(spans).excerpt(from:, to:),
+          constraints: Constraints.new(held: strikes.to_set, tune: kept.lead.to_a.to_set),
+          markings: kept,
+          title: "#{title}, measures #{numbers.minmax.join("-")}",
+          opening: inside.first
+        )
+      end
+
+      # Every note, as it sounds.
+      sig { returns(T::Array[Span]) }
+      def spans
+        steps.flat_map { |step| step.ends.map { |pitch, stop| [step.tick, stop, pitch] } }.sort
+      end
+
       # The names of the open strings, low to high.
       sig { returns(T::Array[String]) }
       def string_names = tuning.map { |pitch| T.must(Arranging.note_name(pitch)[0...-1]) }
@@ -114,6 +158,39 @@ module Mertz
 
       sig { returns(String) }
       def musicxml = Engraver.new(self).to_s
+
+      private
+
+      # The markings from one tick to another, counted from the first.
+      sig { params(from: Integer, to: Integer).returns(Markings) }
+      def markings_between(from, to)
+        cues = markings.cues.select { |cue| cue.tick >= from && cue.tick < to }
+        lead = markings.lead.select { |tick, _| tick >= from && tick < to }
+        Markings.new(
+          lead: lead.to_h { |tick, pitch| [tick - from, pitch] },
+          cues: cues.map { |cue| cue.with(tick: cue.tick - from) }
+        )
+      end
+
+      # opening is the first measure, which may be a pickup.
+      sig do
+        params(
+          song: Midi::Song,
+          constraints: Constraints,
+          markings: Markings,
+          title: String,
+          opening: T.nilable(Measure)
+        )
+          .returns(Tab)
+      end
+      def again(song, constraints:, markings:, title:, opening:)
+        pickup = opening && opening.number.zero? ? opening.length.fdiv(BEAT) : 0
+        # The one that fingered this tab.
+        hand = shed.positive? ? Hand.yardstick : Hand.fitted
+        Converter
+          .new(song, title:, capo: result.capo, hand:, pickup:, octaves: false)
+          .tab(tuning: result.tuning, constraints:, markings:, shed:)
+      end
     end
   end
 end

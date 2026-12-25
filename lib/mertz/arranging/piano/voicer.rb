@@ -42,7 +42,7 @@ module Mertz
 
         # What broken chords lose.
         WITHOUT_BASS = 8.0
-        BASS_MOVED = 1.0
+        BASS_MOVED = 4.0
         WITHOUT_INNER = 3.0
 
         # A toccata has the same chord again a moment later.

@@ -10,6 +10,9 @@ module Mertz
       extend T::Sig
       include Kernel
 
+      # Those that hold sound, where several guitars can be heard at once.
+      SOUNDS = T.let(%w[.wav .mp3].freeze, T::Array[String])
+
       KINDS = T.let(%w[.txt .pdf .musicxml .mid .wav .mp3].freeze, T::Array[String])
 
       # In thousands of bits a second.
@@ -17,10 +20,11 @@ module Mertz
 
       module_function
 
-      sig { params(tab: Tab, path: String).void }
-      def write(tab, path:)
+      # others play along in a recording.
+      sig { params(tab: Tab, path: String, others: T::Array[Tab]).void }
+      def write(tab, path:, others: [])
         check([path])
-        File.binwrite(path, contents(tab, kind: kind_of(path)))
+        File.binwrite(path, contents(tab, kind: kind_of(path), others:))
       end
 
       # Raises before any slow work starts if a file couldn't be written.
@@ -44,8 +48,8 @@ module Mertz
       sig { params(path: String).returns(String) }
       def kind_of(path) = File.extname(path).downcase
 
-      sig { params(tab: Tab, kind: String).returns(String) }
-      def contents(tab, kind:)
+      sig { params(tab: Tab, kind: String, others: T::Array[Tab]).returns(String) }
+      def contents(tab, kind:, others: [])
         case kind
         when ".txt"
           tab.text
@@ -54,9 +58,9 @@ module Mertz
         when ".mid"
           tab.midi
         when ".wav"
-          Synth.new(tab).to_wav
+          Synth.new(tab, others:).to_wav
         when ".mp3"
-          mp3(Synth.new(tab).to_wav)
+          mp3(Synth.new(tab, others:).to_wav)
         else
           tab.musicxml
         end

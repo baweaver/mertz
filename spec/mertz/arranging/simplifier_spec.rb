@@ -60,6 +60,23 @@ module Mertz
         end
       end
 
+      it "brings a phrase down as a whole, and leaves the twelfth fret alone" do
+        # A phrase that climbs to fret 17, a rest, and one that stays at fret 12.
+        phrases = [[0, [69, 72, 76, 81]], [2 * BAR, [69, 72, 74, 76]]]
+        notes = phrases.flat_map { |from, pitches|
+          pitches.each_with_index.map { |pitch, beat|
+            [from + beat * BEAT, from + (beat + 1) * BEAT, pitch]
+          }
+        }
+        lead = notes.to_h { |start, _, pitch| [start, pitch] }
+        song = blank_song.with(tracks: [notes])
+        high = Converter.new(song, title: "x", octaves: false)
+        high = high.tab(tuning: "standard", markings: Markings.new(lead:))
+        simplifier = Simplifier.new(high, ceiling: 4)
+        lowered = simplifier.send(:shed, down: 0).markings.lead.values
+        expect(lowered).to eq([57, 60, 64, 69, 69, 72, 74, 76])
+      end
+
       it "gives chords room, with fewer notes the lower the ceiling" do
         thick = [40, 43, 47, 52, 55, 59]
         notes = Array.new(8) { |bar| thick.map { |pitch| [bar * BAR, (bar + 1) * BAR, pitch] } }

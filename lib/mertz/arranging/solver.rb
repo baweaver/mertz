@@ -28,6 +28,9 @@ module Mertz
       # The melody, whose string should keep ringing.
       const :tune, T::Set[Strike], factory: -> { Set.new }
 
+      # Tick => [[string, fret], ...], how a figure is played elsewhere.
+      const :usual, T::Hash[Integer, T::Array[[Integer, Integer]]], default: {}
+
       # Tick => [[string, fret], ...], chosen by hand.
       const :exact, T::Hash[Integer, T::Array[[Integer, Integer]]], default: {}
 
@@ -52,6 +55,9 @@ module Mertz
     class Solver
       extend T::Sig
 
+      # What it costs to play a figure in another way than elsewhere. A shift costs more.
+      UNFAMILIAR = 1.5
+
       # How many paths to keep at each moment.
       BEAM = 60
 
@@ -75,6 +81,8 @@ module Mertz
 
       # The outcome. Lower scores are better.
       class Result < T::Struct
+        extend T::Sig
+
         const :tuning, String
         const :capo, Integer
         const :transpose, Integer
@@ -87,6 +95,12 @@ module Mertz
         # Tick => notes shifted to stay in position.
         const :octaved, T::Hash[Integer, Integer]
         const :score, Float
+
+        # The same music, fingered in another way.
+        sig { params(steps: T::Array[Step]).returns(Result) }
+        def fingered(steps)
+          Result.new(tuning:, capo:, transpose:, steps:, dropped:, moved:, octaved:, score:)
+        end
       end
 
       # One way to play a moment. octaved counts notes put in another octave.
@@ -234,8 +248,25 @@ module Mertz
           needed.all? { |pitch| option.ends.key?(pitch) } && (option.octaved.zero? || spare.empty?)
         }
         options = pinned(options, pin:) unless pin == Constraints::WRITTEN
+        options = familiar(options, tick:)
         exact = @constraints.exact[tick]
         exact ? chosen_by_hand(options, places: exact, chord:) : options
+      end
+
+      sig { params(option: Option).returns(Option) }
+      def dearer(option)
+        shape, ends, octaved = option.shape, option.ends, option.octaved
+        Option.new(shape:, ends:, octaved:, price: option.price + UNFAMILIAR)
+      end
+
+      # The options, at a small price for playing a figure in another way than elsewhere.
+      sig { params(options: T::Array[Option], tick: Integer).returns(T::Array[Option]) }
+      def familiar(options, tick:)
+        usual = @constraints.usual[tick] or return options
+        options.map do |option|
+          places = option.shape.places.map { |_, string, fret| [string, fret] }.sort
+          places == usual ? option : dearer(option)
+        end
       end
 
       sig { params(tick: Integer, chord: T::Hash[Integer, Integer]).returns(T::Array[Integer]) }

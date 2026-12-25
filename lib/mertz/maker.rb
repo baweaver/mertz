@@ -25,10 +25,6 @@ module Mertz
     sig { returns(T::Array[T::Range[Integer]]) }
     attr_reader :highlights
 
-    # Measures that are harder than was asked, though the whole is not.
-    sig { returns(T::Array[Integer]) }
-    attr_reader :stubborn
-
     # How much slower to play it to stay under the ceiling, as a share of its tempo, or nil
     # if it is easy enough or nothing helps.
     sig { returns(T.nilable(Float)) }
@@ -80,15 +76,39 @@ module Mertz
       @slower = T.let(nil, T.nilable(Float))
       @natural = T.let(nil, T.nilable(Arranging::Natural))
       @easy_enough = T.let(true, T::Boolean)
-      @stubborn = T.let([], T::Array[Integer])
     end
 
     sig { returns(Arranging::Tab) }
-    def tab = eased(made)
+    def tab = Arranging::Steady.of(eased(made))
 
     # Name => tab, for players of different levels.
     sig { returns(T::Hash[Symbol, Arranging::Tab]) }
-    def levels = Arranging::Levels.new(made, highlights: @wanted).call
+    def levels
+      tabs = Arranging::Levels.new(made, highlights: @wanted).call
+      tabs.transform_values { |tab| Arranging::Steady.of(tab) }
+    end
+
+    # Measures => tab, for the longest parts that are easy enough. They come from the full
+    # version, or from the main one if that is too hard everywhere.
+    sig { returns(T::Hash[T::Range[Integer], Arranging::Tab]) }
+    def segments
+      full = made
+      parts = Arranging::Segments.new(full).call
+      return parts if parts.any?
+
+      Arranging::Segments.new(Arranging::Levels.new(full, highlights: []).main).call
+    end
+
+    # The music for two guitars. Each part is under the ceiling, or below ABRSM Grade 6 if
+    # there is none and it can be.
+    sig { returns(T::Array[Arranging::Tab]) }
+    def duet
+      transpose = @transpose || Arranging::Converter::AUTO
+      reducer.duet(tuning: @tuning, transpose:).map do |tab|
+        easier = @difficulty ? eased(tab) : Arranging::Levels.new(tab, highlights: @wanted).main
+        Arranging::Steady.of(easier)
+      end
+    end
 
     private
 
@@ -106,9 +126,13 @@ module Mertz
     # The tune over a ringing bass, in the best key unless one was asked for.
     sig { returns(Arranging::Tab) }
     def solo
-      Arranging::Solo::Reducer
-        .new(song, title: @source.title, tune: T.must(@tune), pickup: @pickup)
-        .call(tuning: @tuning, transpose: @transpose || Arranging::Converter::AUTO)
+      reducer.call(tuning: @tuning, transpose: @transpose || Arranging::Converter::AUTO)
+    end
+
+    sig { returns(Arranging::Solo::Reducer) }
+    def reducer
+      tune = @tune || :top
+      Arranging::Solo::Reducer.new(song, title: @source.title, tune:, pickup: @pickup)
     end
 
     # Leaves notes out until the tab is under the ceiling, if there is one.
@@ -119,7 +143,6 @@ module Mertz
       simplifier = Arranging::Simplifier.new(tab, ceiling:, highlights: @highlights)
       easier = simplifier.call
       @easy_enough = simplifier.strain(easier).round <= ceiling
-      @stubborn = simplifier.stubborn(easier)
       @slower = simplifier.tempo_for(easier) unless @easy_enough
       @draft = note_highlights(@draft) if @draft
       easier

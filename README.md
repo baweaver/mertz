@@ -31,6 +31,8 @@ gem install mertz
 | Something easier | `mertz song.mid --difficulty 4`, from 1 to 10 |
 | A version for each level | `mertz song.mid --levels` |
 | The whole tune, over a ringing bass | `mertz song.mid --tune top`, or `--tune voice` for a song |
+| Parts for two guitars | `mertz song.mid --duet` |
+| The parts you can play now | `mertz song.mid --segments` |
 | Only a part of it | `mertz song.mid --measures 9-24` |
 | Another arrangement | Edit the `song-plan.yml` it wrote, and run the same command again |
 | Better rhythm from a recording | Count the beats and add `--bpm 72` |

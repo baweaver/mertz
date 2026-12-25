@@ -14,11 +14,19 @@ module Mertz
         # The fewest semitones between the tune, the notes between and the bass.
         CLEARANCE = 3
 
+        # What it costs a bass line to change octave, and to lie a semitone above the lowest
+        # string.
+        LEAP = 24.0
+        HEIGHT = 0.25
+
         # What it costs the solver to leave a note out: a bass, a note that is new to the
         # chord, and one that is in it already.
         BASS_PRICE = 14
         NEW_PRICE = 9
         DOUBLED_PRICE = 1
+
+        # The same for an inner note in a duet, where the other guitar fills in too.
+        DUET_PRICE = 4
 
         sig do
           params(tune: Line, played: Line, measures: T::Array[Measure], shift: Integer, lowest: Integer)
@@ -50,14 +58,55 @@ module Mertz
         # The lowest note at each moment, unless a lower one still sounds.
         sig { returns(Line) }
         def walking
+          @walking ||= T.let(in_one_line(lowest_notes), T.nilable(Line))
+        end
+
+        sig { returns(Line) }
+        def lowest_notes
           @struck.filter_map do |tick, notes|
             low = T.must(notes.min_by(&:pitch))
             next if low.pitch >= @ceiling
             next if @played.any? { |note| note.start < tick && note.at?(tick) && note.pitch < low.pitch }
 
-            pitch = bass_pitch(low.pitch, under: tune_at(tick))
-            Sounding.new(start: tick, stop: tick + BAR, pitch:) if pitch
+            low
           end
+        end
+
+        # The octave for each note that keeps the shape of the line, changing only where a note
+        # would be out of reach or run into the tune.
+        sig { params(line: Line).returns(Line) }
+        def in_one_line(line)
+          paths = T.let({0 => [0.0, []]}, T::Hash[Integer, [Float, Line]])
+          line.each do |note|
+            choices = octaves_for(note)
+            next if choices.empty?
+
+            paths = choices.to_h { |octave| [octave, onward(paths, to: octave, note:)] }
+          end
+
+          T.must(paths.values.min_by(&:first)).last
+        end
+
+        sig do
+          params(paths: T::Hash[Integer, [Float, Line]], to: Integer, note: Sounding)
+            .returns([Float, Line])
+        end
+        def onward(paths, to:, note:)
+          step = -> (octave, line) { line.empty? ? 0.0 : LEAP * (octave - to).abs }
+          before, (cost, line) = T.must(
+            paths.min_by { |octave, (total, found)| total + step.call(octave, found) }
+          )
+          pitch = note.pitch + OCTAVE * to
+          placed = Sounding.new(start: note.start, stop: note.start + BAR, pitch:)
+          [cost + step.call(before, line) + HEIGHT * (pitch - @lowest), [*line, placed]]
+        end
+
+        # How many octaves up it can go.
+        sig { params(note: Sounding).returns(T::Array[Integer]) }
+        def octaves_for(note)
+          under = tune_at(note.start)
+          most = under ? under.pitch - CLEARANCE : @ceiling + OCTAVE
+          (-2..2).select { |octave| (note.pitch + OCTAVE * octave).between?(@lowest, most) }
         end
 
         # A measure with nothing else in it keeps its lowest note.
@@ -77,16 +126,6 @@ module Mertz
           finish = [*@played, *@tune].map(&:stop).max || 0
           stops = [*line.drop(1).map(&:start), finish]
           line.zip(stops).map { |note, stop| note.until([T.must(stop), finish].min) }
-        end
-
-        sig { params(pitch: Integer, under: T.nilable(Sounding)).returns(T.nilable(Integer)) }
-        def bass_pitch(pitch, under:)
-          pitch = in_range(pitch)
-          return pitch unless under
-
-          most = under.pitch - CLEARANCE
-          pitch -= OCTAVE while pitch > most && pitch - OCTAVE >= @lowest
-          pitch if pitch <= most
         end
 
         sig { params(pitch: Integer).returns(Integer) }

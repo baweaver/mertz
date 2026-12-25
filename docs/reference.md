@@ -49,7 +49,9 @@ It keeps the whole tune, lets low bells ring on open strings while the hand move
 | `top` | The highest note at each moment |
 | `slow` | The highest of the longer notes, over triplets or other quick figures |
 
-A tune changes octave only where it has to, and where it rests if possible.
+A tune changes octave only where it has to, and where it rests if possible. The bass keeps its shape in the same way.
+
+`--duet` shares the same notes between two guitars: the tune with a note under it on the beat, and the bass with the rest of the chords. You get a tab for each, such as `song-guitar-1.pdf` and `song-guitar-2.pdf`, and one recording of both if you ask for `.mp3` or `.wav`.
 
 ## Difficulty
 
@@ -57,16 +59,18 @@ Every tab gets a grade from 1 to 10, by grips, speed and shifts. Jumping to a wh
 
 `--difficulty 4` sets a ceiling for the whole piece. No three measures in a row may be more than two and a half times as hard. Where they are, Mertz sheds a little more each time:
 
-1. High phrases of the tune come down an octave
+1. Phrases of the tune that go past the twelfth fret come down an octave, each as a whole. With a ceiling of 1 or 2 the limit is fret 3 or 5
 2. Notes that double another one
 3. All but one note between the tune and the bass, keeping the third or the seventh
 4. What is left between them, first off the beat and then on it
 5. The bass off the beat, then on weak beats, then everywhere but the first beat
 6. The quickest notes of the tune
 
-Measures that are easy enough stay as they are. If the notes alone don't get there, Mertz says which measures stay hard, or at what tempo it would be easy enough.
+Measures that are easy enough stay as they are. Passages that end up easier than they have to be get notes back. If the notes alone don't get there, Mertz says at what tempo it would be easy enough. It also says where a tab suddenly gets harder, and whether it goes past the twelfth fret.
 
-`--levels` writes up to three versions: a main one below [ABRSM](https://www.abrsm.org) Grade 6 if there is one that keeps the tune, an easy one at about Grade 3, and a full one. The grades are estimates from the highest fret and Mertz's own difficulty. They miss by a bit more than one grade on average, and don't count how long a piece is.
+`--levels` writes up to three versions: a main one below [ABRSM](https://www.abrsm.org) Grade 6 if there is one that keeps the tune, an easy one at about Grade 3, and a full one. The grades are estimates from Mertz's own difficulty and from how high most of the measures go, up to fret 12. They miss by about 1.4 grades on average, and don't count how long a piece is.
+
+`--segments` writes up to three parts of a piece that are below Grade 6, the longest first. Each has eight measures or more and starts and ends where the tune breathes.
 
 Chords get lighter too:
 

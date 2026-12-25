@@ -67,6 +67,8 @@ module Mertz
       prop :highlights, T.nilable(T::Array[T::Range[Integer]])
       prop :tune, T.nilable(Symbol)
       prop :levels, T::Boolean, default: false
+      prop :segments, T::Boolean, default: false
+      prop :duet, T::Boolean, default: false
       prop :measures, T.nilable(T::Range[Integer])
       prop :meter, [Integer, Integer], default: [4, 4]
       prop :against, T.nilable(String)

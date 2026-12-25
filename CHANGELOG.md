@@ -4,9 +4,14 @@
 
 - `--levels` writes an easy version, a main one below ABRSM Grade 6 and a full one, with an estimate of the grade.
 - `--tune voice`, `top` or `slow` keeps the whole tune over a ringing bass, in a key that suits the guitar.
+- `--duet` shares the music between two guitars, and `--segments` writes the longest parts that are below Grade 6.
 - `--measures 9-24` arranges only those measures.
 - `--key` and `--bpm` also overrule what a MIDI file or a score says.
 - Words over the music in a score, such as dolce, are printed over the tab.
+- Under a ceiling, a high phrase comes down as a whole and only if it goes past the twelfth fret. Passages with room to spare get notes back.
+- A figure that comes back is fingered the same way each time, if that costs little.
+- The left hand of a piano piece jumps between octaves less.
+- Mertz says where a tab suddenly gets harder, and whether it goes past the twelfth fret.
 
 ## 0.2.0 (2026-12-25)
 

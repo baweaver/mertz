@@ -72,9 +72,13 @@ module Mertz
         const :loudness, Float
       end
 
-      sig { params(tab: Tab).void }
-      def initialize(tab)
-        @notes = T.let(tab.steps.flat_map { |step| sounding(step, tab:) }, T::Array[SoundingNote])
+      # others play along.
+      sig { params(tab: Tab, others: T::Array[Tab]).void }
+      def initialize(tab, others: [])
+        @notes = T.let(
+          [tab, *others].flat_map { |part| part.steps.flat_map { |step| sounding(step, tab: part) } },
+          T::Array[SoundingNote]
+        )
       end
 
       # A mono 16-bit WAV file.

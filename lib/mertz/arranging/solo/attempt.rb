@@ -38,7 +38,29 @@ module Mertz
           @lowest = T.let(T.must(Fretboard.parse_tuning(tuning).first), Integer)
           @changes = T.let(octaves(down:), T::Array[Octaves::Change])
           @tune = T.let(moved(piece.voices.tune), Line)
-          @support = T.let(support, Support)
+          @support = T.let(supported, Support)
+        end
+
+        sig { returns(Line) }
+        attr_reader :tune
+
+        sig { returns(Support) }
+        attr_reader :support
+
+        # One guitar of a duet. The notes all stay, and extra are there if the hand has room.
+        sig { params(notes: Line, lead: Line, extra: Line, name: String).returns(Tab) }
+        def part(notes, lead:, extra:, name:)
+          kept = notes.to_set { |note| [note.start, note.pitch] }
+          soft = extra.to_h { |note| [[note.start, note.pitch], Support::DUET_PRICE] }
+          soft = soft.reject { |strike, _| kept.include?(strike) }
+          sung = lead.to_h { |note| [note.start, note.pitch] }
+          Converter
+            .new(song_with([*notes, *extra]), title: "#{@piece.title}, #{name}", pickup: @piece.pickup, octaves: false)
+            .tab(
+              tuning: @tuning,
+              constraints: Constraints.new(held: kept, tune: sung.to_a.to_set, soft:),
+              markings: Markings.new(lead: sung, cues: @piece.song.cues)
+            )
         end
 
         # The same an octave down.
@@ -55,7 +77,12 @@ module Mertz
           sung = lead.to_a.to_set
           soft = prices(most:, worth:).reject { |strike, _| sung.include?(strike) }
           Converter
-            .new(song_of(most:), title: @piece.title, pickup: @piece.pickup, octaves: false)
+            .new(
+              song_with([*@tune, *@support.bass, *@support.inner(most:).map(&:first)]),
+              title: @piece.title,
+              pickup: @piece.pickup,
+              octaves: false
+            )
             .tab(
               tuning: @tuning,
               constraints: Constraints.new(held: sung, tune: sung, soft:),
@@ -73,7 +100,7 @@ module Mertz
         end
 
         sig { returns(Support) }
-        def support
+        def supported
           played = moved(@piece.voices.played)
           Support.new(@tune, played:, measures: @piece.measures, shift: @shift, lowest: @lowest)
         end
@@ -86,12 +113,11 @@ module Mertz
           end
         end
 
-        sig { params(most: Integer).returns(Midi::Song) }
-        def song_of(most:)
-          notes = [*@tune, *@support.bass, *@support.inner(most:).map(&:first)].map(&:span)
+        sig { params(notes: Line).returns(Midi::Song) }
+        def song_with(notes)
           key = Arranging.transposed_key(T.must(@piece.song.keys.first).last, by: @shift)
           Midi::Song.new(
-            tracks: [notes.uniq { |start, _, pitch| [start, pitch] }.sort],
+            tracks: [notes.map(&:span).uniq { |start, _, pitch| [start, pitch] }.sort],
             tempos: @piece.song.tempos,
             meters: @piece.song.meters,
             keys: [[0.0, key]]

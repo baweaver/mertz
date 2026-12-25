@@ -132,11 +132,24 @@ RSpec.describe Mertz::CLI do
     end
   end
 
+  it "writes a part for each of two guitars, and one recording" do
+    make("a.mid", piano, "--duet", "-o", "a.txt", "-o", "a.wav") do |status, printed|
+      expect([status, printed]).to(match([0, /both guitars together/]))
+      expect(Dir["a[-.]*"]).to(contain_exactly("a.mid", "a-1.txt", "a-2.txt", "a.wav"))
+    end
+  end
+
+  it "says when no part is long enough" do
+    make("a.mid", guitar, "--segments") do |status, printed|
+      expect([status, printed]).to(match([1, /No eight measures/]))
+    end
+  end
+
   it "takes some of the measures, in a key and at a tempo" do
     chosen = %w[--measures 1-1 --key Am --bpm 72 -o a.txt -o a.mid.musicxml]
     make("a.mid", guitar, *chosen) do |status, _|
       expect(status).to(eq(0))
-      expect(File.read("a.mid.musicxml")).to(include(%(tempo="72")))
+      expect(File.read("a.mid.musicxml")).to(include("tempo=\"72\""))
     end
 
     make("a.mid", guitar, "--measures", "7-9") do |status, printed|

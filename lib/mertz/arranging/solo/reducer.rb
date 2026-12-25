@@ -51,6 +51,13 @@ module Mertz
           T.must(tabs.max_by { |tab| 100.0 * notes_in(tab) / T.must(most) - EASE * tab.grade.strain })
         end
 
+        # For two guitars, in the key and tuning that suit one.
+        sig { params(tuning: String, transpose: T.any(Integer, String)).returns([Tab, Tab]) }
+        def duet(tuning: Converter::AUTO, transpose: Converter::AUTO)
+          tuning, shift = setting(tuning:, transpose:)
+          Duet.new(Attempt.new(@piece, tuning:, shift:)).call
+        end
+
         private
 
         sig { params(tab: Tab).returns(Integer) }

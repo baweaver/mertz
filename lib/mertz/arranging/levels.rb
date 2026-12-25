@@ -35,10 +35,6 @@ module Mertz
       # Name => tab, with main first.
       sig { returns(T::Hash[Symbol, Tab]) }
       def call
-        easier = simpler(@highlights)
-        # Staying below Grade 6 matters more than a fuller high point.
-        easier = simpler([]) if [@full, *easier].none? { |tab| main?(tab) } && @highlights.any?
-        main = main_of([@full, *easier])
         easy = easier.find { |tab| grade(tab) <= EASY && kept(tab) >= EASY_TUNE_KEPT }
         {
           main:,
@@ -47,7 +43,22 @@ module Mertz
         }.compact
       end
 
+      # The fullest that is easy enough, or as near as it gets.
+      sig { returns(Tab) }
+      def main = @main ||= T.let(main?(@full) ? @full : main_of([@full, *easier]), T.nilable(Tab))
+
       private
+
+      # From the hardest. Staying below Grade 6 matters more than a fuller high point.
+      sig { returns(T::Array[Tab]) }
+      def easier
+        @easier ||= T.let(
+          simpler(@highlights).then { |tabs|
+            tabs.none? { |tab| main?(tab) } && @highlights.any? ? simpler([]) : tabs
+          },
+          T.nilable(T::Array[Tab])
+        )
+      end
 
       sig { params(highlights: T::Array[T::Range[Integer]]).returns(T::Array[Tab]) }
       def simpler(highlights)

@@ -50,15 +50,28 @@ module Mertz
         [[0.0, first.last], *changes.drop(1)]
       end
 
+      # A measure that is split in two at a repeat gets a meter for each part, so that the
+      # barlines after it stay where they are. A short one at either end is a pickup, or
+      # what the pickup took from the last measure.
       sig { params(score: Score).returns(T::Array[[Integer, Integer, Integer]]) }
       def self.meters(score)
-        changes = score.bars.chunk_while { |bar, following|
-          [bar.beats, bar.beat_type] == [following.beats, following.beat_type]
+        ends = [score.bars.first, score.bars.last]
+        meters = score.bars.map { |bar|
+          beats, beat_type = ends.include?(bar) ? [bar.beats, bar.beat_type] : meter(bar)
+          [(bar.start * BEAT).round, beats, beat_type]
         }
-        changes.map { |same|
-          bar = T.must(same.first)
-          [(bar.start * BEAT).round, bar.beats, bar.beat_type]
-        }
+        changes = meters.chunk_while { |one, other| one.drop(1) == other.drop(1) }
+        changes.map { |same| T.must(same.first) }
+      end
+
+      # What a measure's length amounts to, such as 2/4 for two beats of a measure in 3/4.
+      sig { params(bar: Mertz::Bar).returns([Integer, Integer]) }
+      def self.meter(bar)
+        length = bar.length / 4
+        return [bar.beats, bar.beat_type] if length == Rational(bar.beats, bar.beat_type)
+
+        beat_type = [bar.beat_type, length.denominator].max
+        [(length * beat_type).to_i, beat_type]
       end
     end
   end

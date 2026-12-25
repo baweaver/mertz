@@ -49,4 +49,4 @@ puts tab.text
 - [Contributing](docs/contributing.md)
 - [Credits](docs/reference.md#credits)
 
-It is named after [Johann Kaspar Mertz](https://en.wikipedia.org/wiki/Johann_Kaspar_Mertz), whose guitar pieces taught it to finger. [MIT license](LICENSE.txt).
+It is named after [Johann Kaspar Mertz](https://en.wikipedia.org/wiki/Johann_Kaspar_Mertz), whose guitar pieces it learned its fingerings from. [MIT license](LICENSE.txt).

@@ -10,6 +10,11 @@ module Mertz
         expect(Tempos.sudden([slow])).to be_empty
       end
 
+      it "marks only what lasts, in a performance that slows down on the way" do
+        slowing = [[0, 60.0], [12, 100.0], [24, 56.0], [BAR * 2, 45.0], [BAR * 2 + BEAT, 35.0]]
+        expect(Tempos.sudden([*slowing, [BAR * 3, 56.0]])).to eq([[24, 56.0], [BAR * 3, 56.0]])
+      end
+
       it "takes small steps for a gradual change, and marks none of them" do
         steps = Tempos.gradual(start: 0, stop: BAR, from: 44.0, to: 34.0)
         expect([steps.first, steps.last]).to eq([[0, 44.0], [BAR, 34.0]])
@@ -88,6 +93,34 @@ module Mertz
       it "allows a jump that there is time for" do
         expect(jump_at(120.0).values.flatten).to eq(["8-fret jump in an 8th"])
         expect(jump_at(44.0)).to be_empty
+      end
+    end
+
+    RSpec.describe "a score with a measure split at a repeat" do
+      # Three beats, two, one, and three again, all in 3/4.
+      let(:score) do
+        note = "<note><pitch><step>C</step><octave>4</octave></pitch><duration>1</duration>" \
+          "<voice>1</voice><type>quarter</type></note>"
+        opening = "<attributes><divisions>1</divisions><time><beats>3</beats>" \
+          "<beat-type>4</beat-type></time></attributes>"
+        measures = [3, 2, 1, 3].each_with_index.map { |beats, index|
+          "<measure number='#{index + 1}'>#{opening if index.zero?}#{note * beats}</measure>"
+        }
+        "<score-partwise version='3.1'><part-list><score-part id='P1'><part-name>x</part-name>" \
+          "</score-part></part-list><part id='P1'>#{measures.join}</part></score-partwise>"
+      end
+
+      it "keeps every barline" do
+        in_folder do |folder|
+          path = File.join(folder, "split.musicxml")
+          File.write(path, score)
+          source = Source.open(path)
+          measures = Converter
+            .new(source.song, title: "x", pickup: source.pickup)
+            .tab(tuning: "standard")
+            .measures
+          expect(measures.map { |measure| measure.start / BEAT }).to eq([0, 3, 5, 6])
+        end
       end
     end
   end

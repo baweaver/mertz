@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Barlines stay in place after a measure that is split in two at a repeat, in MusicXML scores.
+- Tempo markers are only printed for speeds that last a measure, so a recorded performance no longer fills the page with them.
+
 ## 0.1.0 (2026-12-25)
 
 - `mertz SONG` makes guitar tab from a MIDI file, a [MusicXML](https://www.musicxml.com) score, a recording, a video or a web address.

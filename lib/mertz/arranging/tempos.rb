@@ -13,17 +13,22 @@ module Mertz
       # A step smaller than this is part of a gradual change, and gets no marker.
       SUDDEN = 1.05
 
-      # The changes to print a marker for. A piece with one tempo needs none.
+      # The changes to print a marker for: sudden ones that last for a measure. A piece with
+      # one tempo needs none.
       sig { params(changes: T::Array[Change]).returns(T::Array[Change]) }
       def self.sudden(changes)
         first = changes.first
         return [] if first.nil? || changes.size == 1
 
+        steady = changes.zip(changes.drop(1)).filter_map { |change, following|
+          change if following.nil? || following.first - change.first >= BAR
+        }
+        opening = steady.find { |tick, _| tick < BAR } || first
         jumps = Neighbors.in(changes).select { |one, following|
           ratio = following.last / one.last
           [ratio, 1 / ratio].max >= SUDDEN
         }
-        [first, *jumps.map(&:last)]
+        [opening, *(jumps.map(&:last) & steady)].uniq
       end
 
       # How often a gradual change takes a step.

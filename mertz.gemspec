@@ -8,7 +8,7 @@ Gem::Specification.new do |spec|
   spec.authors = ["Brandon Weaver"]
 
   spec.summary = "Guitar tab from any music"
-  spec.description = "Makes fingered classical guitar tab from MIDI files, MusicXML scores and recordings, and " \
+  spec.description = "Makes classical guitar tab, with fingerings, from MIDI files, MusicXML scores and recordings, and " \
                      "arranges piano music for guitar. Also finds chords and keys, and voices and connects chords."
   spec.homepage = "https://github.com/baweaver/mertz"
   spec.license = "MIT"

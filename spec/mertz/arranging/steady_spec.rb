@@ -72,28 +72,77 @@ module Mertz
       end
     end
 
-    RSpec.describe Abrsm do
-      # Measures of four notes. Each number stands for a different one.
-      def piece(*figures)
-        notes = figures.each_with_index.flat_map { |figure, bar|
-          Array.new(4) { |beat|
-            start = bar * BAR + beat * BEAT
-            [start, start + BEAT, 57 + (figure * (beat + 1)) % 12]
+    RSpec.describe Learning do
+      # Each measure is a list of [string, fret], one to a beat.
+      def tab(*measures)
+        exact = measures
+          .each_with_index
+          .flat_map { |measure, bar|
+            measure.each_with_index.map { |place, beat| [bar * BAR + beat * BEAT, [place]] }
           }
+          .to_h
+        notes = exact.map { |tick, ((string, fret))|
+          [tick, tick + BEAT, TabHelpers::STANDARD[string] + fret]
         }
-        tab_of(notes, octaves: false)
+        converter = Converter.new(blank_song.with(tracks: [notes]), title: "x", octaves: false)
+        converter.tab(tuning: "standard", constraints: Constraints.new(exact:))
       end
 
-      it "counts what there is to learn, and a repeat only once" do
-        expect(Abrsm.material(piece(1, 2, 3))).to eq(12)
-        expect(Abrsm.material(piece(1, 2, 3, 1, 2, 3, 1))).to eq(12)
+      def learned(*measures) = Learning.new(tab(*measures)).notes
+
+      # Four notes that no one grip covers, and that aren't a scale.
+      let(:tune) { [[4, 1], [4, 6], [4, 3], [5, 3]] }
+
+      it "counts a repeat only once" do
+        expect(learned(tune, tune, tune)).to eq(learned(tune))
       end
 
+      it "counts a small change and the same shape moved for little" do
+        changed = [[4, 1], [4, 6], [4, 3], [5, 5]]
+        up = tune.map { |string, fret| [string, fret + 2] }
+        across = tune.map { |string, fret| [string - 1, fret] }
+        other = [[3, 5], [5, 8], [3, 9], [4, 5]]
+        once = learned(tune)
+        [changed, up, across].each do |measure|
+          expect(learned(tune, measure)).to be_between(once, 1.5 * once).exclusive
+        end
+
+        expect(learned(tune, other)).to be > 1.7 * once
+      end
+
+      it "counts an arpeggio as its grip, and a scale for less than its notes" do
+        arpeggio = [[1, 3], [2, 2], [4, 1], [2, 2]]
+        scale = [[4, 1], [4, 3], [4, 5], [4, 6]]
+        expect(learned(arpeggio)).to be < learned(tune)
+        expect(learned(scale)).to be < learned(tune)
+      end
+    end
+
+    RSpec.describe Patterns do
+      it "makes an arpeggio easier than a tune that jumps about as fast" do
+        fast = -> (pitches) {
+          notes = Array.new(32) { |index|
+            [index * EIGHTH / 2, (index + 1) * EIGHTH / 2, pitches[index % pitches.size]]
+          }
+          tab_of(notes, octaves: false)
+        }
+        arpeggio, tune = fast[[48, 52, 55, 60]], fast[[60, 67, 62, 71, 57]]
+        expect(Patterns.flowing(arpeggio.steps).size).to be > Patterns.flowing(tune.steps).size
+        expect(arpeggio.grade.strain).to be < tune.grade.strain
+      end
+    end
+
+    RSpec.describe Abrsm do
       it "says less for a short piece than for a long one" do
-        long = Array.new(60) { |bar| bar % 11 + 1 }
-        expect(Abrsm.name(piece(1, 2))).to eq("about ABRSM Grade 1")
-        expect(Abrsm.accidentals(piece(1, 2))).to be_between(0, 1)
-        expect(Abrsm.estimate(piece(*long))).to be > Abrsm.estimate(piece(1, 2))
+        line = -> (count) {
+          notes = Array.new(count) { |beat|
+            [beat * BEAT, (beat + 1) * BEAT, 55 + (beat * beat * 7 + beat / 4) % 17]
+          }
+          tab_of(notes, octaves: false)
+        }
+        expect(Abrsm.name(line[8])).to eq("about ABRSM Grade 1")
+        expect(Abrsm.estimate(line[400])).to be > Abrsm.estimate(line[8]) + 2
+        expect(Abrsm.accidentals(line[40])).to be_between(0, 1)
       end
     end
   end

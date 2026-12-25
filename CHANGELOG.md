@@ -6,6 +6,7 @@
 - `--tune voice`, `top` or `slow` keeps the whole tune over a ringing bass, in a key that suits the guitar.
 - `--duet` shares the music between two guitars, and `--segments` writes the longest parts that are below Grade 6.
 - Difficulty is the average of the measures, and one that is extremely hard counts for less. A single awful measure used to be able to take an easy piece past 10.
+- Arpeggios and straight scales count for less, and the estimate of a grade knows shapes that come back at another fret or on other strings.
 - Difficulty counts how far up the neck the hand stays instead of how high single notes are. Its weights are tuned to 162 pieces that five exam boards and teachers have graded.
 - `--measures 9-24` arranges only those measures.
 - `--key` and `--bpm` also overrule what a MIDI file or a score says.

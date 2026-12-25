@@ -18,6 +18,8 @@ module Mertz
   #   Reduction  the voice, bass and harmony taken from the score
   #   Rules      harmony corrections, open basses, clashes and a closing bell
   #   Solo       a tune over a bass that rings
+  #   Patterns   arpeggios and scales, which a hand plays without thinking of each note
+  #   Learning   how much there is to learn in a tab
   #   Levels     the same tab for easy, middling and advanced players
   #   Lament     a heavier bass, fuller chords and rising arpeggios
   #   Arranger   runs all of it for one song
@@ -119,6 +121,8 @@ require_relative "arranging/midi"
 require_relative "arranging/hand"
 require_relative "arranging/solver"
 require_relative "arranging/tab"
+require_relative "arranging/patterns"
+require_relative "arranging/learning"
 require_relative "arranging/grade"
 require_relative "arranging/note_value"
 require_relative "arranging/engraver"

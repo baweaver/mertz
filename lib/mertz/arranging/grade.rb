@@ -36,6 +36,9 @@ module Mertz
       # A hard moment costs more than this share of them.
       HARD_SHARE = 0.9
       SPEED = 0.457
+
+      # What a moment counts for in the speed when it only goes on with an arpeggio or a scale.
+      FLOWING = 0.5
       BARRES = 2.5
       JUMPS = 4.15
 
@@ -87,12 +90,13 @@ module Mertz
           .returns(T::Array[Float])
       end
       def self.loads(steps, costs:, jumps:, clock:)
+        flowing = Patterns.flowing(steps)
         moments = steps.zip(costs, jumps).group_by { |step, _, _| step.tick / BAR }
         moments.map do |bar, inside|
           seconds = clock.seconds_at((bar + 1) * BAR) - clock.seconds_at(bar * BAR)
           own = inside.map { |_, cost, _| T.must(cost) }
           load = AVERAGE * own.sum / own.size + HARD_PASSAGE * hardest(own)
-          load += SPEED * inside.size / seconds
+          load += SPEED * inside.sum { |step, _, _| flowing.include?(step) ? FLOWING : 1.0 } / seconds
           load += BARRES * barres_in(inside.map(&:first))
           load + JUMPS * inside.sum { |_, _, jump| T.must(jump) } / seconds
         end

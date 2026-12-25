@@ -18,7 +18,7 @@ module Mertz
         )
 
         # Take the first that is no harder than this.
-        PLAYABLE = 9.0
+        PLAYABLE = 7.5
 
         # Semitones above the lowest string that a tune needs to be an octave lower.
         ROOM = 12

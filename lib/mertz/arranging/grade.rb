@@ -3,9 +3,9 @@
 
 module Mertz
   module Arranging
-    # How hard a tab is, from its hard passages, its speed, and the chords the hand has
-    # to jump to in a hurry. It uses the hand-set
-    # weights, which stay the same when the fitted ones change.
+    # How hard a tab is: each measure by its grips, its speed and the chords the hand has to
+    # jump to in a hurry, and then the average of them. It uses the hand-set weights, which
+    # stay the same when the fitted ones change.
     class Grade < T::Struct
       extend T::Sig
 
@@ -22,6 +22,9 @@ module Mertz
       # What jumping between chords costs, per second.
       const :jumps, Float
 
+      # How hard each measure is by itself, however hard that may be.
+      const :measures, T::Array[Float]
+
       LEVELS = T.let(1..10, T::Range[Integer])
 
       # Times the cost of an average moment.
@@ -36,12 +39,10 @@ module Mertz
       BARRES = 3
       JUMPS = 5
 
-      # A burst is over before it tires the hand, so a jump only counts in full if there are
-      # jumps in this many of the seconds around it.
-      TIRING = 4
-
-      # How many seconds before and after a jump are around it.
-      AROUND = 4
+      # Past this a measure counts for less and less, so that one awful measure can't decide
+      # what a whole piece gets. It keeps measures that are hopeless apart from hard ones.
+      BEND = 6.0
+      GIVE = 2.0
 
       # In millimeters, wide enough to grade a chord that no hand could hold.
       ANY_SPAN = 1000
@@ -50,57 +51,78 @@ module Mertz
       sig { returns(Integer) }
       def level = strain.round(half: :even).clamp(LEVELS)
 
-      # The same without the ceiling, since 10 says nothing about how far past it a
-      # piece goes.
+      # The same without rounding, and without a ceiling.
       sig { returns(Float) }
-      def strain
-        total = AVERAGE * average
-        total += HARD_PASSAGE * hard
-        total += SPEED * speed
-        total += BARRES * barres
-        total + JUMPS * jumps
+      def strain = measures.sum(0.0) { |load| Grade.bent(load) } / measures.size
+
+      # Grows as it should up to BEND, and slower after that.
+      sig { params(load: Float).returns(Float) }
+      def self.bent(load)
+        load <= BEND ? load : BEND + GIVE * Math.log(1 + (load - BEND) / GIVE)
       end
 
       sig { params(steps: T::Array[Step], clock: Clock).returns(Grade) }
       def self.for(steps, clock:)
-        costs = costs_of(steps, clock:).sort
-        times = steps.map { |step| clock.seconds_at(step.tick) }
-        seconds = [1.0, T.must(times.last) - T.must(times.first)].max
+        costs = costs_of(steps, clock:)
+        jumps = jumps_of(steps, clock:)
+        seconds = [1.0, clock.seconds_at(T.must(steps.last).tick) - clock.seconds_at(T.must(steps.first).tick)].max
         new(
           average: costs.sum(0.0) / costs.size,
-          hard: T.must(costs[(HARD_SHARE * (costs.size - 1)).to_i]),
-          speed: times.size / seconds,
-          barres: steps.count { |step| step.shape.barre.positive? }.fdiv(costs.size),
-          jumps: jumps_in(steps, clock:) / seconds
+          hard: hardest(costs),
+          speed: steps.size / seconds,
+          barres: barres_in(steps),
+          jumps: jumps.sum(0.0) / seconds,
+          measures: loads(steps, costs:, jumps:, clock:)
         )
       end
 
-      # What the jumps between chords cost altogether, with less for those in a short burst.
-      sig { params(steps: T::Array[Step], clock: Clock).returns(Float) }
-      def self.jumps_in(steps, clock:)
-        jumps = jumps_of(steps, clock:).select { |_, cost| cost.positive? }
-        busy = jumps.map { |time, _| time.floor }.uniq
-        jumps.sum(0.0) do |time, cost|
-          around = busy.count { |second| (second - time.floor).abs <= AROUND }
-          cost * [around.fdiv(TIRING), 1.0].min
+      # How hard each stretch as long as a measure of 4/4 is.
+      sig do
+        params(
+          steps: T::Array[Step],
+          costs: T::Array[Float],
+          jumps: T::Array[Float],
+          clock: Clock
+        )
+          .returns(T::Array[Float])
+      end
+      def self.loads(steps, costs:, jumps:, clock:)
+        moments = steps.zip(costs, jumps).group_by { |step, _, _| step.tick / BAR }
+        moments.map do |bar, inside|
+          seconds = clock.seconds_at((bar + 1) * BAR) - clock.seconds_at(bar * BAR)
+          own = inside.map { |_, cost, _| T.must(cost) }
+          load = AVERAGE * own.sum / own.size + HARD_PASSAGE * hardest(own)
+          load += SPEED * inside.size / seconds
+          load += BARRES * barres_in(inside.map(&:first))
+          load + JUMPS * inside.sum { |_, _, jump| T.must(jump) } / seconds
         end
       end
 
-      # When each chord is played, and what the jump to it costs. Open strings give the hand
-      # time to move, so only fretted moments count.
-      sig { params(steps: T::Array[Step], clock: Clock).returns(T::Array[[Float, Float]]) }
+      # What most of the moments cost at most.
+      sig { params(costs: T::Array[Float]).returns(Float) }
+      def self.hardest(costs) = T.must(costs.sort[(HARD_SHARE * (costs.size - 1)).to_i])
+
+      # The share that needs a barre.
+      sig { params(steps: T::Array[Step]).returns(Float) }
+      def self.barres_in(steps) = steps.count { |step| step.shape.barre.positive? }.fdiv(steps.size)
+
+      # What the jump to each moment costs. Open strings give the hand time to move, so a
+      # moment with nothing fretted costs nothing and the hand stays where it was.
+      sig { params(steps: T::Array[Step], clock: Clock).returns(T::Array[Float]) }
       def self.jumps_of(steps, clock:)
         yardstick = Hand.yardstick
         hand = T.let(nil, T.nilable(Integer))
         before = T.let(0.0, Float)
-        steps.select { |step| step.shape.hand }.map do |step|
+        steps.map do |step|
+          next 0.0 unless step.shape.hand
+
           now = clock.seconds_at(step.tick)
           from = hand
           shape = T.must(yardstick.finger(step.shape.places, max_span: ANY_SPAN))
           hand = T.must(yardstick.move(from, shape:).first)
           cost = from ? yardstick.chord_jump(from:, to: hand, shape:, seconds: now - before) : 0.0
           before = now
-          [now, cost]
+          cost
         end
       end
 

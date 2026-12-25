@@ -55,9 +55,9 @@ A tune changes octave only where it has to, and where it rests if possible. The 
 
 ## Difficulty
 
-Every tab gets a grade from 1 to 10, by grips, speed and shifts. Jumping to a whole chord counts most, and grows with the square of the speed. A single one in an easy stretch counts a quarter as much as one of many in a row. Past 10 it also says how far, such as `10/10, 58 without the ceiling`. Of ten pieces that [ABRSM](https://www.abrsm.org) sets for its guitar exams, those for Grades 1 to 3 come out at 2 or 3, and those for Grade 8 at 5 or 6.
+Every tab gets a grade from 1 to 10. Each measure is graded by itself, by grips, speed and shifts, and the tab gets the average. Jumping to a whole chord counts most, and grows with the square of the speed. Past 6 a measure counts for less and less, so one awful measure can't decide what a whole piece gets. Of ten pieces that [ABRSM](https://www.abrsm.org) sets for its guitar exams, those for Grades 1 to 3 come out at 2 or 3, and those for Grade 8 at 5 or 6.
 
-`--difficulty 4` sets a ceiling for the whole piece. No three measures in a row may be more than two and a half times as hard. Where they are, Mertz sheds a little more each time:
+`--difficulty 4` sets a ceiling for the whole piece. No three measures in a row may be more than two and a half times as hard, and no single one more than five times. Where they are, Mertz sheds a little more each time:
 
 1. Phrases of the tune that go past the twelfth fret come down an octave, each as a whole. With a ceiling of 1 or 2 the limit is fret 3 or 5
 2. Notes that double another one
@@ -68,7 +68,7 @@ Every tab gets a grade from 1 to 10, by grips, speed and shifts. Jumping to a wh
 
 Measures that are easy enough stay as they are. Passages that end up easier than they have to be get notes back. If the notes alone don't get there, Mertz says at what tempo it would be easy enough. It also says where a tab suddenly gets harder, and whether it goes past the twelfth fret.
 
-`--levels` writes up to three versions: a main one below [ABRSM](https://www.abrsm.org) Grade 6 if there is one that keeps the tune, an easy one at about Grade 3, and a full one. The grades are estimates from Mertz's own difficulty and from how high most of the measures go, up to fret 12. They miss by about 1.4 grades on average, and don't count how long a piece is.
+`--levels` writes up to three versions: a main one below [ABRSM](https://www.abrsm.org) Grade 6 if there is one that keeps the tune, an easy one at about Grade 3, and a full one. The grades are estimates from Mertz's own difficulty and from how high most of the measures go, up to fret 12. They miss by about 1.3 grades on average, and don't count how long a piece is.
 
 `--segments` writes up to three parts of a piece that are below Grade 6, the longest first. Each has eight measures or more and starts and ends where the tune breathes.
 
@@ -92,7 +92,7 @@ highlights:
 - 45-52
 ```
 
-It also says how hard the music is as written, with every note the composer put down. Rachmaninoff's Prelude in C sharp minor is a 58 with 17% of its notes out of reach.
+It also says how hard the music is as written, with every note the composer put down. Rachmaninoff's Prelude in C sharp minor is an 11 with 17% of its notes out of reach.
 
 `mertz audit tab.musicxml` lists the measures that are hard or impossible to play. `mertz check song.mid` points out notes in a MIDI file that are likely to be wrong.
 

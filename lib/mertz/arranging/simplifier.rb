@@ -22,6 +22,10 @@ module Mertz
       EASIEST_PASSAGE = 5.0
       PASSAGE_MEASURES = 3
 
+      # The same for a single measure. A short burst may be harder than a passage.
+      BURST = 5.0
+      EASIEST_BURST = 10.0
+
       # What each step sheds, and all of those before it.
       DOUBLINGS = 1
       CROWDED = 2
@@ -331,7 +335,8 @@ module Mertz
         }
         [
           *marked.map { |measures| [measures, stretched] },
-          *@tab.measures.each_cons(size).map { |measures| [measures, allowed(measures)] }
+          *@tab.measures.each_cons(size).map { |measures| [measures, allowed(measures)] },
+          *@tab.measures.map { |measure| [[measure], allowed_burst(measure)] }
         ].filter_map do |measures, most|
           inside = measures.flat_map { |measure| steps.fetch(measure, []) }
           [measures, Grade.for(inside, clock:).strain / most] if inside.any?
@@ -341,8 +346,11 @@ module Mertz
       sig { params(measures: T::Array[Measure]).returns(Float) }
       def allowed(measures)
         ceiling = T.must(measures.map { |measure| ceiling_of(measure) }.max)
-        [PASSAGE * ceiling, EASIEST_PASSAGE].max
+        Grade.bent([PASSAGE * ceiling, EASIEST_PASSAGE].max)
       end
+
+      sig { params(measure: Measure).returns(Float) }
+      def allowed_burst(measure) = Grade.bent([BURST * ceiling_of(measure), EASIEST_BURST].max)
 
       sig { params(tick: Integer).returns(Measure) }
       def measure_of(tick)

@@ -13,7 +13,7 @@ module Mertz
       MOST = 3
 
       # The difficulty that three measures in a row may have.
-      HARDEST = 8.0
+      HARDEST = 7.0
 
       sig { params(tab: Tab).void }
       def initialize(tab)

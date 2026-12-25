@@ -5,6 +5,7 @@
 - `--levels` writes an easy version, a main one below ABRSM Grade 6 and a full one, with an estimate of the grade.
 - `--tune voice`, `top` or `slow` keeps the whole tune over a ringing bass, in a key that suits the guitar.
 - `--duet` shares the music between two guitars, and `--segments` writes the longest parts that are below Grade 6.
+- Difficulty is the average of the measures, and one that is extremely hard counts for less. A single awful measure used to be able to take an easy piece past 10.
 - `--measures 9-24` arranges only those measures.
 - `--key` and `--bpm` also overrule what a MIDI file or a score says.
 - Words over the music in a score, such as dolce, are printed over the tab.

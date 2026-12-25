@@ -48,26 +48,26 @@ module Mertz
         expect(leaping(24, chords: [[41], [81]]).jumps).to eq(0)
       end
 
-      it "counts a burst for less than jumps that go on" do
-        # The share of what the jumps cost that ends up in the grade.
-        counted = -> (jumps) {
-          notes = Array.new(jumps + 1) { |index|
-            [[41, 48, 53], [74, 78, 81]][index % 2].map { |pitch|
-              [index * BEAT, (index + 1) * BEAT, pitch]
-            }
+      it "doesn't let one awful measure decide what a piece gets" do
+        easy = Array.new(24) { |bar| [bar * BAR, (bar + 1) * BAR, 57 + bar % 3] }
+        awful = Array.new(16) { |index|
+          [[41, 48, 53], [74, 78, 81]][index % 2].map { |pitch|
+            [12 * BAR + index * 12, 12 * BAR + index * 12 + 12, pitch]
           }
-          tab = tab_of(notes.flatten(1), octaves: false)
-          costs = Grade.jumps_of(tab.steps, clock: tab.clock).sum(&:last)
-          Grade.jumps_in(tab.steps, clock: tab.clock) / costs
         }
-        expect(counted[1]).to be_within(0.01).of(0.25)
-        expect(counted[32]).to be_within(0.01).of(1.0)
+        plain = tab_of(easy, octaves: false).grade
+        kept = easy.reject { |start, _, _| start == 12 * BAR }
+        spoiled = tab_of((kept + awful.flatten(1)).sort, octaves: false).grade
+        expect(spoiled.measures.max).to be > 50
+        expect(spoiled.strain).to be_between(plain.strain, plain.strain + 2)
       end
 
-      it "goes on counting past the top level" do
-        grade = leaping(12)
-        expect(grade.level).to eq(10)
-        expect(grade.strain).to be > 20
+      it "goes on counting past the top level, slower and slower" do
+        loads = [6.0, 12.0, 100.0, 1000.0].map { |load| Grade.bent(load) }
+        expect(loads).to eq(loads.sort)
+        expect(loads.first).to eq(6.0)
+        expect(loads.last).to be < 20
+        expect(leaping(12).level).to eq(10)
       end
     end
 

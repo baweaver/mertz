@@ -5,13 +5,13 @@ module Mertz
   module Arranging
     # About which ABRSM grade a tab would be. It is an estimate, fitted to ten pieces that
     # ABRSM's guitar syllabus grades itself: tested on each without its grade, it missed by
-    # 1.4 grades on average. It says nothing about length, which also counts.
+    # 1.3 grades on average. It says nothing about length, which also counts.
     module Abrsm
       extend T::Sig
 
-      BASE = 0.974
-      PER_FRET = 0.228
-      PER_STRAIN = 0.702
+      BASE = 0.667
+      PER_FRET = 0.245
+      PER_STRAIN = 0.806
 
       # Up to here the neck is free, and going higher counts no more.
       HIGHEST = 12

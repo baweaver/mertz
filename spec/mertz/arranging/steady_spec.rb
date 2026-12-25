@@ -92,6 +92,7 @@ module Mertz
       it "says less for a short piece than for a long one" do
         long = Array.new(60) { |bar| bar % 11 + 1 }
         expect(Abrsm.name(piece(1, 2))).to eq("about ABRSM Grade 1")
+        expect(Abrsm.accidentals(piece(1, 2))).to be_between(0, 1)
         expect(Abrsm.estimate(piece(*long))).to be > Abrsm.estimate(piece(1, 2))
       end
     end

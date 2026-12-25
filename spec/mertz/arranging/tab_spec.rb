@@ -63,9 +63,9 @@ module Mertz
       end
 
       it "goes on counting past the top level, slower and slower" do
-        loads = [6.0, 12.0, 100.0, 1000.0].map { |load| Grade.bent(load) }
+        loads = [5.0, 12.0, 100.0, 1000.0].map { |load| Grade.bent(load) }
         expect(loads).to eq(loads.sort)
-        expect(loads.first).to eq(6.0)
+        expect(loads.first).to eq(5.0)
         expect(loads.last).to be < 20
         expect(leaping(12).level).to eq(10)
       end

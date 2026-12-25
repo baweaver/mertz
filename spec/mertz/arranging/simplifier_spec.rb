@@ -77,6 +77,25 @@ module Mertz
         expect(lowered).to eq([57, 60, 64, 69, 69, 72, 74, 76])
       end
 
+      # The tune that is left of a phrase, when eight measures near the nut follow it.
+      def eased(phrase)
+        low = Array.new(32) { |beat| [beat + 12, 60 + beat % 5] }
+        beats = phrase.each_with_index.map { |pitch, beat| [beat, pitch] } + low
+        notes = beats.map { |beat, pitch| [beat * BEAT, (beat + 1) * BEAT, pitch] }
+        lead = notes.to_h { |start, _, pitch| [start, pitch] }
+        converter = Converter.new(blank_song.with(tracks: [notes]), title: "x", octaves: false)
+        tab = converter.tab(tuning: "standard", markings: Markings.new(lead:))
+        easier = Simplifier.new(tab, ceiling: 4).call
+        easier.markings.lead.values.first(phrase.size)
+      end
+
+      it "lets a few notes go up to fret 15, but not a whole phrase" do
+        touching = [69, 72, 74, 76, 79, 76, 74, 72]
+        staying = [77, 79, 77, 79, 77, 76, 77, 79]
+        expect(eased(touching)).to eq(touching)
+        expect(eased(staying)).to eq(staying.map { |pitch| pitch - 12 })
+      end
+
       it "gives chords room, with fewer notes the lower the ceiling" do
         thick = [40, 43, 47, 52, 55, 59]
         notes = Array.new(8) { |bar| thick.map { |pitch| [bar * BAR, (bar + 1) * BAR, pitch] } }

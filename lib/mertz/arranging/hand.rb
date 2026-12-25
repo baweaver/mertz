@@ -86,6 +86,20 @@ module Mertz
         T::Hash[Symbol, Float]
       )
 
+      # What is different when grading.
+      GRADING_WEIGHTS = T.let(
+        {
+          hand_height: 0.1,
+          leave_position: 3.0,
+          stretch: 2.0,
+          above_14: 0.6,
+          high_fret: 0.0,
+          position: 0.0,
+          muted_gap: 0.0
+        }.freeze,
+        T::Hash[Symbol, Float]
+      )
+
       # The frets that the weights above are counted from.
       HIGH_FRET = 7
       NECK_JOINT = 12
@@ -235,7 +249,13 @@ module Mertz
           )
         end
 
-        # The hand to compare pieces with. Its weights never change.
+        # The hand to grade a finished tab with. Trying each weight on pieces that teachers
+        # and exam boards have graded showed that what counts is how far up the neck the hand
+        # lives, and not how high a single note is.
+        sig { returns(Hand) }
+        def grading = @grading ||= T.let(new(DEFAULT_WEIGHTS.merge(GRADING_WEIGHTS)), T.nilable(Hand))
+
+        # The hand to compare fingerings with. Its weights never change.
         sig { returns(Hand) }
         def yardstick = @yardstick ||= T.let(new(DEFAULT_WEIGHTS), T.nilable(Hand))
       end

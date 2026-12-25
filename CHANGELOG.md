@@ -6,10 +6,11 @@
 - `--tune voice`, `top` or `slow` keeps the whole tune over a ringing bass, in a key that suits the guitar.
 - `--duet` shares the music between two guitars, and `--segments` writes the longest parts that are below Grade 6.
 - Difficulty is the average of the measures, and one that is extremely hard counts for less. A single awful measure used to be able to take an easy piece past 10.
+- Difficulty counts how far up the neck the hand stays instead of how high single notes are. Its weights are tuned to 162 pieces that five exam boards and teachers have graded.
 - `--measures 9-24` arranges only those measures.
 - `--key` and `--bpm` also overrule what a MIDI file or a score says.
 - Words over the music in a score, such as dolce, are printed over the tab.
-- Under a ceiling, a high phrase comes down as a whole and only if it goes past the twelfth fret. Passages with room to spare get notes back.
+- Under a ceiling, a high phrase comes down as a whole, and only if it goes past the fifteenth fret or stays past the twelfth. Passages with room to spare get notes back.
 - A figure that comes back is fingered the same way each time, if that costs little.
 - The left hand of a piano piece jumps between octaves less.
 - Mertz says where a tab suddenly gets harder, and whether it goes past the twelfth fret.

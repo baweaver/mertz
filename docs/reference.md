@@ -55,11 +55,11 @@ A tune changes octave only where it has to, and where it rests if possible. The 
 
 ## Difficulty
 
-Every tab gets a grade from 1 to 10. Each measure is graded by itself, by grips, speed and shifts, and the tab gets the average. Jumping to a whole chord counts most, and grows with the square of the speed. Past 6 a measure counts for less and less, so one awful measure can't decide what a whole piece gets.
+Every tab gets a grade from 1 to 10. Each measure is graded by itself, by grips, speed, shifts and how far up the neck the hand is, and the tab gets the average. Jumping to a whole chord counts most, and grows with the square of the speed. Past 5 a measure counts for less and less, so one awful measure can't decide what a whole piece gets.
 
 `--difficulty 4` sets a ceiling for the whole piece. No three measures in a row may be more than two and a half times as hard, and no single one more than five times. Where they are, Mertz sheds a little more each time:
 
-1. Phrases of the tune that go past the twelfth fret come down an octave, each as a whole. With a ceiling of 1 or 2 the limit is fret 3 or 5
+1. Phrases of the tune that go past the fifteenth fret, or have more than a quarter of their notes past the twelfth, come down an octave, each as a whole. With a ceiling of 1 or 2 the limit is fret 3 or 5
 2. Notes that double another one
 3. All but one note between the tune and the bass, keeping the third or the seventh
 4. What is left between them, first off the beat and then on it
@@ -69,7 +69,7 @@ Every tab gets a grade from 1 to 10. Each measure is graded by itself, by grips,
 Measures that are easy enough stay as they are. Passages that end up easier than they have to be get notes back. If the notes alone don't get there, Mertz says at what tempo it would be easy enough. It also says where a tab suddenly gets harder, and whether it goes past the twelfth fret.
 
 `--levels` writes up to three versions: a main one at difficulty 4 or less if there is one that keeps the tune, an easy one at about 2, and a full one. 
-Next to the difficulty comes an estimate of the [ABRSM](https://www.abrsm.org) grade of the whole piece. The two can be far apart: a long, easy song is a lot to learn. The estimate is fitted to 54 pieces from ABRSM's guitar syllabus. What counts most is how many notes there are in measures that differ from one another. It misses by 0.9 grades on average, and by two or more for one piece in ten.
+Next to the difficulty comes an estimate of the [ABRSM](https://www.abrsm.org) grade of the whole piece. The two can be far apart: a long, easy song is a lot to learn. The estimate is fitted to 162 guitar pieces that ABRSM, [Trinity](https://www.trinitycollege.com/qualifications/music/grade-exams/classical-guitar), the [Royal Conservatory of Music](https://www.rcmusic.com), the [New Zealand Music Examinations Board](https://nzmeb.org) and [This Is Classical Guitar](https://www.thisisclassicalguitar.com/graded-classical-guitar-sheet-music-and-lessons/) have graded. What counts most is how many notes there are in measures that differ from one another. Accidentals, sharps and flats in the key, and difficulty add to that. It misses by 0.76 grades on average, and by two or more for one piece in fourteen. For the easiest pieces it tends to say a grade too much.
 
 `--segments` writes up to three parts of a piece that are below Grade 6, the longest first. Each has eight measures or more and starts and ends where the tune breathes.
 

@@ -4,8 +4,8 @@
 module Mertz
   module Arranging
     # How hard a tab is: each measure by its grips, its speed and the chords the hand has to
-    # jump to in a hurry, and then the average of them. It uses the hand-set weights, which
-    # stay the same when the fitted ones change.
+    # jump to in a hurry, and then the average of them. Its weights are
+    # tuned to pieces that people have graded, and don't change how a tab is fingered.
     class Grade < T::Struct
       extend T::Sig
 
@@ -28,21 +28,21 @@ module Mertz
       LEVELS = T.let(1..10, T::Range[Integer])
 
       # Times the cost of an average moment.
-      AVERAGE = 0.9
+      AVERAGE = 1.5
 
       # Times the cost of a hard one.
-      HARD_PASSAGE = 0.5
+      HARD_PASSAGE = 0.415
 
       # A hard moment costs more than this share of them.
       HARD_SHARE = 0.9
-      SPEED = 0.55
-      BARRES = 3
-      JUMPS = 5
+      SPEED = 0.457
+      BARRES = 2.5
+      JUMPS = 4.15
 
       # Past this a measure counts for less and less, so that one awful measure can't decide
       # what a whole piece gets. It keeps measures that are hopeless apart from hard ones.
-      BEND = 6.0
-      GIVE = 2.0
+      BEND = 5.0
+      GIVE = 1.66
 
       # In millimeters, wide enough to grade a chord that no hand could hold.
       ANY_SPAN = 1000
@@ -110,7 +110,7 @@ module Mertz
       # moment with nothing fretted costs nothing and the hand stays where it was.
       sig { params(steps: T::Array[Step], clock: Clock).returns(T::Array[Float]) }
       def self.jumps_of(steps, clock:)
-        yardstick = Hand.yardstick
+        judge = Hand.grading
         hand = T.let(nil, T.nilable(Integer))
         before = T.let(0.0, Float)
         steps.map do |step|
@@ -118,9 +118,9 @@ module Mertz
 
           now = clock.seconds_at(step.tick)
           from = hand
-          shape = T.must(yardstick.finger(step.shape.places, max_span: ANY_SPAN))
-          hand = T.must(yardstick.move(from, shape:).first)
-          cost = from ? yardstick.chord_jump(from:, to: hand, shape:, seconds: now - before) : 0.0
+          shape = T.must(judge.finger(step.shape.places, max_span: ANY_SPAN))
+          hand = T.must(judge.move(from, shape:).first)
+          cost = from ? judge.chord_jump(from:, to: hand, shape:, seconds: now - before) : 0.0
           before = now
           cost
         end
@@ -129,15 +129,15 @@ module Mertz
       # What each moment costs, coming from the one before.
       sig { params(steps: T::Array[Step], clock: Clock).returns(T::Array[Float]) }
       def self.costs_of(steps, clock:)
-        yardstick = Hand.yardstick
+        judge = Hand.grading
         from = T.let(nil, T.nilable(Hand::Shape))
         hand = T.let(nil, T.nilable(Integer))
         before = T.let(nil, T.nilable(Float))
         steps.map do |step|
           now = clock.seconds_at(step.tick)
           gap = before ? now - before : Solver::LONG_AGO
-          to = T.must(yardstick.finger(step.shape.places, max_span: ANY_SPAN))
-          move, hand = yardstick.transition(from:, hand:, to:, gap:)
+          to = T.must(judge.finger(step.shape.places, max_span: ANY_SPAN))
+          move, hand = judge.transition(from:, hand:, to:, gap:)
           from = to
           before = now
           to.cost + move

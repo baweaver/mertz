@@ -44,9 +44,13 @@ module Mertz
       LOW_FRETS = 5
 
       # How far up the neck a beginner's ceiling lets a piece go. From FREE on, anything up to
-      # the twelfth fret is fine.
+      # the twelfth fret is fine, and so is the fifteenth for a few notes.
       FREE = 3
       FREE_FRETS = 12
+      FEW_FRETS = 15
+
+      # The share of a phrase's notes that may lie between the two.
+      FEW = 0.25
       FRETS_PER_LEVEL = 2
       FIRST_FRETS = 1
 
@@ -499,12 +503,21 @@ module Mertz
       def lowered(notes, phrase:)
         first, last = T.must(phrase.first).start, T.must(phrase.last).stop
         sung = @lead.filter_map { |tick, pitch| pitch if tick >= first && tick < last }
-        low, high = sung.minmax
-        return notes unless low && high
-        return notes if high <= T.must(@tab.tuning.last) + frets_for(phrase)
+        low = sung.min or return notes
+        return notes unless too_high?(sung, limit: T.must(@tab.tuning.last) + frets_for(phrase))
         return notes if low - OCTAVE < T.must(@tab.tuning.first)
 
         notes.map { |note| note.with(pitch: note.pitch - OCTAVE) }
+      end
+
+      # Past the limit by a few notes and a few frets is all right, unless the limit is there
+      # for a beginner.
+      sig { params(sung: T::Array[Integer], limit: Integer).returns(T::Boolean) }
+      def too_high?(sung, limit:)
+        over = sung.count { |pitch| pitch > limit }
+        return over.positive? if limit < T.must(@tab.tuning.last) + FREE_FRETS
+
+        over > FEW * sung.size || T.must(sung.max) > limit + FEW_FRETS - FREE_FRETS
       end
 
       # How high a phrase may go.
@@ -539,11 +552,11 @@ module Mertz
         level >= CROWDED ? most_telling(notes, bass: around.map(&:pitch).min) : notes
       end
 
-      # Whether no chord is crowded as it is.
+      # Whether no chord is crowded as it is, and no phrase is too high.
       sig { returns(T::Boolean) }
       def airy?
         @levels.clear
-        parts.all? { |tick, notes| keep(notes, tick:).size == notes.size }
+        parts.all? { |tick, notes| (notes - keep(notes, tick:)).empty? }
       end
 
       # As many inner notes as there is room for: those that tell the most about the chord

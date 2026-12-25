@@ -125,6 +125,25 @@ RSpec.describe Mertz::CLI do
     expect(run("blend", "x32010", "xx0231", "--strategy", "suspension").first).to(eq(0))
   end
 
+  it "writes a file for each level" do
+    make("a.mid", piano, "--levels", "--tune", "top", "-o", "a.txt") do |status, printed|
+      expect([status, printed]).to(match([0, /Wrote a\.txt\. Difficulty \d.*ABRSM Grade \d/]))
+      expect(Dir["a*.txt"].size).to(eq(printed.scan("Wrote").size))
+    end
+  end
+
+  it "takes some of the measures, in a key and at a tempo" do
+    chosen = %w[--measures 1-1 --key Am --bpm 72 -o a.txt -o a.mid.musicxml]
+    make("a.mid", guitar, *chosen) do |status, _|
+      expect(status).to(eq(0))
+      expect(File.read("a.mid.musicxml")).to(include(%(tempo="72")))
+    end
+
+    make("a.mid", guitar, "--measures", "7-9") do |status, printed|
+      expect([status, printed]).to(match([1, /no measures 7-9/]))
+    end
+  end
+
   it "makes music easier on request, and says what that took" do
     song = File.expand_path("../../corpus/schumann-ich-grolle-nicht.mid", __dir__)
     in_folder do |folder|

@@ -17,8 +17,10 @@ module Mertz
       sig { override.params(name: String).returns(Answer) }
       def answer(name)
         Arranging::Export.check(@options.files)
-        source = Source.open(name, bpm: @options.bpm, meter: @options.meter)
+        source = source_from(name)
         maker = maker_for(source)
+        return levels(maker, source:) if @options.levels
+
         tab = maker.tab
         File.write(plan_path(source), maker.draft) if maker.draft
         Answer.new(
@@ -28,6 +30,37 @@ module Mertz
       end
 
       private
+
+      # The music, or the part of it that was asked for.
+      sig { params(name: String).returns(Source) }
+      def source_from(name)
+        source = Source.open(name, bpm: @options.bpm, meter: @options.meter)
+        bpm, measures, key = @options.bpm, @options.measures, @options.key
+        source = source.at_tempo(bpm) if bpm && !source.heard
+        source = source.excerpt(measures) if measures
+        key ? source.in_key(Key.parse(key)) : source
+      end
+
+      # A file for each level, such as song-guitar.pdf and song-guitar-easy.pdf.
+      sig { params(maker: Maker, source: Source).returns(Answer) }
+      def levels(maker, source:)
+        tabs = maker.levels
+        lines = tabs.flat_map { |name, tab|
+          files(source).map do |path|
+            path = path.sub(/(\.\w+)\z/, "-#{name}\\1") unless name == :main
+            Arranging::Export.write(tab, path:)
+            "Wrote #{path}. Difficulty #{tab.difficulty}, #{Arranging::Abrsm.name(tab)}."
+          end
+        }
+        lines << "As written it would be #{maker.natural}." if maker.natural
+        data = tabs.transform_values { |tab|
+          {difficulty: tab.difficulty, abrsm: Arranging::Abrsm.estimate(tab).round(1)}
+        }
+        Answer.new(lines:, data: {title: source.title, levels: data})
+      end
+
+      sig { params(source: Source).returns(T::Array[String]) }
+      def files(source) = @options.files.any? ? @options.files : ["#{stem(source)}-guitar.pdf"]
 
       sig { params(source: Source).returns(Maker) }
       def maker_for(source)
@@ -42,7 +75,8 @@ module Mertz
           capo: @options.capo,
           pickup: @options.pickup,
           difficulty: @options.difficulty,
-          highlights: @options.highlights
+          highlights: @options.highlights,
+          tune: @options.tune
         )
       end
 
@@ -55,8 +89,7 @@ module Mertz
 
       sig { params(tab: Arranging::Tab, source: Source).returns(T::Array[String]) }
       def write(tab, source:)
-        paths = @options.files.any? ? @options.files : ["#{stem(source)}-guitar.pdf"]
-        paths.map do |path|
+        files(source).map do |path|
           Arranging::Export.write(tab, path:)
           "Wrote #{path}. Difficulty #{tab.difficulty}."
         end

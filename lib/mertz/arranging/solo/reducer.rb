@@ -1,0 +1,97 @@
+# typed: strict
+# frozen_string_literal: true
+
+module Mertz
+  module Arranging
+    # A song or an instrumental with a clear tune, for one guitar.
+    module Solo
+      # Keeps the whole tune over a bass that rings, with as much between them as the hand
+      # has room for.
+      class Reducer
+        extend T::Sig
+
+        # How many notes to put between, and what they are worth to the solver, from the
+        # fullest to the barest.
+        FULLNESS = T.let(
+          [[3, 1.0], [3, 0.5], [2, 0.5], [3, 0.25], [2, 0.25], [2, 0.2], [1, 0.2]].freeze,
+          T::Array[[Integer, Float]]
+        )
+
+        # Take the first that is no harder than this.
+        PLAYABLE = 9.0
+
+        # Semitones above the lowest string that a tune needs to be an octave lower.
+        ROOM = 12
+
+        # What a point of difficulty is worth, in percent of the notes.
+        EASE = 2.5
+
+        # Keys with open strings to spare, as the pitch class of their home note.
+        HOMES = T.let([4, 9, 2, 7, 0].freeze, T::Array[Integer])
+        TUNINGS = T.let(%w[standard drop-d].freeze, T::Array[String])
+
+        # What a percent of open strings adds when choosing a key.
+        OPEN = 0.3
+
+        sig { params(song: Midi::Song, title: String, tune: Symbol, pickup: Float).void }
+        def initialize(song, title:, tune: :top, pickup: 0.0)
+          @piece = T.let(Piece.of(song, title:, tune:, pickup:), Piece)
+        end
+
+        # The fullest that can be played, an octave lower if that is easier. tuning and
+        # transpose may be auto.
+        sig { params(tuning: String, transpose: T.any(Integer, String)).returns(Tab) }
+        def call(tuning: Converter::AUTO, transpose: Converter::AUTO)
+          tuning, shift = setting(tuning:, transpose:)
+          lowest = T.must(Fretboard.parse_tuning(tuning).first)
+          usual = Attempt.new(@piece, tuning:, shift:)
+          low = usual.lower
+          tabs = [usual, *(low if low.lowest_sung >= lowest + ROOM)].map { |attempt| fullest(attempt) }
+          most = tabs.map { |tab| notes_in(tab) }.max
+          T.must(tabs.max_by { |tab| 100.0 * notes_in(tab) / T.must(most) - EASE * tab.grade.strain })
+        end
+
+        private
+
+        sig { params(tab: Tab).returns(Integer) }
+        def notes_in(tab) = tab.steps.sum { |step| step.shape.pitches.size }
+
+        sig { params(attempt: Attempt).returns(Tab) }
+        def fullest(attempt)
+          tabs = T.let([], T::Array[Tab])
+          FULLNESS.each do |most, worth|
+            tab = attempt.tab(most:, worth:)
+            return tab if tab.grade.strain <= PLAYABLE
+
+            tabs << tab
+          end
+
+          T.must(tabs.min_by { |tab| tab.grade.strain })
+        end
+
+        # The tuning and the key that keep the most, with the least effort.
+        sig { params(tuning: String, transpose: T.any(Integer, String)).returns([String, Integer]) }
+        def setting(tuning:, transpose:)
+          tunings = tuning == Converter::AUTO ? TUNINGS : [tuning]
+          shifts = transpose.is_a?(Integer) ? [transpose] : HOMES.map { |home| shift_to(home) }
+          settings = tunings.product(shifts)
+          return T.must(settings.first) if settings.one?
+
+          T.must(settings.max_by { |name, shift| worth(tuning: name, shift:) })
+        end
+
+        # The shortest way from the song's home note to another.
+        sig { params(home: Integer).returns(Integer) }
+        def shift_to(home) = (home - @piece.song.home + OCTAVE / 2) % OCTAVE - OCTAVE / 2
+
+        sig { params(tuning: String, shift: Integer).returns(Float) }
+        def worth(tuning:, shift:)
+          tab = Attempt.new(@piece, tuning:, shift:).tab(most: 3, worth: 0.5)
+          kept = notes_in(tab)
+          open = tab.steps.sum { |step| step.shape.pitches.size - step.shape.frets.size }
+          100.0 * kept / tab.note_count - EASE * tab.grade.strain + OPEN * 100 * open / kept
+        end
+      end
+    end
+  end
+end

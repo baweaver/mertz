@@ -17,6 +17,8 @@ module Mertz
   #   TabReader  reads the text tab that people type
   #   Reduction  the voice, bass and harmony taken from the score
   #   Rules      harmony corrections, open basses, clashes and a closing bell
+  #   Solo       a tune over a bass that rings
+  #   Levels     the same tab for easy, middling and advanced players
   #   Lament     a heavier bass, fuller chords and rising arpeggios
   #   Arranger   runs all of it for one song
   #   Piano      a piano piece as a solo, following a plan
@@ -125,6 +127,13 @@ require_relative "arranging/converter"
 require_relative "arranging/climax"
 require_relative "arranging/simplifier"
 require_relative "arranging/natural"
+require_relative "arranging/abrsm"
+require_relative "arranging/levels"
+require_relative "arranging/solo/voices"
+require_relative "arranging/solo/octaves"
+require_relative "arranging/solo/support"
+require_relative "arranging/solo/attempt"
+require_relative "arranging/solo/reducer"
 require_relative "arranging/tab_page"
 require_relative "arranging/synth"
 require_relative "arranging/export"

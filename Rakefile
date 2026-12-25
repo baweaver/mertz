@@ -27,4 +27,7 @@ task("corpus:accept") { ruby "--yjit", "corpus/measure.rb", "--accept" }
 desc("Write a text tab, PDF and MP3 of every piece in the corpus")
 task("corpus:export") { ruby "--yjit", "corpus/export.rb" }
 
+# Tasks for work that isn't part of the gem, such as private transcriptions.
+Dir["tmp/tasks/*.rake"].each { |tasks| import(tasks) }
+
 task(default: %i[types quality spec])

@@ -1,0 +1,126 @@
+# typed: false
+# frozen_string_literal: true
+
+module Mertz
+  module Arranging
+    RSpec.describe Solo do
+      # A voice that rests in the third of four measures, over chords and a bass.
+      def song(voice: [72, 74, nil, 76])
+        sung = voice.each_with_index.filter_map { |pitch, bar|
+          [bar * BAR, (bar + 1) * BAR, pitch] if pitch
+        }
+        chords = Array.new(16) { |beat|
+          [52, 55, 60].map { |pitch| [beat * BEAT, (beat + 1) * BEAT, pitch] }
+        }
+        bass = Array.new(4) { |bar| [bar * BAR, (bar + 1) * BAR, 36] }
+        blank_song.with(tracks: [sung, chords.flatten(1), bass], keys: [[0.0, 0]])
+      end
+
+      def tab_from(source, **options)
+        Solo::Reducer.new(source, title: "x", tune: :voice).call(tuning: "standard", **options)
+      end
+
+      it "keeps every note the voice sings, in one octave" do
+        tab = tab_from(song, transpose: 0)
+        struck = tab.steps.to_h { |step| [step.tick, step.shape.pitches] }
+        sung = [[0, 72], [BAR, 74], [3 * BAR, 76]]
+        moved = sung.map { |tick, pitch| struck.fetch(tick).max - pitch }
+        expect(moved.uniq.size).to eq(1)
+        expect(moved.first % OCTAVE).to eq(0)
+      end
+
+      it "puts a bass under it, in range" do
+        first = tab_from(song, transpose: 0).steps.first.shape.pitches
+        expect(first.min % OCTAVE).to eq(0)
+        expect(first.min).to be_between(40, 52)
+      end
+
+      it "finds a key by itself, with the tune no higher than fret 15" do
+        tab = tab_from(song)
+        expect(tab.steps.flat_map { |step| step.shape.frets }.max).to be <= 15
+      end
+
+      it "doesn't take the accompaniment for a tune where the voice rests" do
+        voices = Solo::Voices.new(song, kind: :voice)
+        expect(voices.tune.map(&:start)).to eq([0, BAR, 3 * BAR])
+      end
+
+      it "finds a slow tune over triplets" do
+        slow = [[0, BAR, 67], [BAR, 2 * BAR, 69]]
+        quick = Array.new(24) { |index| [index * 16, (index + 1) * 16, 72] }
+        voices = Solo::Voices.new(blank_song.with(tracks: [slow, quick]), kind: :slow)
+        expect(voices.tune.map(&:pitch)).to eq([67, 69])
+      end
+
+      it "changes octave only where the tune breathes" do
+        # Two measures of quick notes on either side of a rest, three octaves apart.
+        line = [[0, 60], [2 * BAR, 96]].flat_map { |from, pitch|
+          Array.new(14) { |index|
+            [from + index * EIGHTH, from + (index + 1) * EIGHTH, pitch]
+          }
+        }
+        source = blank_song.with(tracks: [line])
+        piece = Solo::Piece.of(source, title: "x", tune: :top, pickup: 0.0)
+        octaves = Solo::Octaves.new(piece.voices, measures: piece.measures, shift: 0, lowest: 40)
+        expect(octaves.changes.map(&:first)).to eq([0, 2 * BAR])
+      end
+    end
+
+    RSpec.describe Levels do
+      let(:full) do
+        chords = [[45, 52, 57, 60, 64], [41, 53, 57, 60, 77]]
+        notes = Array.new(48) { |index|
+          chords[index % 2].map { |pitch| [index * EIGHTH, (index + 1) * EIGHTH, pitch] }
+        }
+        tab_of(notes.flatten(1), octaves: false)
+      end
+
+      it "goes from full to easy" do
+        levels = Levels.new(full).call
+        tabs = %i[full main easy].filter_map { |name| levels[name] }
+        grades = tabs.map { |tab| Abrsm.estimate(tab) }
+        expect(levels.keys.first).to eq(:main)
+        expect(levels).to have_key(:full)
+        expect(grades).to eq(grades.sort.reverse)
+      end
+
+      it "gives one version of what is easy already" do
+        easy = tab_of([[0, 48, 45], [48, 96, 60], [96, 144, 57]])
+        expect(Levels.new(easy).call.keys).to eq([:main])
+        expect(Abrsm.name(easy)).to match(/\Aabout ABRSM Grade [12]\z/)
+      end
+    end
+
+    RSpec.describe Midi::Song do
+      let(:song) do
+        notes = Array.new(4) { |bar| [bar * BAR, (bar + 1) * BAR + 24, 60 + bar] }
+        blank_song.with(
+          tracks: [notes],
+          tempos: [[0.0, 60.0], [BAR.to_f, 90.0], [3.0 * BAR, 120.0]],
+          dynamics: [[[0, "p"], [2 * BAR + 48, "f"]]],
+          words: [[0, "Lento"], [2 * BAR, "dolce"]]
+        )
+      end
+
+      it "cuts measures out, with what still holds when they start" do
+        part = Source.new(title: "x", song:).excerpt(3..3).song
+        expect(part.notes).to eq([[0, BAR, 62]])
+        expect(part.tempos).to eq([[0.0, 90.0]])
+        expect(part.dynamics).to eq([[[0, "p"], [48, "f"]]])
+        expect(part.words).to eq([[0, "dolce"]])
+      end
+
+      it "says when there are no such measures" do
+        source = Source.new(title: "x", song:)
+        expect { source.excerpt(9..12) }.to raise_error(Error, /no measures 9-12/)
+      end
+
+      it "knows the note it is at home on" do
+        scale = [57, 59, 60, 62, 64, 65, 68, 69].each_with_index.map { |pitch, index|
+          [index * BEAT, (index + 1) * BEAT, pitch]
+        }
+        expect(blank_song.with(tracks: [scale], keys: [[0.0, 0]]).home).to eq(9)
+      end
+    end
+  end
+end

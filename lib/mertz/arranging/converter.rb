@@ -170,12 +170,9 @@ module Mertz
 
       private
 
-      # The dynamics that came with the song.
+      # The dynamics and words that came with the song.
       sig { returns(Markings) }
-      def printed
-        cues = @song.dynamics_of.map { |tick, dynamic| Cue.new(tick:, dynamic:) }
-        Markings.new(cues:)
-      end
+      def printed = Markings.new(cues: @song.cues)
 
       sig { params(notes: T::Array[Span], pickup: Numeric).returns(T::Array[Measure]) }
       def count_measures(notes, pickup:)

@@ -113,6 +113,10 @@ module Mertz
     sig { returns(T::Array[[Rational, String]]) }
     attr_reader :dynamics
 
+    # What is printed over the music, and when, in quarter notes.
+    sig { returns(T::Array[[Rational, String]]) }
+    attr_reader :words
+
     # Semitones from sounding pitch up to the written page.
     sig { returns(Integer) }
     attr_reader :written_shift
@@ -127,6 +131,7 @@ module Mertz
       @bars = T.let(reader.bars, T::Array[Bar])
       @tempos = T.let(reader.tempos, T::Array[[Rational, Float]])
       @dynamics = T.let(reader.dynamics, T::Array[[Rational, String]])
+      @words = T.let(reader.words, T::Array[[Rational, String]])
       @written_shift = T.let(reader.written_shift, Integer)
       @by_bar = T.let(notes_by_bar, T::Array[T::Array[Note]])
     end

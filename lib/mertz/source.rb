@@ -22,6 +22,28 @@ module Mertz
     # The tempo that was found in a recording, which is a guess.
     const :guessed_bpm, T.nilable(Float)
 
+    # Some of its measures, as a source of its own.
+    sig { params(numbers: T::Range[Integer]).returns(Source) }
+    def excerpt(numbers)
+      finish = song.notes.map { |_, stop, _| stop.ceil }.max || 0
+      opening = (pickup * Arranging::BEAT).round
+      inside = Arranging::Measure
+        .count(song.meters, finish:, pickup: opening)
+        .select { |measure| numbers.cover?(measure.number) }
+      first, last = inside.first, inside.last
+      raise Error, "There are no measures #{numbers.begin}-#{numbers.end}" unless first && last
+
+      changed(song.excerpt(from: first.start, to: last.stop), pickup: first.start.zero? ? pickup : 0.0)
+    end
+
+    # At one tempo throughout, in quarter notes a minute.
+    sig { params(bpm: Float).returns(Source) }
+    def at_tempo(bpm) = changed(song.at_tempo(bpm), pickup:)
+
+    # In another key signature. The notes stay as they are.
+    sig { params(key: Key).returns(Source) }
+    def in_key(key) = changed(song.in_key(key.signature), pickup:)
+
     class << self
       extend T::Sig
 
@@ -62,5 +84,10 @@ module Mertz
         new(title: heard.title, song:, heard: true, guessed_bpm: (heard.bpm unless bpm))
       end
     end
+
+    private
+
+    sig { params(song: Arranging::Midi::Song, pickup: Float).returns(Source) }
+    def changed(song, pickup:) = Source.new(title:, song:, pickup:, heard:, guessed_bpm:)
   end
 end

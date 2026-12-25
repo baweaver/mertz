@@ -26,6 +26,7 @@ module Mertz
           chord_options(on)
           harmony_options(on)
           tab_options(on)
+          arranging_options(on)
           difficulty_option(on)
           listening_options(on)
           output_options(on)
@@ -97,6 +98,24 @@ module Mertz
         }
       end
 
+      # What to arrange, and how.
+      sig { params(on: OptionParser).void }
+      def arranging_options(on)
+        on.on("--measures FROM-TO", "only these, such as 9-24") { |place|
+          @options.measures = Arranging::Piano::Plan.measures(place)
+        }
+        on
+          .on(
+            "--tune WHERE",
+            Arranging::Solo::Voices::KINDS,
+            "keep the tune whole over a ringing bass: voice (the first part), top, or slow " \
+              "(over quick figures)"
+          ) { |kind| @options.tune = kind }
+        on.on("--levels", "an easy version, one below ABRSM Grade 6, and a full one") {
+          @options.levels = true
+        }
+      end
+
       sig { params(on: OptionParser).void }
       def difficulty_option(on)
         on.on(
@@ -130,7 +149,7 @@ module Mertz
         on.on(
           "--bpm N",
           Float,
-          "beats a minute in a recording"
+          "beats a minute, for a recording or instead of what a file says"
         ) { |bpm| @options.bpm = bpm }
         on.on("--meter N/N", "beats in a measure of a recording, such as 3/4") { |meter|
           @options.meter = meter_from(meter)

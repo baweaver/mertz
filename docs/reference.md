@@ -8,7 +8,7 @@
 2. It fingers the music as written, trying the usual tunings. Guitar music that is stored at its written pitch, [an octave above where it sounds](https://en.wikipedia.org/wiki/Transposing_instrument#Transposition_at_the_octave), comes down an octave.
 3. If more than 1% of the notes don't fit, or more than 3% of the music lies above the twelfth fret, it arranges the music by a plan. Music on a single track stays as it is, because its hands can't be told apart.
 
-Give `--tuning`, `--transpose`, `--capo` or `--pickup` to overrule it.
+Give `--tuning`, `--transpose`, `--capo`, `--pickup`, `--key` or `--bpm` to overrule it.
 
 ## Files
 
@@ -39,6 +39,18 @@ sections:
 
 It keeps the whole tune, lets low bells ring on open strings while the hand moves, and thins the chords to what lies near the hand. It takes the top note for the tune, so a tune in the left hand gets lost. Dynamics come from the score: loud passages get full chords, with the bells struck in octaves, and quiet ones stay thin. Tempos come from the score too. Add `bpm_at_end` to a section that speeds up or slows down. Better octaves are up to you.
 
+## A tune over a bass
+
+`--tune` arranges in another way, for songs and for piano pieces with a clear tune. It keeps every note of the tune, lets each bass note ring until the next one, and fits in as much between them as the hand has room for. It tries A, C, D, E and G in standard and drop D tuning and takes the one that keeps the most, unless you give `--transpose` and `--tuning`.
+
+| `--tune` | Where it finds the tune |
+| --- | --- |
+| `voice` | The first part, and the top of the piano where the voice rests |
+| `top` | The highest note at each moment |
+| `slow` | The highest of the longer notes, over triplets or other quick figures |
+
+A tune changes octave only where it has to, and where it rests if possible.
+
 ## Difficulty
 
 Every tab gets a grade from 1 to 10, by grips, speed and shifts. Jumping to a whole chord counts most, and grows with the square of the speed. A single one in an easy stretch counts a quarter as much as one of many in a row. Past 10 it also says how far, such as `10/10, 58 without the ceiling`. Of ten pieces that [ABRSM](https://www.abrsm.org) sets for its guitar exams, those for Grades 1 to 3 come out at 2 or 3, and those for Grade 8 at 5 or 6.
@@ -53,6 +65,8 @@ Every tab gets a grade from 1 to 10, by grips, speed and shifts. Jumping to a wh
 6. The quickest notes of the tune
 
 Measures that are easy enough stay as they are. If the notes alone don't get there, Mertz says which measures stay hard, or at what tempo it would be easy enough.
+
+`--levels` writes up to three versions: a main one below [ABRSM](https://www.abrsm.org) Grade 6 if there is one that keeps the tune, an easy one at about Grade 3, and a full one. The grades are estimates from the highest fret and Mertz's own difficulty. They miss by a bit more than one grade on average, and don't count how long a piece is.
 
 Chords get lighter too:
 

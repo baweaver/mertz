@@ -35,6 +35,9 @@ module Mertz
         # For each track, where its loudness changes.
         const :dynamics, T::Array[T::Array[Dynamics::Change]], default: []
 
+        # Tick, and what a score says there, such as dolce.
+        const :words, T::Array[[Integer, String]], default: []
+
         sig { returns(T::Array[[Tick, Tick, Integer]]) }
         def notes = tracks.flatten(1)
 
@@ -47,6 +50,45 @@ module Mertz
             notes.sum(0.0, &:last) / [notes.size, 1].max
           }
           highest ? T.must(dynamics[highest]) : []
+        end
+
+        # The dynamics and words, to print over a tab.
+        sig { returns(T::Array[Cue]) }
+        def cues
+          marks = dynamics_of.map { |tick, dynamic| Cue.new(tick:, dynamic:) }
+          [*marks, *words.map { |tick, said| Cue.new(tick:, words: said) }].sort_by(&:tick)
+        end
+
+        # The pitch class of the note it is at home on, going by which notes last longest.
+        sig { returns(Integer) }
+        def home
+          weights = Array.new(OCTAVE, 0.0)
+          notes.each { |start, stop, pitch| weights[pitch % OCTAVE] += stop - start }
+          Key.from_weights(weights, signature: T.must(keys.first).last).tonic_pc
+        end
+
+        # With another key signature, in sharps or minus flats.
+        sig { params(sharps: Integer).returns(Song) }
+        def in_key(sharps)
+          Song.new(tracks:, tempos:, meters:, dynamics:, words:, keys: [[0.0, sharps]])
+        end
+
+        sig { params(bpm: Float).returns(Song) }
+        def at_tempo(bpm)
+          Song.new(tracks:, tempos: [[0.0, bpm]], meters:, dynamics:, words:, keys:)
+        end
+
+        # The part between two ticks, as a song of its own.
+        sig { params(from: Integer, to: Integer).returns(Song) }
+        def excerpt(from:, to:)
+          Song.new(
+            tracks: tracks.map { |track| Midi.cut_notes(track, from:, to:) },
+            tempos: Midi.cut(tempos, from:, to:).map { |tick, bpm| [tick.to_f, bpm] },
+            meters: Midi.cut(meters, from:, to:),
+            keys: Midi.cut(keys, from:, to:).map { |tick, sharps| [tick.to_f, sharps] },
+            dynamics: dynamics.map { |changes| Midi.cut(changes, from:, to:) },
+            words: Midi.cut(words, from:, to:)
+          )
         end
 
         # The notes of each track that has any, snapped to the grid.
@@ -89,6 +131,25 @@ module Mertz
       EARLY = 1.5
 
       module_function
+
+      # The notes that start between two ticks. One that goes on past the end is cut there.
+      sig do
+        params(notes: T::Array[[Tick, Tick, Integer]], from: Integer, to: Integer)
+          .returns(T::Array[[Tick, Tick, Integer]])
+      end
+      def cut_notes(notes, from:, to:)
+        struck = notes.select { |start, _, _| start >= from && start < to }
+        struck.map { |start, stop, pitch| [start - from, [stop, to].min - from, pitch] }
+      end
+
+      # Changes that each start at a tick, between two others. What held before still holds
+      # at the start.
+      sig { params(changes: T.untyped, from: Integer, to: Integer).returns(T.untyped) }
+      def cut(changes, from:, to:)
+        held = changes.reverse_each.find { |change| change.first <= from }
+        later = changes.select { |change| change.first > from && change.first < to }
+        [held, *later].compact.map { |change| [[change.first - from, 0].max, *change.drop(1)] }
+      end
 
       sig { params(data: String).returns(Song) }
       def read(data)

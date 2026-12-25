@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+- `--levels` writes an easy version, a main one below ABRSM Grade 6 and a full one, with an estimate of the grade.
+- `--tune voice`, `top` or `slow` keeps the whole tune over a ringing bass, in a key that suits the guitar.
+- `--measures 9-24` arranges only those measures.
+- `--key` and `--bpm` also overrule what a MIDI file or a score says.
+- Words over the music in a score, such as dolce, are printed over the tab.
+
 ## 0.2.0 (2026-12-25)
 
 - `--difficulty N` sets a ceiling. Mertz leaves notes out to get under it, the least missed first and only in the measures that are too hard. `difficulty` in a plan does the same.

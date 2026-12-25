@@ -39,7 +39,7 @@ module Mertz
     attr_reader :draft
 
     # pickup overrules what the source says. difficulty is the hardest the tab may be, from
-    # 1 to 10, and highlights are measures that may be harder. Both overrule the plan. Without
+    # 1 to 10, and tune is where the tune is, to keep it whole over a ringing bass. highlights are measures that may be harder. Both overrule the plan. Without
     # highlights Mertz looks for the high point itself.
     sig do
       params(
@@ -50,7 +50,8 @@ module Mertz
         capo: Integer,
         pickup: T.nilable(Float),
         difficulty: T.nilable(Integer),
-        highlights: T.nilable(T::Array[T::Range[Integer]])
+        highlights: T.nilable(T::Array[T::Range[Integer]]),
+        tune: T.nilable(Symbol)
       )
         .void
     end
@@ -62,13 +63,15 @@ module Mertz
       capo: 0,
       pickup: nil,
       difficulty: nil,
-      highlights: nil
+      highlights: nil,
+      tune: nil
     )
       @source = source
       @plan = plan
       @tuning = tuning
       @transpose = transpose
       @capo = capo
+      @tune = tune
       @pickup = T.let(pickup || source.pickup, Float)
       @difficulty = T.let(difficulty || plan&.difficulty, T.nilable(Integer))
       @wanted = T.let(highlights || plan&.passages, T.nilable(T::Array[T::Range[Integer]]))
@@ -83,6 +86,10 @@ module Mertz
     sig { returns(Arranging::Tab) }
     def tab = eased(made)
 
+    # Name => tab, for players of different levels.
+    sig { returns(T::Hash[Symbol, Arranging::Tab]) }
+    def levels = Arranging::Levels.new(made, highlights: @wanted).call
+
     private
 
     sig { returns(Arranging::Tab) }
@@ -91,7 +98,17 @@ module Mertz
 
       written = as_written
       @natural = Arranging::Natural.of(written)
+      return solo if @tune
+
       fits?(written) ? written : arranged || written
+    end
+
+    # The tune over a ringing bass, in the best key unless one was asked for.
+    sig { returns(Arranging::Tab) }
+    def solo
+      Arranging::Solo::Reducer
+        .new(song, title: @source.title, tune: T.must(@tune), pickup: @pickup)
+        .call(tuning: @tuning, transpose: @transpose || Arranging::Converter::AUTO)
     end
 
     # Leaves notes out until the tab is under the ceiling, if there is one.

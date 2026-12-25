@@ -9,14 +9,23 @@ module Mertz
 
       sig { params(score: Score).returns(Midi::Song) }
       def self.from(score)
-        staves = score.notes.group_by { |note| [note.part, note.staff] }.values
+        staves = staves(score)
         Midi::Song.new(
           tracks: staves.map { |notes| notes.map { |note| span(note) } },
           tempos: tempos(score),
           meters: meters(score),
           keys: [[0.0, T.must(score.bars.first).fifths]],
-          dynamics: Array.new(staves.size) { dynamics(score) }
+          dynamics: Array.new(staves.size) { dynamics(score) },
+          words: score.words.map { |onset, said| [(onset * BEAT).round, said] }.uniq
         )
+      end
+
+      # The notes of each staff, in the order of the page.
+      sig { params(score: Score).returns(T::Array[T::Array[Note]]) }
+      def self.staves(score)
+        order = score.document.root.get_elements("part").map { |part| part.attributes["id"] }
+        staves = score.notes.group_by { |note| [note.part, note.staff] }
+        staves.sort_by { |(part, staff), _| [order.index(part) || 0, staff] }.map(&:last)
       end
 
       # The printed dynamics that this can also play and print. Each voice may repeat them.

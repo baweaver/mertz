@@ -125,6 +125,10 @@ module Mertz
     sig { returns(T::Array[[Rational, String]]) }
     def dynamics = @marks.map { |mark| [T.must(@bars[mark.index]).start + mark.offset, mark.name] }
 
+    # What is printed over the music, such as dolce, and when, in quarter notes.
+    sig { returns(T::Array[[Rational, String]]) }
+    def words = @words.map { |mark| [T.must(@bars[mark.index]).start + mark.offset, mark.name] }
+
     # When each tempo starts, in quarter notes, and its beats per minute.
     sig { returns(T::Array[[Rational, Float]]) }
     def tempos
@@ -142,13 +146,13 @@ module Mertz
       @written_shift = T.let(0, Integer)
       @raw = T.let([], T::Array[RawNote])
       @marks = T.let([], T::Array[Mark])
+      @words = T.let([], T::Array[Mark])
       @tempos = T.let([], T::Array[Mark])
       @lengths = T.let(Hash.new(0r), T::Hash[Integer, Rational])
       @numbers = T.let({}, T::Hash[Integer, String])
       @settings = T.let({}, T::Hash[Integer, Setting])
 
-      @document.root.get_elements("part").each { |part| read_part(part) }
-      raise Error, "#{path}: no notes found" if @raw.empty?
+      read(path)
 
       @octave_down = T.let(guitar && written_high?, T::Boolean)
       @bars = T.let(build_bars, T::Array[Bar])
@@ -156,6 +160,12 @@ module Mertz
     end
 
     private
+
+    sig { params(path: String).void }
+    def read(path)
+      @document.root.get_elements("part").each { |part| read_part(part) }
+      raise Error, "#{path}: no notes found" if @raw.empty?
+    end
 
     sig { params(part: REXML::Element).void }
     def read_part(part)
@@ -167,11 +177,29 @@ module Mertz
       end
     end
 
+    # What is printed over the notes, and how fast they go.
+    sig { params(element: REXML::Element, index: Integer, offset: Rational).void }
+    def read_marks(element, index:, offset:)
+      if element.name == "direction"
+        read_dynamic(element, index:, offset:)
+        read_words(element, index:, offset:)
+      end
+
+      read_tempo(element, index:, offset:) if %w[direction sound].include?(element.name)
+    end
+
     sig { params(direction: REXML::Element, index: Integer, offset: Rational).void }
     def read_dynamic(direction, index:, offset:)
       printed = direction.elements["direction-type/dynamics/*"] or return
 
       @marks << Mark.new(index:, offset:, name: printed.name)
+    end
+
+    sig { params(direction: REXML::Element, index: Integer, offset: Rational).void }
+    def read_words(direction, index:, offset:)
+      said = direction.get_elements("direction-type/words").map { |words| words.text.to_s }
+      name = said.join(" ").squeeze(" ").strip
+      @words << Mark.new(index:, offset:, name:) unless name.empty?
     end
 
     # A tempo is on a direction, or stands alone in the measure.
@@ -191,8 +219,7 @@ module Mertz
         length = Rational(number(element, name: "duration") || 0, setting.divisions)
         position += length * STEPS.fetch(element.name, 0)
         read_attributes(element, setting:) if element.name == "attributes"
-        read_dynamic(element, index:, offset: position) if element.name == "direction"
-        read_tempo(element, index:, offset: position) if %w[direction sound].include?(element.name)
+        read_marks(element, index:, offset: position)
         if element.name == "note" && !child(element, name: "grace")
           previous = position unless child(element, name: "chord")
           position = [position, previous + length].max if previous == position

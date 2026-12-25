@@ -65,6 +65,9 @@ module Mertz
       prop :bpm, T.nilable(Float)
       prop :difficulty, T.nilable(Integer)
       prop :highlights, T.nilable(T::Array[T::Range[Integer]])
+      prop :tune, T.nilable(Symbol)
+      prop :levels, T::Boolean, default: false
+      prop :measures, T.nilable(T::Range[Integer])
       prop :meter, [Integer, Integer], default: [4, 4]
       prop :against, T.nilable(String)
       prop :plan, T.nilable(String)

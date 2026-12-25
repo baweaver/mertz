@@ -413,7 +413,7 @@ module Mertz
         write_fingers(technical, place:, start:) unless ties.include?("stop")
         add(technical, "string", Hand::STRINGS - string)
         add(technical, "fret", fret)
-        add(add(technical, "harmonic"), "natural") if harmonic?(pitch, start:)
+        write_harmonic(technical, place:) if @tab.harmonic?(place, tick: start)
       end
 
       # Which finger frets a note, and which one plucks it.
@@ -426,8 +426,11 @@ module Mertz
         add(technical, "pluck", plucking.finger(string)) if plucking && plucking.grasp.key?(string)
       end
 
-      sig { params(pitch: Integer, start: Integer).returns(T::Boolean) }
-      def harmonic?(pitch, start:) = @tab.markings.harmonics.include?([start, pitch])
+      sig { params(technical: REXML::Element, place: Place).void }
+      def write_harmonic(technical, place:)
+        artificial = Harmonics.artificial?(place, open: T.must(@tab.tuning[place[1]]))
+        add(add(technical, "harmonic"), artificial ? "artificial" : "natural")
+      end
 
       # The name of a note value, with its dot or triplet.
       sig { params(note: REXML::Element, value: NoteValue).void }

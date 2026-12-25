@@ -47,7 +47,9 @@ module Mertz
         pickup: T.nilable(Float),
         difficulty: T.nilable(Integer),
         highlights: T.nilable(T::Array[T::Range[Integer]]),
-        tune: T.nilable(Symbol)
+        tune: T.nilable(Symbol),
+        tremolo: T.nilable(String),
+        harmonics: T::Boolean
       )
         .void
     end
@@ -60,14 +62,18 @@ module Mertz
       pickup: nil,
       difficulty: nil,
       highlights: nil,
-      tune: nil
+      tune: nil,
+      tremolo: nil,
+      harmonics: false
     )
       @source = source
       @plan = plan
       @tuning = tuning
       @transpose = transpose
       @capo = capo
-      @tune = tune
+      # Tremolo needs to know what the tune is.
+      @tune = T.let(tune || (:top if tremolo && !plan), T.nilable(Symbol))
+      @finish = T.let(Arranging::Finish.new(tremolo:, harmonics:), Arranging::Finish)
       @pickup = T.let(pickup || source.pickup, Float)
       @difficulty = T.let(difficulty || plan&.difficulty, T.nilable(Integer))
       @wanted = T.let(highlights || plan&.passages, T.nilable(T::Array[T::Range[Integer]]))
@@ -79,13 +85,13 @@ module Mertz
     end
 
     sig { returns(Arranging::Tab) }
-    def tab = Arranging::Steady.of(eased(made))
+    def tab = @finish.call(eased(made))
 
     # Name => tab, for players of different levels.
     sig { returns(T::Hash[Symbol, Arranging::Tab]) }
     def levels
       tabs = Arranging::Levels.new(made, highlights: @wanted).call
-      tabs.transform_values { |tab| Arranging::Steady.of(tab) }
+      tabs.to_h { |name, tab| [name, @finish.call(tab, easy: name == :easy)] }
     end
 
     # Measures => tab, for the longest parts that are easy enough. They come from the full
@@ -94,9 +100,11 @@ module Mertz
     def segments
       full = made
       parts = Arranging::Segments.new(full).call
-      return parts if parts.any?
+      if parts.empty?
+        parts = Arranging::Segments.new(Arranging::Levels.new(full, highlights: []).main).call
+      end
 
-      Arranging::Segments.new(Arranging::Levels.new(full, highlights: []).main).call
+      parts.transform_values { |tab| @finish.call(tab) }
     end
 
     # The music for two guitars. Each part is under the ceiling, or thinned like the main
@@ -106,7 +114,7 @@ module Mertz
       transpose = @transpose || Arranging::Converter::AUTO
       reducer.duet(tuning: @tuning, transpose:).map do |tab|
         easier = @difficulty ? eased(tab) : Arranging::Levels.new(tab, highlights: @wanted).main
-        Arranging::Steady.of(easier)
+        @finish.call(easier)
       end
     end
 

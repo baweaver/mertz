@@ -66,6 +66,8 @@ module Mertz
       prop :difficulty, T.nilable(Integer)
       prop :highlights, T.nilable(T::Array[T::Range[Integer]])
       prop :tune, T.nilable(Symbol)
+      prop :tremolo, T.nilable(String)
+      prop :harmonics, T::Boolean, default: false
       prop :levels, T::Boolean, default: false
       prop :segments, T::Boolean, default: false
       prop :duet, T::Boolean, default: false

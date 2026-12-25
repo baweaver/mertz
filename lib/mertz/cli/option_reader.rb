@@ -27,6 +27,7 @@ module Mertz
           harmony_options(on)
           tab_options(on)
           arranging_options(on)
+          sound_options(on)
           version_options(on)
           difficulty_option(on)
           listening_options(on)
@@ -112,6 +113,19 @@ module Mertz
             "keep the tune whole over a ringing bass: voice (the first part), top, or slow " \
               "(over quick figures)"
           ) { |kind| @options.tune = kind }
+      end
+
+      # What the plucking hand can do with a note that lasts.
+      sig { params(on: OptionParser).void }
+      def sound_options(on)
+        patterns = Arranging::Tremolo::PATTERNS
+        on
+          .on(
+            "--tremolo [PATTERN]",
+            patterns,
+            "pluck long notes of the tune over and over, as #{patterns.join(", ")}"
+          ) { |pattern| @options.tremolo = pattern || patterns.first }
+        on.on("--harmonics", "play slow, high notes as harmonics") { @options.harmonics = true }
       end
 
       # More than one tab at once.

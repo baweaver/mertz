@@ -7,7 +7,10 @@
 - `--duet` shares the music between two guitars, and `--segments` writes the longest parts that are below Grade 6.
 - Difficulty is the average of the measures, and one that is extremely hard counts for less. A single awful measure used to be able to take an easy piece past 10.
 - The page shows which finger plucks each string, as p, i, m and a. MusicXML files have the fingers of both hands.
-- Plucking and changes of chord count toward the difficulty.
+- `--tremolo` plucks long notes of the tune over and over, p-a-m-i, while the thumb walks through the chord. `--tremolo pimi`, `pmim` and `pima` use other fingers.
+- `--harmonics` plays slow, high notes as natural or artificial harmonics.
+- Mertz recognizes tremolo in guitar music, fingers it p-a-m-i, and counts it as quick work.
+- Plucking and changes of chord count toward the difficulty. Plucking the same chord again is easy.
 - Arpeggios and straight scales count for less, and the estimate of a grade knows shapes that come back at another fret or on other strings.
 - Difficulty counts how far up the neck the hand stays instead of how high single notes are. Its weights are tuned to 162 pieces that five exam boards and teachers have graded.
 - `--measures 9-24` arranges only those measures.

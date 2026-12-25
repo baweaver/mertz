@@ -122,7 +122,9 @@ module Mertz
           pickup: @options.pickup,
           difficulty: @options.difficulty,
           highlights: @options.highlights,
-          tune: @options.tune
+          tune: @options.tune,
+          tremolo: @options.tremolo,
+          harmonics: @options.harmonics
         )
       end
 

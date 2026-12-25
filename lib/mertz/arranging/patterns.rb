@@ -8,6 +8,11 @@ module Mertz
     module Patterns
       extend T::Sig
 
+      # What the ring, middle and index fingers repeat in a group of tremolo, and the most
+      # seconds between two strokes.
+      REPEATS = 3
+      QUICK = T.let(1 / 6r, Rational)
+
       # Pitch, string, fret.
       Place = T.type_alias { [Integer, Integer, Integer] }
 
@@ -61,6 +66,29 @@ module Mertz
       def self.running?(pitches)
         moves = Neighbors.in(pitches).map { |one, following| following - one }
         moves.all? { |move| STEP.cover?(move) } || moves.all? { |move| STEP.cover?(-move) }
+      end
+
+      # Groups of tremolo, p-a-m-i: a note for the thumb, and then three quick ones on a higher
+      # string that stay the same.
+      sig { params(steps: T::Array[Step], clock: Clock).returns(T::Array[T::Array[Step]]) }
+      def self.tremolo(steps, clock:)
+        runs = steps.chunk_while { |one, following| one.shape.places == following.shape.places }.to_a
+        groups = Neighbors.in(runs).filter_map { |before, run| [before.last, *run].compact if run.size == REPEATS }
+        groups.select do |group|
+          rising?(group) && Neighbors.in(group).all? { |one, following| quick?(one, following, clock:) }
+        end
+      end
+
+      # Whether single notes follow one on a lower string.
+      sig { params(group: T::Array[Step]).returns(T::Boolean) }
+      def self.rising?(group)
+        strings = group.map { |step| step.shape.strings }
+        strings.all?(&:one?) && T.must(strings.flatten.first) < T.must(strings.flatten.last)
+      end
+
+      sig { params(one: Step, following: Step, clock: Clock).returns(T::Boolean) }
+      def self.quick?(one, following, clock:)
+        clock.seconds_at(following.tick) - clock.seconds_at(one.tick) <= QUICK
       end
 
       # The moments that just go on with an arpeggio or a scale.

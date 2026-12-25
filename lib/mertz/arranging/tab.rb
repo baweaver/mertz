@@ -18,6 +18,9 @@ module Mertz
       const :lead, T::Hash[Integer, Integer], default: {}
       const :cues, T::Array[Cue], default: []
       const :harmonics, T::Set[Strike], factory: -> { Set.new }
+
+      # The fingers that play tremolo.
+      const :tremolo, String, default: "pami"
     end
 
     # A finished tab.
@@ -53,7 +56,7 @@ module Mertz
       sig { returns(T::Hash[Integer, Plucking::Pluck]) }
       def plucks
         @plucks ||= T.let(
-          steps.map(&:tick).zip(Plucking.new.call(steps, clock:)).to_h.compact,
+          steps.map(&:tick).zip(Plucking.new.call(steps, clock:, tremolo: markings.tremolo)).to_h.compact,
           T.nilable(T::Hash[Integer, Plucking::Pluck])
         )
       end
@@ -76,6 +79,38 @@ module Mertz
           key:,
           grids:,
           markings:,
+          note_count:,
+          shed:,
+          corrected:
+        )
+      end
+
+      # The same tab with other steps, and whatever else they change.
+      sig do
+        params(
+          steps: T::Array[Step],
+          lead: T::Hash[Integer, Integer],
+          harmonics: T::Set[Strike],
+          grids: T::Hash[Integer, Integer],
+          tremolo: String
+        )
+          .returns(Tab)
+      end
+      def replaced(
+        steps,
+        lead: markings.lead,
+        harmonics: markings.harmonics,
+        grids: self.grids(),
+        tremolo: markings.tremolo
+      )
+        Tab.new(
+          title:,
+          result: result.fingered(steps),
+          measures:,
+          clock:,
+          key:,
+          grids:,
+          markings: Markings.new(lead:, cues: markings.cues, harmonics:, tremolo:),
           note_count:,
           shed:,
           corrected:
@@ -143,6 +178,21 @@ module Mertz
       # From 1 (beginner) to 10 (virtuoso).
       sig { returns(Integer) }
       def level = grade.level
+
+      sig { params(place: Place, tick: Integer).returns(T::Boolean) }
+      def harmonic?(place, tick:) = markings.harmonics.include?([tick, place.first])
+
+      # What to print for a note: a fret, <12> for a harmonic, or 3<15> for an artificial one,
+      # with where to touch the string.
+      sig { params(place: Place, tick: Integer).returns(String) }
+      def fret_label(place, tick:)
+        fret = place.last
+        return fret.to_s unless harmonic?(place, tick:)
+
+        open = T.must(tuning[place[1]])
+        artificial = Harmonics.artificial?(place, open:)
+        artificial ? "#{fret}<#{fret + Harmonics::ARTIFICIAL}>" : "<#{fret}>"
+      end
 
       sig { returns(String) }
       def text = TextTab.new(self).to_s

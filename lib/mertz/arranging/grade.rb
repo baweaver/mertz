@@ -95,16 +95,35 @@ module Mertz
           .returns(T::Array[Float])
       end
       def self.loads(steps, costs:, jumps:, clock:)
-        flowing = Patterns.flowing(steps)
+        repeated = repeated(steps, clock:)
+        flowing = Patterns.flowing(steps) - repeated
         moments = steps.zip(costs, jumps).group_by { |step, _, _| step.tick / BAR }
         moments.map do |bar, inside|
           seconds = clock.seconds_at((bar + 1) * BAR) - clock.seconds_at(bar * BAR)
-          own = inside.map { |_, cost, _| T.must(cost) }
+          own = own_costs(inside, repeated:)
           load = AVERAGE * own.sum / own.size + HARD_PASSAGE * hardest(own)
           load += SPEED * inside.sum { |step, _, _| flowing.include?(step) ? FLOWING : 1.0 } / seconds
           load += BARRES * barres_in(inside.map(&:first))
           load + JUMPS * inside.sum { |_, _, jump| T.must(jump) } / seconds
         end
+      end
+
+      # The strokes that a finger repeats in tremolo.
+      sig { params(steps: T::Array[Step], clock: Clock).returns(T::Set[Step]) }
+      def self.repeated(steps, clock:)
+        found = T.let(Set.new.compare_by_identity, T::Set[Step])
+        found.merge(Patterns.tremolo(steps, clock:).flat_map { |group| group.drop(1) })
+      end
+
+      # What moments cost by themselves. Strokes of tremolo are quick work, and don't make the
+      # rest any easier.
+      sig do
+        params(inside: T::Array[[Step, T.nilable(Float), T.nilable(Float)]], repeated: T::Set[Step])
+          .returns(T::Array[Float])
+      end
+      def self.own_costs(inside, repeated:)
+        struck = inside.reject { |step, _, _| repeated.include?(step) }
+        (struck.empty? ? inside : struck).map { |_, cost, _| T.must(cost) }
       end
 
       sig { params(steps: T::Array[Step], clock: Clock).returns(T::Array[Float]) }

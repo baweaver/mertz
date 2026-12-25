@@ -170,7 +170,7 @@ module Mertz
           hand, = Hand.fitted.move(hand, shape: step.shape)
           Column.new(
             measure: @tab.measure_at(step.tick).number,
-            frets: step.shape.places.to_h { |_, string, fret| [string, fret.to_s] },
+            frets: step.shape.places.to_h { |place| [place[1], @tab.fret_label(place, tick: step.tick)] },
             hand:
           )
         end

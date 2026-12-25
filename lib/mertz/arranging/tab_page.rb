@@ -159,7 +159,7 @@ module Mertz
         onsets = steps.each_with_index.map do |step, index|
           length = (steps[index + 1]&.tick || measure.stop) - step.tick
           onset = Onset.new(tick: step.tick, length:, places: step.shape.places, x:)
-          digits = T.must(step.shape.places.map { |place| label(place, tick: step.tick).size }.max)
+          digits = T.must(step.shape.places.map { |place| @tab.fret_label(place, tick: step.tick).size }.max)
           x += [room_for(length), AFTER_DIGITS + DIGIT * digits].max
           onset
         end
@@ -360,7 +360,7 @@ module Mertz
       def draw_frets(onset, x:)
         onset.places.each do |place|
           label_note(
-            label(place, tick: onset.tick),
+            @tab.fret_label(place, tick: onset.tick),
             x:,
             y: bottom + place[1] * STRING_GAP,
             size: FRET_SIZE
@@ -383,13 +383,6 @@ module Mertz
           x = left + onset.x * scale
           text(letters.join, x:, y: bottom - PLUCKING_ROW - 4, size: PLUCKING_SIZE, centered: true)
         end
-      end
-
-      # A fret number, in angle brackets for a harmonic.
-      sig { params(place: Place, tick: Integer).returns(String) }
-      def label(place, tick:)
-        pitch, _, fret = place
-        @tab.markings.harmonics.include?([tick, pitch]) ? "<#{fret}>" : fret.to_s
       end
 
       # Stems hang below the strings, joined by beams inside a beat.

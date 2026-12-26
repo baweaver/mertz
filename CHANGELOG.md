@@ -9,6 +9,7 @@
 - The harder the original, the more voices a tab keeps. From about Grade 6 it has one line between the tune and the bass, and from about Grade 8 two, such as the second violin and the viola of an orchestra.
 - Without `--transpose`, a tune goes to the key that people would choose more often: one with many open strings and an open bass string for its home note, or the one it is in.
 - `--tune found` finds the tune of a piano score by how it moves, and keeps it in the frets that suit the piece. A tune no longer goes to an octave where its accompaniment would lie above it.
+- The tune that Mertz finds is the same on Linux as on macOS.
 - Trills that a file writes out become one turn and a long note, and a passage in octaves is as low as the guitar goes.
 - What comes back in a recording comes out the same. Measures that are alike, in any key, vouch for each other's notes, and every measure is put in one of the few rhythms that the piece is made of.
 - The meter of a recording is right in 71 written pieces of 100, where it was 61. Long notes count for it now, and a piece may change from 3/4 to 4/4.

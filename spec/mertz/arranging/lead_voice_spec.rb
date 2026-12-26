@@ -47,6 +47,12 @@ module Mertz
         expect(described_class.new(two, measures:, bonus: [9.0, 0.0]).call).to(eq([[0, 48, 60]]))
       end
 
+      # When nothing tells lines apart, the choice can't depend on how a system sorts.
+      it "takes the first of lines that are worth the same" do
+        voice = described_class.new(chords(48, 52, 55, 60, 64, 67, count: 4), measures:)
+        expect(voice.line(described_class::WEIGHTS.map { 0.0 })).to(eq([0, 6, 12, 18]))
+      end
+
       it "has nothing to find without notes" do
         expect(found).to(be_empty)
       end

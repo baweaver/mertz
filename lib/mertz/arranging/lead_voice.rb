@@ -23,21 +23,21 @@ module Mertz
       # sung in half of 148 songs with piano, in Corpus::Observations::Tunes.
       WEIGHTS = T.let(
         {
-          any: 0.09,
-          above: -1.3,
-          below: -0.71,
-          height: 1.63,
-          long: 1.51,
-          on_beat: 2.05,
-          together: 0.29,
-          chord: -0.72,
-          comes_back: -1.79,
-          goes_on: -0.73,
-          octave: 0.47,
-          step: 0.67,
-          leap: -2.24,
+          any: 0.24,
+          above: -1.31,
+          below: -0.67,
+          height: 1.57,
+          long: 1.5,
+          on_beat: 1.98,
+          together: 0.25,
+          chord: -0.73,
+          comes_back: -1.76,
+          goes_on: -0.71,
+          octave: 0.45,
+          step: 0.68,
+          leap: -2.22,
           joined: 0.88,
-          cut_off: -0.82,
+          cut_off: -0.86,
           away: -3.0
         }.freeze,
         T::Hash[Symbol, Float]
@@ -191,7 +191,8 @@ module Mertz
           total, before = T.must(ways.map { |way| [way.total + step_worth(way, note, weights:), way] }.max_by(&:first))
           Way.new(total: total + T.must(worth[note]), note:, before:, around: around_after(before.around, note))
         }
-        [*longer, *ways].max_by(WAYS, &:total)
+        # Ruby leaves ties in another order on macOS than on Linux, so the first of them goes first.
+        [*longer, *ways].each_with_index.max_by(WAYS) { |way, at| [way.total, -at] }.map(&:first)
       end
 
       sig { params(way: Way, note: Integer, weights: T::Array[Float]).returns(Float) }

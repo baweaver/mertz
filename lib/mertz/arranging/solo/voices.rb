@@ -36,7 +36,9 @@ module Mertz
 
         # voice is the first part, with the top of the others where it rests. top is the
         # highest note at each moment, and slow the highest that isn't part of quick figures.
-        KINDS = T.let(%i[voice top slow].freeze, T::Array[Symbol])
+        # line is a first part that nobody sings, so it can lie as high as a guitar sings best.
+        KINDS = T.let(%i[voice line top slow].freeze, T::Array[Symbol])
+        FIRST_PART = T.let(%i[voice line].freeze, T::Array[Symbol])
 
         # A tune in an interlude doesn't go below this, or it is accompaniment.
         TUNE_ABOVE = 64
@@ -52,9 +54,12 @@ module Mertz
           @song = song
           @kind = kind
           lines = snapped
-          @sung = T.let(kind == :voice ? T.must(lines.shift).sort_by(&:start) : [], Line)
+          @sung = T.let(FIRST_PART.include?(kind) ? T.must(lines.shift).sort_by(&:start) : [], Line)
           @played = T.let(lines.flatten.sort_by { |note| [note.start, -note.pitch] }, Line)
         end
+
+        sig { returns(Symbol) }
+        attr_reader :kind
 
         # The part that is sung, or nothing.
         sig { returns(Line) }

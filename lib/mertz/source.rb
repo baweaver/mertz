@@ -115,7 +115,7 @@ module Mertz
           beside: (Listening::Recording.load(beside) if beside)
         )
         song = Listening::Sections::Mender.song_of(reading, title: recording.title, freedom:)
-        new(title: recording.title, song:, heard: true, tune: :voice, reading:)
+        new(title: recording.title, song:, heard: true, tune: :line, reading:)
       end
     end
 

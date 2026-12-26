@@ -36,6 +36,8 @@ module Mertz
         sig { params(song: Midi::Song, title: String, tune: Symbol, pickup: Float).void }
         def initialize(song, title:, tune: :top, pickup: 0.0)
           @piece = T.let(Piece.of(song, title:, tune:, pickup:), Piece)
+          # A line that nobody sings stays high, though it is easier an octave lower.
+          @high = T.let(tune == :line, T::Boolean)
         end
 
         # The fullest that can be played, an octave lower if that is easier. tuning and
@@ -46,7 +48,7 @@ module Mertz
           lowest = T.must(Fretboard.parse_tuning(tuning).first)
           usual = Attempt.new(@piece, tuning:, shift:)
           low = usual.lower
-          tabs = [usual, *(low if low.lowest_sung >= lowest + ROOM)].map { |attempt| fullest(attempt) }
+          tabs = [usual, *(low if low.lowest_sung >= lowest + ROOM && !@high)].map { |attempt| fullest(attempt) }
           most = tabs.map { |tab| notes_in(tab) }.max
           T.must(tabs.max_by { |tab| 100.0 * notes_in(tab) / T.must(most) - EASE * tab.grade.strain })
         end

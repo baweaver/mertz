@@ -30,9 +30,9 @@ module Mertz
         def self.song_of(reading, title:, freedom: 0.0)
           first = reading.song(smooth: freedom)
           # A few notes more or less don't change the key.
-          tuning, transpose = Arranging::Solo::Reducer.new(first, title:, tune: :voice).setting
+          tuning, transpose = Arranging::Solo::Reducer.new(first, title:, tune: :line).setting
           mended = ROUNDS.times.reduce(first) do |song, _|
-            tab = Arranging::Solo::Reducer.new(song, title:, tune: :voice).call(tuning:, transpose:)
+            tab = Arranging::Solo::Reducer.new(song, title:, tune: :line).call(tuning:, transpose:)
             witness = Witness.for(reading, tab:)
             new(reading, witness:).call(song, oddities: Arranging::Oddities.in(tab, witness:))
           end

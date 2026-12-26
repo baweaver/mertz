@@ -24,6 +24,9 @@ module Mertz
         # Semitones that a tune wants above the lowest string.
         ROOM_BELOW = 14
 
+        # The same for one that nobody sings. It is brightest on the first two strings.
+        HIGH_ROOM = 20
+
         # With fewer there is no room for a bass at all.
         LEAST_ROOM = 6
 
@@ -47,6 +50,7 @@ module Mertz
         def initialize(voices, measures:, shift:, lowest:)
           @sung = T.let(voices.sung, Line)
           @tune = T.let(voices.tune, Line)
+          @high = T.let(voices.kind == :line, T::Boolean)
           @measures = measures
           @shift = shift
           @lowest = lowest
@@ -54,7 +58,7 @@ module Mertz
 
         sig { returns(T::Array[Change]) }
         def changes
-          return cheapest if @sung.empty? || wider_than_a_voice?
+          return cheapest if @high || @sung.empty? || wider_than_a_voice?
 
           octave = octave_for(@tune)
           low = T.must(@tune.map(&:pitch).min) + @shift + OCTAVE * octave
@@ -107,7 +111,7 @@ module Mertz
         sig { params(pitch: Integer).returns(Float) }
         def misfit(pitch)
           over = pitch - EASY_TOP
-          under = @lowest + ROOM_BELOW - pitch
+          under = @lowest + (@high ? HIGH_ROOM : ROOM_BELOW) - pitch
           return over * (pitch > HIGH_TOP ? TOO_HIGH : OUTSIDE) if over.positive?
           return under * (pitch < @lowest + LEAST_ROOM ? TOO_LOW : OUTSIDE) if under.positive?
 

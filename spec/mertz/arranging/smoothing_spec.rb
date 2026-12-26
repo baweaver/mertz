@@ -71,6 +71,26 @@ module Mertz
         expect(line.last(8).map(&:last)).to(eq(first))
       end
 
+      it "puts a tune that nobody sings higher than one that somebody does" do
+        low = Midi::Song.new(
+          tracks: song.tracks.map { |track| track.map { |start, stop, pitch| [start, stop, pitch - 5] } },
+          tempos: song.tempos,
+          meters: song.meters,
+          keys: [[0.0, 1]]
+        )
+        smooth = described_class.new(freedom: 0.8).call(low)
+        middle = -> (tune) {
+          Solo::Reducer
+            .new(smooth, title: "High", tune:)
+            .call(transpose: 0, tuning: "standard")
+            .markings
+            .lead
+            .values
+            .sort[16]
+        }
+        expect(middle.call(:line)).to(be > middle.call(:voice))
+      end
+
       it "makes heard music more musical, and more so with more freedom" do
         score = lambda { |freedom|
           smoothed = described_class.new(freedom:).call(song)

@@ -17,7 +17,7 @@ Gem::Specification.new do |spec|
   spec.metadata["changelog_uri"] = "#{spec.homepage}/blob/main/CHANGELOG.md"
   spec.metadata["rubygems_mfa_required"] = "true"
 
-  spec.files = Dir.chdir(__dir__) { Dir["lib/**/*.rb", "data/*.json", "exe/*", "docs/{limits,reference}.md", "README.md", "CHANGELOG.md", "LICENSE.txt"] }
+  spec.files = Dir.chdir(__dir__) { Dir["lib/**/*.rb", "data/*.{json,yml}", "exe/*", "docs/{limits,reference}.md", "README.md", "CHANGELOG.md", "LICENSE.txt"] }
   spec.bindir = "exe"
   spec.executables = ["mertz"]
   spec.require_paths = ["lib"]

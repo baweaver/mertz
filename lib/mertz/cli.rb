@@ -71,6 +71,7 @@ module Mertz
       prop :levels, T::Boolean, default: false
       prop :segments, T::Boolean, default: false
       prop :practice, T::Boolean, default: false
+      prop :insights, T::Boolean, default: false
       prop :duet, T::Boolean, default: false
       prop :measures, T.nilable(T::Range[Integer])
       prop :meter, [Integer, Integer], default: [4, 4]

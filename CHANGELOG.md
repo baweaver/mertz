@@ -7,6 +7,7 @@
 - `--duet` shares the music between two guitars, and `--segments` writes the longest parts that are below Grade 6.
 - Difficulty is the average of the measures, and one that is extremely hard counts for less. A single awful measure used to be able to take an easy piece past 10.
 - The page shows which finger plucks each string, as p, i, m and a. MusicXML files have the fingers of both hands.
+- `--insights` says what a piece takes to play well: the techniques, in which measures and how to practice them, what to know about the music, and what to learn first.
 - `--practice` adds a sheet of exercises for the three hardest measures: the plucking on open strings, the worst change of chord, and the measure itself at 60% of the tempo.
 - `-o song.json` writes a tab as data, for a web page to draw and play.
 - `--tune` no longer doubles a tune that is by itself, and keeps dissonances where they were written, as people do in 37 arrangements it was compared with.

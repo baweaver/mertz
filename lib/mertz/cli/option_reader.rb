@@ -138,6 +138,7 @@ module Mertz
           @options.segments = true
         }
         on.on("--practice", "also exercises for the hardest measures") { @options.practice = true }
+        on.on("--insights", "what you need to know to play it well") { @options.insights = true }
         on.on("--duet", "for two guitars, the tune and the accompaniment") {
           @options.duet = true
         }

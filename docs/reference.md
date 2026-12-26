@@ -46,6 +46,16 @@ Under the strings are the letters of the [plucking hand](https://en.wikipedia.or
 
 The thumb takes the basses, higher strings go to fingers further from it, and fingers take turns. Compared with 1,900 notes that people fingered in 38 scores, Mertz agrees about thumb or finger for 90% of them, and about the exact finger for 62%. Where it differs, there is often more than one good answer.
 
+## Insights
+
+`--insights` tells you how to approach a piece:
+
+- **Techniques:** up to six that at least a twentieth of the measures need, such as [barres](https://en.wikipedia.org/wiki/Barre_chord), shifts, [arpeggios](https://en.wikipedia.org/wiki/Arpeggio#Guitar), [tremolo](https://en.wikipedia.org/wiki/Tremolo), a walking bass or a tune over an accompaniment. Each says in which measures it is and how to practice it, and an arpeggio also which fingers pluck it.
+- **The music:** which part comes back, where the high point is, the tuning, and where the tempo changes.
+- **What to do first:** the plucking, the hardest measures, and then the whole piece.
+
+Mertz reads all of this from the tab, so it can't tell you about tone, phrasing or posture. A teacher can.
+
 ## Practice
 
 `--practice` writes a second file next to the tab, such as `song-guitar-practice.pdf`. It takes the three hardest measures, the easiest of them first, and gives each up to three exercises: the plucking alone on open strings, twice; the change of chord that needs the most fingers to jump, back and forth; and the whole measure twice, at 60% of the tempo. With `-o song.mp3` you can play along.

@@ -21,7 +21,7 @@ module Mertz
       def to_s = JSON.generate(to_h)
 
       sig { returns(Data) }
-      def to_h = {**facts, **music}
+      def to_h = {**facts, insights:, **music}
 
       private
 
@@ -36,6 +36,23 @@ module Mertz
           grade: Abrsm.estimate(@tab).round(1),
           hardest: Spikes.of(@tab).places.map(&:minmax)
         }
+      end
+
+      sig { returns(Data) }
+      def insights
+        techniques = Insights.techniques(@tab).map do |one|
+          {
+            id: one.id,
+            name: one.name,
+            share: one.share.round(2),
+            places: one.places.map(&:minmax),
+            pattern: one.pattern,
+            why: one.why,
+            practice: one.practice
+          }.compact
+        end
+
+        {techniques:, ideas: Insights.ideas(@tab), plan: Insights.plan(@tab)}
       end
 
       sig { returns(Data) }

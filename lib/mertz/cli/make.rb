@@ -25,7 +25,7 @@ module Mertz
         tab = maker.tab
         File.write(plan_path(source), maker.draft) if maker.draft
         Answer.new(
-          lines: [*write(tab, source:), *remarks(tab, source:, maker:)],
+          lines: [*write(tab, source:), *remarks(tab, source:, maker:), *(insights(tab) if @options.insights)],
           data: {title: source.title, difficulty: tab.difficulty, tab: tab.text}
         )
       end
@@ -144,6 +144,25 @@ module Mertz
           Arranging::Export.write(tab, path:)
           "Wrote #{path}. Difficulty #{tab.difficulty}."
         end
+      end
+
+      # The techniques that it needs, what to know about the music, and what to do first.
+      sig { params(tab: Arranging::Tab).returns(T::Array[String]) }
+      def insights(tab)
+        techniques = Arranging::Insights.techniques(tab).map { |one|
+          places = one.places.map { |numbers| numbers.minmax.uniq.join("-") }.join(", ")
+          pattern = " (#{one.pattern})" if one.pattern
+          "- #{one.name}#{pattern}, measures #{places}. #{one.practice}"
+        }
+        [
+          "",
+          "To play it well:",
+          *techniques,
+          *Arranging::Insights.ideas(tab).map { |idea| "- #{idea}" },
+          "",
+          "What to do first:",
+          *Arranging::Insights.plan(tab).each.with_index(1).map { |step, number| "#{number}. #{step}" }
+        ]
       end
 
       # What there is to know about this tab, and how to change it.

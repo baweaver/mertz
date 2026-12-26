@@ -18,6 +18,11 @@ module Mertz
         expect(picture.get_elements("//rect").size).to(eq(1 + 2 * 4))
       end
 
+      it "goes by data that says what to shape the music by" do
+        expect(tab[:shape][:character]).to(match(/bright|mellow|stormy|somber/))
+        expect(tab[:shape][:phrases]).to(start_with(0))
+      end
+
       it "shows only the measures that are asked for" do
         picture = REXML::Document.new(described_class.new(versions, measures: 2..2).to_s)
         expect(picture.get_elements("//rect").size).to(eq(1 + 2))

@@ -109,8 +109,8 @@ module Mertz
         on
           .on(
             "--tune WHERE",
-            Arranging::Solo::Voices::KINDS,
-            "keep the tune whole over a ringing bass: voice (the first part), top, or slow " \
+            [*Arranging::Solo::Voices::KINDS, :found],
+            "keep the tune whole over a ringing bass: voice (the first part), top, found (what moves like a voice), or slow " \
               "(over quick figures)"
           ) { |kind| @options.tune = kind }
       end

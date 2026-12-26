@@ -46,6 +46,10 @@ module Mertz
         TOO_LOW = 4.0
         OUTSIDE = 1.0
 
+        # What it costs a note of the tune if all of its accompaniment came to lie above it. That would have
+        # to go, or bury the tune. Without this one high passage pulls everything around it down.
+        BURIED = 18.0
+
         # What it costs to change octave where a phrase starts, and elsewhere.
         AT_REST = 30.0
         ANYWHERE = 90.0
@@ -63,6 +67,8 @@ module Mertz
         def initialize(voices, measures:, shift:, lowest:, character: nil)
           @sung = T.let(voices.sung, Line)
           @tune = T.let(voices.tune, Line)
+          sung = @tune.to_set { |note| [note.start, note.pitch] }
+          @under = T.let(voices.played.reject { |note| sung.include?([note.start, note.pitch]) }, Line)
           @room = T.let(character&.manner&.room, T.nilable(Integer))
           @climax = T.let(character&.climax || (0...0), T::Range[Integer])
           @measures = measures
@@ -124,12 +130,28 @@ module Mertz
           before, (cost, changes) = T.must(
             paths.min_by { |octave, (cost, _)| cost + turn * (octave - to).abs }
           )
-          inside = @tune.select { |note| part.cover?(note.start) }
-          misfit = inside.sum(0.0) { |note|
-            misfit(note.pitch + @shift + OCTAVE * to, climax: @climax.cover?(note.start))
+          below = under(part)
+          misfit = @tune.select { |note| part.cover?(note.start) }.sum(0.0) { |note|
+            pitch = note.pitch + @shift + OCTAVE * to
+            misfit(pitch, climax: @climax.cover?(note.start)) + buried(note.pitch, by: OCTAVE * to, below:)
           }
           moved = before == to ? changes : [*changes, [part.begin, to]]
           [cost + turn * (before - to).abs + misfit, moved]
+        end
+
+        # The pitches of what accompanies a part, as they are written.
+        sig { params(part: T::Range[Integer]).returns(T::Array[Integer]) }
+        def under(part)
+          @below ||= T.let({}, T.nilable(T::Hash[T::Range[Integer], T::Array[Integer]]))
+          @below[part] ||= @under.select { |note| part.cover?(note.start) }.map(&:pitch)
+        end
+
+        # What it costs that notes which were under the tune would be over it.
+        sig { params(pitch: Integer, by: Integer, below: T::Array[Integer]).returns(Float) }
+        def buried(pitch, by:, below:)
+          return 0.0 if by >= 0 || below.empty? || @room.nil?
+
+          BURIED * below.count { |other| other < pitch && other >= pitch + by }.fdiv(below.size)
         end
 
         # The first note from there on starts a phrase, or it doesn't.

@@ -91,7 +91,7 @@ module Mertz
     sig { returns(T::Hash[Symbol, Arranging::Tab]) }
     def levels
       tabs = Arranging::Levels
-        .new(made, highlights: @wanted, most: Arranging::Demand.new(@source.song).ceiling, keep_height: @tune == :line)
+        .new(made, highlights: @wanted, most: Arranging::Demand.new(song).ceiling, keep_height: keep_height?)
         .call
       tabs.to_h { |name, tab| [name, @finish.call(tab, easy: name == :easy)] }
     end
@@ -142,7 +142,9 @@ module Mertz
     sig { returns(Arranging::Solo::Reducer) }
     def reducer
       tune = @tune || :top
-      Arranging::Solo::Reducer.new(song, title: @source.title, tune:, pickup: @pickup)
+      return Arranging::Solo::Reducer.new(song, title: @source.title, tune:, pickup: @pickup) unless tune == :found
+
+      Arranging::Solo::Reducer.new(Arranging::FoundTune.split(song), title: @source.title, tune: :line, pickup: @pickup)
     end
 
     # Leaves notes out until the tab is under the ceiling, if there is one.
@@ -150,7 +152,7 @@ module Mertz
     def eased(tab)
       ceiling = @difficulty or return tab
       @highlights = @wanted || [Arranging::Climax.new(tab).measures].compact
-      simplifier = Arranging::Simplifier.new(tab, ceiling:, highlights: @highlights, keep_height: @tune == :line)
+      simplifier = Arranging::Simplifier.new(tab, ceiling:, highlights: @highlights, keep_height: keep_height?)
       easier = simplifier.call
       @easy_enough = simplifier.strain(easier).round <= ceiling
       @slower = simplifier.tempo_for(easier) unless @easy_enough
@@ -165,8 +167,15 @@ module Mertz
       draft + YAML.dump("highlights" => places).delete_prefix("---\n")
     end
 
+    # Whoever arranges a tune doesn't play trills that are written out.
     sig { returns(Arranging::Midi::Song) }
-    def song = @source.song
+    def song
+      @song ||= T.let(@tune ? Arranging::Trills.new(@source.song).call : @source.song, T.nilable(Arranging::Midi::Song))
+    end
+
+    # A tune that was put in its octave on purpose stays there.
+    sig { returns(T::Boolean) }
+    def keep_height? = %i[line found].include?(@tune)
 
     # Nil if no hand can play what the draft asks for.
     sig { returns(T.nilable(Arranging::Tab)) }

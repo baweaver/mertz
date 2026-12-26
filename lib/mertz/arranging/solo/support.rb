@@ -94,7 +94,8 @@ module Mertz
         def sung_at(tick) = @tune.select { |note| note.start == tick }.map(&:pitch)
 
         # The octave for each note that keeps the shape of the line, changing only where a note
-        # would be out of reach or run into the tune.
+        # would be out of reach or run into the tune. Where everything plays the same note in octaves, the
+        # higher ones keep the shape, and the bass is as low as it goes.
         sig { params(line: Line).returns(Line) }
         def in_one_line(line)
           paths = T.let({0 => [0.0, []]}, T::Hash[Integer, [Float, Line]])
@@ -102,6 +103,7 @@ module Mertz
             choices = octaves_for(note)
             next if choices.empty?
 
+            choices = choices.min(1) if bare?(note)
             paths = choices.to_h { |octave| [octave, onward(paths, to: octave, note:)] }
           end
 
@@ -120,6 +122,26 @@ module Mertz
           pitch = note.pitch + OCTAVE * to
           placed = Sounding.new(start: note.start, stop: note.start + BAR, pitch:)
           [cost + step.call(before, line) + HEIGHT * (pitch - @lowest), [*line, placed]]
+        end
+
+        # Whether it is in a passage where nothing but the same note is struck in other octaves. A single
+        # moment like that is chance.
+        sig { params(note: Sounding).returns(T::Boolean) }
+        def bare?(note)
+          @bare ||= T.let(
+            begin
+              passages = @struck.keys.sort.chunk_while { |one, other| octaves?(one) == octaves?(other) }
+              passages.select { |ticks| ticks.size > 1 && octaves?(T.must(ticks.first)) }.flatten.to_set
+            end,
+            T.nilable(T::Set[Integer])
+          )
+          @bare.include?(note.start)
+        end
+
+        sig { params(tick: Integer).returns(T::Boolean) }
+        def octaves?(tick)
+          together = [*@struck.fetch(tick), tune_at(tick)].compact.map(&:pitch)
+          together.uniq.size > 1 && together.uniq { |pitch| pitch % OCTAVE }.one?
         end
 
         # How many octaves up it can go.

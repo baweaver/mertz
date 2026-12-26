@@ -80,6 +80,7 @@ Without `--tune`, the tune is the highest line.
 | --- | --- |
 | `voice` | The first part, and the top of the piano where the voice rests |
 | `top` | The highest note at each moment |
+| `found` | The line that moves like a voice, wherever it is. It stays in the frets that suit the piece, and climbs for the high point |
 | `slow` | The highest of the longer notes, over triplets or other quick figures |
 
 A tune changes octave only where it has to, and where it rests if possible. The bass keeps its shape in the same way.

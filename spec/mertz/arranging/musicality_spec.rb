@@ -44,6 +44,23 @@ module Mertz
         expect(bad.parts[:rhythm]).to(eq(good.parts[:rhythm]))
       end
 
+      it "thinks less of a rhythm in which notes stutter" do
+        stuttering = moments.flat_map { |one|
+          again = Oddities::Moment.new(tick: one.tick + 6, seconds: one.seconds, measure: one.measure, notes: one.notes)
+          [one, again]
+        }
+        good = described_class.new(moments)
+        bad = described_class.new(stuttering)
+        expect(bad.answers[:no_stutters]).to(be < good.answers[:no_stutters] - 0.3)
+        expect(bad.parts[:rhythm]).to(be < good.parts[:rhythm])
+      end
+
+      it "knows a rhythm that comes again from one that doesn't" do
+        shuffled = moments.each_with_index.reject { |_, at| (at * at) % 7 == 2 }.map(&:first)
+        whole = described_class.new(moments).answers[:shared_rhythms]
+        expect(described_class.new(shuffled).answers[:shared_rhythms]).to(be < whole)
+      end
+
       it "has nothing to say about a few notes" do
         expect(described_class.new(moments.first(5)).score).to(eq(0))
       end

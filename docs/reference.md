@@ -192,17 +192,18 @@ Notes that nobody heard are chosen by [voice leading](https://en.wikipedia.org/w
 
 ## Musicality
 
-`--odd` also says how much a tab sounds like music that somebody wrote, from 0 to 100, with a score each for the tune, the rhythm and the sound. It asks sixteen questions, and half of 319 written arrangements get everything for each of them. More earns nothing, because the smoothest music isn't the best. These are the questions that count most:
+`--odd` also says how much a tab sounds like music that somebody wrote, from 0 to 100, with a score each for the tune, the rhythm and the sound. It asks eighteen questions, and half of 319 written arrangements get everything for each of them. More earns nothing, because the smoothest music isn't the best. These are the questions that count most:
 
 | Question | How often it tells written music from heard music |
 | --- | --- |
 | Do the shapes of the tune come back? | 97% |
+| Does the rhythm of each measure come again somewhere? | 97% |
 | Is the rhythm like that of the measure before? | 93% |
 | Does the tune move in small steps? | 91% |
 | Is there something on every beat? | 89% |
 | Does it keep from leaping there and back? | 84% |
 
-Ten other questions told little, such as how many strings are open or how few notes sound at once, and aren't asked. Written arrangements score 85 in the middle, and the same ones after damage 25. It can't tell whether anybody would like them.
+Ten other questions told little, such as how many strings are open or how few notes sound at once, and aren't asked. Written arrangements score 86 in the middle, and the same ones after damage 28. It can't tell whether anybody would like them.
 
 ## How hard it may be
 

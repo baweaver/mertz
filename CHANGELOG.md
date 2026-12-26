@@ -4,7 +4,7 @@
 
 - `--sections` hears recordings with many instruments or several speeds: each section at its own pulse and in its own meter, with quiet notes, flourishes, dynamics, and the tune in a line of its own.
 - `--freedom N` says how freely a recording is adapted, from 0, true to the recording, to 10, true to the guitar. At 8, the default, Mertz solves for a smoother tune, phrases that come back alike, and an accompaniment that keeps to a figure.
-- `--odd` says how much a tab sounds like music that somebody wrote.
+- `--odd` says how much a tab sounds like music that somebody wrote. Among eighteen questions, it asks whether each measure's rhythm comes again and whether notes stutter.
 - The main version of `--levels` is as hard for a guitarist as the music is for the player it was written for, up to 5.8. The ceiling comes from 299 guitar pieces that examination boards have graded, and used to be 4.5 for everything.
 - The harder the original, the more voices a tab keeps. From about Grade 6 it has one line between the tune and the bass, and from about Grade 8 two, such as the second violin and the viola of an orchestra.
 - Without `--transpose`, a tune goes to the key that people would choose more often: one with many open strings and an open bass string for its home note, or the one it is in.

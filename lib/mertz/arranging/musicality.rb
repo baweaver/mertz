@@ -6,11 +6,11 @@ require "yaml"
 module Mertz
   module Arranging
     # How much a tab sounds like music that somebody wrote, from 0 to 100. It knows nothing about
-    # beauty. It asks sixteen questions that written arrangements answer in one way and wrong
+    # beauty. It asks eighteen questions that written arrangements answer in one way and wrong
     # ones in another, and an arrangement that does as well as half of those written gets 100 for
     # it. More than that earns nothing, or the smoothest music would be the best, and it isn't.
     #
-    # Of 26 questions, these are the ones that told 319 written arrangements from songs that were
+    # Of 28 questions, these are the ones that told 319 written arrangements from songs that were
     # heard in recordings, or from the same arrangements after somebody damaged them.
     # data/musicality.yml has what each is worth and where its scale starts and ends.
     class Musicality
@@ -41,6 +41,9 @@ module Mertz
       JOINED = 2
       RINGING = T.let(4 * BEAT, Integer)
 
+      # In ticks: how soon the same note comes again in a stutter.
+      STUTTER = T.let(BEAT / 4, Integer)
+
       # The shortest gap that is told from none, in seconds.
       SHORTEST = 0.01
 
@@ -48,7 +51,7 @@ module Mertz
       PARTS = T.let(
         {
           tune: %i[shapes steps no_wide_leaps no_hops register turns_back joined above room direction long_on_beats],
-          rhythm: %i[like_before every_beat even],
+          rhythm: %i[shared_rhythms like_before every_beat even no_stutters],
           sound: %i[rings no_rubs]
         }.freeze,
         T::Hash[Symbol, T::Array[Symbol]]
@@ -172,7 +175,30 @@ module Mertz
           wanted = measure.beat_places
           (wanted & struck).size.fdiv(wanted.size)
         }
-        {like_before: average(alike), every_beat: average(beats), even: -average(unevenness)}
+        {
+          shared_rhythms: shared_rhythms(places.map(&:last)),
+          like_before: average(alike),
+          every_beat: average(beats),
+          even: -average(unevenness),
+          no_stutters: 1 - stutters
+        }
+      end
+
+      # The share of the measures whose rhythm comes again somewhere. Nothing else tells written music from
+      # what was heard in a recording as surely.
+      sig { params(rhythms: T::Array[T::Array[Integer]]).returns(Float) }
+      def shared_rhythms(rhythms)
+        times = rhythms.tally
+        share(rhythms) { |rhythm| times.fetch(rhythm) > 1 }
+      end
+
+      # The share of the notes that were struck a sixteenth note before, or less.
+      sig { returns(Float) }
+      def stutters
+        starts = Hash.new { |hash, pitch| hash[pitch] = [] }
+        @moments.each { |one| one.notes.each { |note| starts[note.pitch] << one.tick } }
+        again = starts.values.sum { |ticks| ticks.each_cons(2).count { |one, other| other - one <= STUTTER } }
+        again.fdiv(starts.values.sum(&:size))
       end
 
       # The share of the places in two measures that they have in common.

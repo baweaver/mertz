@@ -90,7 +90,7 @@ module Mertz
     # Name => tab, for players of different levels.
     sig { returns(T::Hash[Symbol, Arranging::Tab]) }
     def levels
-      tabs = Arranging::Levels.new(made, highlights: @wanted).call
+      tabs = Arranging::Levels.new(made, highlights: @wanted, most: Arranging::Demand.new(@source.song).ceiling).call
       tabs.to_h { |name, tab| [name, @finish.call(tab, easy: name == :easy)] }
     end
 

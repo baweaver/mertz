@@ -54,6 +54,18 @@ module Mertz
         expect(tune.map { |start, stop, _| (stop - start) % 12 }.uniq).to(eq([0]))
       end
 
+      it "smooths a tune, but keeps a figure that comes back, however it leaps" do
+        note = -> (at, pitch) { Sections::Struck.new(at: at.to_f, stop: at + 1.0, pitch:, onset: 0.8, loudness: 0.6) }
+        figure = [74, 64, 76, 66]
+        steps = [67, 69, 71, 72, 71, 69]
+        pitches = [*figure, *steps, *figure, *steps, *figure, 67, 69, 58, 71, 72]
+        line = Sections::Melody
+          .in(pitches.each_with_index.map { |pitch, at| note.call(at, pitch) }, smooth: 1.0)
+          .map(&:pitch)
+        expect(line.each_cons(4).count(figure)).to(eq(3))
+        expect(line).not_to(include(58))
+      end
+
       it "hears a quiet note that grows on the beat, and not one that only rings" do
         beat = pattern(from: 0.0, step: 0.2, count: 120, measure: 6)
         ear = -> (note) { Sections::Ear.new(Listening.frames_of([*beat, note], length: 25.0)).starts(60) }

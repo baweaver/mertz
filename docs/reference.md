@@ -147,6 +147,7 @@ mertz recording.mp3 --sections --odd
 An arrangement is an adaptation, so `--freedom` says how far it may go, from 0, true to the recording, to 10, true to the guitar. It is 8 unless you say. Mertz solves for the whole song at once, weighing what makes [music sound written](#musicality) against what it changes:
 
 - **The tune moves in small steps and in one register.** Each note goes to the octave that makes the smoothest line of all, notes that jump out of it go to the accompaniment, and gaps are closed.
+- **What the song is known by stays.** A figure that comes back three times is kept in the tune however it leaps, and only what is around it is smoothed.
 - **A phrase that comes back is played as it was the first time.** Two hearings are never quite alike, though the music was.
 - **The accompaniment keeps to a figure** over the chord that was heard, with a bass where the measure starts. It is what was heard, or eighths, quarters or halves, and it stays until the music changes. A quiet part stays quiet.
 - **Notes ring** until the measure is over or something next to them is played.
@@ -180,6 +181,12 @@ Before that, Mertz listens by these rules:
 | Does it keep from leaping there and back? | 84% |
 
 Ten other questions told little, such as how many strings are open or how few notes sound at once, and aren't asked. Written arrangements score 85 in the middle, and the same ones after damage 25. It can't tell whether anybody would like them.
+
+## How hard it may be
+
+With `--levels`, the main version is about as hard for a guitarist as the music is for the player it was written for. Mertz counts what there is to learn: new notes in full, a figure that comes back in other chords for less, and the same notes again for hardly anything. In 40 piano pieces that the [Royal Conservatory](https://www.rcmusic.com)'s syllabus has a level for, that is right to one level in 34. Speed, stretches and the key told less.
+
+A piece of Level 5 may then ask up to about 4.7 of 10 of the hands, one of Level 8 up to 6, and none more than 6.5.
 
 ## Odd places
 

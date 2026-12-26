@@ -22,10 +22,12 @@ module Mertz
       # Two versions that are closer in difficulty aren't worth having both.
       APART = 0.5
 
-      # highlights are measures that may be harder. Without any the high point is found.
-      sig { params(full: Tab, highlights: T.nilable(T::Array[T::Range[Integer]])).void }
-      def initialize(full, highlights: nil)
+      # highlights are measures that may be harder. Without any the high point is found. most is
+      # how hard the main version may be.
+      sig { params(full: Tab, highlights: T.nilable(T::Array[T::Range[Integer]]), most: Float).void }
+      def initialize(full, highlights: nil, most: MAIN)
         @full = full
+        @most = most
         @highlights = T.let(
           highlights || [Climax.new(full).measures].compact,
           T::Array[T::Range[Integer]]
@@ -71,7 +73,8 @@ module Mertz
 
       sig { params(highlights: T::Array[T::Range[Integer]]).returns(T::Array[Tab]) }
       def simpler(highlights)
-        CEILINGS.map { |ceiling| Simplifier.new(@full, ceiling:, highlights:).call }
+        ceilings = @most > MAIN ? [@most.floor, *CEILINGS].uniq : CEILINGS
+        ceilings.map { |ceiling| Simplifier.new(@full, ceiling:, highlights:).call }
       end
 
       # The fullest that is easy enough, or else the easiest that keeps the tune, or the one that
@@ -85,7 +88,7 @@ module Mertz
       end
 
       sig { params(tab: Tab).returns(T::Boolean) }
-      def main?(tab) = strain(tab) <= MAIN && kept(tab) >= TUNE_KEPT
+      def main?(tab) = strain(tab) <= @most && kept(tab) >= TUNE_KEPT
 
       sig { params(tab: Tab).returns(Float) }
       def strain(tab) = tab.grade.strain

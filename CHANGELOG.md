@@ -5,6 +5,7 @@
 - `--sections` hears recordings with many instruments or several speeds: each section at its own pulse and in its own meter, with quiet notes, flourishes, dynamics, and the tune in a line of its own.
 - `--freedom N` says how freely a recording is adapted, from 0, true to the recording, to 10, true to the guitar. At 8, the default, Mertz solves for a smoother tune, phrases that come back alike, and an accompaniment that keeps to a figure.
 - `--odd` says how much a tab sounds like music that somebody wrote.
+- The main version of `--levels` is as hard for a guitarist as the music is for the player it was written for, up to 6.5. It used to be 4.5 at most.
 - `--beside other.mp3` confirms flourishes with a second recording of the song. Without one, only those that come back are believed.
 - `--odd` lists places in a tab that sound like mistakes, such as stutters, dead space, off notes and jagged passages. With `--sections` it also says how much of the recording the tab carries, and its signal-to-noise ratio.
 - A tune that is wider than a voice changes octave where it breathes. Its few highest notes used to pull all of it down.

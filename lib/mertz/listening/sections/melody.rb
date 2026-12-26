@@ -19,6 +19,9 @@ module Mertz
         HEIGHT = 0.014
         HIGHEST = 0.25
 
+        # What it is worth to be in a figure that comes back, once the tune is smoothed.
+        KNOWN = 0.4
+
         # What a note has to be worth to be in it at all.
         LEAST = 0.62
 
@@ -43,11 +46,32 @@ module Mertz
         SMOOTH_LEAP = 0.1
         SMOOTH_FURTHEST = 0.8
 
-        sig { params(notes: T::Array[Struck], smooth: Float).returns(T::Array[Struck]) }
-        def self.in(notes, smooth: 0.0) = new(notes, smooth:).call
+        # Notes in a figure, and how often it has to come back to be what the song is known by. Such
+        # a figure stays in the tune however it leaps.
+        FIGURE = 4
+        COMES_BACK = 3
 
-        sig { params(notes: T::Array[Struck], smooth: Float).void }
-        def initialize(notes, smooth: 0.0)
+        sig { params(notes: T::Array[Struck], smooth: Float).returns(T::Array[Struck]) }
+        def self.in(notes, smooth: 0.0)
+          line = new(notes).call
+          smooth.zero? ? line : new(notes, smooth:, known: figures(line)).call
+        end
+
+        # The notes of a tune that are in figures that come back, wherever they are played.
+        sig { params(line: T::Array[Struck]).returns(T::Set[Struck]) }
+        def self.figures(line)
+          all = line.each_cons(FIGURE).to_a
+          names = all.map { |figure| figure.map { |note| note.pitch % OCTAVE } }
+          times = names.tally
+          known = all.zip(names).select { |_, name|
+            times.fetch(T.must(name)) >= COMES_BACK && T.must(name).uniq.size > 1
+          }
+          known.flat_map(&:first).to_set
+        end
+
+        sig { params(notes: T::Array[Struck], smooth: Float, known: T::Set[Struck]).void }
+        def initialize(notes, smooth: 0.0, known: Set.new)
+          @known = known
           @small = T.let(SMALL + (SMOOTH_SMALL - SMALL) * smooth, Float)
           @leap = T.let(LEAP + (SMOOTH_LEAP - LEAP) * smooth, Float)
           @furthest = T.let(FURTHEST + (SMOOTH_FURTHEST - FURTHEST) * smooth, Float)
@@ -98,13 +122,14 @@ module Mertz
             note.loudness +
             HEIGHT *
             (note.pitch - LOWEST) +
-            (top ? HIGHEST : 0.0) -
+            (top ? HIGHEST : 0.0) +
+            (@known.include?(note) ? KNOWN : 0.0) -
             LEAST
         end
 
         sig { params(from: T.nilable(Struck), to: Struck).returns(Float) }
         def leap(from, to)
-          return 0.0 unless from
+          return 0.0 if from.nil? || (@known.include?(from) && @known.include?(to))
 
           (@leap * [(to.pitch - from.pitch).abs - @small, 0.0].max).clamp(0.0, @furthest)
         end

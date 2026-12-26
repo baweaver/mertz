@@ -30,6 +30,9 @@ module Mertz
         # another voice. With no freedom it would have to be an octave further.
         FAR = 7
 
+        # So many times is a figure, and not another voice.
+        COMES_BACK = 3
+
         # In ticks: the longest gap that is closed with full freedom.
         CLOSED = T.let(2 * BEAT, Integer)
 
@@ -120,9 +123,27 @@ module Mertz
             start, _, pitch = T.must(note)
             away, back = pitch - T.must(before).last, T.must(after).last - pitch
             short = T.must(after).first - start <= BEAT
-            note if short && [away.abs, back.abs].min > far && away.positive? != back.positive?
+            if short &&
+                !known?([T.must(before), T.must(note), T.must(after)]) &&
+                [away.abs, back.abs].min > far &&
+                away.positive? != back.positive?
+              note
+            end
           end
         end
+
+        # Whether a turn comes back often enough to be what the song is known by.
+        sig { params(turn: Spans).returns(T::Boolean) }
+        def known?(turn)
+          @turns ||= T.let(
+            @notes.each_cons(turn.size).map { |notes| names_of(notes) }.tally,
+            T.nilable(T::Hash[T::Array[Integer], Integer])
+          )
+          @turns.fetch(names_of(turn), 0) >= COMES_BACK
+        end
+
+        sig { params(notes: Spans).returns(T::Array[Integer]) }
+        def names_of(notes) = notes.map { |_, _, pitch| pitch % OCTAVE }
 
         # One voice sings one note at a time, and goes from each to the next.
         sig { params(line: Spans).returns(Spans) }

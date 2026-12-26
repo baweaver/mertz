@@ -61,11 +61,19 @@ module Mertz
           bpm: T.nilable(Float),
           meter: [Integer, Integer],
           sections: T::Boolean,
-          beside: T.nilable(String)
+          beside: T.nilable(String),
+          freedom: Float
         )
           .returns(Source)
       end
-      def open(name, bpm: nil, meter: COMMON_TIME, sections: false, beside: nil)
+      def open(
+        name,
+        bpm: nil,
+        meter: COMMON_TIME,
+        sections: false,
+        beside: nil,
+        freedom: Arranging::Smoothing::USUAL
+      )
         unless File.file?(name) || name.match?(Listening::Recording::URL)
           raise Error, "#{name} is not a file or a web address"
         end
@@ -78,7 +86,7 @@ module Mertz
           song = Arranging::ScoreSong.from(score)
           new(title: title_of(name), song:, pickup: Arranging::ScoreSong.pickup(score))
         else
-          sections ? by_section(name, beside:) : recording(name, bpm:, meter:)
+          sections ? by_section(name, beside:, freedom:) : recording(name, bpm:, meter:)
         end
       end
 
@@ -98,15 +106,15 @@ module Mertz
         new(title: heard.title, song:, heard: true, guessed_bpm: (heard.bpm unless bpm))
       end
 
-      sig { params(name: String, beside: T.nilable(String)).returns(Source) }
-      def by_section(name, beside:)
+      sig { params(name: String, beside: T.nilable(String), freedom: Float).returns(Source) }
+      def by_section(name, beside:, freedom:)
         Listening::Setup.new.prepare(name)
         recording = Listening::Recording.load(name)
         reading = Listening::Sections::Reading.of(
           recording,
           beside: (Listening::Recording.load(beside) if beside)
         )
-        song = Listening::Sections::Mender.song_of(reading, title: recording.title)
+        song = Listening::Sections::Mender.song_of(reading, title: recording.title, freedom:)
         new(title: recording.title, song:, heard: true, tune: :voice, reading:)
       end
     end

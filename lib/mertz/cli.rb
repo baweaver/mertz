@@ -75,6 +75,7 @@ module Mertz
       prop :odd, T::Boolean, default: false
       prop :sections, T::Boolean, default: false
       prop :beside, T.nilable(String)
+      prop :freedom, Float, default: Arranging::Smoothing::USUAL
       prop :duet, T::Boolean, default: false
       prop :measures, T.nilable(T::Range[Integer])
       prop :meter, [Integer, Integer], default: [4, 4]

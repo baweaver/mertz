@@ -37,11 +37,20 @@ module Mertz
           const :before, T.nilable(Way)
         end
 
-        sig { params(notes: T::Array[Struck]).returns(T::Array[Struck]) }
-        def self.in(notes) = new(notes).call
+        # smooth is from 0 to 1. The smoother, the more a leap costs, until a tune moves as those
+        # do that people write. It is no truer that way: two recordings of a song agree less on it.
+        SMOOTH_SMALL = 2
+        SMOOTH_LEAP = 0.1
+        SMOOTH_FURTHEST = 0.8
 
-        sig { params(notes: T::Array[Struck]).void }
-        def initialize(notes)
+        sig { params(notes: T::Array[Struck], smooth: Float).returns(T::Array[Struck]) }
+        def self.in(notes, smooth: 0.0) = new(notes, smooth:).call
+
+        sig { params(notes: T::Array[Struck], smooth: Float).void }
+        def initialize(notes, smooth: 0.0)
+          @small = T.let(SMALL + (SMOOTH_SMALL - SMALL) * smooth, Float)
+          @leap = T.let(LEAP + (SMOOTH_LEAP - LEAP) * smooth, Float)
+          @furthest = T.let(FURTHEST + (SMOOTH_FURTHEST - FURTHEST) * smooth, Float)
           @moments = T.let(notes.group_by(&:at).sort.map(&:last), T::Array[T::Array[Struck]])
         end
 
@@ -97,7 +106,7 @@ module Mertz
         def leap(from, to)
           return 0.0 unless from
 
-          (LEAP * [(to.pitch - from.pitch).abs - SMALL, 0].max).clamp(0.0, FURTHEST)
+          (@leap * [(to.pitch - from.pitch).abs - @small, 0.0].max).clamp(0.0, @furthest)
         end
       end
     end

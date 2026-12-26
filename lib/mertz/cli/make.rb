@@ -51,7 +51,8 @@ module Mertz
           bpm: @options.bpm,
           meter: @options.meter,
           sections: @options.sections,
-          beside: @options.beside
+          beside: @options.beside,
+          freedom: @options.freedom
         )
         bpm, measures, key = @options.bpm, @options.measures, @options.key
         source = source.at_tempo(bpm) if bpm && !source.heard
@@ -175,6 +176,7 @@ module Mertz
           "",
           odd.empty? ? "Nothing sounds odd." : "#{odd.size} places sound odd. Not every one is a mistake.",
           *odd.map(&:to_s),
+          "Musicality: #{Arranging::Musicality.of(tab)} of 100.",
           ("It carries #{likeness} of 100 of the recording." if likeness),
           ("Signal to noise: #{Listening::Sections::Noise.new(tab, reading:)}." if reading),
           *(Listening::Sections::Contrast.new(tab, reading:).call if reading)

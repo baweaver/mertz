@@ -144,7 +144,16 @@ Mertz hears one guitar at one speed best. `--sections` is for everything else, s
 mertz recording.mp3 --sections --odd
 ```
 
-It follows these rules:
+An arrangement is an adaptation, so `--freedom` says how far it may go, from 0, true to the recording, to 10, true to the guitar. It is 8 unless you say. Mertz solves for the whole song at once, weighing what makes [music sound written](#musicality) against what it changes:
+
+- **The tune moves in small steps and in one register.** Each note goes to the octave that makes the smoothest line of all, notes that jump out of it go to the accompaniment, and gaps are closed.
+- **A phrase that comes back is played as it was the first time.** Two hearings are never quite alike, though the music was.
+- **The accompaniment keeps to a figure** over the chord that was heard, with a bass where the measure starts. It is what was heard, or eighths, quarters or halves, and it stays until the music changes. A quiet part stays quiet.
+- **Notes ring** until the measure is over or something next to them is played.
+
+At 8, about five in six notes are still where the recording has them.
+
+Before that, Mertz listens by these rules:
 
 - **Each section has its own pulse.** Mertz looks for the shortest steady step, where it changes, and how many steps make a measure. It changes seldom, because two recordings of a song agree on far fewer sections than one of them seems to have.
 - **A quiet note counts if it starts on the pulse and the sound grows there.** In thirteen songs that were each heard in two recordings, quiet notes were in both nearly as often as loud ones.
@@ -156,7 +165,21 @@ It follows these rules:
 - **A note that is struck again while it still sounds, within 0.4 seconds, is held.** One that another note has stopped is played again.
 - **Notes are evened out.** They end on a sixteenth, and a note of the tune that nearly reaches the next one is joined to it.
 - **The loudness of the recording becomes dynamics,** with what is usual in it as *mf*.
-- **What sounds wrong is mended from the recording,** never with notes that aren't in it.
+- **What sounds wrong is mended from the recording.**
+
+## Musicality
+
+`--odd` also says how much a tab sounds like music that somebody wrote, from 0 to 100, with a score each for the tune, the rhythm and the sound. It asks sixteen questions, and half of 319 written arrangements get everything for each of them. More earns nothing, because the smoothest music isn't the best. These are the questions that count most:
+
+| Question | How often it tells written music from heard music |
+| --- | --- |
+| Do the shapes of the tune come back? | 97% |
+| Is the rhythm like that of the measure before? | 93% |
+| Does the tune move in small steps? | 91% |
+| Is there something on every beat? | 89% |
+| Does it keep from leaping there and back? | 84% |
+
+Ten other questions told little, such as how many strings are open or how few notes sound at once, and aren't asked. Written arrangements score 85 in the middle, and the same ones after damage 25. It can't tell whether anybody would like them.
 
 ## Odd places
 

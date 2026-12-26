@@ -126,6 +126,11 @@ module Mertz
         expect(names.index(loud)).to(be > names.index(soft))
       end
 
+      it "starts with the music, and not with the silence before it" do
+        notes = pattern(from: 6.0, step: 0.25, count: 72, measure: 8)
+        expect(reading(notes, length: 25.0).song.notes.map(&:first).min).to(be < Arranging::BAR)
+      end
+
       describe "a tab of a recording" do
         let(:heard) { reading(pattern(from: 0.0, step: 0.25, count: 128, measure: 8), length: 33.0) }
         let(:song) { heard.song }

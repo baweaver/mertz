@@ -24,16 +24,20 @@ module Mertz
         # After so many rounds hardly anything changes.
         ROUNDS = 2
 
-        # The song of a recording, mended until a tab of it sounds right.
-        sig { params(reading: Reading, title: String).returns(Arranging::Midi::Song) }
-        def self.song_of(reading, title:)
+        # The song of a recording, mended until a tab of it sounds right, and then adapted as freely
+        # as freedom says.
+        sig { params(reading: Reading, title: String, freedom: Float).returns(Arranging::Midi::Song) }
+        def self.song_of(reading, title:, freedom: 0.0)
+          first = reading.song(smooth: freedom)
           # A few notes more or less don't change the key.
-          tuning, transpose = Arranging::Solo::Reducer.new(reading.song, title:, tune: :voice).setting
-          ROUNDS.times.reduce(reading.song) do |song, _|
+          tuning, transpose = Arranging::Solo::Reducer.new(first, title:, tune: :voice).setting
+          mended = ROUNDS.times.reduce(first) do |song, _|
             tab = Arranging::Solo::Reducer.new(song, title:, tune: :voice).call(tuning:, transpose:)
             witness = Witness.for(reading, tab:)
             new(reading, witness:).call(song, oddities: Arranging::Oddities.in(tab, witness:))
           end
+
+          Arranging::Smoothing.new(freedom:).call(mended)
         end
 
         sig { params(reading: Reading, witness: Witness).void }

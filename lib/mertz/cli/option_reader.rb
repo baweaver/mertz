@@ -138,6 +138,21 @@ module Mertz
           @options.sections = true
           @options.beside = name
         }
+        on
+          .on(
+            "--freedom N",
+            Integer,
+            "from 0, true to the recording, to 10, true to the guitar; 8 unless you say"
+          ) { |freedom| @options.freedom = share_from(freedom) }
+      end
+
+      # Freedom also means that the recording is read by section.
+      sig { params(freedom: Integer).returns(Float) }
+      def share_from(freedom)
+        raise Error, "--freedom goes from 0 to 10" unless freedom.between?(0, 10)
+
+        @options.sections = true
+        freedom / 10.0
       end
 
       # More than one tab at once.

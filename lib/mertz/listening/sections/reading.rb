@@ -42,6 +42,7 @@ module Mertz
         sig { params(frames: T::Array[Frame], loudness: T.nilable(Loudness), beside: T.nilable(Ear)).void }
         def initialize(frames, loudness: nil, beside: nil)
           @loudness = loudness
+          @songs = T.let({}, T::Hash[Float, Arranging::Midi::Song])
           @ear = T.let(Ear.new(frames), Ear)
           pulse = Pulse.new(@ear)
           raise Error, "No steady pulse heard" if pulse.sections.empty?
@@ -70,19 +71,20 @@ module Mertz
           Key.from_weights(weights)
         end
 
-        # The tune is the first track, and everything else the second.
-        sig { returns(Arranging::Midi::Song) }
-        def song
-          @song ||= T.let(
+        # The tune is the first track, and everything else the second. smooth is how much the tune
+        # should move by step, from 0 to 1.
+        sig { params(smooth: Float).returns(Arranging::Midi::Song) }
+        def song(smooth: 0.0)
+          @songs[smooth] ||= begin
+            tune = Melody.in(notes, smooth:)
             Arranging::Midi::Song.new(
-              tracks: [tune_spans, other_spans],
+              tracks: [tune_spans(tune), other_spans(tune)],
               tempos: grid.tempos,
               meters: grid.meters,
               dynamics: [dynamics],
               keys: [[0.0, key.signature]]
-            ),
-            T.nilable(Arranging::Midi::Song)
-          )
+            )
+          end
         end
 
         sig { returns(String) }
@@ -96,13 +98,10 @@ module Mertz
           @loudness&.dynamics(measures, grid:) || []
         end
 
-        sig { returns(T::Array[Struck]) }
-        def tune = @tune ||= T.let(Melody.in(notes), T.nilable(T::Array[Struck]))
-
         # The tune waits while a flourish goes by.
-        sig { returns(T::Array[Arranging::Span]) }
-        def tune_spans
-          quick = high_runs.flat_map { |run| spans_of(run) }
+        sig { params(tune: T::Array[Struck]).returns(T::Array[Arranging::Span]) }
+        def tune_spans(tune)
+          quick = high_runs(tune).flat_map { |run| spans_of(run) }
           sung = joined(tune.map { |note| span(note) }).reject { |start, _, _|
             quick.any? { |other, _, _| (other - start).abs < CLOSEST }
           }
@@ -110,16 +109,13 @@ module Mertz
         end
 
         # The flourishes that lead to the tune. One that lands far below it is accompaniment.
-        sig { returns(T::Array[Run]) }
-        def high_runs
-          @high_runs ||= T.let(
-            @strikes.runs.select { |run|
-              time, goal, = run.fetch(-1)
-              near = tune.min_by { |note| (grid.time_of(note.at) - time).abs }
-              near.nil? || near.pitch - goal < FAR
-            },
-            T.nilable(T::Array[Run])
-          )
+        sig { params(tune: T::Array[Struck]).returns(T::Array[Run]) }
+        def high_runs(tune)
+          @strikes.runs.select do |run|
+            time, goal, = run.fetch(-1)
+            near = tune.min_by { |note| (grid.time_of(note.at) - time).abs }
+            near.nil? || near.pitch - goal < FAR
+          end
         end
 
         # Nobody lets go of a note at the same moment twice. A note of the tune that nearly
@@ -133,14 +129,14 @@ module Mertz
           end
         end
 
-        sig { returns(T::Array[Arranging::Span]) }
-        def other_spans
+        sig { params(tune: T::Array[Struck]).returns(T::Array[Arranging::Span]) }
+        def other_spans(tune)
           moments = (notes - tune).group_by(&:at).values
           kept = moments.flat_map { |together|
             low = T.must(together.min_by(&:pitch))
             [low, *(together - [low]).max_by(MOST - 1) { |note| note.onset + note.loudness }]
           }
-          low = (@strikes.runs - high_runs).flat_map { |run| spans_of(run) }
+          low = (@strikes.runs - high_runs(tune)).flat_map { |run| spans_of(run) }
           [*kept.map { |note| span(note) }, *low].sort
         end
 

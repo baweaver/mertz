@@ -33,6 +33,9 @@ module Mertz
         # One loud chord shouldn't count for more than so many average moments.
         LOUDEST = 4.0
 
+        # This much has to start for the music to have begun.
+        SOUND = 0.5
+
         # The last step falls in this many seconds.
         ENDING = 0.4
 
@@ -51,10 +54,13 @@ module Mertz
           @activity = T.let(ear.activity, T::Array[Float])
         end
 
-        # When each step falls, in seconds.
+        # When each step falls, in seconds, from the first sound on.
         sig { returns(T::Array[Float]) }
         def times
-          @times ||= T.let(followed(path).map { |row| row * Ear::STEP }, T.nilable(T::Array[Float]))
+          @times ||= T.let(
+            followed(path).map { |row| row * Ear::STEP }.drop_while { |time| time < opening },
+            T.nilable(T::Array[Float])
+          )
         end
 
         sig { returns(T::Array[Section]) }
@@ -65,6 +71,13 @@ module Mertz
         end
 
         private
+
+        # Half a step before the music starts.
+        sig { returns(Float) }
+        def opening
+          first = @activity.index { |value| value >= SOUND } || 0
+          first * Ear::STEP - T.must(LENGTHS.first) / 2
+        end
 
         sig { params(from: Integer, to: Integer).returns(Section) }
         def section(from:, to:)

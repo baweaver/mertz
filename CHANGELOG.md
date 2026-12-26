@@ -12,6 +12,7 @@
 - `-o song.json` writes a tab as data, for a web page to draw and play.
 - `--tune` no longer doubles a tune that is by itself, and keeps dissonances where they were written, as people do in 37 arrangements it was compared with.
 - `--tremolo` plucks long notes of the tune over and over, p-a-m-i, while the thumb walks through the chord. `--tremolo pimi`, `pmim` and `pima` use other fingers.
+- A heading with letters the PDF font lacks no longer stops the page when a tempo follows it.
 - `--harmonics` plays slow, high notes as natural or artificial harmonics.
 - Mertz recognizes tremolo in guitar music, fingers it p-a-m-i, and counts it as quick work.
 - Plucking and changes of chord count toward the difficulty. Plucking the same chord again is easy.

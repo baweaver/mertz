@@ -338,7 +338,7 @@ module Mertz
         text(words, x:, y:, size: FACTS_SIZE, bold: true)
         return unless bpm
 
-        x += @pdf.width_of("#{words}  ", size: FACTS_SIZE, style: :bold) unless words.empty?
+        x += @pdf.width_of("#{printable(words)}  ", size: FACTS_SIZE, style: :bold) unless words.empty?
         width, height = NOTE_HEAD
         @pdf.fill_ellipse([x + width, y + height], width, height)
         line(from: [x + 2 * width, y + height], to: [x + 2 * width, y + NOTE_STEM], width: STEM)

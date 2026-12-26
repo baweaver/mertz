@@ -101,12 +101,15 @@ module Mertz
       STRETCH = 3
 
       # ceiling is on the scale of Grade#level, from 1 to 10. highlights are the numbers of
-      # measures that may be harder.
+      # measures that may be harder. With keep_height the tune stays in the octave it is in, for
+      # when it was put there on purpose.
       sig do
-        params(tab: Tab, ceiling: Numeric, highlights: T::Array[T::Range[Integer]]).void
+        params(tab: Tab, ceiling: Numeric, highlights: T::Array[T::Range[Integer]], keep_height: T::Boolean)
+          .void
       end
-      def initialize(tab, ceiling:, highlights: [])
+      def initialize(tab, ceiling:, highlights: [], keep_height: false)
         @tab = tab
+        @keep_height = keep_height
         @ceiling = T.let(ceiling.to_f, Float)
         @highlights = T.let(highlights, T::Array[T::Range[Integer]])
         @lead = T.let(tab.markings.lead.empty? ? tops : tab.markings.lead, T::Hash[Integer, Integer])
@@ -149,6 +152,8 @@ module Mertz
       # Whether a phrase goes higher than the ceiling allows, and could come down.
       sig { returns(T::Boolean) }
       def high?
+        return false if @keep_height
+
         @height.phrases.any? { |phrase| @height.comes_down?(phrase, limit: frets_for(phrase)) }
       end
 
@@ -502,7 +507,7 @@ module Mertz
       # so that its shape stays and the tune only changes octave where it breathes.
       sig { params(notes: T::Array[Part], phrase: T::Array[Measure]).returns(T::Array[Part]) }
       def lowered(notes, phrase:)
-        return notes unless @height.comes_down?(phrase, limit: frets_for(phrase))
+        return notes if @keep_height || !@height.comes_down?(phrase, limit: frets_for(phrase))
 
         notes.map { |note| note.with(pitch: note.pitch - OCTAVE) }
       end

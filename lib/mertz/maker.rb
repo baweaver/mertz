@@ -90,7 +90,9 @@ module Mertz
     # Name => tab, for players of different levels.
     sig { returns(T::Hash[Symbol, Arranging::Tab]) }
     def levels
-      tabs = Arranging::Levels.new(made, highlights: @wanted, most: Arranging::Demand.new(@source.song).ceiling).call
+      tabs = Arranging::Levels
+        .new(made, highlights: @wanted, most: Arranging::Demand.new(@source.song).ceiling, keep_height: @tune == :line)
+        .call
       tabs.to_h { |name, tab| [name, @finish.call(tab, easy: name == :easy)] }
     end
 
@@ -148,7 +150,7 @@ module Mertz
     def eased(tab)
       ceiling = @difficulty or return tab
       @highlights = @wanted || [Arranging::Climax.new(tab).measures].compact
-      simplifier = Arranging::Simplifier.new(tab, ceiling:, highlights: @highlights)
+      simplifier = Arranging::Simplifier.new(tab, ceiling:, highlights: @highlights, keep_height: @tune == :line)
       easier = simplifier.call
       @easy_enough = simplifier.strain(easier).round <= ceiling
       @slower = simplifier.tempo_for(easier) unless @easy_enough

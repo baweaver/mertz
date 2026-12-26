@@ -23,10 +23,13 @@ module Mertz
       APART = 0.5
 
       # highlights are measures that may be harder. Without any the high point is found. most is
-      # how hard the main version may be.
-      sig { params(full: Tab, highlights: T.nilable(T::Array[T::Range[Integer]]), most: Float).void }
-      def initialize(full, highlights: nil, most: MAIN)
+      # how hard the main version may be, and keep_height leaves the tune in its octave.
+      sig {
+        params(full: Tab, highlights: T.nilable(T::Array[T::Range[Integer]]), most: Float, keep_height: T::Boolean).void
+      }
+      def initialize(full, highlights: nil, most: MAIN, keep_height: false)
         @full = full
+        @keep_height = keep_height
         @most = most
         @highlights = T.let(
           highlights || [Climax.new(full).measures].compact,
@@ -58,7 +61,7 @@ module Mertz
 
       # Whether the full version spends too long high up the neck.
       sig { returns(T::Boolean) }
-      def high? = Simplifier.new(@full, ceiling: T.must(CEILINGS.first)).high?
+      def high? = Simplifier.new(@full, ceiling: T.must(CEILINGS.first), keep_height: @keep_height).high?
 
       # From the hardest. Being playable matters more than a fuller high point.
       sig { returns(T::Array[Tab]) }
@@ -74,7 +77,7 @@ module Mertz
       sig { params(highlights: T::Array[T::Range[Integer]]).returns(T::Array[Tab]) }
       def simpler(highlights)
         ceilings = @most > MAIN ? [@most.floor, *CEILINGS].uniq : CEILINGS
-        ceilings.map { |ceiling| Simplifier.new(@full, ceiling:, highlights:).call }
+        ceilings.map { |ceiling| Simplifier.new(@full, ceiling:, highlights:, keep_height: @keep_height).call }
       end
 
       # The fullest that is easy enough, or else the easiest that keeps the tune, or the one that

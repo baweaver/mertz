@@ -36,7 +36,8 @@ module Mertz
 
         # voice is the first part, with the top of the others where it rests. top is the
         # highest note at each moment, and slow the highest that isn't part of quick figures.
-        # line is a first part that nobody sings, so it can lie as high as a guitar sings best.
+        # line is a first part that nobody sings, so it can lie as high as a guitar sings best, and
+        # nothing else is the tune where it rests.
         KINDS = T.let(%i[voice line top slow].freeze, T::Array[Symbol])
         FIRST_PART = T.let(%i[voice line].freeze, T::Array[Symbol])
 
@@ -72,7 +73,7 @@ module Mertz
         # One note at a time.
         sig { returns(Line) }
         def tune
-          line = @kind == :slow ? slow_line : [*sung, *interludes]
+          line = @kind == :slow ? slow_line : [*sung, *(interludes unless @kind == :line)]
           line = line.sort_by(&:start)
           cut = Neighbors.in(line).map { |note, following| note.until(following.start) }
           [*cut, *line.last(1)].select { |note| note.length.positive? }

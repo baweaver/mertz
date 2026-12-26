@@ -91,6 +91,22 @@ module Mertz
         expect(middle.call(:line)).to(be > middle.call(:voice))
       end
 
+      it "leaves a tune without jumps, also where it rests and in an easier version" do
+        rests = song.tracks.first.reject { |start, _, _| start.between?(200, 330) }
+        broken = Midi::Song.new(
+          tracks: [rests, song.tracks.last],
+          tempos: song.tempos,
+          meters: song.meters,
+          keys: song.keys
+        )
+        tab = Solo::Reducer.new(described_class.new(freedom: 0.8).call(broken), title: "Whole", tune: :line).call
+        lighter = Simplifier.new(tab, ceiling: 2, keep_height: true).call
+        [tab, lighter].each { |one|
+          line = one.markings.lead.sort.map(&:last)
+          expect(line.each_cons(2).map { |from, to| (from - to).abs }.max).to(be < 10)
+        }
+      end
+
       it "makes heard music more musical, and more so with more freedom" do
         score = lambda { |freedom|
           smoothed = described_class.new(freedom:).call(song)

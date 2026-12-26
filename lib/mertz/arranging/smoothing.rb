@@ -17,9 +17,9 @@ module Mertz
       # Mostly for the guitar.
       USUAL = 0.8
 
-      # A piece that may ask this much of the hands gets fuller chords. To leave them out would make
-      # it easier than it deserves.
-      DEMANDING = 5.5
+      # A piece for this ABRSM grade gets fuller chords. To leave them out would make it easier than it
+      # deserves.
+      DEMANDING = 6.3
 
       sig { params(freedom: Float).void }
       def initialize(freedom: USUAL)
@@ -45,7 +45,7 @@ module Mertz
       sig { params(notes: Spans, tune: Spans, measures: T::Array[Measure], song: Midi::Song).returns(Spans) }
       def accompany(notes, tune:, measures:, song:)
         character = Character.new(song, written: false)
-        full = Demand.new(song).ceiling >= DEMANDING
+        full = Demand.new(song).grade >= DEMANDING
         Accompaniment.new(notes, tune:, measures:, freedom: @freedom, character:, full:).call
       end
 

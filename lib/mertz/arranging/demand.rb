@@ -29,10 +29,10 @@ module Mertz
       GRADE_BASE = 0.93
 
       # How hard three in four guitar pieces of a grade are for the hands at most, on the scale of
-      # Grade#strain. Nothing is trimmed below the first of these, or let go beyond the second.
-      STRAIN_BASE = 1.9
-      STRAIN_PER_GRADE = 0.57
-      CEILINGS = T.let((3.5..6.5), T::Range[Float])
+      # Grade#strain, in 299 pieces that examination boards have graded. Nothing is trimmed below the first of these, or let go beyond the second.
+      STRAIN_BASE = 2.42
+      STRAIN_PER_GRADE = 0.283
+      CEILINGS = T.let((3.2..5.2), T::Range[Float])
 
       # Players read half a measure at a time.
       PARTS = 2

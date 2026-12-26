@@ -162,7 +162,7 @@ Before that, Mertz listens by these rules:
 - **A faint note a semitone from a louder one is its shadow** and is left out.
 - **A flourish has to come back.** Two of three quick runs in those recordings weren't in the other one, and neither loudness nor evenness told which. Those that were played three times or more were as real as any note. A second recording of the song can confirm the others: `--beside other.mp3`. Flourishes keep every note, evenly spaced and landing on a step.
 - **A soft note whose name isn't heard anywhere near it is a stray** and is left out. Only one in five of those was in the other recording.
-- **The tune is a line of its own:** loud, high and moving in small steps. Of an octave, it takes the upper note. It can't tell a singer from the top of the accompaniment, so the tune of an orchestra still moves about more than one that people write.
+- **The tune is a line of its own.** Mertz asks of each note how high, long and loud it is, how much room it has above and below, and whether it belongs to a chord or a figure that comes back. The line that moves most like a voice wins, and it rests where the tune does. The [weights](research.md) come from songs with piano, where it is known what is sung.
 - **A tune that is wider than a voice changes octave where it breathes,** so its few highest notes don't pull all of it down.
 - **A note that is struck again while it still sounds, within 0.4 seconds, is held.** One that another note has stopped is played again.
 - **Notes are evened out.** They end on a sixteenth, and a note of the tune that nearly reaches the next one is joined to it.

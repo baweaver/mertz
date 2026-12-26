@@ -28,7 +28,7 @@ module Mertz
         # as freedom says.
         sig { params(reading: Reading, title: String, freedom: Float).returns(Arranging::Midi::Song) }
         def self.song_of(reading, title:, freedom: 0.0)
-          first = reading.song(smooth: freedom)
+          first = reading.song
           # A few notes more or less don't change the key.
           tuning, transpose = Arranging::Solo::Reducer.new(first, title:, tune: :line).setting
           mended = ROUNDS.times.reduce(first) do |song, _|

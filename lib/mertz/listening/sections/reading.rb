@@ -42,7 +42,6 @@ module Mertz
         sig { params(frames: T::Array[Frame], loudness: T.nilable(Loudness), beside: T.nilable(Ear)).void }
         def initialize(frames, loudness: nil, beside: nil)
           @loudness = loudness
-          @songs = T.let({}, T::Hash[Float, Arranging::Midi::Song])
           @ear = T.let(Ear.new(frames), Ear)
           pulse = Pulse.new(@ear)
           raise Error, "No steady pulse heard" if pulse.sections.empty?
@@ -71,20 +70,21 @@ module Mertz
           Key.from_weights(weights)
         end
 
-        # The tune is the first track, and everything else the second. smooth is how much the tune
-        # should move by step, from 0 to 1.
-        sig { params(smooth: Float).returns(Arranging::Midi::Song) }
-        def song(smooth: 0.0)
-          @songs[smooth] ||= begin
-            tune = Melody.in(notes, smooth:)
-            Arranging::Midi::Song.new(
-              tracks: [tune_spans(tune), other_spans(tune)],
-              tempos: grid.tempos,
-              meters: grid.meters,
-              dynamics: [dynamics],
-              keys: [[0.0, key.signature]]
-            )
-          end
+        # The tune is the first track, and everything else the second.
+        sig { returns(Arranging::Midi::Song) }
+        def song
+          @song ||= T.let(
+            Melody.in(notes, grid:).then { |tune|
+              Arranging::Midi::Song.new(
+                tracks: [tune_spans(tune), other_spans(tune)],
+                tempos: grid.tempos,
+                meters: grid.meters,
+                dynamics: [dynamics],
+                keys: [[0.0, key.signature]]
+              )
+            },
+            T.nilable(Arranging::Midi::Song)
+          )
         end
 
         sig { returns(String) }

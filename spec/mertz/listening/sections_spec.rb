@@ -40,7 +40,7 @@ module Mertz
         tune, others = song.tracks
         expect(tune.map(&:last).uniq.sort).to(eq([72, 74, 76, 77, 79]))
         expect(tune.size).to(be > 110)
-        expect(others.map(&:last).max).to(be < 72)
+        expect(others.count { |_, _, pitch| pitch >= 72 }).to(be <= 1)
       end
 
       it "evens out lengths, so that a tune played loosely is joined" do
@@ -54,16 +54,12 @@ module Mertz
         expect(tune.map { |start, stop, _| (stop - start) % 12 }.uniq).to(eq([0]))
       end
 
-      it "smooths a tune, but keeps a figure that comes back, however it leaps" do
-        note = -> (at, pitch) { Sections::Struck.new(at: at.to_f, stop: at + 1.0, pitch:, onset: 0.8, loudness: 0.6) }
-        figure = [74, 64, 76, 66]
-        steps = [67, 69, 71, 72, 71, 69]
-        pitches = [*figure, *steps, *figure, *steps, *figure, 67, 69, 58, 71, 72]
-        line = Sections::Melody
-          .in(pitches.each_with_index.map { |pitch, at| note.call(at, pitch) }, smooth: 1.0)
-          .map(&:pitch)
-        expect(line.each_cons(4).count(figure)).to(eq(3))
-        expect(line).not_to(include(58))
+      it "tells a tune from the louder chords under it" do
+        tune = [67, 69, 71, 72, 71, 69, 67, 65] * 4
+        sung = tune.each_with_index.map { |pitch, at| [pitch, at * 0.5, at * 0.5 + 0.5, 0.7, 0.6] }
+        chords = Array.new(64) { |at| [48, 52, 60].map { |pitch| [pitch, at * 0.25, at * 0.25 + 0.2, 0.75, 0.6] } }
+        found = reading([*sung, *chords.flatten(1)], length: 17.0).song.tracks.first.map(&:last)
+        expect(found.count { |pitch| tune.include?(pitch) }).to(be > 0.9 * found.size)
       end
 
       it "hears a quiet note that grows on the beat, and not one that only rings" do

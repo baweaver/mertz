@@ -34,8 +34,8 @@ module Mertz
         easy = song(Array.new(8) { |index| [index * BEAT, (index + 1) * BEAT, 60] })
         ceilings = [easy, moonlight, study].map { |one| described_class.new(one).ceiling }
         expect(ceilings).to(eq(ceilings.sort))
-        expect(ceilings).to(all(be_between(3.5, 6.5)))
-        expect(ceilings.last).to(be > 6)
+        expect(ceilings).to(all(be_between(3.2, 5.2)))
+        expect(ceilings.last).to(be > 4.5)
       end
     end
   end

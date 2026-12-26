@@ -21,6 +21,9 @@ module Mertz
         # What it costs that a step up becomes one down, or the other way round.
         TURNED = 5.0
 
+        # What a semitone costs between two phrases, where a leap breaks no line.
+        NEW_PHRASE = 0.5
+
         # A tune that sinks this far below its usual place is lost among the others. What each
         # further semitone costs.
         SINKS = 7
@@ -39,9 +42,10 @@ module Mertz
         # In ticks: the longest gap that is closed with full freedom.
         CLOSED = T.let(2 * BEAT, Integer)
 
-        sig { params(notes: Spans, freedom: Float).void }
-        def initialize(notes, freedom:)
+        sig { params(notes: Spans, freedom: Float, measures: T::Array[Measure]).void }
+        def initialize(notes, freedom:, measures:)
           @notes = notes
+          @breaths = T.let(Breaths.new(notes, measures:).starts.to_set, T::Set[Integer])
           @freedom = freedom
         end
 
@@ -81,13 +85,14 @@ module Mertz
         end
         def onward(paths, notes:, index:, middles:)
           before, here = T.must(notes[index - 1]).last, T.must(notes[index]).last
+          new = @breaths.include?(T.must(notes[index]).first)
           OCTAVES.to_h do |octave|
             total, line = T.must(
               paths
                 .map { |from, (sum, found)|
                   move = here + OCTAVE * octave - before - OCTAVE * from
-                  turned = ((here - before) * move).negative?
-                  [sum + MOVE * move.abs + (turned ? TURNED : 0.0), found]
+                  turned = !new && ((here - before) * move).negative?
+                  [sum + (new ? NEW_PHRASE : MOVE) * move.abs + (turned ? TURNED : 0.0), found]
                 }
                 .min_by(&:first)
             )

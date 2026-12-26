@@ -129,6 +129,16 @@ module Mertz
     sig { returns(T::Array[[Rational, String]]) }
     def words = @words.map { |mark| [T.must(@bars[mark.index]).start + mark.offset, mark.name] }
 
+    # The first verse of the first voice that sings: each syllable, and when, in quarter notes.
+    sig { returns(T::Array[[Rational, String]]) }
+    def verse
+      (@verse || []).map { |mark| [T.must(@bars[mark.index]).start + mark.offset, mark.name] }
+    end
+
+    # The part that has the words.
+    sig { returns(T.nilable(String)) }
+    attr_reader :singer
+
     # When each tempo starts, in quarter notes, and its beats per minute.
     sig { returns(T::Array[[Rational, Float]]) }
     def tempos
@@ -277,6 +287,7 @@ module Mertz
         .void
     end
     def read_note(element, setting:, index:, part:, offset:, duration:)
+      read_syllable(element, index:, part:, offset:)
       written = child(element, name: "pitch") or return
 
       @raw <<
@@ -290,6 +301,15 @@ module Mertz
           voice: text(element, name: "voice") || "1",
           ties: children(element, name: "tie").map { |tie| tie.attributes["type"].to_s }
         )
+    end
+
+    sig { params(element: REXML::Element, index: Integer, part: String, offset: Rational).void }
+    def read_syllable(element, index:, part:, offset:)
+      lyric = child(element, name: "lyric") or return
+      return unless (@singer ||= T.let(part, T.nilable(String))) == part
+
+      name = children(lyric, name: "text").map { |said| said.text.to_s }.join(" ").strip
+      (@verse ||= T.let([], T.nilable(T::Array[Mark]))) << Mark.new(index:, offset:, name:) unless name.empty?
     end
 
     sig { params(element: REXML::Element, shift: Integer).returns(Pitch) }

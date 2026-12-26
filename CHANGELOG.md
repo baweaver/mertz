@@ -8,6 +8,8 @@
 - The main version of `--levels` is as hard for a guitarist as the music is for the player it was written for, up to 6.5. It used to be 4.5 at most.
 - An adaptation leans into the character of the piece: bright, mellow, somber or stormy. Its tune only goes up the neck for the climax, and its inner voices follow the rules of voice leading.
 - `mertz compare a.json b.json -o both.svg` shows tabs of the same music next to each other.
+- Mertz finds phrases in the rhythm of a tune, and only changes octave between them where it can. The data of a tab has its phrases and its character.
+- `docs/research.md` has the studies behind the rules, and what was tried and left out.
 - `rake observe` works out every weight again from `corpus/observations`, and `rake hooks` checks commits and pushes.
 - `--beside other.mp3` confirms flourishes with a second recording of the song. Without one, only those that come back are believed.
 - `--odd` lists places in a tab that sound like mistakes, such as stutters, dead space, off notes and jagged passages. With `--sections` it also says how much of the recording the tab carries, and its signal-to-noise ratio.

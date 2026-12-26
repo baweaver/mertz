@@ -96,6 +96,9 @@ module Mertz
   class Score
     extend T::Sig
 
+    # A syllable that ends a line, with any quotation mark after it.
+    PAUSE = /[,.;:!?…]\W*\z/
+
     sig { returns(REXML::Document) }
     attr_reader :document
 
@@ -117,6 +120,10 @@ module Mertz
     sig { returns(T::Array[[Rational, String]]) }
     attr_reader :words
 
+    # The first verse, one syllable at a time, and when each is sung, in quarter notes.
+    sig { returns(T::Array[[Rational, String]]) }
+    attr_reader :verse
+
     # Semitones from sounding pitch up to the written page.
     sig { returns(Integer) }
     attr_reader :written_shift
@@ -132,6 +139,8 @@ module Mertz
       @tempos = T.let(reader.tempos, T::Array[[Rational, Float]])
       @dynamics = T.let(reader.dynamics, T::Array[[Rational, String]])
       @words = T.let(reader.words, T::Array[[Rational, String]])
+      @singer = T.let(reader.singer, T.nilable(String))
+      @verse = T.let(reader.verse, T::Array[[Rational, String]])
       @written_shift = T.let(reader.written_shift, Integer)
       @by_bar = T.let(notes_by_bar, T::Array[T::Array[Note]])
     end
@@ -166,6 +175,16 @@ module Mertz
     # True when no two notes ever sound together, as in most solo violin or cello music.
     sig { returns(T::Boolean) }
     def single_line? = onsets.all? { |time| at(time).map(&:midi).uniq.one? }
+
+    # What the voice that has the words sings, one note at a time.
+    sig { returns(T::Array[Note]) }
+    def sung = notes.select { |note| note.part == @singer }.sort_by(&:onset).uniq(&:onset)
+
+    # Where the words pause: when the syllable after a comma, a full stop and the like is sung.
+    sig { returns(T::Array[Rational]) }
+    def pauses
+      verse.each_cons(2).filter_map { |one, other| T.must(other).first if T.must(one).last.match?(PAUSE) }
+    end
 
     # The highest note struck at each onset that nothing higher sounds over.
     sig { returns(T::Array[Note]) }

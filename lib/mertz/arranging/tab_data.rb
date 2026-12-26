@@ -21,7 +21,19 @@ module Mertz
       def to_s = JSON.generate(to_h)
 
       sig { returns(Data) }
-      def to_h = {**facts, effort:, insights:, **music}
+      def to_h = {**facts, effort:, shape:, insights:, **music}
+
+      # What a player shapes it by: its character, and the ticks where its phrases start. Without a
+      # tune, it is the highest notes that breathe.
+      sig { returns(Data) }
+      def shape
+        lead = @tab.markings.lead
+        tune = @tab.steps.filter_map { |step|
+          pitch = lead.empty? ? step.ends.keys.max : lead[step.tick]
+          [step.tick, step.ends.fetch(pitch, step.tick), pitch] if pitch
+        }
+        {character: Character.of(@tab).name, phrases: Breaths.new(tune, measures: @tab.measures).starts}
+      end
 
       # Everything that says how hard the tab is, and how musical.
       sig { returns(Data) }

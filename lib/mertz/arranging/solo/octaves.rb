@@ -5,7 +5,8 @@ module Mertz
   module Arranging
     module Solo
       # Which octave to play each part of a tune in. It changes as rarely as it can, and where
-      # the tune breathes, because a single displaced note breaks a line.
+      # a phrase starts, because a single displaced note breaks a line. Written music has more of its
+      # wide leaps there than recordings turned into tabs do.
       class Octaves
         extend T::Sig
 
@@ -45,7 +46,7 @@ module Mertz
         TOO_LOW = 4.0
         OUTSIDE = 1.0
 
-        # What it costs to change octave where the tune rests or holds a note, and elsewhere.
+        # What it costs to change octave where a phrase starts, and elsewhere.
         AT_REST = 30.0
         ANYWHERE = 90.0
 
@@ -86,13 +87,13 @@ module Mertz
           T.must(high) - T.must(low) > VOICE
         end
 
-        # The cheapest way through the measures.
+        # The cheapest way through the parts.
         sig { returns(T::Array[Change]) }
         def cheapest
           paths = CHOICES.to_h { |octave| [octave, T.let([0.0, [[0, octave]]], Path)] }
-          @measures.each_with_index do |measure, index|
-            turn = index.zero? ? 0.0 : turn_at(measure)
-            paths = CHOICES.to_h { |octave| [octave, extended(paths, to: octave, measure:, turn:)] }
+          parts.each_with_index do |part, index|
+            turn = index.zero? ? 0.0 : turn_at(part.begin)
+            paths = CHOICES.to_h { |octave| [octave, extended(paths, to: octave, part:, turn:)] }
           end
 
           _, found = T.must(paths.values.min_by(&:first))
@@ -100,27 +101,42 @@ module Mertz
           found.to_h.to_a
         end
 
+        # Measures, cut where a phrase starts in one.
+        sig { returns(T::Array[T::Range[Integer]]) }
+        def parts
+          ends = [*@measures.map(&:start), *breaths, T.must(@measures.last).stop].uniq.sort
+          ends.each_cons(2).map { |start, stop| (T.must(start)...T.must(stop)) }
+        end
+
+        sig { returns(T::Set[Integer]) }
+        def breaths
+          @breaths ||= T.let(
+            Breaths.new(@tune.map { |note| [note.start, note.stop, note.pitch] }, measures: @measures).starts.to_set,
+            T.nilable(T::Set[Integer])
+          )
+        end
+
         sig do
-          params(paths: T::Hash[Integer, Path], to: Integer, measure: Measure, turn: Float)
+          params(paths: T::Hash[Integer, Path], to: Integer, part: T::Range[Integer], turn: Float)
             .returns(Path)
         end
-        def extended(paths, to:, measure:, turn:)
+        def extended(paths, to:, part:, turn:)
           before, (cost, changes) = T.must(
             paths.min_by { |octave, (cost, _)| cost + turn * (octave - to).abs }
           )
-          inside = @tune.select { |note| measure.include?(note.start) }
+          inside = @tune.select { |note| part.cover?(note.start) }
           misfit = inside.sum(0.0) { |note|
             misfit(note.pitch + @shift + OCTAVE * to, climax: @climax.cover?(note.start))
           }
-          moved = before == to ? changes : [*changes, [measure.start, to]]
+          moved = before == to ? changes : [*changes, [part.begin, to]]
           [cost + turn * (before - to).abs + misfit, moved]
         end
 
-        sig { params(measure: Measure).returns(Float) }
-        def turn_at(measure)
-          before = @tune.reverse_each.find { |note| note.start < measure.start }
-          rests = before.nil? || before.stop < measure.start || before.length >= BEAT
-          rests ? AT_REST : ANYWHERE
+        # The first note from there on starts a phrase, or it doesn't.
+        sig { params(tick: Integer).returns(Float) }
+        def turn_at(tick)
+          note = @tune.find { |one| one.start >= tick }
+          note.nil? || breaths.include?(note.start) ? AT_REST : ANYWHERE
         end
 
         sig { params(pitch: Integer, climax: T::Boolean).returns(Float) }

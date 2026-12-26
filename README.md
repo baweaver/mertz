@@ -59,6 +59,7 @@ puts tab.text
 
 - [Reference](docs/reference.md): plans, chords, keys and voicings
 - [Limits](docs/limits.md)
+- [Research](docs/research.md)
 - [Contributing](docs/contributing.md)
 - [Credits](docs/reference.md#credits)
 

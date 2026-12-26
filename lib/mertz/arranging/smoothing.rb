@@ -34,7 +34,7 @@ module Mertz
         tune, others = whole(song.tracks)
         finish = song.notes.map { |_, stop, _| stop.ceil }.max || 0
         measures = Measure.count(song.meters, finish:)
-        tune, spare = TuneLine.new(T.must(tune), freedom: @freedom).call
+        tune, spare = TuneLine.new(T.must(tune), freedom: @freedom, measures:).call
         tune = Motifs.new(tune, measures:, freedom: @freedom).call
         others = accompany([*T.must(others), *spare], tune:, measures:, song:)
         with_tracks(song, [tune, others])

@@ -26,7 +26,7 @@ module Corpus
 
     # What was worked out and what the app has, by name.
     sig { returns(T::Hash[String, [Float, Float]]) }
-    def self.weights = {**Levels.weights, **Characters.weights, **Arrangements.weights}
+    def self.weights = {**Levels.weights, **Phrases.weights, **Characters.weights, **Arrangements.weights}
 
     # The names of those that are too far apart.
     sig { returns(T::Array[String]) }
@@ -45,6 +45,24 @@ module Corpus
     def self.told_apart(greater, others)
       wins = greater.sum(0.0) { |one| others.sum(0.0) { |other| one > other ? 1.0 : (one == other ? 0.5 : 0.0) } }
       wins / (greater.size * others.size)
+    end
+
+    # How well something finds where songs pause. The first note isn't hard to find, and doesn't count.
+    sig do
+      params(songs: T::Array[Phrases::Song], blk: T.proc.params(song: Phrases::Song).returns(T::Array[Integer]))
+        .returns(Float)
+    end
+    def self.f1(songs, &blk)
+      right = guessed = there = 0
+      songs.each do |song|
+        first = T.must(song.notes.first).first
+        starts, pauses = blk.call(song) - [first], song.pauses - [first]
+        right += (starts & pauses).size
+        guessed += starts.size
+        there += pauses.size
+      end
+
+      2.0 * right / [guessed + there, 1].max
     end
 
     # The levels of the Royal Conservatory's piano syllabus of 2022 by what there is to learn.
@@ -81,6 +99,74 @@ module Corpus
         rows = Observations.read("levels")
         base, slope = fit
         rows.count { |row| (base + slope * Math.log2(row[:learn]) - row[:level]).abs <= 1 }.fdiv(rows.size)
+      end
+    end
+
+    # Where the words of songs pause, by the rhythm of what is sung. Breaths is fitted to every other
+    # song, and has to do as well in the rest.
+    module Phrases
+      extend T::Sig
+
+      Breaths = Mertz::Arranging::Breaths
+      Measure = Mertz::Arranging::Measure
+
+      # What each rule may be worth. The gap is 1, and the others are next to it.
+      LENGTHS = T.let([1.0, 1.5, 2.0].freeze, T::Array[Float])
+      PARALLELS = T.let([0.5, 1.0].freeze, T::Array[Float])
+      RESTS = T.let([2.0, 4.0, 6.0].freeze, T::Array[Float])
+
+      class Song < T::Struct
+        const :notes, T::Array[Mertz::Arranging::Span]
+        const :measures, T::Array[Measure]
+        const :pauses, T::Array[Integer]
+      end
+
+      sig { returns(T::Array[Song]) }
+      def self.songs
+        @songs ||= T.let(
+          Observations.read("phrases").map { |row| song(row) },
+          T.nilable(T::Array[Song])
+        )
+      end
+
+      sig { params(row: T::Hash[Symbol, T.untyped]).returns(Song) }
+      def self.song(row)
+        starts = [*row[:measures], row[:notes].last.last]
+        measures = starts.each_cons(2).each_with_index.map { |(start, stop), index|
+          Measure.new(number: index + 1, start:, stop:, beats: 4, beat_type: 4)
+        }
+        Song.new(notes: row[:notes].map { |start, stop| [start, stop, 0] }, measures:, pauses: row[:pauses])
+      end
+
+      # Every other song, from the first or the second.
+      sig { params(from: Integer).returns(T::Array[Song]) }
+      def self.half(from) = songs.each_with_index.select { |_, index| index % 2 == from }.map(&:first)
+
+      # The three weights that find the most, and guess the least.
+      sig { returns([Float, Float, Float]) }
+      def self.fit
+        some = half(0)
+        T.must(
+          LENGTHS.product(PARALLELS, RESTS).max_by { |length, parallel, rest| found(some, length:, parallel:, rest:) }
+        )
+      end
+
+      # From 0 to 1: the F1 of the places where Breaths starts a phrase.
+      sig { params(among: T::Array[Song], length: Float, parallel: Float, rest: Float).returns(Float) }
+      def self.found(among, length: Breaths::LENGTH, parallel: Breaths::PARALLEL, rest: Breaths::REST)
+        Observations.f1(among) { |song|
+          Breaths.new(song.notes, measures: song.measures, length:, parallel:, rest:).starts
+        }
+      end
+
+      sig { returns(T::Hash[String, [Float, Float]]) }
+      def self.weights
+        length, parallel, rest = fit
+        {
+          "phrases, length" => [length, Breaths::LENGTH],
+          "phrases, parallel" => [parallel, Breaths::PARALLEL],
+          "phrases, rest" => [rest, Breaths::REST]
+        }
       end
     end
 
@@ -201,6 +287,12 @@ if $PROGRAM_NAME == __FILE__
   %i[lively light].each { |name|
     puts(format("%s told right: %d%%", name, 100 * Corpus::Observations::Characters.right(name)))
   }
+  puts(
+    format(
+      "Phrases found in songs it wasn't fitted to: %.2f",
+      Corpus::Observations::Phrases.found(Corpus::Observations::Phrases.half(1))
+    )
+  )
   outdated = Corpus::Observations.outdated
   puts(outdated.empty? ? "Every weight is what was observed." : "Not what was observed: #{outdated.join("; ")}")
   exit(outdated.empty?)

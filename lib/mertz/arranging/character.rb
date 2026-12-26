@@ -89,6 +89,19 @@ module Mertz
         @clock = T.let(Clock.new(song.tempos.map { |tick, bpm| [tick.to_i, bpm] }), Clock)
       end
 
+      # A tab has the tempo that somebody chose.
+      sig { params(tab: Tab).returns(Character) }
+      def self.of(tab)
+        spans = tab.steps.flat_map { |step| step.ends.map { |pitch, stop| [step.tick, stop, pitch] } }
+        song = Midi::Song.new(
+          tracks: [spans],
+          tempos: tab.clock.tempos.map { |tick, bpm| [tick.to_f, bpm] },
+          meters: tab.measures.map { |measure| [measure.start, *measure.meter] },
+          keys: [[0.0, tab.key]]
+        )
+        new(song)
+      end
+
       # From below 0, calm, to above it.
       sig { returns(Float) }
       def lively = worth(@written ? LIVELY : LIVELY_BY_EAR)
@@ -167,7 +180,7 @@ module Mertz
         loud = measures.map { |measure| loudness_at(measure.start) }
         full = inside.map { |notes| notes.size.to_f }
         high = inside.map { |notes| (notes.map(&:last).max || LOW).to_f }
-        [loud, full, high].map { |list| standard(list) }.transpose.map { |one| one.sum(0.0) }
+        [loud, full, high].map { |list| Statistics.standard(list) }.transpose.map { |one| one.sum(0.0) }
       end
 
       sig { params(tick: Integer).returns(Float) }
@@ -176,13 +189,6 @@ module Mertz
         (Dynamics::USUAL.keys.index(name) || Dynamics::USUAL.size / 2).to_f
       end
 
-      # Moves the average to 0 and the usual distance from it to 1.
-      sig { params(list: T::Array[Float]).returns(T::Array[Float]) }
-      def standard(list)
-        mean = list.sum / list.size
-        spread = Math.sqrt(list.sum { |value| (value - mean) ** 2 } / list.size)
-        list.map { |value| spread.zero? ? 0.0 : (value - mean) / spread }
-      end
     end
   end
 end

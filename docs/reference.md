@@ -182,7 +182,7 @@ An arrangement leans into the character of the piece. Mertz hears two things tha
 
 In 325 pieces, Mertz tells lively music from calm 84 times in 100, going by what the composers wrote over it, such as *agitato* or *tranquillo*, and light music from dark 82 times.
 
-The tune only goes past the seventh fret for the climax: the four measures that are loudest, highest and fullest together. A demanding piece gets a second voice in the middle, so that it isn't easier than it deserves.
+The tune changes octave [where a phrase starts](research.md), and only goes past the seventh fret for the climax: the four measures that are loudest, highest and fullest together. A demanding piece gets a second voice in the middle, so that it isn't easier than it deserves.
 
 Notes that nobody heard are chosen by [voice leading](https://en.wikipedia.org/wiki/Voice_leading). A voice moves as little as it can, stays under the tune and well over the bass, and the bass doesn't run along with the tune in fifths or octaves.
 

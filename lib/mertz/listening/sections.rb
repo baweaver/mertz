@@ -8,6 +8,7 @@ module Mertz
     #   Ear       what starts and sounds in each frame, quiet notes too
     #   Pulse     the shortest steady step, and where it changes
     #   Meters    how many steps each section has in a measure
+    #   Barlines  where each measure starts, though the pulse may slip
     #   Grid      steps as measures, ticks and tempos
     #   Strikes   the notes on those steps, and the flourishes between them
     #   Melody    which of the notes are the tune
@@ -27,6 +28,7 @@ end
 
 require_relative "sections/ear"
 require_relative "sections/pulse"
+require_relative "sections/barlines"
 require_relative "sections/meters"
 require_relative "sections/grid"
 require_relative "sections/strikes"

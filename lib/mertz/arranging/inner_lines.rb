@@ -19,8 +19,9 @@ module Mertz
       Names = T.type_alias { T::Hash[Integer, T::Array[Integer]] }
 
       # notes are everything but the tune, in order of time.
-      sig { params(notes: T::Array[Span], count: Integer).void }
-      def initialize(notes, count:)
+      sig { params(notes: T::Array[Span], count: Integer, measures: T::Array[Measure]).void }
+      def initialize(notes, count:, measures:)
+        @measures = measures
         @notes = notes
         @count = count
       end
@@ -33,7 +34,7 @@ module Mertz
         @count.times do
           break if left.empty?
 
-          line = LeadVoice.new(left, bonus: Array.new(left.size, EAGER)).call
+          line = LeadVoice.new(left, measures: @measures, bonus: Array.new(left.size, EAGER)).call
           lines << line
           left -= line
         end

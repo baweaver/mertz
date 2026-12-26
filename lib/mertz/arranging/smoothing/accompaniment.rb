@@ -158,7 +158,7 @@ module Mertz
           return [choice([], heard:, sung:, measure:)] if heard.empty? && sung.empty?
 
           chord = chord_in(measure)
-          figures = chord.empty? ? [] : steps.map { |step| figure(measure, chord:, heard:, sung:, step:) }
+          figures = chord.empty? ? [] : steps_in(measure).map { |step| figure(measure, chord:, heard:, sung:, step:) }
           with_bass = chord.empty? ? [] : [
             grounded(thinned(heard, measure:), chord:, length: measure.stop - measure.start)
           ]
@@ -169,6 +169,12 @@ module Mertz
         # decides between them.
         sig { returns(T::Array[Integer]) }
         def steps = @full ? [*@manner.figures, EIGHTH].uniq : @manner.figures
+
+        # A figure in beats goes by the beats of the measure, which are dotted in 6/8.
+        sig { params(measure: Measure).returns(T::Array[Integer]) }
+        def steps_in(measure)
+          steps.map { |step| (step % BEAT).zero? ? step / BEAT * measure.beat : step }
+        end
 
         # In ticks from the start of the measure.
         sig { params(line: Spans, measure: Measure).returns(Spans) }
@@ -204,7 +210,7 @@ module Mertz
         # Beats with nothing on them, and gaps that lurch.
         sig { params(places: T::Array[Integer], measure: Measure).returns(Float) }
         def unmusical(places, measure:)
-          beats = (0...measure.stop - measure.start).step(BEAT).to_a
+          beats = measure.beat_places
           empty = (beats - places).size.fdiv(beats.size)
           gaps = [*places, measure.stop - measure.start].each_cons(2).map { |one, other|
             [T.must(other) - T.must(one), 1].max
@@ -286,7 +292,7 @@ module Mertz
               next [bass(near, chord:, length:), *near.reject { |_, _, pitch| pitch < BASS_BELOW }.first(1)]
             end
 
-            near.empty? ? free_at(place, length:) : near
+            near.empty? ? free_at(place, length:, beat: measure.beat) : near
           end
         end
 
@@ -298,9 +304,9 @@ module Mertz
         end
 
         # One free note, or two on the beats of a demanding piece.
-        sig { params(place: Integer, length: Integer).returns(Spans) }
-        def free_at(place, length:)
-          both = @full && (place % BEAT).zero?
+        sig { params(place: Integer, length: Integer, beat: Integer).returns(Spans) }
+        def free_at(place, length:, beat:)
+          both = @full && (place % beat).zero?
           [[place, length, FREE], *([[place, length, FREE_SECOND]] if both)]
         end
 

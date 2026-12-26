@@ -4,6 +4,8 @@
 module Mertz
   module Arranging
     RSpec.describe LeadVoice do
+      let(:measures) { Measure.count([[0, 4, 4]], finish: 768) }
+
       # A tune in quarters, and chords in eighths that come back to the same notes.
       let(:tune) {
         [67, 69, 71, 72, 71, 69, 67, 69].each_with_index.map { |pitch, at| [at * 48, at * 48 + 48, pitch] }
@@ -13,7 +15,7 @@ module Mertz
         Array.new(count) { |at| pitches.map { |pitch| [at * 24, at * 24 + 24, pitch] } }.flatten(1)
       end
 
-      def found(*notes) = described_class.new(notes.sort).call
+      def found(*notes) = described_class.new(notes.sort, measures:).call
 
       it "finds a tune over chords" do
         expect(found(*tune, *chords(48, 55, 60))).to(eq(tune))
@@ -42,7 +44,7 @@ module Mertz
 
       it "listens to what else is known about a note" do
         two = [[0, 48, 60], [0, 48, 64]]
-        expect(described_class.new(two, bonus: [9.0, 0.0]).call).to(eq([[0, 48, 60]]))
+        expect(described_class.new(two, measures:, bonus: [9.0, 0.0]).call).to(eq([[0, 48, 60]]))
       end
 
       it "has nothing to find without notes" do

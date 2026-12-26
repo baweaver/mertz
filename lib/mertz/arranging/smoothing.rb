@@ -41,7 +41,7 @@ module Mertz
       sig { params(notes: Spans, tune: Spans, measures: T::Array[Measure], song: Midi::Song).returns(Spans) }
       def accompany(notes, tune:, measures:, song:)
         character = Character.new(song, written: false)
-        lines = InnerLines.new(notes.sort, count: Demand.new(song).lines).call
+        lines = InnerLines.new(notes.sort, count: Demand.new(song).lines, measures:).call
         Accompaniment.new(notes, tune:, measures:, freedom: @freedom, character:, lines:).call
       end
 

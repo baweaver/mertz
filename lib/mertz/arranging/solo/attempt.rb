@@ -31,16 +31,16 @@ module Mertz
             pickup:,
             voices:,
             measures:,
-            lines: lines_of(song, voices:),
+            lines: lines_of(song, voices:, measures:),
             character: (Character.new(song, written: false) if tune == :line)
           )
         end
 
-        sig { params(song: Midi::Song, voices: Voices).returns(InnerLines::Names) }
-        def self.lines_of(song, voices:)
+        sig { params(song: Midi::Song, voices: Voices, measures: T::Array[Measure]).returns(InnerLines::Names) }
+        def self.lines_of(song, voices:, measures:)
           sung = voices.tune.to_set { |note| [note.start, note.pitch] }
           others = voices.played.map(&:span).reject { |start, _, pitch| sung.include?([start, pitch]) }
-          InnerLines.new(others.sort, count: Demand.new(song).lines).names
+          InnerLines.new(others.sort, count: Demand.new(song).lines, measures:).names
         end
       end
 

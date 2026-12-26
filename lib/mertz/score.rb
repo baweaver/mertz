@@ -50,14 +50,14 @@ module Mertz
       middle ? MIDDLE_OF_BAR : ON_THE_BEAT
     end
 
+    # Counted from the barline that a pickup bar leads into.
+    sig { returns(Rational) }
+    def downbeat = index.zero? && length < full_length ? finish - full_length : start
+
     private
 
     sig { returns(Rational) }
     def full_length = Rational(QUARTERS_IN_WHOLE * beats, beat_type)
-
-    # Counted from the barline that a pickup bar leads into.
-    sig { returns(Rational) }
-    def downbeat = index.zero? && length < full_length ? finish - full_length : start
   end
 
   # A sounding note. onset and duration count quarter notes, as Rationals.

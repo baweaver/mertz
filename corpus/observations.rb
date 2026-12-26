@@ -268,10 +268,14 @@ module Corpus
 
         extend T::Sig
 
-        sig { params(rows: T::Array[Row]).returns(Song) }
-        def self.of(rows)
+        sig { params(rows: T::Array[Row], measures: T::Array[Mertz::Arranging::Measure]).returns(Song) }
+        def self.of(rows, measures:)
           notes = rows.map { |row| [row.start, row.stop, row.pitch] }
-          new(notes:, sung: rows.each_index.select { |index| T.must(rows[index]).sung }, voice: LeadVoice.new(notes))
+          new(
+            notes:,
+            sung: rows.each_index.select { |index| T.must(rows[index]).sung },
+            voice: LeadVoice.new(notes, measures:)
+          )
         end
       end
 
@@ -288,12 +292,26 @@ module Corpus
         )
       end
 
+      # The measures of each song. They are written down by where they start and their meter.
+      sig { returns(T::Array[T::Array[Mertz::Arranging::Measure]]) }
+      def self.measures
+        @measures ||= T.let(
+          Observations.read("tunes").map { |song|
+            starts = [*song[:measures].drop(1).map(&:first), song[:notes].last.first + 1]
+            song[:measures].zip(starts).map.with_index(1) { |((start, beats, beat_type), stop), number|
+              Mertz::Arranging::Measure.new(number:, start:, stop:, beats:, beat_type:)
+            }
+          },
+          T.nilable(T::Array[T::Array[Mertz::Arranging::Measure]])
+        )
+      end
+
       # Every other song, from the first or the second.
       sig { params(from: Integer, heard: T::Boolean).returns(T::Array[Song]) }
       def self.half(from, heard: false)
         random = Random.new(SEED)
-        some = rows.each_with_index.select { |_, index| index % 2 == from }.map(&:first)
-        some.map { |one| Song.of(heard ? as_heard(one, random:) : one) }
+        some = rows.zip(measures).each_with_index.select { |_, index| index % 2 == from }.map(&:first)
+        some.map { |one, bars| Song.of(heard ? as_heard(one, random:) : one, measures: T.must(bars)) }
       end
 
       sig { params(rows: T::Array[Row], random: Random).returns(T::Array[Row]) }

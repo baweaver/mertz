@@ -7,6 +7,10 @@ module Mertz
     class Measure < T::Struct
       extend T::Sig
 
+      # Eighth notes, and how many of them go together.
+      COMPOUND = 8
+      THREES = 3
+
       const :number, Integer
       const :start, Integer
       const :stop, Integer
@@ -41,6 +45,10 @@ module Mertz
         measures
       end
 
+      # The one that a tick is in, or the last.
+      sig { params(measures: T::Array[Measure], tick: Integer).returns(Measure) }
+      def self.at(measures, tick:) = T.must(measures.bsearch { |measure| measure.stop > tick } || measures.last)
+
       sig { params(tick: Integer).returns(T::Boolean) }
       def include?(tick) = tick >= start && tick < stop
 
@@ -49,6 +57,21 @@ module Mertz
 
       sig { returns(Integer) }
       def length = stop - start
+
+      # Ticks in a beat: a quarter note, or a dotted one where eighths go in threes, as in 6/8.
+      sig { params(beats: Integer, beat_type: Integer).returns(Integer) }
+      def self.beat_in(beats, beat_type) = beat_type == COMPOUND && (beats % THREES).zero? ? THREES * EIGHTH : BEAT
+
+      sig { returns(Integer) }
+      def beat = Measure.beat_in(beats, beat_type)
+
+      # The ticks from its start to each of its beats.
+      sig { returns(T::Array[Integer]) }
+      def beat_places = (0...length).step(beat).to_a
+
+      # Whether a tick is on one of its beats.
+      sig { params(tick: Integer).returns(T::Boolean) }
+      def on_beat?(tick) = ((tick - start) % beat).zero?
     end
   end
 end

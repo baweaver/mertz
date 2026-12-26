@@ -4,8 +4,8 @@
 module Mertz
   module Listening
     module Sections
-      # Lays the steps of every section out in measures, with a short one where a section stops
-      # in the middle, and turns places among the steps into ticks and back.
+      # Lays the steps of every section out in measures, with a short one where a section starts
+      # or stops in the middle, and turns places among the steps into ticks and back.
       class Grid
         extend T::Sig
 
@@ -14,10 +14,6 @@ module Mertz
 
         # A tempo has to change by this share to be written.
         CHANGE = 0.02
-
-        # What a sixteenth and an eighth are called in a meter.
-        SIXTEENTHS = 16
-        EIGHTHS = 8
 
         sig { params(times: T::Array[Float], parts: T::Array[Part]).void }
         def initialize(times, parts:)
@@ -98,41 +94,49 @@ module Mertz
         # Returns the tick after the section.
         sig { params(part: Part, tick: Integer).returns(Integer) }
         def lay(part, tick:)
-          at = part.section.from
-          sizes = sizes_of(part)
-          sizes.each_with_index do |size, index|
-            write_meter(part.meter, size:, tick:)
-            span = T.must(sizes[index, TOGETHER]).sum
-            write_tempo(part.meter, from: at, to: at + span, tick:) if (index % TOGETHER).zero?
-            (0..size).each { |step| @ticks[at + step] = tick + step * part.meter.ticks }
-            tick += size * part.meter.ticks
-            at += size
+          meter = part.meter
+          part.bars.each_slice(TOGETHER) do |bars|
+            from = part.section.from + T.must(bars.first).from
+            written = bars.sum { |bar| steps_of(bar, meter:) }
+            write_tempo(from:, to: from + bars.sum(&:size), ticks: written * meter.ticks, tick:)
+            bars.each { |bar| tick = lay_bar(bar, meter:, at: part.section.from + bar.from, tick:) }
           end
 
           tick
         end
 
-        # The steps in each measure of a section.
-        sig { params(part: Part).returns(T::Array[Integer]) }
-        def sizes_of(part)
-          steps = part.section.to - part.section.from - part.first
-          whole, left = steps.divmod(part.meter.steps)
-          [part.first, *Array.new(whole, part.meter.steps), left].reject(&:zero?)
+        # What is left of a measure at the start of a section ends with a barline.
+        sig { params(bar: Barlines::Bar, meter: Meter, at: Integer, tick: Integer).returns(Integer) }
+        def lay_bar(bar, meter:, at:, tick:)
+          steps = steps_of(bar, meter:)
+          rest = bar.from.zero? ? steps - T.must(bar.places.last) - 1 : 0
+          write_meter(meter, steps:, tick:)
+          bar.places.each_with_index { |place, step| @ticks[at + step] = tick + (rest + place) * meter.ticks }
+          @ticks[at + bar.size] = tick + steps * meter.ticks
+          tick + steps * meter.ticks
         end
 
-        sig { params(meter: Meter, size: Integer, tick: Integer).void }
-        def write_meter(meter, size:, tick:)
-          short = [size, meter.ticks == Arranging::EIGHTH ? EIGHTHS : SIXTEENTHS]
-          beats, unit = size == meter.steps ? [meter.beats, meter.unit] : short
-          @meters << [tick, beats, unit] if @meters.last&.drop(1) != [beats, unit]
+        # As many as a measure has, or for a part of one as many as fill its beats. Otherwise all that
+        # comes after it would be off the beat.
+        sig { params(bar: Barlines::Bar, meter: Meter).returns(Integer) }
+        def steps_of(bar, meter:)
+          return meter.steps if (bar.size - meter.steps).abs <= 1
+
+          bar.size.fdiv(meter.beat).ceil * meter.beat
         end
 
-        sig { params(meter: Meter, from: Integer, to: Integer, tick: Integer).void }
-        def write_tempo(meter, from:, to:, tick:)
+        sig { params(meter: Meter, steps: Integer, tick: Integer).void }
+        def write_meter(meter, steps:, tick:)
+          beats = meter.beats * steps / meter.steps
+          @meters << [tick, beats, meter.unit] if @meters.last&.drop(1) != [beats, meter.unit]
+        end
+
+        sig { params(from: Integer, to: Integer, ticks: Integer, tick: Integer).void }
+        def write_tempo(from:, to:, ticks:, tick:)
           to = [to, @times.size - 1].min
           return if to <= from
 
-          beats = (to - from) * meter.ticks.fdiv(Arranging::BEAT)
+          beats = ticks.fdiv(Arranging::BEAT)
           bpm = (BeatFinder::SECONDS_IN_MINUTE * beats / (T.must(@times[to]) - T.must(@times[from]))).round(1).to_f
           before = @tempos.last&.last
           @tempos << [tick.to_f, bpm] if before.nil? || (before / bpm - 1).abs > CHANGE

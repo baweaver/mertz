@@ -69,6 +69,7 @@ module Mertz
       sig { params(moments: Oddities::Moments).void }
       def initialize(moments)
         @moments = moments
+        @measures = T.let(moments.to_h { |one| [one.tick, one.measure] }, T::Hash[Integer, Measure])
         @tune = T.let(
           moments.filter_map { |one| one.notes.find(&:tune)&.then { |note| [one.tick, note.stop, note.pitch] } },
           T::Array[Span]
@@ -157,7 +158,7 @@ module Mertz
           joined: share(@tune.each_cons(2).to_a) { |one, other| one[1] >= other[0] - JOINED },
           above: share(together) { |tune, highest| tune >= highest },
           room: share(together) { |tune, highest| tune - highest >= ROOM },
-          long_on_beats: share(long) { |start, _, _| (start % BEAT).zero? }
+          long_on_beats: share(long) { |start, _, _| @measures.fetch(start).on_beat?(start) }
         }
       end
 
@@ -168,7 +169,7 @@ module Mertz
         }
         alike = places.each_cons(2).map { |one, other| shared(T.must(one).last, T.must(other).last) }
         beats = places.map { |measure, struck|
-          wanted = (0...measure.stop - measure.start).step(BEAT).to_a
+          wanted = measure.beat_places
           (wanted & struck).size.fdiv(wanted.size)
         }
         {like_before: average(alike), every_beat: average(beats), even: -average(unevenness)}

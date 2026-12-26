@@ -29,7 +29,8 @@ module Mertz
           }
           loud = Arranging::Statistics.standard(sorted.map { |note| note.onset + note.loudness })
           bonus = loud.map { |one| EAGER + LOUD * one }
-          Arranging::LeadVoice.new(spans, bonus:).places.map { |index| T.must(sorted[index]) }
+          measures = Arranging::Measure.count(grid.meters, finish: grid.finish)
+          Arranging::LeadVoice.new(spans, measures:, bonus:).places.map { |index| T.must(sorted[index]) }
         end
       end
     end

@@ -13,17 +13,21 @@ module Mertz
         const :beats, Integer
         const :unit, Integer
 
+        # Steps in a beat.
+        sig { returns(Integer) }
+        def beat = Arranging::Measure.beat_in(beats, unit) / ticks
+
         sig { returns(String) }
         def to_s = "#{beats}/#{unit}"
       end
 
-      # A section with its meter, and the step on which its first whole measure starts.
+      # A section with its meter and its measures.
       class Part < T::Struct
         extend T::Sig
 
         const :section, Pulse::Section
         const :meter, Meter
-        const :first, Integer
+        const :bars, T::Array[Barlines::Bar]
 
         # Quarter notes a minute.
         sig { returns(Float) }
@@ -97,21 +101,21 @@ module Mertz
         def part(section)
           accents = accents_of(section)
           tried = (section.length < SIXTEENTH ? QUICK : SLOW).map { |meter|
-            clear, first = clearest(accents, meter:)
-            [ALIKE * likeness(accents, by: meter.steps) + STANDS_OUT * clear, meter, first]
+            [ALIKE * likeness(accents, by: meter.steps) + STANDS_OUT * clearest(accents, meter:), meter]
           }
-          _, meter, first = T.must(tried.max_by(&:first))
-          Part.new(section:, meter: grouped(accents, meter:, first:), first:)
+          _, meter = T.must(tried.max_by(&:first))
+          meter = grouped(accents, meter:, starts: Barlines.new(accents, meter:).starts)
+          Part.new(section:, meter:, bars: Barlines.new(accents, meter:).call)
         end
 
         # In two or in three, whichever stands out.
-        sig { params(accents: T::Array[Float], meter: Meter, first: Integer).returns(Meter) }
-        def grouped(accents, meter:, first:)
+        sig { params(accents: T::Array[Float], meter: Meter, starts: T::Array[Integer]).returns(Meter) }
+        def grouped(accents, meter:, starts:)
           two, three = GROUPS[meter.steps]
           return meter unless two && three
 
           strength = lambda { |place|
-            mine = (first + place...accents.size).step(meter.steps).map { |at| accents.fetch(at) }
+            mine = starts.filter_map { |start| accents[start + place] }
             mine.sum(0.0) / [mine.size, 1].max
           }
           thirds = [1, 2].sum(0.0) { |third| strength.call(third * meter.steps / 3) } / 2
@@ -127,14 +131,14 @@ module Mertz
           later.zip(accents).sum(0.0) { |now, before| now * T.must(before) } / later.size
         end
 
-        # The step of a measure that stands out the most, and by how much.
-        sig { params(accents: T::Array[Float], meter: Meter).returns([Float, Integer]) }
+        # By how much the step of a measure stands out that does so the most.
+        sig { params(accents: T::Array[Float], meter: Meter).returns(Float) }
         def clearest(accents, meter:)
           tried = (0...[meter.steps, accents.size].min).map { |first|
             mine = (first...accents.size).step(meter.steps).map { |at| T.must(accents[at]) }
-            [mine.sum(0.0) / mine.size, first]
+            mine.sum(0.0) / mine.size
           }
-          T.must(tried.max_by(&:first))
+          tried.max || 0.0
         end
 
         # How much every step sounds like a beginning: a bass, many notes, another chord.

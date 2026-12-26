@@ -485,7 +485,10 @@ module Mertz
         tune = keep_tune(T.must(tune), level:, into:, measure:)
         bass = keep_bass(T.must(bass), tune:, level:, into:, measure:)
         line = [] unless line_stays?(level:, into:, measure:)
-        inner = [*line, *keep_inner(T.must(inner), around: [*tune, *bass, *line], level:, into:)]
+        inner = [
+          *line,
+          *keep_inner(T.must(inner), around: [*tune, *bass, *line], level:, on_beat: measure.on_beat?(tick))
+        ]
         kept = [*tune, *bass, *with_room(inner, around: tune + bass, measure:)]
         @landings.include?(tick) ? light(kept, measure:) : kept
       end
@@ -530,11 +533,11 @@ module Mertz
       def short?(notes) = notes.all? { |note| note.stop - note.start < HALF_BEAT }
 
       sig do
-        params(notes: T::Array[Part], around: T::Array[Part], level: Integer, into: Integer)
+        params(notes: T::Array[Part], around: T::Array[Part], level: Integer, on_beat: T::Boolean)
           .returns(T::Array[Part])
       end
-      def keep_inner(notes, around:, level:, into:)
-        return [] if level >= INNER || (level >= INNER_OFF_BEAT && !(into % BEAT).zero?)
+      def keep_inner(notes, around:, level:, on_beat:)
+        return [] if level >= INNER || (level >= INNER_OFF_BEAT && !on_beat)
 
         names = around.map { |note| note.pitch % OCTAVE }
         notes = notes.reject { |note| names.include?(note.pitch % OCTAVE) } if level >= DOUBLINGS
@@ -602,7 +605,7 @@ module Mertz
       end
       def keep_bass(notes, tune:, level:, into:, measure:)
         return notes if level < BASS_OFF_BEAT
-        return [] unless (into % BEAT).zero?
+        return [] unless (into % measure.beat).zero?
         return [] if level >= WEAK_BASS && !strong?(into, measure:)
         return [] if level >= BASS_AFTER_FIRST && into.positive?
 
@@ -614,7 +617,7 @@ module Mertz
       sig { params(level: Integer, into: Integer, measure: Measure).returns(T::Boolean) }
       def line_stays?(level:, into:, measure:)
         return true if level < BASS_OFF_BEAT
-        return (into % BEAT).zero? if level < WEAK_BASS
+        return (into % measure.beat).zero? if level < WEAK_BASS
 
         level < BASS_AFTER_FIRST ? strong?(into, measure:) : level < QUICK_TUNE && into.zero?
       end

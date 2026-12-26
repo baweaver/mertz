@@ -23,21 +23,21 @@ module Mertz
       # sung in half of 148 songs with piano, in Corpus::Observations::Tunes.
       WEIGHTS = T.let(
         {
-          any: 0.27,
-          above: -1.36,
-          below: -0.56,
-          height: 1.6,
-          long: 1.66,
-          on_beat: 1.78,
-          together: 0.52,
-          chord: -0.85,
-          comes_back: -1.83,
-          goes_on: -0.81,
+          any: 0.09,
+          above: -1.3,
+          below: -0.71,
+          height: 1.63,
+          long: 1.51,
+          on_beat: 2.05,
+          together: 0.29,
+          chord: -0.72,
+          comes_back: -1.79,
+          goes_on: -0.73,
           octave: 0.47,
-          step: 0.72,
-          leap: -2.11,
-          joined: 0.85,
-          cut_off: -0.92,
+          step: 0.67,
+          leap: -2.24,
+          joined: 0.88,
+          cut_off: -0.82,
           away: -3.0
         }.freeze,
         T::Hash[Symbol, Float]
@@ -83,9 +83,10 @@ module Mertz
       end
 
       # The notes come in order of time. bonus is what else is known about each, such as how loud
-      # it was.
-      sig { params(notes: T::Array[Span], bonus: T.nilable(T::Array[Float])).void }
-      def initialize(notes, bonus: nil)
+      # it was. measures say where the beats are.
+      sig { params(notes: T::Array[Span], measures: T::Array[Measure], bonus: T.nilable(T::Array[Float])).void }
+      def initialize(notes, measures:, bonus: nil)
+        @measures = measures
         @notes = notes
         @bonus = T.let(bonus || Array.new(notes.size, 0.0), T::Array[Float])
       end
@@ -99,9 +100,11 @@ module Mertz
       sig { returns(T::Array[Integer]) }
       def places
         found = line
-        found.zip(found.drop(1)).flat_map { |from, to|
-          to ? [from, *passing(from, to:)] : [from]
-        }
+        first, last = found.first, found.last
+        return [] unless first && last
+
+        between = found.each_cons(2).flat_map { |from, to| [T.must(from), *passing(T.must(from), to:)] }
+        [*leading_to(first), *between, last, *passing(last)]
       end
 
       # The line that answers best, before that.
@@ -127,32 +130,45 @@ module Mertz
 
       private
 
-      # The highest notes between two notes of the tune, where they go on from it in small steps.
-      sig { params(from: Integer, to: Integer).returns(T::Array[Integer]) }
-      def passing(from, to:)
+      # The highest notes between two notes of the tune, or after the last one, where they go on from it
+      # in small steps.
+      sig { params(from: Integer, to: T.nilable(Integer)).returns(T::Array[Integer]) }
+      def passing(from, to: nil)
         last = from
-        moments_between(from, to).filter_map do |struck|
-          top = T.must(struck.max_by { |index| T.must(@notes[index]).last })
-          last = top if passes?(top, from: last, to:)
+        inside = moments.select { |struck| after?(struck, from) && (to.nil? || after?([to], T.must(struck.first))) }
+        inside.filter_map do |struck|
+          top = highest(struck)
+          last = top if goes_on?(last, top) && (to.nil? || apart(top, to) <= LANDING)
         end
       end
 
-      sig { params(note: Integer, from: Integer, to: Integer).returns(T::Boolean) }
-      def passes?(note, from:, to:)
-        _, stop, before = T.must(@notes[from])
-        start, _, pitch = T.must(@notes[note])
-        far = (pitch - before).abs
-        (start - stop).between?(-LOOSE, WAITS) &&
-          far.between?(1, PASSING) &&
-          (T.must(@notes[to]).last - pitch).abs <= LANDING
+      # The same before the first note.
+      sig { params(first: Integer).returns(T::Array[Integer]) }
+      def leading_to(first)
+        line = [first]
+        moments.select { |struck| after?([first], T.must(struck.first)) }.reverse_each do |struck|
+          top = highest(struck)
+          line.unshift(top) if goes_on?(top, line.first)
+        end
+
+        line[0...-1] || []
       end
 
-      sig { params(from: Integer, to: Integer).returns(T::Array[T::Array[Integer]]) }
-      def moments_between(from, to)
-        first, last = [from, to].map { |index| T.must(@notes[index]).first }
-        after = moments.bsearch_index { |struck| T.must(@notes[T.must(struck.first)]).first > T.must(first) } || 0
-        T.must(moments[after..]).take_while { |struck| T.must(@notes[T.must(struck.first)]).first < T.must(last) }
+      sig { params(from: Integer, to: Integer).returns(T::Boolean) }
+      def goes_on?(from, to)
+        waits = T.must(@notes[to]).first - T.must(@notes[from])[1]
+        waits.between?(-LOOSE, WAITS) && apart(from, to).between?(1, PASSING)
       end
+
+      # In semitones.
+      sig { params(one: Integer, other: Integer).returns(Integer) }
+      def apart(one, other) = (T.must(@notes[one]).last - T.must(@notes[other]).last).abs
+
+      sig { params(struck: T::Array[Integer]).returns(Integer) }
+      def highest(struck) = T.must(struck.max_by { |index| T.must(@notes[index]).last })
+
+      sig { params(struck: T::Array[Integer], note: Integer).returns(T::Boolean) }
+      def after?(struck, note) = T.must(@notes[T.must(struck.first)]).first > T.must(@notes[note]).first
 
       sig { params(rows: T::Array[Answers], size: Integer).returns(Answers) }
       def added(rows, size) = rows.empty? ? Array.new(size, 0.0) : rows.transpose.map { |column| column.sum(0.0) }
@@ -239,7 +255,7 @@ module Mertz
           below.empty? ? 1.0 : room(pitch - T.must(below.max)),
           (pitch - mean(near.map(&:last))) / OCTAVE,
           longer.clamp(-LONGEST, LONGEST).to_f,
-          yes((start % BEAT).zero?)
+          yes(Measure.at(@measures, tick: start).on_beat?(start))
         ]
       end
 

@@ -7,6 +7,8 @@
 - `--odd` says how much a tab sounds like music that somebody wrote.
 - The main version of `--levels` is as hard for a guitarist as the music is for the player it was written for, up to 5.8. The ceiling comes from 299 guitar pieces that examination boards have graded, and used to be 4.5 for everything.
 - The harder the original, the more voices a tab keeps. From about Grade 6 it has one line between the tune and the bass, and from about Grade 8 two, such as the second violin and the viola of an orchestra.
+- Barlines are followed through a recording. A player who lingers used to put everything after it a sixteenth note off the beat.
+- Beats are counted from the barline, and are dotted in 6/8. That goes for the accompaniment of an adaptation, for what is left out of an easier version, and for the score of its rhythm.
 - Mertz tells the tune of a recording from what accompanies it by how it moves, how long and loud its notes are, and how much room they have. In songs that it wasn't fitted to, it finds more of the tune than the highest notes do, and makes up less.
 - An adaptation leans into the character of the piece: bright, mellow, somber or stormy. Its tune only goes up the neck for the climax, and its inner voices follow the rules of voice leading.
 - `mertz compare a.json b.json -o both.svg` shows tabs of the same music next to each other.

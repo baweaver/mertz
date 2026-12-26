@@ -13,6 +13,7 @@
 - Plucking and changes of chord count toward the difficulty. Plucking the same chord again is easy.
 - Arpeggios and straight scales count for less, and the estimate of a grade knows shapes that come back at another fret or on other strings.
 - Difficulty counts how far up the neck the hand stays instead of how high single notes are. Its weights are tuned to 162 pieces that five exam boards and teachers have graded.
+- The estimate of a grade is fitted to 299 pieces, up to ABRSM's diplomas, and no longer runs away for long concert pieces.
 - `--measures 9-24` arranges only those measures.
 - `--key` and `--bpm` also overrule what a MIDI file or a score says.
 - Words over the music in a score, such as dolce, are printed over the tab.

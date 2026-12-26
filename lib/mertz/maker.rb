@@ -72,7 +72,7 @@ module Mertz
       @transpose = transpose
       @capo = capo
       # Tremolo needs to know what the tune is.
-      @tune = T.let(tune || (:top if tremolo && !plan), T.nilable(Symbol))
+      @tune = T.let(tune || source.tune || (:top if tremolo && !plan), T.nilable(Symbol))
       @finish = T.let(Arranging::Finish.new(tremolo:, harmonics:), Arranging::Finish)
       @pickup = T.let(pickup || source.pickup, Float)
       @difficulty = T.let(difficulty || plan&.difficulty, T.nilable(Integer))

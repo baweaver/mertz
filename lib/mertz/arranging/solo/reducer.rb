@@ -58,6 +58,17 @@ module Mertz
           Duet.new(Attempt.new(@piece, tuning:, shift:)).call
         end
 
+        # The tuning and the key that keep the most, with the least effort.
+        sig { params(tuning: String, transpose: T.any(Integer, String)).returns([String, Integer]) }
+        def setting(tuning: Converter::AUTO, transpose: Converter::AUTO)
+          tunings = tuning == Converter::AUTO ? TUNINGS : [tuning]
+          shifts = transpose.is_a?(Integer) ? [transpose] : HOMES.map { |home| shift_to(home) }
+          settings = tunings.product(shifts)
+          return T.must(settings.first) if settings.one?
+
+          T.must(settings.max_by { |name, shift| worth(tuning: name, shift:) })
+        end
+
         private
 
         sig { params(tab: Tab).returns(Integer) }
@@ -74,17 +85,6 @@ module Mertz
           end
 
           T.must(tabs.min_by { |tab| tab.grade.strain })
-        end
-
-        # The tuning and the key that keep the most, with the least effort.
-        sig { params(tuning: String, transpose: T.any(Integer, String)).returns([String, Integer]) }
-        def setting(tuning:, transpose:)
-          tunings = tuning == Converter::AUTO ? TUNINGS : [tuning]
-          shifts = transpose.is_a?(Integer) ? [transpose] : HOMES.map { |home| shift_to(home) }
-          settings = tunings.product(shifts)
-          return T.must(settings.first) if settings.one?
-
-          T.must(settings.max_by { |name, shift| worth(tuning: name, shift:) })
         end
 
         # The shortest way from the song's home note to another.

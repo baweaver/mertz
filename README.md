@@ -32,6 +32,8 @@ gem install mertz
 | Which finger plucks each string | It's on the page, as p, i, m and a |
 | What you need to know to play it well | `mertz song.mid --insights` |
 | Exercises for the hardest measures | `mertz song.mid --practice` |
+| Places that sound like mistakes | `mertz song.mid --odd` |
+| A tab from an [orchestra or a piano](docs/reference.md#recordings-with-many-instruments) | `mertz recording.mp3 --sections` |
 | [Tremolo](docs/reference.md#tremolo-and-harmonics) on the long notes | `mertz song.mid --tremolo` |
 | [Harmonics](docs/reference.md#tremolo-and-harmonics) for slow, high notes | `mertz song.mid --harmonics` |
 | A version for each level | `mertz song.mid --levels` |

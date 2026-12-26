@@ -30,6 +30,10 @@ module Mertz
         # The least that a voice needs, which can't move about.
         VOICE_ROOM = 3
 
+        # Hardly any voice has a part that spans more. An instrument's tune may, and in one octave
+        # its few highest notes would pull all of it down.
+        VOICE = 24
+
         # What a semitone out of range costs, and one that is far out.
         TOO_HIGH = 6.0
         TOO_LOW = 4.0
@@ -50,7 +54,7 @@ module Mertz
 
         sig { returns(T::Array[Change]) }
         def changes
-          return cheapest if @sung.empty?
+          return cheapest if @sung.empty? || wider_than_a_voice?
 
           octave = octave_for(@tune)
           low = T.must(@tune.map(&:pitch).min) + @shift + OCTAVE * octave
@@ -58,6 +62,12 @@ module Mertz
         end
 
         private
+
+        sig { returns(T::Boolean) }
+        def wider_than_a_voice?
+          low, high = @sung.map(&:pitch).minmax
+          T.must(high) - T.must(low) > VOICE
+        end
 
         # The cheapest way through the measures.
         sig { returns(T::Array[Change]) }

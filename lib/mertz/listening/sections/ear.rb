@@ -1,0 +1,165 @@
+# typed: strict
+# frozen_string_literal: true
+
+module Mertz
+  module Listening
+    module Sections
+      # How strongly each pitch starts and sounds in every frame, and which of those starts
+      # are notes. NoteFinder is for one guitar, where every note has a sharp attack. In an
+      # orchestra many start softly, so here a quiet start counts too if the sound grows with
+      # it. Seven in ten of those were in a second recording of the same song, where chance
+      # gives three.
+      class Ear
+        extend T::Sig
+
+        PITCHES = NoteFinder::PITCHES
+        STEP = BeatFinder::STEP
+
+        # A clear start and how loud it has to be.
+        CLEAR = 0.35
+        CLEAR_SOUND = 0.3
+
+        # The same for a quiet one, and how much louder than before.
+        QUIET = 0.2
+        QUIET_SOUND = 0.235
+        GROWTH = 0.11
+
+        # Enough to believe that a string was struck again while it rings.
+        STRONG = 0.59
+
+        # A note goes on until it is weaker than this for so many frames.
+        FADED = 0.215
+        PATIENCE = 9
+
+        # Frames that make up the first tenth of a second, and those before a start.
+        FIRST = 9
+        BEFORE = T.let((3..7), T::Range[Integer])
+
+        # Frames around a moment in which a start belongs to it.
+        AROUND = T.let((-4..5), T::Range[Integer])
+
+        # Starts weaker than this are noise when they are added up.
+        NOISE = 0.15
+
+        # Frames on each side whose average is the background.
+        BACKGROUND = 9
+
+        sig { params(frames: T::Array[Frame]).void }
+        def initialize(frames)
+          @size = T.let(frames.size, Integer)
+          @onsets = T.let(by_pitch(frames.map(&:onsets)), T::Array[T::Array[Float]])
+          @sounding = T.let(by_pitch(frames.map(&:sounding)), T::Array[T::Array[Float]])
+        end
+
+        sig { returns(Integer) }
+        attr_reader :size
+
+        sig { params(time: Float).returns(Integer) }
+        def row_at(time) = (time / STEP).round
+
+        sig { params(pitch: Integer, row: Integer).returns(Float) }
+        def onset(pitch, row:) = row.between?(0, size - 1) ? T.must(row_of(@onsets, pitch)[row]) : 0.0
+
+        # The strongest start around a moment.
+        sig { params(pitch: Integer, row: Integer).returns(Float) }
+        def struck(pitch, row:)
+          first = [row + AROUND.begin, 0].max
+          T.must(row_of(@onsets, pitch)[first..row + AROUND.end]).max || 0.0
+        end
+
+        # The most that a pitch sounds in some frames.
+        sig { params(pitch: Integer, rows: T::Range[Integer]).returns(Float) }
+        def loudest(pitch, rows:) = row_of(@sounding, pitch)[[rows.begin, 0].max..rows.max]&.max || 0.0
+
+        # The average over some frames.
+        sig { params(pitch: Integer, rows: T::Range[Integer]).returns(Float) }
+        def sound(pitch, rows:)
+          inside = row_of(@sounding, pitch)[[rows.begin, 0].max..rows.max] || []
+          inside.empty? ? 0.0 : inside.sum(0.0) / rows.count
+        end
+
+        sig { params(pitch: Integer, row: Integer).returns(Float) }
+        def loudness(pitch, row:) = sound(pitch, rows: row..row + FIRST - 1)
+
+        # The frames in which a pitch starts.
+        sig { params(pitch: Integer, least: Float).returns(T::Array[Integer]) }
+        def starts(pitch, least: QUIET)
+          line = row_of(@onsets, pitch)
+          peaks = (1...size - 1).select { |row|
+            here = T.must(line[row])
+            here >= least && here > T.must(line[row - 1]) && here >= T.must(line[row + 1])
+          }
+          peaks.select { |row| note?(pitch, row:) }
+        end
+
+        # The last frame in which a note still sounds.
+        sig { params(pitch: Integer, row: Integer, before: T.nilable(Integer)).returns(Integer) }
+        def fades(pitch, row:, before: nil)
+          line = row_of(@sounding, pitch)
+          last = row
+          (row + 1...(before || size)).each do |at|
+            last = at if T.must(line[at]) >= FADED
+            break if at - last > PATIENCE
+          end
+
+          last
+        end
+
+        # How much starts in every frame, next to what goes on around it.
+        sig { returns(T::Array[Float]) }
+        def activity
+          @activity ||= T.let(
+            begin
+              sums = Array.new(size) { |row| starting(row, least: NOISE) }
+              sums.each_index.map { |row|
+                near = sums[[row - BACKGROUND, 0].max..row + BACKGROUND] || []
+                [sums.fetch(row) - near.sum(0.0) / near.size, 0.0].max
+              }
+            end,
+            T.nilable(T::Array[Float])
+          )
+        end
+
+        # Everything that starts in a frame, added up.
+        sig { params(row: Integer, least: Float).returns(Float) }
+        def starting(row, least:)
+          @onsets.sum(0.0) { |line| T.must(line[row]).then { |value| value > least ? value : 0.0 } }
+        end
+
+        # How much each note name sounds, adding up to a length of 1.
+        sig { params(rows: T::Range[Integer]).returns(T::Array[Float]) }
+        def names(rows)
+          names = Array.new(OCTAVE, 0.0)
+          PITCHES.each do |pitch|
+            heard = T.must(row_of(@sounding, pitch)[rows]).select { |value| value > QUIET_SOUND }
+            names[pitch % OCTAVE] += heard.sum
+          end
+
+          length = Math.sqrt(names.sum { |name| name * name })
+          length.zero? ? names : names.map { |name| name / length }
+        end
+
+        private
+
+        sig { params(rows: T::Array[T::Array[Float]]).returns(T::Array[T::Array[Float]]) }
+        def by_pitch(rows)
+          PITCHES.map { |pitch| rows.map { |row| T.must(row[pitch - Recognizer::LOWEST_PITCH]) } }
+        end
+
+        sig { params(lines: T::Array[T::Array[Float]], pitch: Integer).returns(T::Array[Float]) }
+        def row_of(lines, pitch) = T.must(lines[pitch - PITCHES.begin])
+
+        sig { params(pitch: Integer, row: Integer).returns(T::Boolean) }
+        def note?(pitch, row:)
+          onset, loud = onset(pitch, row:), loudness(pitch, row:)
+          before = sound(pitch, rows: row - BEFORE.end..row - BEFORE.begin)
+          if before > CLEAR_SOUND
+            return onset >= CLEAR && (onset > STRONG || loud - before > GROWTH / 2)
+          end
+
+          onset >= CLEAR ? loud >= CLEAR_SOUND : loud >= QUIET_SOUND && loud - before >= GROWTH
+        end
+      end
+    end
+  end
+end

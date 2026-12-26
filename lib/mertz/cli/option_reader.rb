@@ -139,6 +139,10 @@ module Mertz
         }
         on.on("--practice", "also exercises for the hardest measures") { @options.practice = true }
         on.on("--insights", "what you need to know to play it well") { @options.insights = true }
+        on.on("--sections", "a recording of many instruments, or one that changes speed") {
+          @options.sections = true
+        }
+        on.on("--odd", "places that sound like mistakes") { @options.odd = true }
         on.on("--duet", "for two guitars, the tune and the accompaniment") {
           @options.duet = true
         }

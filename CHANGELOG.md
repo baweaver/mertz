@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- `--sections` hears recordings with many instruments or several speeds: each section at its own pulse and in its own meter, with quiet notes, flourishes, dynamics, and the tune in a line of its own.
+- `--odd` lists places in a tab that sound like mistakes, such as stutters, dead space, off notes and jagged passages. With `--sections` it also says how much of the recording the tab carries, and its signal-to-noise ratio.
+- A tune that is wider than a voice changes octave where it breathes. Its few highest notes used to pull all of it down.
+- `rake oddities` plants mistakes in the corpus and counts those that are found.
+
 ## 0.3.0 (2026-12-25)
 
 - `--levels` writes an easy version, a main one of moderate difficulty and a full one, with an estimate of the ABRSM grade.

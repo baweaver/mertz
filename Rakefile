@@ -24,6 +24,9 @@ task(:corpus) { ruby "--yjit", "corpus/measure.rb" }
 desc("Measure the corpus and save the result as the new baseline")
 task("corpus:accept") { ruby "--yjit", "corpus/measure.rb", "--accept" }
 
+desc("Plant mistakes in the corpus and count the ones that --odd finds")
+task(:oddities) { ruby "--yjit", "corpus/oddities.rb" }
+
 desc("Write a text tab, PDF and MP3 of every piece in the corpus")
 task("corpus:export") { ruby "--yjit", "corpus/export.rb" }
 

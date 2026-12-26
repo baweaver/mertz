@@ -1,0 +1,174 @@
+# typed: strict
+# frozen_string_literal: true
+
+module Mertz
+  module Listening
+    module Sections
+      # A recording read section by section, each at its own speed and in its own meter, with
+      # its quiet notes, its flourishes and its tune.
+      class Reading
+        extend T::Sig
+
+        # The most notes to pass on at once besides the tune. The lowest is always one of them.
+        MOST = 4
+
+        # In ticks: how close the notes of a flourish may be, and the grid their goal is on.
+        CLOSEST = 6
+        FURTHEST = 12
+        SIXTEENTH = T.let(Arranging::BEAT / 4, Integer)
+
+        # A note that lasts less can't be written.
+        SHORTEST = 6
+
+        # Semitones below the tune.
+        FAR = 12
+
+        # In ticks: how early or late a note of the tune may end and still lead into the next.
+        LOOSE = T.let(Arranging::EIGHTH, Integer)
+
+        # A note that isn't in a flourish sounds for at least this long.
+        USUAL = 12
+
+        sig { params(recording: Recording, recognizer: Recognizer).returns(Reading) }
+        def self.of(recording, recognizer: Recognizer.new)
+          new(recognizer.frames(recording), loudness: Loudness.of(recording))
+        end
+
+        # Without loudness there are no dynamics.
+        sig { params(frames: T::Array[Frame], loudness: T.nilable(Loudness)).void }
+        def initialize(frames, loudness: nil)
+          @loudness = loudness
+          @ear = T.let(Ear.new(frames), Ear)
+          pulse = Pulse.new(@ear)
+          raise Error, "No steady pulse heard" if pulse.sections.empty?
+
+          @parts = T.let(Meters.new(@ear, pulse:).parts, T::Array[Part])
+          @grid = T.let(Grid.new(pulse.times, parts:), Grid)
+          @strikes = T.let(Strikes.new(@ear, grid:), Strikes)
+        end
+
+        sig { returns(Ear) }
+        attr_reader :ear
+
+        sig { returns(T::Array[Part]) }
+        attr_reader :parts
+
+        sig { returns(Grid) }
+        attr_reader :grid
+
+        sig { returns(T::Array[Struck]) }
+        def notes = @strikes.notes
+
+        sig { returns(Key) }
+        def key
+          weights = Array.new(OCTAVE, 0.0)
+          notes.each { |note| weights[note.pitch % OCTAVE] += note.loudness * [note.stop - note.at, 8].min }
+          Key.from_weights(weights)
+        end
+
+        # The tune is the first track, and everything else the second.
+        sig { returns(Arranging::Midi::Song) }
+        def song
+          @song ||= T.let(
+            Arranging::Midi::Song.new(
+              tracks: [tune_spans, other_spans],
+              tempos: grid.tempos,
+              meters: grid.meters,
+              dynamics: [dynamics],
+              keys: [[0.0, key.signature]]
+            ),
+            T.nilable(Arranging::Midi::Song)
+          )
+        end
+
+        sig { returns(String) }
+        def to_s = "#{parts.map(&:to_s).slice_when { |one, other| one != other }.map(&:first).join(", then ")}, #{key}"
+
+        private
+
+        sig { returns(T::Array[Arranging::Dynamics::Change]) }
+        def dynamics
+          measures = Arranging::Measure.count(grid.meters, finish: grid.finish)
+          @loudness&.dynamics(measures, grid:) || []
+        end
+
+        sig { returns(T::Array[Struck]) }
+        def tune = @tune ||= T.let(Melody.in(notes), T.nilable(T::Array[Struck]))
+
+        # The tune waits while a flourish goes by.
+        sig { returns(T::Array[Arranging::Span]) }
+        def tune_spans
+          quick = high_runs.flat_map { |run| spans_of(run) }
+          sung = joined(tune.map { |note| span(note) }).reject { |start, _, _|
+            quick.any? { |other, _, _| (other - start).abs < CLOSEST }
+          }
+          [*sung, *quick].sort
+        end
+
+        # The flourishes that lead to the tune. One that lands far below it is accompaniment.
+        sig { returns(T::Array[Run]) }
+        def high_runs
+          @high_runs ||= T.let(
+            @strikes.runs.select { |run|
+              time, goal, = run.fetch(-1)
+              near = tune.min_by { |note| (grid.time_of(note.at) - time).abs }
+              near.nil? || near.pitch - goal < FAR
+            },
+            T.nilable(T::Array[Run])
+          )
+        end
+
+        # Nobody lets go of a note at the same moment twice. A note of the tune that nearly
+        # reaches the next one was meant to.
+        sig { params(spans: T::Array[Arranging::Span]).returns(T::Array[Arranging::Span]) }
+        def joined(spans)
+          spans.zip(spans.drop(1)).map do |(start, stop, pitch), following|
+            coming = following&.first
+            near = coming && coming > start && (coming - stop).between?(-LOOSE, LOOSE)
+            [start, near ? coming : stop, pitch]
+          end
+        end
+
+        sig { returns(T::Array[Arranging::Span]) }
+        def other_spans
+          moments = (notes - tune).group_by(&:at).values
+          kept = moments.flat_map { |together|
+            low = T.must(together.min_by(&:pitch))
+            [low, *(together - [low]).max_by(MOST - 1) { |note| note.onset + note.loudness }]
+          }
+          low = (@strikes.runs - high_runs).flat_map { |run| spans_of(run) }
+          [*kept.map { |note| span(note) }, *low].sort
+        end
+
+        sig { params(note: Struck).returns(Arranging::Span) }
+        def span(note)
+          start = grid.tick_of(note.at)
+          stop = [grid.tick_of(note.stop).fdiv(SIXTEENTH).round * SIXTEENTH, start + USUAL].max
+          [start, stop.clamp(start + SHORTEST, [grid.finish, start + SHORTEST].max), note.pitch]
+        end
+
+        # The goal of a flourish comes on a sixteenth, and the others right before it.
+        sig { params(run: Run).returns(T::Array[Arranging::Span]) }
+        def spans_of(run)
+          goal = grid.tick_of(grid.step_at(T.must(run.last).first)).fdiv(SIXTEENTH).round * SIXTEENTH
+          gap = gap_of(run)
+          run.each_with_index.filter_map do |(_, pitch, row), index|
+            start = goal - gap * (run.size - 1 - index)
+            next if start.negative?
+
+            faded = grid.tick_of(grid.step_at(ear.fades(pitch, row:) * Ear::STEP))
+            [start, [start + gap, faded].max, pitch]
+          end
+        end
+
+        # Ticks from one of its notes to the next.
+        sig { params(run: Run).returns(Integer) }
+        def gap_of(run)
+          first, last = [run.first, run.last].map { |note| grid.step_at(T.must(note).first) }
+          ticks = grid.tick_of(T.must(last)) - grid.tick_of(T.must(first))
+          ticks.fdiv(run.size - 1) > (CLOSEST + FURTHEST) / 2.0 ? FURTHEST : CLOSEST
+        end
+      end
+    end
+  end
+end

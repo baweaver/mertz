@@ -19,6 +19,12 @@ module Mertz
     # Whether somebody played it, so that every note is in the octave it was meant in.
     const :heard, T::Boolean, default: false
 
+    # Where the tune is, if that is known.
+    const :tune, T.nilable(Symbol)
+
+    # What was heard in a recording that was read section by section.
+    const :reading, T.nilable(Listening::Sections::Reading)
+
     # The tempo that was found in a recording, which is a guess.
     const :guessed_bpm, T.nilable(Float)
 
@@ -47,11 +53,13 @@ module Mertz
     class << self
       extend T::Sig
 
-      # bpm and meter are for recordings, which don't say.
+      # bpm and meter are for recordings, which don't say. With sections they are found for
+      # each part of the recording.
       sig do
-        params(name: String, bpm: T.nilable(Float), meter: [Integer, Integer]).returns(Source)
+        params(name: String, bpm: T.nilable(Float), meter: [Integer, Integer], sections: T::Boolean)
+          .returns(Source)
       end
-      def open(name, bpm: nil, meter: COMMON_TIME)
+      def open(name, bpm: nil, meter: COMMON_TIME, sections: false)
         unless File.file?(name) || name.match?(Listening::Recording::URL)
           raise Error, "#{name} is not a file or a web address"
         end
@@ -64,7 +72,7 @@ module Mertz
           song = Arranging::ScoreSong.from(score)
           new(title: title_of(name), song:, pickup: Arranging::ScoreSong.pickup(score))
         else
-          recording(name, bpm:, meter:)
+          sections ? by_section(name) : recording(name, bpm:, meter:)
         end
       end
 
@@ -83,11 +91,20 @@ module Mertz
         song = heard.song(beats:, beat_type:)
         new(title: heard.title, song:, heard: true, guessed_bpm: (heard.bpm unless bpm))
       end
+
+      sig { params(name: String).returns(Source) }
+      def by_section(name)
+        Listening::Setup.new.prepare(name)
+        recording = Listening::Recording.load(name)
+        reading = Listening::Sections::Reading.of(recording)
+        song = Listening::Sections::Mender.song_of(reading, title: recording.title)
+        new(title: recording.title, song:, heard: true, tune: :voice, reading:)
+      end
     end
 
     private
 
     sig { params(song: Arranging::Midi::Song, pickup: Float).returns(Source) }
-    def changed(song, pickup:) = Source.new(title:, song:, pickup:, heard:, guessed_bpm:)
+    def changed(song, pickup:) = Source.new(title:, song:, pickup:, heard:, tune:, reading:, guessed_bpm:)
   end
 end

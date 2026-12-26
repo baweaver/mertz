@@ -24,18 +24,29 @@ module Mertz
 
         tab = maker.tab
         File.write(plan_path(source), maker.draft) if maker.draft
+        said = said_about(tab, source:, maker:)
         Answer.new(
-          lines: [*write(tab, source:), *remarks(tab, source:, maker:), *insights_for({"" => tab})],
+          lines: [*write(tab, source:), *said],
           data: {title: source.title, difficulty: tab.difficulty, tab: tab.text}
         )
       end
 
       private
 
+      # What to know about a tab, and what else was asked.
+      sig { params(tab: Arranging::Tab, source: Source, maker: Maker).returns(T::Array[String]) }
+      def said_about(tab, source:, maker:)
+        [
+          *remarks(tab, source:, maker:),
+          *insights_for({"" => tab}),
+          *(odd_places(tab, source:) if @options.odd)
+        ]
+      end
+
       # The music, or the part of it that was asked for.
       sig { params(name: String).returns(Source) }
       def source_from(name)
-        source = Source.open(name, bpm: @options.bpm, meter: @options.meter)
+        source = Source.open(name, bpm: @options.bpm, meter: @options.meter, sections: @options.sections)
         bpm, measures, key = @options.bpm, @options.measures, @options.key
         source = source.at_tempo(bpm) if bpm && !source.heard
         source = source.excerpt(measures) if measures
@@ -145,6 +156,23 @@ module Mertz
           Arranging::Export.write(tab, path:)
           "Wrote #{path}. Difficulty #{tab.difficulty}."
         end
+      end
+
+      # Where it sounds like a mistake, and how much of a recording it carries.
+      sig { params(tab: Arranging::Tab, source: Source).returns(T::Array[String]) }
+      def odd_places(tab, source:)
+        reading = source.reading
+        witness = Listening::Sections::Witness.for(reading, tab:) if reading
+        odd = Arranging::Oddities.in(tab, witness:)
+        likeness = Listening::Sections::Likeness.of(tab, reading:) if reading
+        [
+          "",
+          odd.empty? ? "Nothing sounds odd." : "#{odd.size} places sound odd. Not every one is a mistake.",
+          *odd.map(&:to_s),
+          ("It carries #{likeness} of 100 of the recording." if likeness),
+          ("Signal to noise: #{Listening::Sections::Noise.new(tab, reading:)}." if reading),
+          *(Listening::Sections::Contrast.new(tab, reading:).call if reading)
+        ].compact
       end
 
       # For the main tab, or for each if they are all as important, such as the parts of a duet.

@@ -34,8 +34,15 @@ module Mertz
         easy = song(Array.new(8) { |index| [index * BEAT, (index + 1) * BEAT, 60] })
         ceilings = [easy, moonlight, study].map { |one| described_class.new(one).ceiling }
         expect(ceilings).to(eq(ceilings.sort))
-        expect(ceilings).to(all(be_between(3.2, 5.2)))
-        expect(ceilings.last).to(be > 4.5)
+        expect(ceilings).to(all(be_between(3.2, 5.8)))
+        expect(ceilings.last).to(be > 5)
+      end
+
+      it "keeps more voices the harder the music is" do
+        easy = song(Array.new(8) { |index| [index * BEAT, (index + 1) * BEAT, 60] })
+        random = Random.new(2)
+        symphony = song(Array.new(4000) { |index| [index * 16, index * 16 + 16, random.rand(40..90)] })
+        expect([easy, study, symphony].map { |one| described_class.new(one).lines }).to(eq([0, 1, 2]))
       end
     end
   end

@@ -206,7 +206,9 @@ Ten other questions told little, such as how many strings are open or how few no
 
 With `--levels`, the main version is about as hard for a guitarist as the music is for the player it was written for. Mertz counts what there is to learn: new notes in full, a figure that comes back in other chords for less, and the same notes again for hardly anything. In 40 piano pieces that the [Royal Conservatory](https://www.rcmusic.com)'s syllabus has a level for, that is right to one level in 34. Speed, stretches and the key told less.
 
-A piece of Level 5 may then ask up to about 4.7 of 10 of the hands, one of Level 8 up to 6, and none more than 6.5.
+A piece of Level 5 may then ask up to about 3.8 of 10 of the hands, one of Level 8 up to 5.1, and none more than 5.8. Those are what most guitar pieces of [the same grade](research.md) ask.
+
+The harder the music, the more voices stay. From about Grade 6 a tab keeps one line between the tune and the bass, and from about Grade 8 two. They take turns with the tune more than they thicken its chords, and they go last when a tab has to get easier.
 
 ## Comparing
 

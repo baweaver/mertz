@@ -22,9 +22,10 @@ module Mertz
         LEAP = 24.0
         HEIGHT = 0.25
 
-        # What it costs the solver to leave a note out: a bass, a note that is new to the
-        # chord, and one that is in it already.
+        # What it costs the solver to leave a note out: a bass, a note of an inner
+        # voice, one that is new to the chord, and one that is in it already.
         BASS_PRICE = 14
+        LINE_PRICE = 12
         NEW_PRICE = 9
         DOUBLED_PRICE = 1
 
@@ -32,10 +33,18 @@ module Mertz
         DUET_PRICE = 4
 
         sig do
-          params(tune: Line, played: Line, measures: T::Array[Measure], shift: Integer, lowest: Integer)
+          params(
+            tune: Line,
+            played: Line,
+            measures: T::Array[Measure],
+            shift: Integer,
+            lowest: Integer,
+            lines: InnerLines::Names
+          )
             .void
         end
-        def initialize(tune, played:, measures:, shift:, lowest:)
+        def initialize(tune, played:, measures:, shift:, lowest:, lines: {})
+          @lines = lines
           @tune = tune
           @played = played
           @measures = measures
@@ -155,7 +164,7 @@ module Mertz
             Sounding.new(start: tick, stop: note.stop, pitch:) if pitch
           }
           names = [top, low].compact.map { |pitch| pitch % OCTAVE }
-          priced(fitting.uniq { |note| note.pitch % OCTAVE }, names:)
+          priced(fitting.uniq { |note| note.pitch % OCTAVE }, names:, line: @lines.fetch(tick, []))
         end
 
         # The notes that are neither the tune nor the bass, which would only double themselves.
@@ -165,13 +174,16 @@ module Mertz
           notes.reject { |note| sung_at(tick).include?(note.pitch) || note.pitch == under }
         end
 
-        # names are those that the chord has already.
+        # names are those that the chord has already, and line those of the inner voices.
         sig do
-          params(notes: Line, names: T::Array[Integer]).returns(T::Array[[Sounding, Integer]])
+          params(notes: Line, names: T::Array[Integer], line: T::Array[Integer])
+            .returns(T::Array[[Sounding, Integer]])
         end
-        def priced(notes, names:)
-          doubled, fresh = notes.partition { |note| names.include?(note.pitch % OCTAVE) }
+        def priced(notes, names:, line:)
+          inside, others = notes.partition { |note| line.include?(note.pitch % OCTAVE) }
+          doubled, fresh = others.partition { |note| names.include?(note.pitch % OCTAVE) }
           [
+            *inside.sort_by { |note| -note.pitch }.map { |note| [note, LINE_PRICE] },
             *fresh.sort_by { |note| -note.pitch }.map { |note| [note, NEW_PRICE] },
             *doubled.sort_by { |note| -note.pitch }.map { |note| [note, DOUBLED_PRICE] }
           ]

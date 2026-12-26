@@ -72,7 +72,7 @@ module Mertz
         def tick_of(step)
           at = step.floor.clamp(0, last_step - 1)
           first = T.must(@ticks[at])
-          (first + (T.must(@ticks[at + 1]) - first) * [(step - at).to_f, 1.0].min).round
+          (first + (T.must(@ticks[at + 1]) - first) * (step - at).to_f.clamp(0.0, 1.0)).round
         end
 
         sig { params(tick: Integer).returns(Float) }

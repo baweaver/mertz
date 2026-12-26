@@ -15,6 +15,9 @@ module Mertz
       # The ceilings to try, from the hardest.
       CEILINGS = T.let([4, 3, 2, 1].freeze, T::Array[Integer])
 
+      # How far apart the ceilings are for a main version that may be harder than MAIN.
+      FINE = 0.25
+
       # The least of the tune that a version may keep.
       TUNE_KEPT = 0.9
       EASY_TUNE_KEPT = 0.85
@@ -76,8 +79,27 @@ module Mertz
 
       sig { params(highlights: T::Array[T::Range[Integer]]).returns(T::Array[Tab]) }
       def simpler(highlights)
-        ceilings = @most > MAIN ? [@most.floor, *CEILINGS].uniq : CEILINGS
-        ceilings.map { |ceiling| Simplifier.new(@full, ceiling:, highlights:, keep_height: @keep_height).call }
+        [first_under(highlights), *CEILINGS.map { |ceiling| simplified(ceiling, highlights:) }].compact
+      end
+
+      # What a hard piece may have more than CEILINGS allow. The high point isn't held to a ceiling, and
+      # so the whole can come out a little over it. Then the next one is tried.
+      sig { params(highlights: T::Array[T::Range[Integer]]).returns(T.nilable(Tab)) }
+      def first_under(highlights)
+        ceiling = @most - Simplifier::HALF_LEVEL
+        while ceiling > T.must(CEILINGS[1])
+          tab = simplified(ceiling, highlights:)
+          return tab if main?(tab)
+
+          ceiling -= FINE
+        end
+
+        nil
+      end
+
+      sig { params(ceiling: Numeric, highlights: T::Array[T::Range[Integer]]).returns(Tab) }
+      def simplified(ceiling, highlights:)
+        Simplifier.new(@full, ceiling:, highlights:, keep_height: @keep_height).call
       end
 
       # The fullest that is easy enough, or else the easiest that keeps the tune, or the one that

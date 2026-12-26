@@ -14,6 +14,9 @@ module Mertz
         const :voices, Voices
         const :measures, T::Array[Measure]
 
+        # The inner voices that a demanding piece should keep.
+        const :lines, InnerLines::Names
+
         # Only an instrument's tune has a choice of where to lie.
         const :character, T.nilable(Character)
 
@@ -28,8 +31,16 @@ module Mertz
             pickup:,
             voices:,
             measures:,
+            lines: lines_of(song, voices:),
             character: (Character.new(song, written: false) if tune == :line)
           )
+        end
+
+        sig { params(song: Midi::Song, voices: Voices).returns(InnerLines::Names) }
+        def self.lines_of(song, voices:)
+          sung = voices.tune.to_set { |note| [note.start, note.pitch] }
+          others = voices.played.map(&:span).reject { |start, _, pitch| sung.include?([start, pitch]) }
+          InnerLines.new(others.sort, count: Demand.new(song).lines).names
         end
       end
 
@@ -96,11 +107,20 @@ module Mertz
             .tab(
               tuning: @tuning,
               constraints: Constraints.new(held: sung, tune: sung, soft:),
-              markings: Markings.new(lead:, cues: @piece.song.cues)
+              markings: Markings.new(lead:, cues: @piece.song.cues, lines: lines(most:))
             )
         end
 
         private
+
+        # The notes between that belong to a voice of their own.
+        sig { params(most: Integer).returns(T::Set[Strike]) }
+        def lines(most:)
+          found = @support.inner(most:).filter_map { |note, price|
+            [note.start, note.pitch] if price == Support::LINE_PRICE
+          }
+          found.to_set
+        end
 
         sig { params(down: Integer).returns(T::Array[Octaves::Change]) }
         def octaves(down:)
@@ -114,7 +134,8 @@ module Mertz
         sig { returns(Support) }
         def supported
           played = moved(@piece.voices.played)
-          Support.new(@tune, played:, measures: @piece.measures, shift: @shift, lowest: @lowest)
+          lines = @piece.lines.transform_values { |names| names.map { |name| (name + @shift) % OCTAVE } }
+          Support.new(@tune, played:, measures: @piece.measures, shift: @shift, lowest: @lowest, lines:)
         end
 
         sig { params(line: Line).returns(Line) }

@@ -25,6 +25,9 @@ module Mertz
         # measures of five.
         BARE = 0.7
 
+        # What it costs to lose the inner voices of a demanding piece, however free it is.
+        LINES_LOST = 1.0
+
         # A bass is lower than this.
         BASS_BELOW = 52
 
@@ -64,18 +67,20 @@ module Mertz
             measures: T::Array[Measure],
             freedom: Float,
             character: Character,
-            full: T::Boolean
+            lines: T::Array[Spans]
           )
             .void
         }
-        def initialize(notes, tune:, measures:, freedom:, character:, full:)
+        def initialize(notes, tune:, measures:, freedom:, character:, lines:)
           @notes = notes
           @tune = tune
           @measures = measures
           @freedom = freedom
           @manner = T.let(character.manner, Character::Manner)
           @climax = T.let(character.climax, T::Range[Integer])
-          @full = full
+          @full = T.let(lines.any?, T::Boolean)
+          @lines = T.let(lines.flatten(1).to_set, T::Set[Span])
+          @most = T.let(@manner.most + lines.size, Integer)
         end
 
         sig { returns(Spans) }
@@ -179,7 +184,11 @@ module Mertz
           Choice.new(
             notes:,
             places:,
-            cost: unfaithful(notes, heard:) + unmusical(places, measure:) + busier(notes, heard:) + bare(notes)
+            cost: unfaithful(notes, heard:) +
+              unmusical(places, measure:) +
+              busier(notes, heard:) +
+              bare(notes) +
+              lines_lost(notes, heard:, measure:)
           )
         end
 
@@ -217,17 +226,35 @@ module Mertz
           BUSIER * Math.log2(T.must(mine).fdiv(T.must(theirs))).abs
         end
 
-        # The lowest note of each moment, and the longest above it: more of them in a demanding piece,
-        # and in its climax.
+        # The lowest note of each moment, and those above it that belong to an inner voice or last the
+        # longest: more of them in a demanding piece, and in its climax.
         sig { params(notes: Spans, measure: Measure).returns(Spans) }
         def thinned(notes, measure:)
           return notes if @freedom < THINNED
 
-          most = @manner.most + (@full ? 1 : 0) + (@climax.cover?(measure.start) ? 1 : 0)
+          most = @most + (@climax.cover?(measure.start) ? 1 : 0)
           notes.group_by(&:first).values.flat_map do |together|
             low, *rest = together.uniq(&:last).sort_by(&:last)
-            [T.must(low), *rest.max_by(most - 1) { |start, stop, _| stop - start }]
+            [T.must(low), *rest.max_by(most - 1) { |note| [in_line?(note, measure:) ? 1 : 0, note[1] - note.first] }]
           end
+        end
+
+        sig { params(note: Span, measure: Measure).returns(T::Boolean) }
+        def in_line?(note, measure:)
+          start, stop, pitch = note
+          @lines.include?([start + measure.start, stop + measure.start, pitch])
+        end
+
+        # The share of the inner voices that is missing.
+        sig { params(notes: Spans, heard: Spans, measure: Measure).returns(Float) }
+        def lines_lost(notes, heard:, measure:)
+          line = heard.select { |note| in_line?(note, measure:) }
+          return 0.0 if line.empty?
+
+          lost = line.reject { |start, _, pitch|
+            notes.any? { |from, _, other| other == pitch && (from - start).abs <= NEAR }
+          }
+          LINES_LOST * lost.size / line.size
         end
 
         # The names that sound in a measure, the strongest first.

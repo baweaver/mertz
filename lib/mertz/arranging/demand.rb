@@ -32,7 +32,16 @@ module Mertz
       # Grade#strain, in 299 pieces that examination boards have graded. Nothing is trimmed below the first of these, or let go beyond the second.
       STRAIN_BASE = 2.42
       STRAIN_PER_GRADE = 0.283
-      CEILINGS = T.let((3.2..5.2), T::Range[Float])
+
+      # The same for nine in ten of them. More voices need more room, so a piece with LINES may be as
+      # hard as this.
+      VOICES_BASE = 2.91
+      VOICES_PER_GRADE = 0.3
+      CEILINGS = T.let((3.2..5.8), T::Range[Float])
+
+      # From these ABRSM grades on, a guitar carries so many lines between the tune and the bass. A
+      # hard piece has more voices to say, and to leave them out would make it easier than it deserves.
+      LINES = T.let({8.5 => 2, 6.3 => 1}.freeze, T::Hash[Float, Integer])
 
       # Players read half a measure at a time.
       PARTS = 2
@@ -62,7 +71,14 @@ module Mertz
 
       # The most that a tab of it should ask of the hands.
       sig { returns(Float) }
-      def ceiling = (STRAIN_BASE + STRAIN_PER_GRADE * grade).clamp(CEILINGS.begin, CEILINGS.end)
+      def ceiling
+        most = lines.positive? ? VOICES_BASE + VOICES_PER_GRADE * grade : STRAIN_BASE + STRAIN_PER_GRADE * grade
+        most.clamp(CEILINGS.begin, CEILINGS.end)
+      end
+
+      # Voices between the tune and the bass that a tab of it should keep.
+      sig { returns(Integer) }
+      def lines = LINES.find { |from, _| grade >= from }&.last || 0
 
       # Its notes, counting for less what was learned before.
       sig { returns(Float) }

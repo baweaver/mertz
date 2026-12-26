@@ -180,8 +180,9 @@ module Corpus
     module Grades
       extend T::Sig
 
-      # The share of the pieces of a grade that a ceiling lets through.
+      # The share of the pieces of a grade that a ceiling lets through, and for music with more voices.
       MOST = 0.75
+      VOICES_MOST = 0.9
 
       Point = T.type_alias { [Float, Float] }
 
@@ -191,13 +192,13 @@ module Corpus
       # The line that has so many of them under it and lies nearest to them all. It goes through two
       # of them, so every pair is tried.
       # https://doi.org/10.2307/1913643
-      sig { returns(Point) }
-      def self.fit
+      sig { params(most: Float).returns(Point) }
+      def self.fit(most)
         points = self.points.sort
         lines = points.combination(2).filter_map { |one, other|
           line_through(T.must(one), T.must(other)) if T.must(one).first < T.must(other).first
         }
-        T.must(lines.uniq.min_by { |base, slope| miss(points, base:, slope:) })
+        T.must(lines.uniq.min_by { |base, slope| miss(points, line: [base, slope], most:) })
       end
 
       sig { params(one: Point, other: Point).returns(Point) }
@@ -206,20 +207,24 @@ module Corpus
         [one.last - slope * one.first, slope]
       end
 
-      sig { params(points: T::Array[Point], base: Float, slope: Float).returns(Float) }
-      def self.miss(points, base:, slope:)
+      sig { params(points: T::Array[Point], line: Point, most: Float).returns(Float) }
+      def self.miss(points, line:, most:)
+        base, slope = line
         points.sum(0.0) { |grade, strain|
           off = strain - base - slope * grade
-          off.positive? ? MOST * off : (MOST - 1) * off
+          off.positive? ? most * off : (most - 1) * off
         }
       end
 
       sig { returns(T::Hash[String, [Float, Float]]) }
       def self.weights
-        base, slope = fit
+        base, slope = fit(MOST)
+        voices_base, voices_slope = fit(VOICES_MOST)
         {
           "ceiling, base" => [base, Mertz::Arranging::Demand::STRAIN_BASE],
-          "ceiling, per grade" => [slope, Mertz::Arranging::Demand::STRAIN_PER_GRADE]
+          "ceiling, per grade" => [slope, Mertz::Arranging::Demand::STRAIN_PER_GRADE],
+          "ceiling with voices, base" => [voices_base, Mertz::Arranging::Demand::VOICES_BASE],
+          "ceiling with voices, per grade" => [voices_slope, Mertz::Arranging::Demand::VOICES_PER_GRADE]
         }
       end
     end

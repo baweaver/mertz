@@ -145,6 +145,23 @@ module Mertz
         expect(slower).to be_nil.or be_between(0.5, 0.9)
         expect(simplifier.stubborn(easier)).to all(be_between(1, 8))
       end
+
+      it "keeps the note of a voice where there is room for only one" do
+        chords = Array.new(8) { |at| [43, 57, 59, 67].map { |pitch| [at * 96, at * 96 + 96, pitch] } }.flatten(1)
+        song = Midi::Song.new(tracks: [chords], tempos: [[0.0, 60.0]], meters: [[0, 4, 4]], keys: [[0.0, 0]])
+        lead = Array.new(8) { |at| [at * 96, 67] }.to_h
+        inside = [57, 59].map { |voice|
+          tab = Converter
+            .new(song, title: "voices", octaves: false)
+            .tab(
+              tuning: "standard",
+              constraints: Constraints.new(held: chords.to_set { |start, _, pitch| [start, pitch] }),
+              markings: Markings.new(lead:, lines: Array.new(8) { |at| [at * 96, voice] }.to_set)
+            )
+          Simplifier.new(tab, ceiling: 6).call.steps.flat_map { |step| step.shape.pitches & [57, 59] }.uniq
+        }
+        expect(inside).to(eq([[57], [59]]))
+      end
     end
 
     RSpec.describe Climax do

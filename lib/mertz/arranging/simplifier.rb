@@ -26,7 +26,11 @@ module Mertz
       BURST = 5.0
       EASIEST_BURST = 10.0
 
-      # What each step sheds, and all of those before it.
+      # A tab is under a ceiling if it would be rounded to it.
+      HALF_LEVEL = 0.5
+
+      # What each step sheds, and all of those before it. A voice between the tune and the bass thins out
+      # with the bass.
       DOUBLINGS = 1
       CROWDED = 2
       INNER_OFF_BEAT = 3
@@ -135,7 +139,7 @@ module Mertz
       # Whether the whole and every passage are easy enough.
       sig { params(tab: Tab, clock: Clock).returns(T::Boolean) }
       def under?(tab, clock: tab.clock)
-        strain(tab, clock:).round <= @ceiling && passages(tab, clock:).none? { |_, load| load > 1 }
+        strain(tab, clock:) < @ceiling + HALF_LEVEL && passages(tab, clock:).none? { |_, load| load > 1 }
       end
 
       # How hard a tab is, apart from the passages that may be harder.
@@ -407,6 +411,7 @@ module Mertz
         Markings.new(
           lead: before.lead.empty? ? {} : lead,
           cues: before.cues,
+          lines: before.lines,
           harmonics: before.harmonics
         )
       end
@@ -448,7 +453,7 @@ module Mertz
           elsif pitch == low && pitch < BASS_BELOW
             :bass
           else
-            :inner
+            @tab.markings.lines.include?([step.tick, pitch]) ? :line : :inner
           end
 
           Part.new(start: step.tick, stop:, pitch:, role:)
@@ -476,10 +481,11 @@ module Mertz
         measure = measure_of(tick)
         level = level_of(measure)
         into = tick - measure.start
-        tune, bass, inner = %i[tune bass inner].map { |role| notes.select { |note| note.role == role } }
+        tune, bass, line, inner = %i[tune bass line inner].map { |role| notes.select { |note| note.role == role } }
         tune = keep_tune(T.must(tune), level:, into:, measure:)
         bass = keep_bass(T.must(bass), tune:, level:, into:, measure:)
-        inner = keep_inner(T.must(inner), around: tune + bass, level:, into:)
+        line = [] unless line_stays?(level:, into:, measure:)
+        inner = [*line, *keep_inner(T.must(inner), around: [*tune, *bass, *line], level:, into:)]
         kept = [*tune, *bass, *with_room(inner, around: tune + bass, measure:)]
         @landings.include?(tick) ? light(kept, measure:) : kept
       end
@@ -489,7 +495,7 @@ module Mertz
       def light(notes, measure:)
         most = up_to(LANDING, measure:)
         open, fretted = notes.partition { |note| @tab.tuning.include?(note.pitch) }
-        order = %i[tune bass inner]
+        order = %i[tune bass line inner]
         open + fretted.sort_by { |note| T.must(order.index(note.role)) }.first(most)
       end
 
@@ -542,7 +548,7 @@ module Mertz
         parts.all? { |tick, notes| (notes - keep(notes, tick:)).empty? }
       end
 
-      # As many inner notes as there is room for: those that tell the most about the chord
+      # As many inner notes as there is room for: those of a voice first, then those that tell the most about the chord
       # first, then new names, then the highest.
       sig do
         params(notes: T::Array[Part], around: T::Array[Part], measure: Measure)
@@ -565,7 +571,7 @@ module Mertz
         names = around.map { |note| note.pitch % OCTAVE }
         notes.sort_by do |note|
           doubled = names.include?(note.pitch % OCTAVE)
-          [telling?(note, bass:) ? 0 : 1, doubled ? 1 : 0, -note.pitch]
+          [note.role == :line ? 0 : 1, telling?(note, bass:) ? 0 : 1, doubled ? 1 : 0, -note.pitch]
         end
       end
 
@@ -601,6 +607,16 @@ module Mertz
         return [] if level >= BASS_AFTER_FIRST && into.positive?
 
         notes.map { |note| on_open_string(note, tune:) }
+      end
+
+      # Notes of a voice between the tune and the bass: on the beats, then on the strong ones, then on the
+      # first.
+      sig { params(level: Integer, into: Integer, measure: Measure).returns(T::Boolean) }
+      def line_stays?(level:, into:, measure:)
+        return true if level < BASS_OFF_BEAT
+        return (into % BEAT).zero? if level < WEAK_BASS
+
+        level < BASS_AFTER_FIRST ? strong?(into, measure:) : level < QUICK_TUNE && into.zero?
       end
 
       # The first beat, and the middle one if there is one.

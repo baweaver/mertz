@@ -17,6 +17,9 @@ module Mertz
       # Tick => pitch.
       const :lead, T::Hash[Integer, Integer], default: {}
       const :cues, T::Array[Cue], default: []
+
+      # Notes of the voices between the tune and the bass, which are worth more than a filled chord.
+      const :lines, T::Set[Strike], factory: -> { Set.new }
       const :harmonics, T::Set[Strike], factory: -> { Set.new }
 
       # The fingers that play tremolo.
@@ -110,7 +113,7 @@ module Mertz
           clock:,
           key:,
           grids:,
-          markings: Markings.new(lead:, cues: markings.cues, harmonics:, tremolo:),
+          markings: Markings.new(lead:, cues: markings.cues, lines: markings.lines, harmonics:, tremolo:),
           note_count:,
           shed:,
           corrected:
@@ -229,8 +232,10 @@ module Mertz
       def markings_between(from, to)
         cues = markings.cues.select { |cue| cue.tick >= from && cue.tick < to }
         lead = markings.lead.select { |tick, _| tick >= from && tick < to }
+        lines = markings.lines.select { |tick, _| tick >= from && tick < to }
         Markings.new(
           lead: lead.to_h { |tick, pitch| [tick - from, pitch] },
+          lines: lines.to_set { |tick, pitch| [tick - from, pitch] },
           cues: cues.map { |cue| cue.with(tick: cue.tick - from) }
         )
       end

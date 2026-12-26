@@ -54,6 +54,11 @@ module Mertz
         expect(tune.map { |start, stop, _| (stop - start) % 12 }.uniq).to(eq([0]))
       end
 
+      it "starts at the first beat, even with a note that was heard before it" do
+        grid = reading(pattern(from: 0.0, step: 0.25, count: 96, measure: 8), length: 24.0).grid
+        expect(grid.tick_of(-0.5)).to(eq(0))
+      end
+
       it "tells a tune from the louder chords under it" do
         tune = [67, 69, 71, 72, 71, 69, 67, 65] * 4
         sung = tune.each_with_index.map { |pitch, at| [pitch, at * 0.5, at * 0.5 + 0.5, 0.7, 0.6] }

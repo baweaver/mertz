@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.3.0 (2026-12-25)
 
 - `--levels` writes an easy version, a main one of moderate difficulty and a full one, with an estimate of the ABRSM grade.
 - `--tune voice`, `top` or `slow` keeps the whole tune over a ringing bass, in a key that suits the guitar.

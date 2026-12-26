@@ -25,7 +25,7 @@ module Mertz
         tab = maker.tab
         File.write(plan_path(source), maker.draft) if maker.draft
         Answer.new(
-          lines: [*write(tab, source:), *remarks(tab, source:, maker:), *(insights(tab) if @options.insights)],
+          lines: [*write(tab, source:), *remarks(tab, source:, maker:), *insights_for({"" => tab})],
           data: {title: source.title, difficulty: tab.difficulty, tab: tab.text}
         )
       end
@@ -76,7 +76,7 @@ module Mertz
         data = named.map { |suffix, tab|
           {name: suffix.delete_prefix("-"), difficulty: tab.difficulty, abrsm: Arranging::Abrsm.estimate(tab).round(1)}
         }
-        Answer.new(lines:, data: {title: source.title, tabs: data})
+        Answer.new(lines: lines + insights_for(named), data: {title: source.title, tabs: data})
       end
 
       # A tab for each guitar, and one recording of both.
@@ -95,7 +95,8 @@ module Mertz
           lines << "Wrote #{path}, both guitars together."
         end
 
-        Answer.new(lines:, data: {title: source.title, tabs: tabs.map(&:difficulty)})
+        named = tabs.each.with_index(1).to_h { |tab, number| ["-guitar-#{number}", tab] }
+        Answer.new(lines: lines + insights_for(named), data: {title: source.title, tabs: tabs.map(&:difficulty)})
       end
 
       sig { params(path: String, suffix: String).returns(String) }
@@ -146,9 +147,20 @@ module Mertz
         end
       end
 
+      # For the main tab, or for each if they are all as important, such as the parts of a duet.
+      sig { params(named: T::Hash[String, Arranging::Tab]).returns(T::Array[String]) }
+      def insights_for(named)
+        return [] unless @options.insights
+
+        chosen = named.key?("") ? named.slice("") : named
+        chosen.flat_map { |suffix, tab|
+          insights(tab, name: suffix.empty? ? "it" : suffix.delete_prefix("-").sub("-", " "))
+        }
+      end
+
       # The techniques that it needs, what to know about the music, and what to do first.
-      sig { params(tab: Arranging::Tab).returns(T::Array[String]) }
-      def insights(tab)
+      sig { params(tab: Arranging::Tab, name: String).returns(T::Array[String]) }
+      def insights(tab, name:)
         techniques = Arranging::Insights.techniques(tab).map { |one|
           places = one.places.map { |numbers| numbers.minmax.uniq.join("-") }.join(", ")
           pattern = " (#{one.pattern})" if one.pattern
@@ -156,7 +168,7 @@ module Mertz
         }
         [
           "",
-          "To play it well:",
+          "To play #{name} well:",
           *techniques,
           *Arranging::Insights.ideas(tab).map { |idea| "- #{idea}" },
           "",

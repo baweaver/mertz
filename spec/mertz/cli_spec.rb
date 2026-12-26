@@ -125,6 +125,20 @@ RSpec.describe Mertz::CLI do
     expect(run("blend", "x32010", "xx0231", "--strategy", "suspension").first).to(eq(0))
   end
 
+  {
+    %w[--insights] => ["To play it well:"],
+    %w[--insights --practice] => ["To play it well:"],
+    %w[--insights --levels --tune top] => ["To play it well:"],
+    %w[--insights --duet] => ["To play guitar 1 well:", "To play guitar 2 well:"]
+  }.each do |options, headings|
+    it "says what a piece takes with #{options.join(" ")}" do
+      make("a.mid", piano, *options, "-o", "a.txt") do |status, printed|
+        expect(status).to(eq(0))
+        expect(printed.scan(/^To play .* well:$/)).to(eq(headings))
+      end
+    end
+  end
+
   it "writes a file for each level" do
     make("a.mid", piano, "--levels", "--tune", "top", "-o", "a.txt") do |status, printed|
       expect([status, printed]).to(match([0, /Wrote a\.txt\. Difficulty \d.*ABRSM Grade \d/]))

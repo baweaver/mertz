@@ -61,12 +61,43 @@ module Mertz
         expect(ear.call([60, 10.0, 10.4, 0.25, 0.2])).to(be_empty)
       end
 
-      it "keeps every note of a flourish" do
+      # Four quick notes up to each of these times.
+      def flourishes(*times, attack: 0.9)
+        times.flat_map { |time|
+          [56, 61, 63, 68].each_with_index.map { |pitch, index|
+            [pitch, time - 0.07 * (3 - index), time + 0.5, attack, 0.8]
+          }
+        }
+      end
+
+      it "keeps every note of a flourish that comes back, in rhythm" do
         beat = pattern(from: 0.0, step: 0.25, count: 96, measure: 8)
-        run = [56, 61, 63, 68].each_with_index.map { |pitch, index| [pitch, 10.79 + 0.07 * index, 11.5, 0.9, 0.8] }
-        tune = reading([*beat, *run], length: 24.0).song.tracks.first
-        ticks = tune.select { |_, _, pitch| [56, 61, 63, 68].include?(pitch) }.map(&:first)
-        expect(ticks.each_cons(2).map { |one, other| other - one }).to(eq([6, 6, 6]))
+        tune = reading([*beat, *flourishes(5.0, 11.0, 17.0)], length: 24.0).song.tracks.first
+        ticks = tune.select { |_, _, pitch| [56, 61, 63, 68].include?(pitch) }.map(&:first).each_slice(4).to_a
+        expect(ticks.map { |run| run.each_cons(2).map { |one, other| other - one } }).to(eq([[6, 6, 6]] * 3))
+        expect(ticks.map { |run| run.last % Arranging::EIGHTH }).to(all(eq(0)))
+      end
+
+      it "doesn't believe in a flourish that is played once" do
+        beat = pattern(from: 0.0, step: 0.25, count: 96, measure: 8)
+        song = reading([*beat, *flourishes(11.0)], length: 24.0).song
+        expect(song.notes.count { |start, _, _| (start % 12).positive? }).to(eq(0))
+      end
+
+      it "believes in one that another recording has too, in another key" do
+        beat = pattern(from: 0.0, step: 0.25, count: 96, measure: 8)
+        notes = [*beat, *flourishes(11.0)]
+        higher = notes.map { |pitch, *rest| [pitch + 2, *rest] }
+        beside = Sections::Ear.new(Listening.frames_of(higher, length: 24.0))
+        quick = reading(notes, length: 24.0, beside:).song.notes.count { |start, _, _| (start % 12).positive? }
+        expect(quick).to(be_positive)
+      end
+
+      it "leaves out a soft note that has nothing to do with the music around it" do
+        beat = pattern(from: 0.0, step: 0.25, count: 96, measure: 8)
+        pitches = -> (loudness) { reading([*beat, [61, 11.0, 11.5, 0.7, loudness]], length: 24.0).notes.map(&:pitch) }
+        expect(pitches.call(0.4)).not_to(include(61))
+        expect(pitches.call(0.7)).to(include(61))
       end
 
       it "doesn't take a soft rolled chord for a flourish, or put a low one in the tune" do
@@ -138,6 +169,9 @@ module Mertz
         it "carries more of it than a tab that lost half" do
           heard = reading(varied, length: 70.0)
           moments = Arranging::Oddities.moments(tab_from(heard.song))
+          moments = moments.map { |one|
+            one.class.new(tick: one.tick, seconds: heard.grid.time_at(one.tick), measure: one.measure, notes: one.notes)
+          }
           whole = Sections::Likeness.new(moments, ear: heard.ear).score
           half = Sections::Likeness.new(moments.each_slice(2).map(&:first), ear: heard.ear).score
           expect(whole).to(be > half)

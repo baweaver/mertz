@@ -23,14 +23,9 @@ module Mertz
         NEAR = 0.06
         STOP = 0.5
 
-        # Seconds that are lined up together, how far that may move them, and by how much at once.
-        WINDOW = 6.0
-        FURTHEST = 0.4
-        NUDGE = 0.02
-        PER_SECOND = 0.1
-
-        # How far away the wrong place is, in seconds.
-        ELSEWHERE = 41.0
+        # Seconds to the wrong places. They fall on different parts of a beat, or a steady song
+        # would sound right anywhere.
+        ELSEWHERE = T.let([37.11, 41.37, 43.6, 59.23, 71.49].freeze, T::Array[Float])
 
         # A start stands out from the frames around it by this much, and counts up to this much.
         STANDS_OUT = 0.25
@@ -46,15 +41,27 @@ module Mertz
         # A frame and how strongly something starts there.
         Start = T.type_alias { [Integer, Float] }
 
+        # Every moment counts when it is in the recording. A tab rounds small changes of tempo, which
+        # nobody hears, but which add up to a second in a whole song.
         sig { params(tab: Arranging::Tab, reading: Reading).returns(Likeness) }
-        def self.of(tab, reading:) = new(Arranging::Oddities.moments(tab), ear: reading.ear)
+        def self.of(tab, reading:)
+          moments = Arranging::Oddities.moments(tab).map { |one|
+            Arranging::Oddities::Moment.new(
+              tick: one.tick,
+              seconds: reading.grid.time_at(one.tick),
+              measure: one.measure,
+              notes: one.notes
+            )
+          }
+          new(moments, ear: reading.ear)
+        end
 
+        # The seconds of the moments are those of the recording.
         sig { params(moments: Moments, ear: Ear).void }
         def initialize(moments, ear:)
           @moments = moments
           @ear = ear
           @starts = T.let(starts, T::Array[Start])
-          @path = T.let(Alignment.new(moments, ear:), Alignment)
         end
 
         sig { returns(Integer) }
@@ -67,11 +74,11 @@ module Mertz
         def parts
           @parts ||= T.let(
             begin
-              here, there = rows, rows(away: ELSEWHERE)
+              here = rows
               harmony = harmony_in(here)
               {
-                rhythm: beyond(on_time(here), on_time(there)),
-                moments: beyond(caught(here), caught(there)),
+                rhythm: beyond(on_time(here), luck { |there| on_time(there) }),
+                moments: beyond(caught(here), luck { |there| caught(there) }),
                 harmony: beyond(harmony.max || 0.0, harmony.sum(0.0) / harmony.size),
                 flow: flow(here)
               }
@@ -100,22 +107,15 @@ module Mertz
           end
         end
 
-        # Where every moment falls in the recording: roughly by harmony, and then by ear.
+        # Where every moment falls in the recording, or in a wrong place some seconds away.
         sig { params(away: Float).returns(T::Array[Integer]) }
         def rows(away: 0.0)
-          seconds = @ear.size * Ear::STEP
-          @moments
-            .slice_when { |one, other| (one.seconds / WINDOW).floor != (other.seconds / WINDOW).floor }
-            .flat_map { |group|
-              placed = group.map { |moment| (@path.time_of(moment.seconds) + away) % seconds }
-              shift = T.must(
-                (-FURTHEST..FURTHEST).step(NUDGE).max_by { |by|
-                  placed.count { |time| start_near?(time + by) } - PER_SECOND * by.abs
-                }
-              )
-              placed.map { |time| @ear.row_at(time + shift) }
-            }
+          @moments.map { |moment| (@ear.row_at(moment.seconds + away)) % @ear.size }
         end
+
+        # The average over the wrong places.
+        sig { params(blk: T.proc.params(rows: T::Array[Integer]).returns(Float)).returns(Float) }
+        def luck(&blk) = ELSEWHERE.sum(0.0) { |away| blk.call(rows(away:)) } / ELSEWHERE.size
 
         sig { params(time: Float).returns(T::Boolean) }
         def start_near?(time)
@@ -174,113 +174,6 @@ module Mertz
         end
       end
 
-      # The way through a recording that follows the harmony of a tab, which may run at another
-      # speed and be in another key.
-      class Alignment
-        extend T::Sig
-
-        # Seconds in a slice, and the most a chord counts after it was struck.
-        SLICE = 0.4
-        RINGING = 1.5
-
-        # What a slice costs even if it fits, and staying in one of the two while the other goes on.
-        PRICE = 1.02
-        WAITING = 1.3
-
-        Names = T.type_alias { T::Array[T::Array[Float]] }
-
-        sig { params(moments: Arranging::Oddities::Moments, ear: Ear).void }
-        def initialize(moments, ear:)
-          @rows = T.let((SLICE / Ear::STEP).round, Integer)
-          theirs = (0...ear.size).step(@rows).map { |row| ear.names(row...row + @rows) }
-          mine = names_in(moments)
-          @path = T.let(path(mine, theirs: turned(theirs, to: mine)), T::Array[Integer])
-        end
-
-        # Seconds in the recording for seconds in the tab.
-        sig { params(seconds: Float).returns(Float) }
-        def time_of(seconds)
-          slice = (seconds / SLICE).floor
-          part = seconds / SLICE - slice
-          (T.must(@path[slice.clamp(0, @path.size - 1)]) + part) * @rows * Ear::STEP
-        end
-
-        private
-
-        sig { params(moments: Arranging::Oddities::Moments).returns(Names) }
-        def names_in(moments)
-          last = T.must(moments.last).seconds
-          slices = Array.new((last / SLICE).ceil + 1) { Array.new(OCTAVE, 0.0) }
-          moments.zip(moments.drop(1)).each do |moment, following|
-            stop = [moment.seconds + RINGING, last].min
-            stop = [stop, following.seconds].max if following
-            (moment.seconds / SLICE).floor.upto((stop / SLICE).floor) { |at|
-              moment.notes.each { |note|
-                slices[at]&.then { |slice| slice[note.pitch % OCTAVE] += 1 }
-              }
-            }
-          end
-
-          slices.map { |slice| unit(slice) }
-        end
-
-        sig { params(names: T::Array[Float]).returns(T::Array[Float]) }
-        def unit(names)
-          length = Math.sqrt(names.sum { |name| name * name })
-          length.zero? ? names : names.map { |name| name / length }
-        end
-
-        sig { params(one: T::Array[Float], other: T::Array[Float]).returns(Float) }
-        def alike(one, other) = one.zip(other).sum(0.0) { |a, b| a * T.must(b) }
-
-        # In the key of the tab.
-        sig { params(theirs: Names, to: Names).returns(Names) }
-        def turned(theirs, to:)
-          mine, others = [to, theirs].map { |slices| slices.transpose.map { |name| name.sum(0.0) } }
-          key = T.must((0...OCTAVE).max_by { |by| alike(T.must(mine), T.must(others).rotate(by)) })
-          theirs.map { |slice| slice.rotate(key) }
-        end
-
-        # The cheapest way through both, as a slice of the recording for each of the tab's.
-        sig { params(mine: Names, theirs: Names).returns(T::Array[Integer]) }
-        def path(mine, theirs:)
-          table = T.let([], T::Array[T::Array[[Float, Integer, Integer]]])
-          mine.each_with_index do |slice, row|
-            line = T.let([], T::Array[[Float, Integer, Integer]])
-            table << line
-            theirs.each_with_index do |other, column|
-              line << best(table, row:, column:, cost: PRICE - alike(slice, other))
-            end
-          end
-
-          followed(table)
-        end
-
-        # What it costs to get to a place, and where from.
-        sig do
-          params(table: T::Array[T::Array[[Float, Integer, Integer]]], row: Integer, column: Integer, cost: Float)
-            .returns([Float, Integer, Integer])
-        end
-        def best(table, row:, column:, cost:)
-          ways = [[1, 0, WAITING], [0, 1, WAITING], [1, 1, 1]].filter_map { |down, along, times|
-            from, at = row - down.to_i, column - along.to_i
-            [T.must(T.must(table[from])[at]).first + cost * times, from, at] if from >= 0 && at >= 0
-          }
-          ways.min || [cost, -1, -1]
-        end
-
-        sig { params(table: T::Array[T::Array[[Float, Integer, Integer]]]).returns(T::Array[Integer]) }
-        def followed(table)
-          row, column = table.size - 1, T.must(table.last).size - 1
-          found = Array.new(table.size, 0)
-          while row >= 0
-            found[row] = column
-            _, row, column = T.must(T.must(table[row])[column])
-          end
-
-          found
-        end
-      end
     end
   end
 end

@@ -53,6 +53,13 @@ module Mertz
           T.must(@times[at]) + (step - at).to_f * length_at(at)
         end
 
+        # How many steps a measure has there.
+        sig { params(step: Float).returns(Integer) }
+        def measure_at(step)
+          part = @parts.reverse_each.find { |one| one.section.from <= step } || T.must(@parts.first)
+          part.meter.steps
+        end
+
         # The place among the steps.
         sig { params(time: Float).returns(Float) }
         def step_at(time)

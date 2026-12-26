@@ -146,11 +146,12 @@ mertz recording.mp3 --sections --odd
 
 It follows these rules:
 
-- **Each section has its own pulse.** Mertz looks for the shortest steady step, where it changes, and how many steps make a measure.
-- **A quiet note counts if it starts on the pulse and the sound grows there.** In fifteen songs that were each heard in two recordings, quiet notes were in both nearly as often as loud ones.
+- **Each section has its own pulse.** Mertz looks for the shortest steady step, where it changes, and how many steps make a measure. It changes seldom, because two recordings of a song agree on far fewer sections than one of them seems to have.
+- **A quiet note counts if it starts on the pulse and the sound grows there.** In thirteen songs that were each heard in two recordings, quiet notes were in both nearly as often as loud ones.
 - **A faint note a semitone from a louder one is its shadow** and is left out.
-- **A flourish keeps every note** if it is struck clearly and lands on something. A soft roll is a chord.
-- **The tune is a line of its own:** loud, high and moving in small steps. Of an octave, it takes the upper note.
+- **A flourish has to come back.** Two of three quick runs in those recordings weren't in the other one, and neither loudness nor evenness told which. Those that were played three times or more were as real as any note. A second recording of the song can confirm the others: `--beside other.mp3`. Flourishes keep every note, evenly spaced and landing on a step.
+- **A soft note whose name isn't heard anywhere near it is a stray** and is left out. Only one in five of those was in the other recording.
+- **The tune is a line of its own:** loud, high and moving in small steps. Of an octave, it takes the upper note. It can't tell a singer from the top of the accompaniment, so the tune of an orchestra still moves about more than one that people write.
 - **A tune that is wider than a voice changes octave where it breathes,** so its few highest notes don't pull all of it down.
 - **A note that is struck again while it still sounds, within 0.4 seconds, is held.** One that another note has stopped is played again.
 - **Notes are evened out.** They end on a sixteenth, and a note of the tune that nearly reaches the next one is joined to it.
@@ -163,7 +164,7 @@ It follows these rules:
 
 With `--sections`, the recording is asked too, and there are three more answers:
 
-- **Likeness,** from 0 to 100, is how much of the recording the tab carries: its rhythm, its moments, its harmony and its flow. Luck counts for nothing, because each is compared with the wrong place in the same recording. Scores of 40 to 60 are good, since a guitar can't play everything that an orchestra does.
+- **Likeness,** from 0 to 100, is how much of the recording the tab carries: its rhythm, its moments, its harmony and its flow. Luck counts for nothing, because each is compared with the wrong place in the same recording. Most tabs of a piano score 70 to 85, and of an orchestra 50 to 70, since a guitar can't play everything in either. It says how much was carried over from what Mertz heard, and not whether Mertz heard it right.
 - **Signal to noise,** in [decibels](https://en.wikipedia.org/wiki/Decibel), compares the notes that the recording has with those that it doesn't. At 10 dB there are ten good notes for each doubtful one.
 - **What is different all through,** such as a tune that lies far below the recording.
 

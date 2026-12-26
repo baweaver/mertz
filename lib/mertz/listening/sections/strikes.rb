@@ -56,6 +56,15 @@ module Mertz
         MEANT = 0.45
         LANDS = 0.5
 
+        # How often a flourish is played, at least.
+        COMES_BACK = 3
+
+        # A note is a stray if its name is nowhere in so many steps around it, nor a measure
+        # before or after. One in five of those was in a second recording, and of all others three
+        # in five. A loud one may stay.
+        COMPANY = 6
+        LOUD_STRAY = 0.6
+
         # What a semitone is worth in seconds when choosing the next note of a run.
         SEMITONE = 0.02
 
@@ -63,36 +72,40 @@ module Mertz
         TOGETHER = 0.05
         NEAR_RUN = 0.12
 
-        sig { params(ear: Ear, grid: Grid).void }
-        def initialize(ear, grid:)
+        # beside hears another recording of the same song.
+        sig { params(ear: Ear, grid: Grid, beside: T.nilable(Ear)).void }
+        def initialize(ear, grid:, beside: nil)
           @ear = ear
           @grid = grid
+          @beside = beside
         end
 
         # The notes on the steps, without those in runs and without quick repeats.
         sig { returns(T::Array[Struck]) }
         def notes
           @notes ||= T.let(
-            without_runs(without_shadows(without_overtones(found)))
-              .group_by(&:pitch)
-              .values
-              .flat_map { |same| held(same) }
+            without_strays(
+              without_runs(without_shadows(without_overtones(found)))
+                .group_by(&:pitch)
+                .values
+                .flat_map { |same| held(same) }
+            )
               .sort_by { |note| [note.at, note.pitch] },
             T.nilable(T::Array[Struck])
           )
         end
 
-        # The flourishes, whose notes each keep a moment of their own. The longest win where two
-        # overlap.
+        # The flourishes, whose notes each keep a moment of their own. Of 1,743 quick runs in
+        # thirteen songs, a third were in a second recording too, and neither loudness nor
+        # evenness told which. Those that came back were as real as any note, so a flourish has to
+        # come back, as a motif does, or be in the second recording.
         sig { returns(T::Array[Run]) }
         def runs
           @runs ||= T.let(
-            possible_runs
-              .sort_by { |run| -run.size }
-              .each_with_object(T.let([], T::Array[Run])) { |run, kept|
-                kept << run if kept.none? { |other| overlap?(run, other) }
-              }
-              .sort_by { |run| run.fetch(0).first },
+            separate_runs.then { |runs|
+              times = runs.map { |run| names_of(run) }.tally
+              runs.select { |run| times.fetch(names_of(run)) >= COMES_BACK || confirmed?(run) }
+            },
             T.nilable(T::Array[Run])
           )
         end
@@ -166,6 +179,23 @@ module Mertz
           end
         end
 
+        sig { params(notes: T::Array[Struck]).returns(T::Array[Struck]) }
+        def without_strays(notes)
+          places = notes.group_by { |note| note.pitch % OCTAVE }.transform_values { |same| same.map(&:at).sort }
+          notes.select do |note|
+            note.loudness >= LOUD_STRAY || company?(note, places: places.fetch(note.pitch % OCTAVE))
+          end
+        end
+
+        # Whether the same name is played nearby. places are where it is played, in order.
+        sig { params(note: Struck, places: T::Array[Float]).returns(T::Boolean) }
+        def company?(note, places:)
+          measure = @grid.measure_at(note.at)
+          first = places.bsearch_index { |at| at >= note.at - [COMPANY, measure].max } || 0
+          near = T.must(places[first..]).take_while { |at| at <= note.at + [COMPANY, measure].max }
+          near.count { |at| (at - note.at).abs <= COMPANY || (at - note.at).abs == measure } > 1
+        end
+
         # The same pitch: quick repeats become one note, and a longer row of them keeps its beat.
         sig { params(same: T::Array[Struck]).returns(T::Array[Struck]) }
         def held(same)
@@ -190,6 +220,28 @@ module Mertz
 
         sig { params(one: Struck, other: Struck).returns(Float) }
         def apart(one, other) = @grid.time_of(other.at) - @grid.time_of(one.at)
+
+        sig { params(run: Run).returns(T::Boolean) }
+        def confirmed?(run)
+          other = @beside or return false
+
+          @second ||= T.let(Second.new(other, notes: found, grid: @grid), T.nilable(Second))
+          @second.run?(run)
+        end
+
+        # The longest win where two overlap.
+        sig { returns(T::Array[Run]) }
+        def separate_runs
+          kept = T.let([], T::Array[Run])
+          possible_runs.sort_by { |run| -run.size }.each do |run|
+            kept << run if kept.none? { |other| overlap?(run, other) }
+          end
+
+          kept.sort_by { |run| run.fetch(0).first }
+        end
+
+        sig { params(run: Run).returns(T::Array[Integer]) }
+        def names_of(run) = run.map { |_, pitch, _| pitch % OCTAVE }
 
         sig { returns(T::Array[Run]) }
         def possible_runs

@@ -50,6 +50,19 @@ module Mertz
           ].freeze,
           T::Array[Meter]
         )
+
+        # The same number of steps can be two groups or three. Steps in a measure => how it is
+        # written if its middle stands out, and if its thirds do.
+        GROUPS = T.let(
+          {
+            12 => [
+              Meter.new(steps: 12, ticks: 12, beats: 6, unit: 8),
+              Meter.new(steps: 12, ticks: 12, beats: 3, unit: 4)
+            ],
+            6 => [Meter.new(steps: 6, ticks: 24, beats: 6, unit: 8), Meter.new(steps: 6, ticks: 24, beats: 3, unit: 4)]
+          }.freeze,
+          T::Hash[Integer, [Meter, Meter]]
+        )
         SLOW = T.let(
           [
             Meter.new(steps: 8, ticks: 24, beats: 4, unit: 4),
@@ -88,7 +101,21 @@ module Mertz
             [ALIKE * likeness(accents, by: meter.steps) + STANDS_OUT * clear, meter, first]
           }
           _, meter, first = T.must(tried.max_by(&:first))
-          Part.new(section:, meter:, first:)
+          Part.new(section:, meter: grouped(accents, meter:, first:), first:)
+        end
+
+        # In two or in three, whichever stands out.
+        sig { params(accents: T::Array[Float], meter: Meter, first: Integer).returns(Meter) }
+        def grouped(accents, meter:, first:)
+          two, three = GROUPS[meter.steps]
+          return meter unless two && three
+
+          strength = lambda { |place|
+            mine = (first + place...accents.size).step(meter.steps).map { |at| accents.fetch(at) }
+            mine.sum(0.0) / [mine.size, 1].max
+          }
+          thirds = [1, 2].sum(0.0) { |third| strength.call(third * meter.steps / 3) } / 2
+          strength.call(meter.steps / 2) >= thirds ? two : three
         end
 
         # How alike the accents are to themselves a measure later.

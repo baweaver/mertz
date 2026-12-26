@@ -5,7 +5,7 @@ module Mertz
   module Listening
     module Sections
       # How much of a tab is music from the recording, and how much is noise that was taken for
-      # notes. In fifteen songs that were each heard in two recordings, a quiet note was in both
+      # notes. In thirteen songs that were each heard in two recordings, a quiet note was in both
       # nearly as often as a loud one, so being quiet is no sign of noise. Lying a semitone next
       # to something louder is.
       class Noise

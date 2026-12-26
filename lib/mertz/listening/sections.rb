@@ -12,6 +12,8 @@ module Mertz
     #   Strikes   the notes on those steps, and the flourishes between them
     #   Melody    which of the notes are the tune
     #   Loudness  how loud each measure is, as dynamics
+    #   Alignment finds the same place in two recordings, by their harmony
+    #   Second    another recording of the same song, to confirm what was heard
     #   Reading   all of it, as a song with the tune in a part of its own
     #   Witness   whether something in a tab is in the recording
     #   Mender    puts right what sounds wrong in a tab, from the recording
@@ -30,6 +32,8 @@ require_relative "sections/grid"
 require_relative "sections/strikes"
 require_relative "sections/melody"
 require_relative "sections/loudness"
+require_relative "sections/alignment"
+require_relative "sections/second"
 require_relative "sections/reading"
 require_relative "sections/witness"
 require_relative "sections/mender"

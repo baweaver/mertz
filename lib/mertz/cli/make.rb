@@ -46,7 +46,13 @@ module Mertz
       # The music, or the part of it that was asked for.
       sig { params(name: String).returns(Source) }
       def source_from(name)
-        source = Source.open(name, bpm: @options.bpm, meter: @options.meter, sections: @options.sections)
+        source = Source.open(
+          name,
+          bpm: @options.bpm,
+          meter: @options.meter,
+          sections: @options.sections,
+          beside: @options.beside
+        )
         bpm, measures, key = @options.bpm, @options.measures, @options.key
         source = source.at_tempo(bpm) if bpm && !source.heard
         source = source.excerpt(measures) if measures

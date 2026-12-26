@@ -3,6 +3,7 @@
 ## Unreleased
 
 - `--sections` hears recordings with many instruments or several speeds: each section at its own pulse and in its own meter, with quiet notes, flourishes, dynamics, and the tune in a line of its own.
+- `--beside other.mp3` confirms flourishes with a second recording of the song. Without one, only those that come back are believed.
 - `--odd` lists places in a tab that sound like mistakes, such as stutters, dead space, off notes and jagged passages. With `--sections` it also says how much of the recording the tab carries, and its signal-to-noise ratio.
 - A tune that is wider than a voice changes octave where it breathes. Its few highest notes used to pull all of it down.
 - `rake oddities` plants mistakes in the corpus and counts those that are found.

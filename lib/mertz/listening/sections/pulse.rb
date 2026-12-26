@@ -10,14 +10,15 @@ module Mertz
       class Pulse
         extend T::Sig
 
-        # Seconds: the steps to try, how much is looked at together, and how often.
-        LENGTHS = T.let((140..270).map { |length| length / 1000.0 }.freeze, T::Array[Float])
+        # Seconds: the steps to try, how much is looked at together, and how often. The longest is
+        # a little more than twice the shortest, so that every pulse has a step among them.
+        LENGTHS = T.let((140..295).map { |length| length / 1000.0 }.freeze, T::Array[Float])
         WINDOW = 9.0
         HOP = 1.5
 
         # What it costs to go to any other step, or to drift to one nearby, for each part that
         # it differs by. A step can drift by so many places in LENGTHS at a time.
-        CHANGE = 0.45
+        CHANGE = 1.0
         DRIFT = 6.0
         FURTHEST = 4
 
@@ -67,8 +68,10 @@ module Mertz
 
         sig { params(from: Integer, to: Integer).returns(Section) }
         def section(from:, to:)
-          gaps = T.must(times[from...to]).each_cons(2).map { |one, other| T.must(other) - T.must(one) }.sort
-          Section.new(from:, to:, length: gaps[gaps.size / 2] || T.must(LENGTHS.first))
+          last = to - 1
+          # Single steps are rounded to a frame, but not all of them together.
+          length = (T.must(times[last]) - T.must(times[from])) / [last - from, 1].max
+          Section.new(from:, to:, length:)
         end
 
         # The steps at which another section starts.

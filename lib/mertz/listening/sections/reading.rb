@@ -29,14 +29,18 @@ module Mertz
         # A note that isn't in a flourish sounds for at least this long.
         USUAL = 12
 
-        sig { params(recording: Recording, recognizer: Recognizer).returns(Reading) }
-        def self.of(recording, recognizer: Recognizer.new)
-          new(recognizer.frames(recording), loudness: Loudness.of(recording))
+        sig do
+          params(recording: Recording, beside: T.nilable(Recording), recognizer: Recognizer).returns(Reading)
+        end
+        def self.of(recording, beside: nil, recognizer: Recognizer.new)
+          other = Ear.new(recognizer.frames(beside)) if beside
+          new(recognizer.frames(recording), loudness: Loudness.of(recording), beside: other)
         end
 
-        # Without loudness there are no dynamics.
-        sig { params(frames: T::Array[Frame], loudness: T.nilable(Loudness)).void }
-        def initialize(frames, loudness: nil)
+        # Without loudness there are no dynamics. beside is another recording of the same song,
+        # which can confirm what is only played once.
+        sig { params(frames: T::Array[Frame], loudness: T.nilable(Loudness), beside: T.nilable(Ear)).void }
+        def initialize(frames, loudness: nil, beside: nil)
           @loudness = loudness
           @ear = T.let(Ear.new(frames), Ear)
           pulse = Pulse.new(@ear)
@@ -44,7 +48,7 @@ module Mertz
 
           @parts = T.let(Meters.new(@ear, pulse:).parts, T::Array[Part])
           @grid = T.let(Grid.new(pulse.times, parts:), Grid)
-          @strikes = T.let(Strikes.new(@ear, grid:), Strikes)
+          @strikes = T.let(Strikes.new(@ear, grid:, beside:), Strikes)
         end
 
         sig { returns(Ear) }
@@ -147,10 +151,11 @@ module Mertz
           [start, stop.clamp(start + SHORTEST, [grid.finish, start + SHORTEST].max), note.pitch]
         end
 
-        # The goal of a flourish comes on a sixteenth, and the others right before it.
+        # In rhythm: the goal of a flourish comes on a step, and the others are evenly spaced before
+        # it.
         sig { params(run: Run).returns(T::Array[Arranging::Span]) }
         def spans_of(run)
-          goal = grid.tick_of(grid.step_at(T.must(run.last).first)).fdiv(SIXTEENTH).round * SIXTEENTH
+          goal = grid.tick_of(grid.step_at(run.fetch(-1).first).round)
           gap = gap_of(run)
           run.each_with_index.filter_map do |(_, pitch, row), index|
             start = goal - gap * (run.size - 1 - index)

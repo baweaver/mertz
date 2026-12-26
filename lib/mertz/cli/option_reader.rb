@@ -128,9 +128,22 @@ module Mertz
         on.on("--harmonics", "play slow, high notes as harmonics") { @options.harmonics = true }
       end
 
+      # For recordings that aren't one guitar at one speed.
+      sig { params(on: OptionParser).void }
+      def recording_options(on)
+        on.on("--sections", "a recording of many instruments, or one that changes speed") {
+          @options.sections = true
+        }
+        on.on("--beside RECORDING", "another recording of the same song, to confirm flourishes") { |name|
+          @options.sections = true
+          @options.beside = name
+        }
+      end
+
       # More than one tab at once.
       sig { params(on: OptionParser).void }
       def version_options(on)
+        recording_options(on)
         on.on("--levels", "an easy version, one of moderate difficulty, and a full one") {
           @options.levels = true
         }
@@ -139,9 +152,6 @@ module Mertz
         }
         on.on("--practice", "also exercises for the hardest measures") { @options.practice = true }
         on.on("--insights", "what you need to know to play it well") { @options.insights = true }
-        on.on("--sections", "a recording of many instruments, or one that changes speed") {
-          @options.sections = true
-        }
         on.on("--odd", "places that sound like mistakes") { @options.odd = true }
         on.on("--duet", "for two guitars, the tune and the accompaniment") {
           @options.duet = true

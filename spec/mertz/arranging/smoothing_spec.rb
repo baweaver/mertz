@@ -71,24 +71,34 @@ module Mertz
         expect(line.last(8).map(&:last)).to(eq(first))
       end
 
-      it "puts a tune that nobody sings higher than one that somebody does" do
-        low = Midi::Song.new(
-          tracks: song.tracks.map { |track| track.map { |start, stop, pitch| [start, stop, pitch - 5] } },
-          tempos: song.tempos,
-          meters: song.meters,
-          keys: [[0.0, 1]]
-        )
-        smooth = described_class.new(freedom: 0.8).call(low)
-        middle = -> (tune) {
-          Solo::Reducer
-            .new(smooth, title: "High", tune:)
-            .call(transpose: 0, tuning: "standard")
-            .markings
-            .lead
-            .values
-            .sort[16]
-        }
-        expect(middle.call(:line)).to(be > middle.call(:voice))
+      it "goes on with a phrase as it was heard if it ends in another way" do
+        phrases = [[60, 62, 64, 65], [60, 62, 64, 71]]
+        tune = Array
+          .new(4) { |bar|
+            phrases[bar / 3].each_with_index.map { |pitch, index|
+              [bar * 192 + index * 48, bar * 192 + index * 48 + 48, pitch]
+            }
+          }
+          .flatten(1)
+        line, = described_class
+          .new(freedom: 0.8)
+          .call(
+            Midi::Song.new(tracks: [tune, [[0, 768, 48]]], tempos: song.tempos, meters: song.meters, keys: song.keys)
+          )
+          .tracks
+        expect(line.last.last % 12).to(eq(11))
+      end
+
+      it "keeps a line going the way it went" do
+        climb = [60, 64, 67, 72, 76, 79, 84, 88]
+        tune = climb.each_with_index.map { |pitch, index| [index * 48, index * 48 + 48, pitch] }
+        line, = described_class
+          .new(freedom: 0.8)
+          .call(
+            Midi::Song.new(tracks: [tune, [[0, 384, 48]]], tempos: song.tempos, meters: song.meters, keys: song.keys)
+          )
+          .tracks
+        expect(line.each_cons(2).count { |one, other| other.last < one.last }).to(be <= 1)
       end
 
       it "leaves a tune without jumps, also where it rests and in an easier version" do
@@ -105,6 +115,11 @@ module Mertz
           line = one.markings.lead.sort.map(&:last)
           expect(line.each_cons(2).map { |from, to| (from - to).abs }.max).to(be < 10)
         }
+      end
+
+      it "gives the same every time" do
+        twice = Array.new(2) { described_class.new(freedom: 0.8).call(song) }
+        expect(twice.first.tracks).to(eq(twice.last.tracks))
       end
 
       it "makes heard music more musical, and more so with more freedom" do

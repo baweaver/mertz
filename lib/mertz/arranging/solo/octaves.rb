@@ -24,8 +24,11 @@ module Mertz
         # Semitones that a tune wants above the lowest string.
         ROOM_BELOW = 14
 
-        # The same for one that nobody sings. It is brightest on the first two strings.
-        HIGH_ROOM = 20
+        # A tune that nobody sings lies where it suits the character of the piece. It goes past the
+        # seventh fret for the climax, and otherwise each semitone there costs this much.
+        SEVENTH_FRET = 71
+        UP_THE_NECK = 0.8
+        CLIMAX_ROOM = 6
 
         # With fewer there is no room for a bass at all.
         LEAST_ROOM = 6
@@ -46,11 +49,21 @@ module Mertz
         AT_REST = 30.0
         ANYWHERE = 90.0
 
-        sig { params(voices: Voices, measures: T::Array[Measure], shift: Integer, lowest: Integer).void }
-        def initialize(voices, measures:, shift:, lowest:)
+        sig {
+          params(
+            voices: Voices,
+            measures: T::Array[Measure],
+            shift: Integer,
+            lowest: Integer,
+            character: T.nilable(Character)
+          )
+            .void
+        }
+        def initialize(voices, measures:, shift:, lowest:, character: nil)
           @sung = T.let(voices.sung, Line)
           @tune = T.let(voices.tune, Line)
-          @high = T.let(voices.kind == :line, T::Boolean)
+          @room = T.let(character&.manner&.room, T.nilable(Integer))
+          @climax = T.let(character&.climax || (0...0), T::Range[Integer])
           @measures = measures
           @shift = shift
           @lowest = lowest
@@ -58,7 +71,7 @@ module Mertz
 
         sig { returns(T::Array[Change]) }
         def changes
-          return cheapest if @high || @sung.empty? || wider_than_a_voice?
+          return cheapest if @room || @sung.empty? || wider_than_a_voice?
 
           octave = octave_for(@tune)
           low = T.must(@tune.map(&:pitch).min) + @shift + OCTAVE * octave
@@ -96,7 +109,9 @@ module Mertz
             paths.min_by { |octave, (cost, _)| cost + turn * (octave - to).abs }
           )
           inside = @tune.select { |note| measure.include?(note.start) }
-          misfit = inside.sum(0.0) { |note| misfit(note.pitch + @shift + OCTAVE * to) }
+          misfit = inside.sum(0.0) { |note|
+            misfit(note.pitch + @shift + OCTAVE * to, climax: @climax.cover?(note.start))
+          }
           moved = before == to ? changes : [*changes, [measure.start, to]]
           [cost + turn * (before - to).abs + misfit, moved]
         end
@@ -108,14 +123,27 @@ module Mertz
           rests ? AT_REST : ANYWHERE
         end
 
-        sig { params(pitch: Integer).returns(Float) }
-        def misfit(pitch)
+        sig { params(pitch: Integer, climax: T::Boolean).returns(Float) }
+        def misfit(pitch, climax:)
           over = pitch - EASY_TOP
-          under = @lowest + (@high ? HIGH_ROOM : ROOM_BELOW) - pitch
-          return over * (pitch > HIGH_TOP ? TOO_HIGH : OUTSIDE) if over.positive?
+          under = @lowest + room_below(climax:) - pitch
+          return over * (pitch > HIGH_TOP ? TOO_HIGH : OUTSIDE) + effort(EASY_TOP, climax:) if over.positive?
           return under * (pitch < @lowest + LEAST_ROOM ? TOO_LOW : OUTSIDE) if under.positive?
 
-          0.0
+          effort(pitch, climax:)
+        end
+
+        sig { params(climax: T::Boolean).returns(Integer) }
+        def room_below(climax:)
+          room = @room or return ROOM_BELOW
+
+          room + (climax ? CLIMAX_ROOM : 0)
+        end
+
+        # What going up the neck costs, for a tune that has the choice.
+        sig { params(pitch: Integer, climax: T::Boolean).returns(Float) }
+        def effort(pitch, climax:)
+          @room && !climax ? UP_THE_NECK * [pitch - SEVENTH_FRET, 0].max : 0.0
         end
 
         # The voice stays in one octave. An interlude that is too high for a guitar comes down

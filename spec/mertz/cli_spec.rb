@@ -205,6 +205,16 @@ RSpec.describe Mertz::CLI do
     %w[blend C],
     ["missing.mid", "-o", "a.docx"]
   ].each do |words|
+    it "compares tabs in numbers and in a picture" do
+      make("a.mid", guitar, "-o", "a.json") do |status, _|
+        expect(status).to(eq(0))
+        status, printed, = run("compare", "a.json", "a.json", "-o", "both.svg")
+        expect([status, printed.scan(/hands \d/).size]).to(eq([0, 2]))
+        expect(File.read("both.svg")).to(start_with("<svg"))
+        expect(run("compare", "missing.json").last).to(include("no such file"))
+      end
+    end
+
     it "explains what is wrong with #{words.join(" ").inspect}" do
       status, _, problem = run(*words)
       expect(status).to(eq(1))

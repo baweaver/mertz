@@ -18,6 +18,9 @@ module Mertz
         AWAY = 0.35
         DISPLACED = 9.0
 
+        # What it costs that a step up becomes one down, or the other way round.
+        TURNED = 5.0
+
         # A tune that sinks this far below its usual place is lost among the others. What each
         # further semitone costs.
         SINKS = 7
@@ -82,7 +85,9 @@ module Mertz
             total, line = T.must(
               paths
                 .map { |from, (sum, found)|
-                  [sum + MOVE * (here + OCTAVE * octave - before - OCTAVE * from).abs, found]
+                  move = here + OCTAVE * octave - before - OCTAVE * from
+                  turned = ((here - before) * move).negative?
+                  [sum + MOVE * move.abs + (turned ? TURNED : 0.0), found]
                 }
                 .min_by(&:first)
             )

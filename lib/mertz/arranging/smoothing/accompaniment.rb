@@ -11,9 +11,6 @@ module Mertz
       class Accompaniment
         extend T::Sig
 
-        # What a guitar can keep up under a tune, as the ticks from one note to the next.
-        FIGURES = T.let([EIGHTH, BEAT, 2 * BEAT].freeze, T::Array[Integer])
-
         # What it costs to leave out or add everything, with no freedom.
         LEFT_OUT = 3.0
         ADDED = 3.0
@@ -28,12 +25,8 @@ module Mertz
         # measures of five.
         BARE = 0.7
 
-        # Notes at once besides the tune.
-        MOST = 2
-
-        # A bass is lower than this, and its octave starts here.
+        # A bass is lower than this.
         BASS_BELOW = 52
-        LOWEST_BASS = 40
 
         # The names in a chord, and how much each has to sound next to the strongest. A low note
         # says more about it.
@@ -41,9 +34,10 @@ module Mertz
         WEAKEST = 0.3
         LOW = 2.0
 
-        # Where chord notes between the bass and the tune lie, and how far below the tune.
-        MIDDLE = T.let((50..64), T::Range[Integer])
-        ROOM = 3
+        # Notes whose pitch the voices choose.
+        FREE = -1
+        FREE_BASS = -2
+        FREE_SECOND = -3
 
         # In ticks: how near a note that was heard has to be to be played in a place.
         NEAR = T.let(BEAT / 4, Integer)
@@ -63,23 +57,69 @@ module Mertz
 
         Way = T.type_alias { [Float, T::Array[Choice]] }
 
-        sig { params(notes: Spans, tune: Spans, measures: T::Array[Measure], freedom: Float).void }
-        def initialize(notes, tune:, measures:, freedom:)
+        sig {
+          params(
+            notes: Spans,
+            tune: Spans,
+            measures: T::Array[Measure],
+            freedom: Float,
+            character: Character,
+            full: T::Boolean
+          )
+            .void
+        }
+        def initialize(notes, tune:, measures:, freedom:, character:, full:)
           @notes = notes
           @tune = tune
           @measures = measures
           @freedom = freedom
+          @manner = T.let(character.manner, Character::Manner)
+          @climax = T.let(character.climax, T::Range[Integer])
+          @full = full
         end
 
         sig { returns(Spans) }
         def call
-          chosen = @measures.zip(best_way).flat_map { |measure, choice|
-            T.must(choice).notes.map { |start, stop, pitch| [start + measure.start, stop + measure.start, pitch] }
-          }
+          voices = VoiceLeading.new(@tune)
+          chosen = @measures.zip(best_way).flat_map { |measure, choice| led(T.must(choice).notes, measure:, voices:) }
           ringing(clear(chosen.sort))
         end
 
         private
+
+        # The notes that were chosen, with the free ones where their voice leads.
+        sig { params(notes: Spans, measure: Measure, voices: VoiceLeading).returns(Spans) }
+        def led(notes, measure:, voices:)
+          chord = chord_in(measure)
+          # The first voice comes before the second, which goes under it.
+          notes.sort_by { |start, _, pitch| [start, pitch == FREE_SECOND ? 1 : 0, pitch] }.map do |start, stop, pitch|
+            tick = start + measure.start
+            [
+              tick,
+              stop + measure.start,
+              pitch.negative? ? free_note(pitch, tick:, chord:, voices:) : heard_note(pitch, tick:, voices:)
+            ]
+          end
+        end
+
+        sig { params(kind: Integer, tick: Integer, chord: T::Array[Integer], voices: VoiceLeading).returns(Integer) }
+        def free_note(kind, tick:, chord:, voices:)
+          case kind
+          when FREE_BASS
+            voices.bass(tick, chord:)
+          when FREE_SECOND
+            voices.second(chord:)
+          else
+            voices.middle(tick, chord:)
+          end
+        end
+
+        # The voices go on from what was heard.
+        sig { params(pitch: Integer, tick: Integer, voices: VoiceLeading).returns(Integer) }
+        def heard_note(pitch, tick:, voices:)
+          pitch < BASS_BELOW ? voices.heard_bass(tick, pitch) : voices.heard_middle(pitch)
+          pitch
+        end
 
         sig { returns(T::Array[Choice]) }
         def best_way
@@ -113,9 +153,11 @@ module Mertz
           return [choice([], heard:, sung:, measure:)] if heard.empty? && sung.empty?
 
           chord = chord_in(measure)
-          figures = chord.empty? ? [] : FIGURES.map { |step| figure(measure, chord:, heard:, sung:, step:) }
-          with_bass = chord.empty? ? [] : [grounded(thinned(heard), chord:, length: measure.stop - measure.start)]
-          [thinned(heard), *with_bass, *figures].map { |notes| choice(notes, heard:, sung:, measure:) }
+          figures = chord.empty? ? [] : @manner.figures.map { |step| figure(measure, chord:, heard:, sung:, step:) }
+          with_bass = chord.empty? ? [] : [
+            grounded(thinned(heard, measure:), chord:, length: measure.stop - measure.start)
+          ]
+          [thinned(heard, measure:), *with_bass, *figures].map { |notes| choice(notes, heard:, sung:, measure:) }
         end
 
         # In ticks from the start of the measure.
@@ -170,14 +212,16 @@ module Mertz
           BUSIER * Math.log2(T.must(mine).fdiv(T.must(theirs))).abs
         end
 
-        # The lowest note of each moment, and the longest above it.
-        sig { params(notes: Spans).returns(Spans) }
-        def thinned(notes)
+        # The lowest note of each moment, and the longest above it: more of them in a demanding piece,
+        # and in its climax.
+        sig { params(notes: Spans, measure: Measure).returns(Spans) }
+        def thinned(notes, measure:)
           return notes if @freedom < THINNED
 
+          most = @manner.most + (@full ? 1 : 0) + (@climax.cover?(measure.start) ? 1 : 0)
           notes.group_by(&:first).values.flat_map do |together|
             low, *rest = together.uniq(&:last).sort_by(&:last)
-            [T.must(low), *rest.max_by(MOST - 1) { |start, stop, _| stop - start }]
+            [T.must(low), *rest.max_by(most - 1) { |start, stop, _| stop - start }]
           end
         end
 
@@ -202,7 +246,7 @@ module Mertz
         def figure(measure, chord:, heard:, sung:, step:)
           length = measure.stop - measure.start
           (0...length).step(step).each_with_index.flat_map do |place, index|
-            near = thinned(heard.select { |start, _, _| (start - place).abs <= NEAR }).uniq { |_, _, pitch|
+            near = thinned(heard.select { |start, _, _| (start - place).abs <= NEAR }, measure:).uniq { |_, _, pitch|
               pitch % OCTAVE
             }
             near = near.map { |_, stop, pitch| [place, [stop, place + step].max, pitch] }
@@ -210,7 +254,7 @@ module Mertz
               next [bass(near, chord:, length:), *near.reject { |_, _, pitch| pitch < BASS_BELOW }.first(1)]
             end
 
-            near.empty? ? [[place, length, chord_note(chord, index:, under: tune_at(sung, place))]] : near
+            near.empty? ? free_at(place, length:) : near
           end
         end
 
@@ -221,24 +265,18 @@ module Mertz
           [bass(near, chord:, length:), *heard].uniq { |start, _, pitch| [start, pitch] }
         end
 
+        # One free note, or two on the beats of a demanding piece.
+        sig { params(place: Integer, length: Integer).returns(Spans) }
+        def free_at(place, length:)
+          both = @full && (place % BEAT).zero?
+          [[place, length, FREE], *([[place, length, FREE_SECOND]] if both)]
+        end
+
         # The lowest note that was heard there, or the root.
         sig { params(near: Spans, chord: T::Array[Integer], length: Integer).returns(Span) }
         def bass(near, chord:, length:)
           low = near.map(&:last).select { |pitch| pitch < BASS_BELOW }.min
-          [0, length, low || LOWEST_BASS + (T.must(chord.first) - LOWEST_BASS) % OCTAVE]
-        end
-
-        sig { params(sung: Spans, place: Integer).returns(T.nilable(Integer)) }
-        def tune_at(sung, place) = sung.reverse_each.find { |start, _, _| start <= place }&.last
-
-        # Up through the chord and down again, under the tune.
-        sig { params(chord: T::Array[Integer], index: Integer, under: T.nilable(Integer)).returns(Integer) }
-        def chord_note(chord, index:, under:)
-          notes = MIDDLE.select { |pitch| chord.include?(pitch % OCTAVE) }
-          low = notes.select { |pitch| under.nil? || pitch <= under - ROOM }
-          notes = low if low.size > 1
-          way = [*notes, *notes.reverse[1...-1]]
-          T.must(way[(index - 1) % way.size])
+          [0, length, low || FREE_BASS]
         end
 
         # Without notes that rub against the tune.

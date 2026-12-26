@@ -149,6 +149,7 @@ An arrangement is an adaptation, so `--freedom` says how far it may go, from 0, 
 - **The tune moves in small steps and in one register.** Each note goes to the octave that makes the smoothest line of all, notes that jump out of it go to the accompaniment, and gaps are closed.
 - **What the song is known by stays.** A figure that comes back three times is kept in the tune however it leaps, and only what is around it is smoothed.
 - **A phrase that comes back is played as it was the first time.** Two hearings are never quite alike, though the music was.
+- **A phrase keeps its direction.** What climbs still climbs, whichever octaves it takes.
 - **The accompaniment keeps to a figure** over the chord that was heard, with a bass where the measure starts. It is what was heard, or eighths, quarters or halves, and it stays until the music changes. A quiet part stays quiet.
 - **Notes ring** until the measure is over or something next to them is played.
 
@@ -167,6 +168,23 @@ Before that, Mertz listens by these rules:
 - **Notes are evened out.** They end on a sixteenth, and a note of the tune that nearly reaches the next one is joined to it.
 - **The loudness of the recording becomes dynamics,** with what is usual in it as *mf*.
 - **What sounds wrong is mended from the recording.**
+
+## Character
+
+An arrangement leans into the character of the piece. Mertz hears two things that [listeners keep apart](https://doi.org/10.3389/fpsyg.2013.00487): how lively music is, by its tempo and its notes a second, and how light or dark, by its major or minor thirds and its low notes.
+
+| Character | Where the tune lies | The accompaniment |
+| --- | --- | --- |
+| Bright: lively and light | High | Eighths or quarters |
+| Mellow: calm and light | In the middle | Quarters, eighths or halves |
+| Stormy: lively and dark | In the middle | Eighths or quarters, with fuller chords |
+| Somber: calm and dark | Low, over its bass | Quarters or halves |
+
+In 325 pieces, Mertz tells lively music from calm 84 times in 100, going by what the composers wrote over it, such as *agitato* or *tranquillo*, and light music from dark 82 times.
+
+The tune only goes past the seventh fret for the climax: the four measures that are loudest, highest and fullest together. A demanding piece gets a second voice in the middle, so that it isn't easier than it deserves.
+
+Notes that nobody heard are chosen by [voice leading](https://en.wikipedia.org/wiki/Voice_leading). A voice moves as little as it can, stays under the tune and well over the bass, and the bass doesn't run along with the tune in fifths or octaves.
 
 ## Musicality
 
@@ -187,6 +205,10 @@ Ten other questions told little, such as how many strings are open or how few no
 With `--levels`, the main version is about as hard for a guitarist as the music is for the player it was written for. Mertz counts what there is to learn: new notes in full, a figure that comes back in other chords for less, and the same notes again for hardly anything. In 40 piano pieces that the [Royal Conservatory](https://www.rcmusic.com)'s syllabus has a level for, that is right to one level in 34. Speed, stretches and the key told less.
 
 A piece of Level 5 may then ask up to about 4.7 of 10 of the hands, one of Level 8 up to 6, and none more than 6.5.
+
+## Comparing
+
+`mertz compare a.json b.json -o both.svg` shows tabs of the same music next to each other: how hard and how musical each is, and a picture of its tune over the accompaniment. Write the tabs with `-o a.json`. `--measures 5-16` draws only those.
 
 ## Odd places
 

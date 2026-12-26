@@ -14,12 +14,22 @@ module Mertz
         const :voices, Voices
         const :measures, T::Array[Measure]
 
+        # Only an instrument's tune has a choice of where to lie.
+        const :character, T.nilable(Character)
+
         sig { params(song: Midi::Song, title: String, tune: Symbol, pickup: Float).returns(Piece) }
         def self.of(song, title:, tune:, pickup:)
           voices = Voices.new(song, kind: tune)
           finish = [*voices.sung, *voices.played].map(&:stop).max || 0
           measures = Measure.count(song.meters, finish:, pickup: (pickup * BEAT).round)
-          new(song:, title:, pickup:, voices:, measures:)
+          new(
+            song:,
+            title:,
+            pickup:,
+            voices:,
+            measures:,
+            character: (Character.new(song, written: false) if tune == :line)
+          )
         end
       end
 
@@ -95,7 +105,9 @@ module Mertz
         sig { params(down: Integer).returns(T::Array[Octaves::Change]) }
         def octaves(down:)
           measures = @piece.measures
-          found = Octaves.new(@piece.voices, measures:, shift: @shift, lowest: @lowest).changes
+          found = Octaves
+            .new(@piece.voices, measures:, shift: @shift, lowest: @lowest, character: @piece.character)
+            .changes
           found.map { |tick, octave| [tick, octave - down] }
         end
 

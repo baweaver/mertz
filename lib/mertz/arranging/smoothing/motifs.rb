@@ -13,7 +13,7 @@ module Mertz
         # The share of its notes that a measure needs in common with an earlier one to be the
         # same, with no freedom and with all of it.
         CLOSEST = 0.95
-        LOOSEST = 0.45
+        LOOSEST = 0.75
 
         # A measure with fewer notes says too little.
         FEWEST = 3

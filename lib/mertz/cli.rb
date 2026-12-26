@@ -25,6 +25,7 @@ module Mertz
       Checking:
         mertz check SONG.mid [--against TAB.txt]  notes that are likely to be wrong
         mertz audit TAB.musicxml                  measures that are hard to play
+        mertz compare A.json B.json -o OUT.svg    tabs of the same music, as a picture
 
       Harmony, for scores in MusicXML (.musicxml, .xml or .mxl):
         mertz chords SCORE                        the chord under each bar

@@ -15,6 +15,8 @@ module Mertz
           check
         when "audit"
           audit
+        when "compare"
+          compare
         end
       end
 
@@ -44,6 +46,34 @@ module Mertz
           format("bar %-4s %-4s %-9s %s", doubt.measure, doubt.name, doubt.kind, doubt.reason)
         }
         lines.tally.map { |line, count| count > 1 ? "#{line} (#{count} times)" : line }
+      end
+
+      # Tabs of the same music next to each other, in numbers and in a picture.
+      sig { returns(Answer) }
+      def compare
+        names = @arguments.empty? ? [argument(0, what: "tabs written with -o song.json")] : @arguments
+        versions = names.map { |name| version(name) }
+        @options.files.each { |path|
+          File.write(path, Arranging::Contour.new(versions, measures: @options.measures).to_s)
+        }
+        Answer.new(
+          lines: [*versions.map { |version| numbers(version) }, *@options.files.map { |path| "Wrote #{path}." }],
+          data: versions.map { |version| {name: version.name, **version.tab.fetch(:effort)} }
+        )
+      end
+
+      sig { params(version: Arranging::Contour::Version).returns(String) }
+      def numbers(version)
+        hands, musicality = version.tab.fetch(:effort).values_at(:hands, :musicality)
+        format("%-40s hands %.1f of 10, musicality %s", version.name, hands, musicality[:score] || "unknown")
+      end
+
+      sig { params(name: String).returns(Arranging::Contour::Version) }
+      def version(name)
+        raise Error, "#{name}: no such file" unless File.file?(name)
+
+        tab = JSON.parse(File.read(name, encoding: "UTF-8"), symbolize_names: true)
+        Arranging::Contour::Version.new(name: File.basename(name, ".json"), tab:)
       end
 
       sig { returns(Answer) }

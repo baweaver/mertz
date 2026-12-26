@@ -1,0 +1,6 @@
+#!/bin/sh
+# Keeps out what CI would turn down: formatting, types, long methods, and new code without a spec.
+# Turn it on once with: bundle exec rake hooks
+set -e
+export LC_ALL=en_US.UTF-8
+bundle exec rake format types quality tested

@@ -9,7 +9,7 @@ module Mertz
     # It counts what there is to learn. In 40 piano pieces with a level in the Royal
     # Conservatory's syllabus of 2022, from Grieg's Waltz at 5 to Rachmaninoff's études, that
     # tells the level better than speed, stretches, leaps or the key do: to two thirds of a level,
-    # and to one level in 34 of them. A figure that comes back in other chords is worth less than a
+    # and to one level in 35 of them. A figure that comes back in other chords is worth less than a
     # new one, and the same notes again hardly anything, which is why a slow piece made of one
     # arpeggio isn't hard, however many notes it has.
     class Demand
@@ -20,8 +20,8 @@ module Mertz
       SAME_NOTES = 0.1
 
       # Levels for no notes at all, and for each doubling of what there is to learn.
-      BASE = -1.87
-      PER_DOUBLING = 1.21
+      BASE = -1.81
+      PER_DOUBLING = 1.2
       LEVELS = T.let((1.0..11.0), T::Range[Float])
 
       # From the Conservatory's levels to ABRSM's grades, by pieces that both have.

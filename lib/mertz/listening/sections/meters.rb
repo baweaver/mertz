@@ -39,45 +39,9 @@ module Mertz
         def to_s = "#{meter} at #{bpm.round}"
       end
 
-      # Finds the meter of every section. In the right one, what stands out in a measure is
-      # what stands out in the next.
+      # Finds the meter of every section, and what stands out in it.
       class Meters
         extend T::Sig
-
-        # Steps shorter than this many seconds are sixteenths, and others eighths.
-        SIXTEENTH = 0.185
-        QUICK = T.let(
-          [
-            Meter.new(steps: 16, ticks: 12, beats: 4, unit: 4),
-            Meter.new(steps: 12, ticks: 12, beats: 3, unit: 4),
-            Meter.new(steps: 6, ticks: 24, beats: 6, unit: 8)
-          ].freeze,
-          T::Array[Meter]
-        )
-
-        # The same number of steps can be two groups or three. Steps in a measure => how it is
-        # written if its middle stands out, and if its thirds do.
-        GROUPS = T.let(
-          {
-            12 => [
-              Meter.new(steps: 12, ticks: 12, beats: 6, unit: 8),
-              Meter.new(steps: 12, ticks: 12, beats: 3, unit: 4)
-            ],
-            6 => [Meter.new(steps: 6, ticks: 24, beats: 6, unit: 8), Meter.new(steps: 6, ticks: 24, beats: 3, unit: 4)]
-          }.freeze,
-          T::Hash[Integer, [Meter, Meter]]
-        )
-        SLOW = T.let(
-          [
-            Meter.new(steps: 8, ticks: 24, beats: 4, unit: 4),
-            Meter.new(steps: 6, ticks: 24, beats: 6, unit: 8)
-          ].freeze,
-          T::Array[Meter]
-        )
-
-        # What it is worth that measures are alike, and that their first steps stand out.
-        ALIKE = T.let(1 / 3.0, Float)
-        STANDS_OUT = 0.25
 
         # A bass starts lower than this.
         BASS = T.let((38..54), T::Range[Integer])
@@ -86,6 +50,14 @@ module Mertz
         SETTLING = 2
         LEAST = 3
 
+        # A note that starts as clearly as this has a length worth counting, up to so many seconds.
+        CLEAR = 0.3
+        LONGEST = 2.0
+
+        # In seconds. A quarter of a second more counts for much in a short note, and for little in a long
+        # one.
+        SHORT = 0.25
+
         sig { params(ear: Ear, pulse: Pulse).void }
         def initialize(ear, pulse:)
           @ear = ear
@@ -93,56 +65,18 @@ module Mertz
         end
 
         sig { returns(T::Array[Part]) }
-        def parts = @pulse.sections.map { |section| part(section) }
-
-        private
-
-        sig { params(section: Pulse::Section).returns(Part) }
-        def part(section)
-          accents = accents_of(section)
-          tried = (section.length < SIXTEENTH ? QUICK : SLOW).map { |meter|
-            [ALIKE * likeness(accents, by: meter.steps) + STANDS_OUT * clearest(accents, meter:), meter]
-          }
-          _, meter = T.must(tried.max_by(&:first))
-          meter = grouped(accents, meter:, starts: Barlines.new(accents, meter:).starts)
-          Part.new(section:, meter:, bars: Barlines.new(accents, meter:).call)
+        def parts
+          @pulse.sections.map do |section|
+            accents = accents_of(section)
+            meter = MeterJudge.new(accents, length: section.length).call
+            sum = accents.transpose.map { |step| step.sum(0.0) }
+            Part.new(section:, meter:, bars: Barlines.new(sum, meter:).call)
+          end
         end
 
-        # In two or in three, whichever stands out.
-        sig { params(accents: T::Array[Float], meter: Meter, starts: T::Array[Integer]).returns(Meter) }
-        def grouped(accents, meter:, starts:)
-          two, three = GROUPS[meter.steps]
-          return meter unless two && three
-
-          strength = lambda { |place|
-            mine = starts.filter_map { |start| accents[start + place] }
-            mine.sum(0.0) / [mine.size, 1].max
-          }
-          thirds = [1, 2].sum(0.0) { |third| strength.call(third * meter.steps / 3) } / 2
-          strength.call(meter.steps / 2) >= thirds ? two : three
-        end
-
-        # How alike the accents are to themselves a measure later.
-        sig { params(accents: T::Array[Float], by: Integer).returns(Float) }
-        def likeness(accents, by:)
-          later = accents.drop(by)
-          return 0.0 if later.empty?
-
-          later.zip(accents).sum(0.0) { |now, before| now * T.must(before) } / later.size
-        end
-
-        # By how much the step of a measure stands out that does so the most.
-        sig { params(accents: T::Array[Float], meter: Meter).returns(Float) }
-        def clearest(accents, meter:)
-          tried = (0...[meter.steps, accents.size].min).map { |first|
-            mine = (first...accents.size).step(meter.steps).map { |at| T.must(accents[at]) }
-            mine.sum(0.0) / mine.size
-          }
-          tried.max || 0.0
-        end
-
-        # How much every step sounds like a beginning: a bass, many notes, another chord.
-        sig { params(section: Pulse::Section).returns(T::Array[Float]) }
+        # How much every step sounds like a beginning: by a bass, many notes, another chord, and a long
+        # note.
+        sig { params(section: Pulse::Section).returns(MeterJudge::Accents) }
         def accents_of(section)
           rows = T.must(@pulse.times[section.from...section.to]).map { |time| @ear.row_at(time) }
           bass = rows.map { |row| BASS.map { |pitch| @ear.struck(pitch, row:) }.max || 0.0 }
@@ -151,7 +85,17 @@ module Mertz
               @ear.struck(pitch, row:).then { |value| value > Ear::QUIET ? value : 0.0 }
             }
           }
-          [bass, many, changes(rows)].map { |list| standard(list) }.transpose.map { |step| step.sum(0.0) }
+          [bass, many, changes(rows), rows.map { |row| length_at(row) }].map { |list| standard(list) }
+        end
+
+        private
+
+        # Of the longest note that starts there, in doublings.
+        sig { params(row: Integer).returns(Float) }
+        def length_at(row)
+          clear = Ear::PITCHES.select { |pitch| @ear.struck(pitch, row:) > CLEAR }
+          longest = clear.map { |pitch| (@ear.fades(pitch, row:) - row) * Ear::STEP }.max || 0.0
+          Math.log2(1 + [longest, LONGEST].min / SHORT)
         end
 
         # How different the harmony is from that of the step before.

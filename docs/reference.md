@@ -162,12 +162,13 @@ Before that, Mertz listens by these rules:
 - **A faint note a semitone from a louder one is its shadow** and is left out.
 - **A flourish has to come back.** Two of three quick runs in those recordings weren't in the other one, and neither loudness nor evenness told which. Those that were played three times or more were as real as any note. A second recording of the song can confirm the others: `--beside other.mp3`. Flourishes keep every note, evenly spaced and landing on a step.
 - **A soft note whose name isn't heard anywhere near it is a stray** and is left out. Only one in five of those was in the other recording.
+- **What comes back comes out the same.** Measures that are alike, in any key, vouch for each other's notes. Then each is put in one of the few rhythms that the piece is made of. A difference stays if it was heard clearly. In written music [one measure in six](research.md) has a rhythm that no other has, and in what is heard three in four.
 - **The tune is a line of its own.** Mertz asks of each note how high, long and loud it is, how much room it has above and below, and whether it belongs to a chord or a figure that comes back. The line that moves most like a voice wins, and it rests where the tune does. The [weights](research.md) come from songs with piano, where it is known what is sung.
 - **A tune that is wider than a voice changes octave where it breathes,** so its few highest notes don't pull all of it down.
 - **A note that is struck again while it still sounds, within 0.4 seconds, is held.** One that another note has stopped is played again.
 - **Notes are evened out.** They end on a sixteenth, and a note of the tune that nearly reaches the next one is joined to it.
 - **The loudness of the recording becomes dynamics,** with what is usual in it as *mf*.
-- **What sounds wrong is mended from the recording.**
+- **What sounds wrong is mended,** by taking notes away or moving them.
 
 ## Character
 

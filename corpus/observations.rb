@@ -30,6 +30,7 @@ module Corpus
       **Levels.weights,
       **Phrases.weights,
       **Tunes.weights,
+      **Meters.weights,
       **Characters.weights,
       **Arrangements.weights
     }
@@ -374,6 +375,108 @@ module Corpus
       end
     end
 
+    # Written pieces with one meter, played as a recognizer would hear them, and what MeterJudge
+    # answers about them in each meter that they could be.
+    module Meters
+      extend T::Sig
+
+      Judge = Mertz::Listening::Sections::MeterJudge
+
+      # A regression that chooses between the candidates, in so many steps of this size. PULL holds the
+      # weights back.
+      STEPS = 150
+      RATE = 0.4
+      PULL = 0.02
+
+      # Every so many pieces are kept out in turn, to test on.
+      FOLDS = 4
+
+      class Piece < T::Struct
+        const :meter, String
+        const :answers, T::Array[T::Array[Float]]
+      end
+
+      sig { returns(T::Array[Piece]) }
+      def self.pieces
+        @pieces ||= T.let(
+          Observations.read("meters").map { |row| Piece.new(meter: row[:meter], answers: row[:answers]) },
+          T.nilable(T::Array[Piece])
+        )
+      end
+
+      # The names of the candidates. A beat of 4/4 that has three parts is as good as one that has two.
+      sig { params(meter: String).returns(T::Array[Integer]) }
+      def self.right_for(meter)
+        names = meter == "4/4" ? %w[4/4 12/8] : [meter]
+        Judge::CANDIDATES.each_index.select { |index| names.include?(Judge::CANDIDATES.fetch(index).to_s) }
+      end
+
+      sig { params(among: T::Array[Piece]).returns(T::Array[Float]) }
+      def self.fit(among = pieces)
+        weights = Array.new(T.must(T.must(among.first).answers.first).size, 0.0)
+        STEPS.times do
+          slopes = among.map { |piece| slope_of(piece, weights:) }.transpose.map { |list| list.sum(0.0) / among.size }
+          weights = weights.zip(slopes).map { |weight, slope| weight + RATE * (slope.to_f - PULL * weight) }
+        end
+
+        weights
+      end
+
+      # Where the weights would have to go to make the right meters likelier.
+      sig { params(piece: Piece, weights: T::Array[Float]).returns(T::Array[Float]) }
+      def self.slope_of(piece, weights:)
+        shares = likely(piece.answers, weights:)
+        right = right_for(piece.meter)
+        sure = right.sum(0.0) { |index| shares.fetch(index) }
+        pulls = shares.each_with_index.map { |share, index| (right.include?(index) ? share / sure : 0.0) - share }
+        piece
+          .answers
+          .zip(pulls)
+          .map { |list, pull| list.map { |answer| answer * pull.to_f } }
+          .transpose
+          .map { |list|
+            list.sum(0.0)
+          }
+      end
+
+      # How likely each candidate is.
+      sig { params(answers: T::Array[T::Array[Float]], weights: T::Array[Float]).returns(T::Array[Float]) }
+      def self.likely(answers, weights:)
+        worth = answers.map { |list| Judge.worth(list, weights:) }
+        best = worth.max.to_f
+        shares = worth.map { |one| Math.exp(one - best) }
+        shares.map { |share| share / shares.sum(0.0) }
+      end
+
+      # The share of the pieces whose meter is right, when the weights come from the others.
+      sig { returns(Float) }
+      def self.right
+        found = FOLDS.times.sum { |fold|
+          kept, others = pieces.each_with_index.partition { |_, index| index % FOLDS == fold }.map { |list|
+            list.map(&:first)
+          }
+          weights = fit(T.must(others))
+          T.must(kept).count { |piece| right?(piece, weights:) }
+        }
+        found.fdiv(pieces.size)
+      end
+
+      sig { params(piece: Piece, weights: T::Array[Float]).returns(T::Boolean) }
+      def self.right?(piece, weights:)
+        shares = likely(piece.answers, weights:)
+        names = Judge::CANDIDATES.map(&:to_s)
+        best = names.uniq.max_by { |name| shares.zip(names).sum(0.0) { |share, one| one == name ? share : 0.0 } }
+        right_for(piece.meter).any? { |index| names[index] == best }
+      end
+
+      sig { returns(T::Hash[String, [Float, Float]]) }
+      def self.weights
+        fit.zip(Judge::WEIGHTS).each_with_index.to_h { |(found, used), index|
+          ["meter, answer #{index + 1}", [found, used.to_f]]
+        }
+      end
+    end
+
     # What composers wrote over their music, by what it sounds like.
 
     module Characters
@@ -510,6 +613,7 @@ if $PROGRAM_NAME == __FILE__
       )
     )
   }
+  puts(format("Meters right in pieces it wasn't fitted to: %d%%", 100 * Corpus::Observations::Meters.right))
   outdated = Corpus::Observations.outdated
   puts(outdated.empty? ? "Every weight is what was observed." : "Not what was observed: #{outdated.join("; ")}")
   exit(outdated.empty?)

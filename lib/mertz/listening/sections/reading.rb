@@ -60,8 +60,11 @@ module Mertz
         sig { returns(Grid) }
         attr_reader :grid
 
+        # After the measures that are alike have vouched for each other.
         sig { returns(T::Array[Struck]) }
-        def notes = @strikes.notes
+        def notes
+          @notes ||= T.let(Passages.new(@ear, grid: @grid, strikes: @strikes).notes, T.nilable(T::Array[Struck]))
+        end
 
         sig { returns(Key) }
         def key

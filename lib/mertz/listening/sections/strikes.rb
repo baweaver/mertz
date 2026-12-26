@@ -151,7 +151,7 @@ module Mertz
           return before.to_f if part < NEAR
           return before + 1.0 if part > 1 - NEAR
 
-          clear = @ear.onset(pitch, row:) >= BETWEEN && @grid.length_at(step) > Meters::SIXTEENTH
+          clear = @ear.onset(pitch, row:) >= BETWEEN && @grid.length_at(step) > MeterJudge::SIXTEENTH
           before + 0.5 if clear
         end
 

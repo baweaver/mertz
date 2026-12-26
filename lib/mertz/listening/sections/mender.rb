@@ -4,8 +4,9 @@
 module Mertz
   module Listening
     module Sections
-      # Mends a song where a tab of it sounds wrong, going back to the recording for what is
-      # missing. It never makes a note up.
+      # Mends a song where a tab of it sounds wrong. It only takes notes away or moves them. What is
+      # missing comes from measures that are alike, in Repeats. To fill a gap with the loudest sound in
+      # it struck what was still ringing again and again.
       class Mender
         extend T::Sig
 
@@ -16,10 +17,6 @@ module Mertz
 
         # Semitones from the notes around it that a note of the tune may be.
         NEAR = 7
-
-        # The faintest start and sound to put into dead space.
-        FAINT = 0.14
-        FAINT_SOUND = 0.18
 
         # After so many rounds hardly anything changes.
         ROUNDS = 2
@@ -76,8 +73,6 @@ module Mertz
             drop(tune, others) { |start, _| in_burst?(start, tick) }
           when :hop
             settle(tune, others:, tick:)
-          when :dead_space
-            others.concat(heard_between(tick, oddity.stop))
           end
         end
 
@@ -114,21 +109,6 @@ module Mertz
             tune[index] = [start, stop, moved]
           else
             others << T.must(tune.delete_at(index))
-          end
-        end
-
-        # The strongest note on each step at which the recording starts something.
-        sig { params(from: Integer, to: Integer).returns(Spans) }
-        def heard_between(from, to)
-          @grid.steps_between(from, to).filter_map do |step|
-            row = @ear.row_at(@grid.time_of(step))
-            next if @witness.starts.none? { |start| (start - row).abs <= Witness::APART + 1 }
-
-            pitch = T.must(Ear::PITCHES.max_by { |one| @ear.struck(one, row:) * @ear.loudness(one, row:) })
-            next if @ear.struck(pitch, row:) < FAINT || @ear.loudness(pitch, row:) < FAINT_SOUND
-
-            start = @grid.tick_of(step)
-            [start, [start + Arranging::EIGHTH, to].min, pitch]
           end
         end
       end

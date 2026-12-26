@@ -116,6 +116,8 @@ module Mertz
         @keep_height = keep_height
         @ceiling = T.let(ceiling.to_f, Float)
         @highlights = T.let(highlights, T::Array[T::Range[Integer]])
+        @drones = T.let(Drones.of(tab), T::Set[Strike])
+        @lines = T.let(tab.markings.lines - @drones, T::Set[Strike])
         @lead = T.let(tab.markings.lead.empty? ? tops : tab.markings.lead, T::Hash[Integer, Integer])
         @height = T.let(Height.new(tab, lead: @lead), Height)
         @levels = T.let({}, T::Hash[Measure, Integer])
@@ -448,14 +450,9 @@ module Mertz
         tune = @lead[step.tick]
         low = step.ends.keys.min
         step.ends.map do |pitch, stop|
-          role = if pitch == tune
-            :tune
-          elsif pitch == low && pitch < BASS_BELOW
-            :bass
-          else
-            @tab.markings.lines.include?([step.tick, pitch]) ? :line : :inner
-          end
-
+          bass = pitch == low && pitch < BASS_BELOW
+          role = pitch == tune ? :tune : bass ? :bass : :inner
+          role = :line if role == :inner && @lines.include?([step.tick, pitch])
           Part.new(start: step.tick, stop:, pitch:, role:)
         end
       end
@@ -540,9 +537,15 @@ module Mertz
         return [] if level >= INNER || (level >= INNER_OFF_BEAT && !on_beat)
 
         names = around.map { |note| note.pitch % OCTAVE }
-        notes = notes.reject { |note| names.include?(note.pitch % OCTAVE) } if level >= DOUBLINGS
+        if level >= DOUBLINGS
+          notes = notes.reject { |note| names.include?(note.pitch % OCTAVE) || drones?(note) }
+        end
+
         level >= CROWDED ? most_telling(notes, bass: around.map(&:pitch).min) : notes
       end
+
+      sig { params(note: Part).returns(T::Boolean) }
+      def drones?(note) = @drones.include?([note.start, note.pitch])
 
       # Whether no chord is crowded as it is, and no phrase is too high.
       sig { returns(T::Boolean) }

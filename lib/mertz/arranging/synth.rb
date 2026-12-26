@@ -76,7 +76,10 @@ module Mertz
       sig { params(tab: Tab, others: T::Array[Tab]).void }
       def initialize(tab, others: [])
         @notes = T.let(
-          [tab, *others].flat_map { |part| part.steps.flat_map { |step| sounding(step, tab: part) } },
+          [tab, *others].flat_map { |part|
+            drones = Drones.of(part)
+            part.steps.flat_map { |step| sounding(step, tab: part, drones:) }
+          },
           T::Array[SoundingNote]
         )
       end
@@ -101,18 +104,20 @@ module Mertz
 
       private
 
-      sig { params(step: Step, tab: Tab).returns(T::Array[SoundingNote]) }
-      def sounding(step, tab:)
+      sig { params(step: Step, tab: Tab, drones: T::Set[Strike]).returns(T::Array[SoundingNote]) }
+      def sounding(step, tab:, drones:)
         start = tab.clock.seconds_at(step.tick)
         lead = tab.markings.lead
         tune = lead.empty? ? step.shape.pitches.max : lead[step.tick]
         step.shape.pitches.map do |pitch|
           length = tab.clock.seconds_at(step.ends.fetch(pitch)) - start
+          part = pitch == tune ? 1.0 : ACCOMPANIMENT
+          part *= Drones::QUIETER if drones.include?([step.tick, pitch])
           SoundingNote.new(
             start:,
             length:,
             pitch:,
-            loudness: loudness_at(step.tick, tab:) * (pitch == tune ? 1 : ACCOMPANIMENT)
+            loudness: loudness_at(step.tick, tab:) * part
           )
         end
       end

@@ -45,6 +45,9 @@ module Mertz
         # In ticks: how near a note that was heard has to be to be played in a place.
         NEAR = T.let(BEAT / 4, Integer)
 
+        # In ticks: how soon the same note may come again.
+        AGAIN = T.let(EIGHTH, Integer)
+
         # Semitones that rub, within an octave.
         RUBS = T.let([1, 11].freeze, T::Array[Integer])
 
@@ -87,7 +90,7 @@ module Mertz
         def call
           voices = VoiceLeading.new(@tune)
           chosen = @measures.zip(best_way).flat_map { |measure, choice| led(T.must(choice).notes, measure:, voices:) }
-          ringing(clear(chosen.sort))
+          ringing(steady(clear(chosen.sort)))
         end
 
         private
@@ -326,6 +329,21 @@ module Mertz
             index = (@tune.bsearch_index { |sung, _, _| sung > start } || @tune.size) - 1
             _, stop, sung = @tune[index] if index >= 0
             sung && T.must(stop) > start && RUBS.include?((sung - pitch).abs % OCTAVE)
+          end
+        end
+
+        # Without notes that come again before the last one could be heard. On a guitar that is a stutter.
+        sig { params(notes: Spans).returns(Spans) }
+        def steady(notes)
+          return notes if @freedom < THINNED
+
+          sung = @tune.group_by(&:last).transform_values { |same| same.map(&:first) }
+          last = T.let({}, T::Hash[Integer, Integer])
+          notes.select do |start, _, pitch|
+            before = last[pitch]
+            again = before && start - before < AGAIN
+            last[pitch] = start unless again
+            !again && sung.fetch(pitch, []).none? { |other| (other - start).abs < AGAIN }
           end
         end
 

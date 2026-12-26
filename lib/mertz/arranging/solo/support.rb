@@ -23,10 +23,12 @@ module Mertz
         HEIGHT = 0.25
 
         # What it costs the solver to leave a note out: a bass, a note of an inner
-        # voice, one that is new to the chord, and one that is in it already.
+        # voice, one that is new to the chord, one that
+        # drones, and one that is in it already.
         BASS_PRICE = 14
         LINE_PRICE = 12
         NEW_PRICE = 9
+        DRONE_PRICE = 4
         DOUBLED_PRICE = 1
 
         # The same for an inner note in a duet, where the other guitar fills in too.
@@ -50,6 +52,9 @@ module Mertz
           @measures = measures
           @lowest = lowest
           @ceiling = T.let(BASS_BELOW + [shift, 0].max, Integer)
+          sung = tune.to_set { |note| [note.start, note.pitch] }
+          under = played.map(&:span).reject { |start, _, pitch| sung.include?([start, pitch]) }
+          @drones = T.let(Drones.in(under), T::Set[Strike])
           @struck = T.let(played.group_by(&:start).sort.to_h, T::Hash[Integer, Line])
         end
 
@@ -164,7 +169,12 @@ module Mertz
             Sounding.new(start: tick, stop: note.stop, pitch:) if pitch
           }
           names = [top, low].compact.map { |pitch| pitch % OCTAVE }
-          priced(fitting.uniq { |note| note.pitch % OCTAVE }, names:, line: @lines.fetch(tick, []))
+          priced(
+            fitting.uniq { |note| note.pitch % OCTAVE },
+            names:,
+            line: @lines.fetch(tick, []),
+            drones: drones_at(tick, notes:)
+          )
         end
 
         # The notes that are neither the tune nor the bass, which would only double themselves.
@@ -174,19 +184,25 @@ module Mertz
           notes.reject { |note| sung_at(tick).include?(note.pitch) || note.pitch == under }
         end
 
-        # names are those that the chord has already, and line those of the inner voices.
+        # The names of the notes that drone there.
+        sig { params(tick: Integer, notes: Line).returns(T::Array[Integer]) }
+        def drones_at(tick, notes:)
+          notes.map(&:pitch).select { |pitch| @drones.include?([tick, pitch]) }.map { |pitch| pitch % OCTAVE }
+        end
+
+        # names are those that the chord has already, line those of the inner voices, and drones those that
+        # come back over and over. The dearest come first, and of those the highest.
         sig do
-          params(notes: Line, names: T::Array[Integer], line: T::Array[Integer])
+          params(notes: Line, names: T::Array[Integer], line: T::Array[Integer], drones: T::Array[Integer])
             .returns(T::Array[[Sounding, Integer]])
         end
-        def priced(notes, names:, line:)
-          inside, others = notes.partition { |note| line.include?(note.pitch % OCTAVE) }
-          doubled, fresh = others.partition { |note| names.include?(note.pitch % OCTAVE) }
-          [
-            *inside.sort_by { |note| -note.pitch }.map { |note| [note, LINE_PRICE] },
-            *fresh.sort_by { |note| -note.pitch }.map { |note| [note, NEW_PRICE] },
-            *doubled.sort_by { |note| -note.pitch }.map { |note| [note, DOUBLED_PRICE] }
-          ]
+        def priced(notes, names:, line:, drones:)
+          kinds = {DRONE_PRICE => drones, LINE_PRICE => line, DOUBLED_PRICE => names}
+          found = notes.map { |note|
+            price, = kinds.find { |_, list| list.include?(note.pitch % OCTAVE) }
+            [note, price || NEW_PRICE]
+          }
+          found.sort_by { |note, price| [-price, -note.pitch] }
         end
 
         # A dissonance stays where it was written if it is high enough to be clear.

@@ -9,8 +9,12 @@ module Mertz
     #   Pulse     the shortest steady step, and where it changes
     #   Meters    how many steps each section has in a measure
     #   Barlines  where each measure starts, though the pulse may slip
+    #   MeterJudge  which meter fits a section best
     #   Grid      steps as measures, ticks and tempos
     #   Strikes   the notes on those steps, and the flourishes between them
+    #   Repeats   measures that are alike, which vouch for each other
+    #   RhythmBook  the few rhythms that a piece is made of
+    #   Passages  the notes after that
     #   Melody    which of the notes are the tune
     #   Loudness  how loud each measure is, as dynamics
     #   Alignment finds the same place in two recordings, by their harmony
@@ -30,8 +34,12 @@ require_relative "sections/ear"
 require_relative "sections/pulse"
 require_relative "sections/barlines"
 require_relative "sections/meters"
+require_relative "sections/meter_judge"
 require_relative "sections/grid"
 require_relative "sections/strikes"
+require_relative "sections/repeats"
+require_relative "sections/rhythm_book"
+require_relative "sections/passages"
 require_relative "sections/melody"
 require_relative "sections/loudness"
 require_relative "sections/alignment"

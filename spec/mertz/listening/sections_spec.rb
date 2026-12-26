@@ -158,18 +158,13 @@ module Mertz
           expect(witness.there?(tick, pitch: pitch + 1)).to(be(false))
         end
 
-        it "gets dead space filled with what was heard, and nothing else" do
-          empty = -> (tick) { tick.between?(8 * Arranging::BEAT, 11 * Arranging::BEAT) }
-          tracks = song.tracks.map { |track| track.reject { |start, _, _| empty.call(start) } }
-          holed = Arranging::Midi::Song.new(tracks:, tempos: song.tempos, meters: song.meters, keys: song.keys)
-          tab = tab_from(holed)
-          witness = Sections::Witness.for(heard, tab:)
-          oddities = Arranging::Oddities.in(tab, witness:)
-          expect(oddities.map(&:kind)).to(include(:dead_space))
-          mended = Sections::Mender.new(heard, witness:).call(holed, oddities:)
-          back = mended.notes - holed.notes
-          expect(back).not_to(be_empty)
-          expect(back.map(&:last) - song.notes.map(&:last)).to(be_empty)
+        it "has nothing put into it that wasn't heard as a note" do
+          mended = Sections::Mender.song_of(heard, title: "Heard")
+          expect(
+            mended.notes.map { |start, _, pitch| [start, pitch] } -
+              song.notes.map { |start, _, pitch| [start, pitch] }
+          )
+            .to(be_empty)
         end
 
         # Nothing in it comes back, so the wrong place is really wrong.

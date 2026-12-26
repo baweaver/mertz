@@ -68,8 +68,11 @@ module Mertz
         sig { returns(Integer) }
         def home
           major = FIFTHS_IN_SEMITONE * T.must(keys.last).last % OCTAVE
+          minor = (major + RELATIVE_MINOR) % OCTAVE
           ending = last_bass
-          return ending if ending && [major, (major + RELATIVE_MINOR) % OCTAVE].include?(ending)
+          # A minor chord may end with its third in the bass, which is the home note of the major key.
+          return minor if ending == major && ends_on?(minor) && !ends_on?((major + FIFTHS_IN_SEMITONE) % OCTAVE)
+          return ending if ending && [major, minor].include?(ending)
 
           weights = Array.new(OCTAVE, 0.0)
           notes.each { |start, stop, pitch| weights[pitch % OCTAVE] += stop - start }
@@ -79,9 +82,18 @@ module Mertz
         # The name of the lowest note that sounds at the very end.
         sig { returns(T.nilable(Integer)) }
         def last_bass
-          finish = notes.map { |_, stop, _| stop }.max or return
-          low = notes.select { |_, stop, _| stop > finish - BEAT }.map(&:last).min
+          low = last_pitches.min
           low % OCTAVE if low
+        end
+
+        # Whether a note of this name sounds at the very end.
+        sig { params(name: Integer).returns(T::Boolean) }
+        def ends_on?(name) = last_pitches.any? { |pitch| pitch % OCTAVE == name }
+
+        sig { returns(T::Array[Integer]) }
+        def last_pitches
+          finish = notes.map { |_, stop, _| stop }.max or return []
+          notes.select { |_, stop, _| stop > finish - BEAT }.map(&:last)
         end
 
         # With another key signature, in sharps or minus flats.

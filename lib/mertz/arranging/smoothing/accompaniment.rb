@@ -153,12 +153,17 @@ module Mertz
           return [choice([], heard:, sung:, measure:)] if heard.empty? && sung.empty?
 
           chord = chord_in(measure)
-          figures = chord.empty? ? [] : @manner.figures.map { |step| figure(measure, chord:, heard:, sung:, step:) }
+          figures = chord.empty? ? [] : steps.map { |step| figure(measure, chord:, heard:, sung:, step:) }
           with_bass = chord.empty? ? [] : [
             grounded(thinned(heard, measure:), chord:, length: measure.stop - measure.start)
           ]
           [thinned(heard, measure:), *with_bass, *figures].map { |notes| choice(notes, heard:, sung:, measure:) }
         end
+
+        # A demanding piece may move in eighths too, whatever its character. How busy the song is
+        # decides between them.
+        sig { returns(T::Array[Integer]) }
+        def steps = @full ? [*@manner.figures, EIGHTH].uniq : @manner.figures
 
         # In ticks from the start of the measure.
         sig { params(line: Spans, measure: Measure).returns(Spans) }

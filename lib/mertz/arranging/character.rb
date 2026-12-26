@@ -89,7 +89,7 @@ module Mertz
         @clock = T.let(Clock.new(song.tempos.map { |tick, bpm| [tick.to_i, bpm] }), Clock)
       end
 
-      # A tab has the tempo that somebody chose.
+      # A tab may come from a recording, where nobody wrote a tempo down, so only what sounds counts.
       sig { params(tab: Tab).returns(Character) }
       def self.of(tab)
         spans = tab.steps.flat_map { |step| step.ends.map { |pitch, stop| [step.tick, stop, pitch] } }
@@ -99,7 +99,7 @@ module Mertz
           meters: tab.measures.map { |measure| [measure.start, *measure.meter] },
           keys: [[0.0, tab.key]]
         )
-        new(song)
+        new(song, written: false)
       end
 
       # From below 0, calm, to above it.

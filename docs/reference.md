@@ -180,6 +180,8 @@ An arrangement leans into the character of the piece. Mertz hears two things tha
 | Stormy: lively and dark | In the middle | Eighths or quarters, with fuller chords |
 | Somber: calm and dark | Low, over its bass | Quarters or halves |
 
+A demanding piece may move in eighths too, whatever its character. How busy the song is decides.
+
 In 325 pieces, Mertz tells lively music from calm 84 times in 100, going by what the composers wrote over it, such as *agitato* or *tranquillo*, and light music from dark 82 times.
 
 The tune changes octave [where a phrase starts](research.md), and only goes past the seventh fret for the climax: the four measures that are loudest, highest and fullest together. A demanding piece gets a second voice in the middle, so that it isn't easier than it deserves.

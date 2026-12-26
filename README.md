@@ -30,6 +30,7 @@ gem install mertz
 | A file for [MuseScore](https://musescore.org) or [Guitar Pro](https://en.wikipedia.org/wiki/Guitar_Pro) | `mertz song.mid -o song.musicxml` |
 | Something easier | `mertz song.mid --difficulty 4`, from 1 to 10 |
 | Which finger plucks each string | It's on the page, as p, i, m and a |
+| Exercises for the hardest measures | `mertz song.mid --practice` |
 | [Tremolo](docs/reference.md#tremolo-and-harmonics) on the long notes | `mertz song.mid --tremolo` |
 | [Harmonics](docs/reference.md#tremolo-and-harmonics) for slow, high notes | `mertz song.mid --harmonics` |
 | A version for each level | `mertz song.mid --levels` |

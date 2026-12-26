@@ -19,6 +19,7 @@ Give `--tuning`, `--transpose`, `--capo`, `--pickup`, `--key` or `--bpm` to over
 | `.pdf` | Tab with measures, and stems that show the rhythm |
 | `.txt` | Text tab, one column for each note or chord |
 | `.musicxml` | Notation and tab for a notation program |
+| `.json` | A web page or another program that draws or plays it |
 | `.mid` | The notes as the tab plays them |
 | `.wav`, `.mp3` | The tab played on a [synthesized string](https://en.wikipedia.org/wiki/Karplus%E2%80%93Strong_string_synthesis), dry and without a player's touch. MP3 needs [LAME](https://lame.sourceforge.io) or [FFmpeg](https://ffmpeg.org) |
 
@@ -44,6 +45,10 @@ It keeps the whole tune, lets low bells ring on open strings while the hand move
 Under the strings are the letters of the [plucking hand](https://en.wikipedia.org/wiki/Classical_guitar_technique#Plucking_hand): p for the thumb, i for the index, m for the middle and a for the ring finger, from the lowest string up. A measure that goes on with the pattern of the one before it has none. The `.musicxml` file has them on every note, and the fingers of the fretting hand as well.
 
 The thumb takes the basses, higher strings go to fingers further from it, and fingers take turns. Compared with 1,900 notes that people fingered in 38 scores, Mertz agrees about thumb or finger for 90% of them, and about the exact finger for 62%. Where it differs, there is often more than one good answer.
+
+## Practice
+
+`--practice` writes a second file next to the tab, such as `song-guitar-practice.pdf`. It takes the three hardest measures, the easiest of them first, and gives each up to three exercises: the plucking alone on open strings, twice; the change of chord that needs the most fingers to jump, back and forth; and the whole measure twice, at 60% of the tempo. With `-o song.mp3` you can play along.
 
 ## Tremolo and harmonics
 

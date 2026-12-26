@@ -48,6 +48,9 @@ module Mertz
         if @options.levels
           named = maker.levels.transform_keys { |name| name == :main ? "" : "-#{name}" }
           each_tab(named, source:, maker:)
+        elsif @options.practice
+          tab = maker.tab
+          each_tab({"" => tab, "-practice" => Arranging::Practice.new(tab).call}, source:, maker:)
         elsif @options.duet
           duet(maker.duet, source:, maker:)
         elsif @options.segments

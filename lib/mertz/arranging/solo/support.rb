@@ -14,6 +14,9 @@ module Mertz
         # The fewest semitones between the tune, the notes between and the bass.
         CLEARANCE = 3
 
+        # G3. From here on up, two notes next to each other are a color and not a blur.
+        CLEAR = 55
+
         # What it costs a bass line to change octave, and to lie a semitone above the lowest
         # string.
         LEAP = 24.0
@@ -65,12 +68,16 @@ module Mertz
         def lowest_notes
           @struck.filter_map do |tick, notes|
             low = T.must(notes.min_by(&:pitch))
-            next if low.pitch >= @ceiling
+            next if low.pitch >= @ceiling || sung_at(tick).include?(low.pitch)
             next if @played.any? { |note| note.start < tick && note.at?(tick) && note.pitch < low.pitch }
 
             low
           end
         end
+
+        # What the tune strikes at a moment. The same note can't be its own accompaniment.
+        sig { params(tick: Integer).returns(T::Array[Integer]) }
+        def sung_at(tick) = @tune.select { |note| note.start == tick }.map(&:pitch)
 
         # The octave for each note that keeps the shape of the line, changing only where a note
         # would be out of reach or run into the tune.
@@ -143,12 +150,19 @@ module Mertz
           top = tune_at(tick)&.pitch
           low = bass.find { |note| note.start == tick }&.pitch
           floor = (low || @lowest) + CLEARANCE
-          fitting = notes.filter_map { |note|
+          fitting = left_over(notes, tick:, low:).filter_map { |note|
             pitch = inner_pitch(note.pitch, top:, floor:)
             Sounding.new(start: tick, stop: note.stop, pitch:) if pitch
           }
           names = [top, low].compact.map { |pitch| pitch % OCTAVE }
           priced(fitting.uniq { |note| note.pitch % OCTAVE }, names:)
+        end
+
+        # The notes that are neither the tune nor the bass, which would only double themselves.
+        sig { params(notes: Line, tick: Integer, low: T.nilable(Integer)).returns(Line) }
+        def left_over(notes, tick:, low:)
+          under = notes.map(&:pitch).min if low
+          notes.reject { |note| sung_at(tick).include?(note.pitch) || note.pitch == under }
         end
 
         # names are those that the chord has already.
@@ -163,12 +177,20 @@ module Mertz
           ]
         end
 
+        # A dissonance stays where it was written if it is high enough to be clear.
+        sig { params(pitch: Integer, top: T.nilable(Integer), floor: Integer).returns(T::Boolean) }
+        def close?(pitch, top:, floor:)
+          pitch >= CLEAR && pitch < (top || HIGHEST_PITCH) && pitch > floor - CLEARANCE
+        end
+
         # In the octave that fits between the two, or nil if there is none.
         sig do
           params(pitch: Integer, top: T.nilable(Integer), floor: Integer)
             .returns(T.nilable(Integer))
         end
         def inner_pitch(pitch, top:, floor:)
+          return pitch if close?(pitch, top:, floor:)
+
           most = top ? top - CLEARANCE : HIGHEST_PITCH
           pitch -= OCTAVE while pitch > most
           pitch += OCTAVE while pitch < floor

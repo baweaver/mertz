@@ -13,7 +13,7 @@ module Mertz
       # Those that hold sound, where several guitars can be heard at once.
       SOUNDS = T.let(%w[.wav .mp3].freeze, T::Array[String])
 
-      KINDS = T.let(%w[.txt .pdf .musicxml .mid .wav .mp3].freeze, T::Array[String])
+      KINDS = T.let(%w[.txt .pdf .musicxml .mid .wav .mp3 .json].freeze, T::Array[String])
 
       # In thousands of bits a second.
       BITRATE = "64"
@@ -62,7 +62,7 @@ module Mertz
         when ".mp3"
           mp3(Synth.new(tab, others:).to_wav)
         else
-          tab.musicxml
+          kind == ".json" ? TabData.new(tab).to_s : tab.musicxml
         end
       end
 

@@ -53,6 +53,20 @@ module Mertz
         expect(line.min).to be >= 40
       end
 
+      it "doesn't double a tune that is by itself" do
+        tune = [67, 65, 64, 62].each_with_index.map { |pitch, index| [index * BEAT, (index + 1) * BEAT, pitch] }
+        source = blank_song.with(tracks: [tune])
+        tab = Solo::Reducer.new(source, title: "x", tune: :top).call(tuning: "standard", transpose: 0)
+        expect(tab.steps.map { |step| step.shape.pitches }).to eq([[67], [65], [64], [62]])
+      end
+
+      it "keeps a dissonance next to its neighbor" do
+        tune, *under = [67, 60, 59, 45].map { |pitch| Solo::Sounding.new(start: 0, stop: BAR, pitch:) }
+        measures = Measure.count([[0, 4, 4]], finish: BAR)
+        support = Solo::Support.new([tune], played: [tune, *under], measures:, shift: 0, lowest: 40)
+        expect(support.inner(most: 3).map { |note, _| note.pitch }).to contain_exactly(59, 60)
+      end
+
       it "shares the notes between two guitars" do
         first, second = Solo::Reducer.new(song, title: "x", tune: :voice).duet(tuning: "standard", transpose: 0)
         expect(first.markings.lead.keys).to eq([0, BAR, 3 * BAR])

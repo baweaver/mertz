@@ -137,6 +137,7 @@ module Mertz
         on.on("--segments", "only the longest parts that are below ABRSM Grade 6") {
           @options.segments = true
         }
+        on.on("--practice", "also exercises for the hardest measures") { @options.practice = true }
         on.on("--duet", "for two guitars, the tune and the accompaniment") {
           @options.duet = true
         }

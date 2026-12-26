@@ -22,6 +22,10 @@ module Mertz
       sig { params(tick: Integer).returns(Float) }
       def seconds_at(tick) = @known[tick] ||= count(tick)
 
+      # The beats per minute at a tick.
+      sig { params(tick: Integer).returns(Float) }
+      def bpm_at(tick) = T.must(@tempos.reverse.find { |at, _| at <= tick } || @tempos.first).last
+
       private
 
       sig { params(tick: Integer).returns(Float) }

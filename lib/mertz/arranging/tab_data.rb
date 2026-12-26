@@ -1,0 +1,85 @@
+# typed: strict
+# frozen_string_literal: true
+
+require "json"
+
+module Mertz
+  module Arranging
+    # A tab as JSON, for a web page or another program that draws or plays it. Times are in
+    # ticks, and BEAT of them make a quarter note. Strings count from 0, the lowest.
+    class TabData
+      extend T::Sig
+
+      Data = T.type_alias { T::Hash[Symbol, T.untyped] }
+
+      sig { params(tab: Tab).void }
+      def initialize(tab)
+        @tab = tab
+      end
+
+      sig { returns(String) }
+      def to_s = JSON.generate(to_h)
+
+      sig { returns(Data) }
+      def to_h = {**facts, **music}
+
+      private
+
+      sig { returns(Data) }
+      def facts
+        {
+          title: @tab.title,
+          tuning: @tab.tuning,
+          capo: @tab.result.capo,
+          key: @tab.key,
+          difficulty: @tab.grade.strain.round(1),
+          grade: Abrsm.estimate(@tab).round(1),
+          hardest: Spikes.of(@tab).places.map(&:minmax)
+        }
+      end
+
+      sig { returns(Data) }
+      def music
+        {
+          beat: BEAT,
+          tempos: @tab.clock.tempos.map { |tick, bpm| [tick.round, bpm.round(1)] },
+          measures: @tab.measures.map { |measure| measure(measure) },
+          cues: @tab.markings.cues.map { |cue| cue(cue) },
+          steps: @tab.steps.map { |step| step(step) }
+        }
+      end
+
+      sig { params(cue: Cue).returns(Data) }
+      def cue(cue)
+        {at: cue.tick, words: cue.words, dynamic: cue.dynamic, hairpin: cue.hairpin}.compact
+      end
+
+      sig { params(measure: Measure).returns(Data) }
+      def measure(measure)
+        {number: measure.number, start: measure.start, stop: measure.stop, meter: measure.meter}
+      end
+
+      # Each note with what to print for it, which finger frets it and which one plucks it. The
+      # tune is marked where Mertz knows it.
+      sig { params(step: Step).returns(Data) }
+      def step(step)
+        pluck = @tab.plucks[step.tick]
+        notes = step.shape.places.map do |place|
+          pitch, string, fret = place
+          {
+            string:,
+            fret:,
+            pitch:,
+            stop: step.ends.fetch(pitch),
+            label: (@tab.fret_label(place, tick: step.tick) if @tab.harmonic?(place, tick: step.tick)),
+            finger: step.shape.fingers[string],
+            pluck: (pluck.finger(string) if pluck && pluck.grasp.key?(string)),
+            tune: (true if @tab.markings.lead[step.tick] == pitch)
+          }.compact
+        end
+
+        {at: step.tick, notes:}
+      end
+    end
+  end
+end

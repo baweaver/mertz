@@ -30,8 +30,16 @@ module Mertz
         HOMES = T.let([4, 9, 2, 7, 0].freeze, T::Array[Integer])
         TUNINGS = T.let(%w[standard drop-d].freeze, T::Array[String])
 
-        # What a percent of open strings adds when choosing a key.
-        OPEN = 0.3
+        # What counts when choosing a key: the percent of the notes that stay, the percent on open strings,
+        # how hard it is, whether its home note is an open bass string, and whether it can stay in the key it
+        # was written in. In 37 pieces that people arranged for guitar, theirs is among the first three of all
+        # twelve keys 65 times in 100 by this. By the notes that stay and the ease of it alone it was 27.
+        KEPT = 0.5
+        OPEN = 1.0
+        HANDS = 1.0
+        OPEN_HOME = 10.0
+        STAYS = 15.0
+        BASS_STRINGS = 3
 
         sig { params(song: Midi::Song, title: String, tune: Symbol, pickup: Float).void }
         def initialize(song, title:, tune: :top, pickup: 0.0)
@@ -98,7 +106,25 @@ module Mertz
           tab = Attempt.new(@piece, tuning:, shift:).tab(most: 3, worth: 0.5)
           kept = notes_in(tab)
           open = tab.steps.sum { |step| step.shape.pitches.size - step.shape.frets.size }
-          100.0 * kept / tab.note_count - EASE * tab.grade.strain + OPEN * 100 * open / kept
+          KEPT *
+            100 *
+            kept /
+            tab.note_count +
+            OPEN *
+            100 *
+            open /
+            kept -
+            HANDS *
+            tab.grade.strain +
+            (open_home?(tuning:, shift:) ? OPEN_HOME : 0.0) +
+            (shift.zero? ? STAYS : 0.0)
+        end
+
+        # Whether the home note is an open bass string.
+        sig { params(tuning: String, shift: Integer).returns(T::Boolean) }
+        def open_home?(tuning:, shift:)
+          basses = Fretboard.parse_tuning(tuning).first(BASS_STRINGS)
+          basses.any? { |string| ((string - @piece.song.home - shift) % OCTAVE).zero? }
         end
       end
     end

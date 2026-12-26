@@ -21,6 +21,9 @@ module Mertz
       class Song < T::Struct
         extend T::Sig
 
+        # Semitones from a major key up to the minor one with the same signature.
+        RELATIVE_MINOR = 9
+
         const :tracks, T::Array[T::Array[[Tick, Tick, Integer]]]
 
         # Tick, beats per minute.
@@ -59,12 +62,26 @@ module Mertz
           [*marks, *words.map { |tick, said| Cue.new(tick:, words: said) }].sort_by(&:tick)
         end
 
-        # The pitch class of the note it is at home on, going by which notes last longest.
+        # The pitch class of the note it is at home on. Music ends there, with that note in the bass. If the
+        # key signature agrees, that settles it, though another note may sound for longer, such as the one
+        # that repeats all through Asturias. Otherwise it goes by which notes last longest.
         sig { returns(Integer) }
         def home
+          major = FIFTHS_IN_SEMITONE * T.must(keys.last).last % OCTAVE
+          ending = last_bass
+          return ending if ending && [major, (major + RELATIVE_MINOR) % OCTAVE].include?(ending)
+
           weights = Array.new(OCTAVE, 0.0)
           notes.each { |start, stop, pitch| weights[pitch % OCTAVE] += stop - start }
           Key.from_weights(weights, signature: T.must(keys.first).last).tonic_pc
+        end
+
+        # The name of the lowest note that sounds at the very end.
+        sig { returns(T.nilable(Integer)) }
+        def last_bass
+          finish = notes.map { |_, stop, _| stop }.max or return
+          low = notes.select { |_, stop, _| stop > finish - BEAT }.map(&:last).min
+          low % OCTAVE if low
         end
 
         # With another key signature, in sharps or minus flats.

@@ -7,6 +7,7 @@
 - `--odd` says how much a tab sounds like music that somebody wrote.
 - The main version of `--levels` is as hard for a guitarist as the music is for the player it was written for, up to 5.8. The ceiling comes from 299 guitar pieces that examination boards have graded, and used to be 4.5 for everything.
 - The harder the original, the more voices a tab keeps. From about Grade 6 it has one line between the tune and the bass, and from about Grade 8 two, such as the second violin and the viola of an orchestra.
+- Without `--transpose`, a tune goes to the key that people would choose more often: one with many open strings and an open bass string for its home note, or the one it is in.
 - `--tune found` finds the tune of a piano score by how it moves, and keeps it in the frets that suit the piece. A tune no longer goes to an octave where its accompaniment would lie above it.
 - Trills that a file writes out become one turn and a long note, and a passage in octaves is as low as the guitar goes.
 - What comes back in a recording comes out the same. Measures that are alike, in any key, vouch for each other's notes, and every measure is put in one of the few rhythms that the piece is made of.

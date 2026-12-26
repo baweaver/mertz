@@ -54,6 +54,8 @@ module Mertz
         data = JSON.parse(Export.contents(tab, kind: ".json"), symbolize_names: true)
         expect(data).to include(title: "study", beat: BEAT, tuning: tab.tuning)
         expect(data[:steps].map { |step| step[:at] }).to eq([0, 48])
+        expect(data[:effort]).to include(notes: 3, highest: 1, musicality: {})
+        expect(data[:effort][:bars].size).to eq(data[:measures].size)
         expect(data[:steps].first[:notes].first).to include(string: 1, fret: 0, stop: 96, pluck: "p")
       end
     end

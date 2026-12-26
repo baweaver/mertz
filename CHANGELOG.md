@@ -20,6 +20,7 @@
 - The page shows which finger plucks each string, as p, i, m and a. MusicXML files have the fingers of both hands.
 - `--insights` says what a piece takes to play well: the techniques, in which measures and how to practice them, what to know about the music, and what to learn first.
 - `--practice` adds a sheet of exercises for the three hardest measures: the plucking on open strings, the worst change of chord, and the measure itself at 60% of the tempo.
+- `-o song.json` has every number behind the difficulty, and how hard each measure is.
 - `-o song.json` writes a tab as data, for a web page to draw and play.
 - `--tune` no longer doubles a tune that is by itself, and keeps dissonances where they were written, as people do in 37 arrangements it was compared with.
 - `--tremolo` plucks long notes of the tune over and over, p-a-m-i, while the thumb walks through the chord. `--tremolo pimi`, `pmim` and `pima` use other fingers.

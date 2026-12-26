@@ -21,7 +21,24 @@ module Mertz
       def to_s = JSON.generate(to_h)
 
       sig { returns(Data) }
-      def to_h = {**facts, insights:, **music}
+      def to_h = {**facts, effort:, insights:, **music}
+
+      # Everything that says how hard the tab is, and how musical.
+      sig { returns(Data) }
+      def effort
+        grade = @tab.grade
+        {
+          hands: grade.strain.round(1),
+          grade: Abrsm.estimate(@tab).round(1),
+          notes: @tab.steps.sum { |step| step.shape.pitches.size },
+          learn: Learning.new(@tab).notes.round,
+          speed: grade.speed.round(1),
+          barres: grade.barres.round(2),
+          highest: @tab.steps.flat_map { |step| step.shape.frets }.max || 0,
+          musicality: musicality,
+          bars: bars
+        }
+      end
 
       private
 
@@ -35,6 +52,23 @@ module Mertz
           difficulty: @tab.grade.strain.round(1),
           grade: Abrsm.estimate(@tab).round(1),
           hardest: Spikes.of(@tab).places.map(&:minmax)
+        }
+      end
+
+      sig { returns(Data) }
+      def musicality
+        found = Musicality.of(@tab)
+        # Without a tune there is nothing to judge.
+        found.answers.empty? ? {} : {score: found.score, **found.parts}
+      end
+
+      # How hard each measure is for the hands by itself, in order. One without notes is 0.
+      sig { returns(T::Array[Float]) }
+      def bars
+        inside = @tab.steps.group_by { |step| @tab.measure_at(step.tick).number }
+        @tab.measures.map { |measure|
+          steps = inside[measure.number]
+          steps ? Grade.for(steps, clock: @tab.clock).strain.round(1).to_f : 0.0
         }
       end
 

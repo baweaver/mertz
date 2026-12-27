@@ -50,6 +50,29 @@ module Mertz
           expect(Simplifier.new(slow, ceiling: 2, highlights: [7..10]).strain(marked).round).to be <= 2
         end
 
+        it "leaves a measure its bass that hardly moves, though its neighbors are too hard" do
+          still = (4 * BEAT * 2)...(4 * BEAT * 3)
+          full = tab
+          notes = full.steps.reject { |step| still.cover?(step.tick) }.flat_map { |step|
+            step.ends.map { |pitch, stop| [step.tick, stop, pitch] }
+          }
+          held = [
+            [still.begin, still.begin + 3 * BEAT, 64],
+            [still.begin, still.begin + 2 * BEAT, 43],
+            [still.begin + 2 * BEAT, still.end, 48]
+          ]
+          song = blank_song.with(tracks: [(notes + held).sort], tempos: [[0.0, 160.0]])
+          quiet = Converter.new(song, title: "x", octaves: false).tab(
+            tuning: "standard",
+            markings: Tabs::Markings.new(
+              lead: full.markings.lead.reject { |tick, _| still.cover?(tick) }.merge(still.begin => 64)
+            )
+          )
+          easy = Simplifier.new(quiet, ceiling: 3).call
+          struck = easy.steps.select { |step| still.cover?(step.tick) }.flat_map { |step| step.ends.keys }
+          expect(struck).to include(43, 48)
+        end
+
         it "lands on fewer fingers after a jump, the lower the ceiling" do
           [[2, 1], [4, 2]].each do |ceiling, most|
             easy = Simplifier.new(tab, ceiling:).call

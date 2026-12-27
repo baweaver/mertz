@@ -111,6 +111,12 @@ module Mertz
         sig { params(measure: Songs::Measure).returns(Integer) }
         def level_of(measure) = @levels.fetch(measure, 0)
 
+        # Whether less is struck in a measure than it has beats.
+        sig { params(measure: Songs::Measure).returns(T::Boolean) }
+        def still?(measure)
+          parts.keys.count { |tick| tick >= measure.start && tick < measure.stop } < measure.length / measure.beat
+        end
+
         # Whether no chord is crowded as it is, and no phrase is too high.
         sig { returns(T::Boolean) }
         def airy?

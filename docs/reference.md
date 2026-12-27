@@ -147,7 +147,7 @@ mertz recording.mp3 --sections --odd
 
 Mertz keeps to what was played. It leaves out what no hand could hold, and moves notes by octaves, as [Hori, Kameoka and Sagayama](https://doi.org/10.2197/ipsjjip.21.264) do. The tune comes first and then the bass.
 
-If there is a piano and nothing else, `--piano` hears it much better. In 10 pieces that we played on a computer's piano, 93 of 100 notes that it wrote down were right, where `--sections` got 60. The first time it gets [Transkun](https://huggingface.co/TuesdayCrowd/transkun-onnx) (59 MB), a model that knows only pianos, by [Yan, Cwitkowitz and Duan](https://arxiv.org/abs/2110.15403). It takes about as long as the recording.
+If there is a piano and nothing else, `--piano` hears it much better. In 10 pieces that we played on a computer's piano, 93 of 100 notes that it wrote down were right, where `--sections` got 60. The first time it gets [Transkun](https://huggingface.co/TuesdayCrowd/transkun-onnx) (59 MB), a model that knows only pianos, by [Yan, Cwitkowitz and Duan](https://proceedings.neurips.cc/paper/2021/hash/ac53fab47b547a0d47b77e424cf119ba-Abstract.html). It takes about as long as the recording.
 
 ```sh
 mertz recording.mp3 --piano --odd
@@ -174,20 +174,16 @@ Before that, Mertz listens by these rules:
 
 An arrangement leans into the character of the piece. Mertz hears two things that [listeners keep apart](https://doi.org/10.3389/fpsyg.2013.00487): how lively music is, by its tempo and its notes a second, and how light or dark, by its major or minor thirds and its low notes.
 
-| Character | Where the tune lies | The accompaniment |
-| --- | --- | --- |
-| Bright: lively and light | High | Eighths or quarters |
-| Mellow: calm and light | In the middle | Quarters, eighths or halves |
-| Stormy: lively and dark | In the middle | Eighths or quarters, with fuller chords |
-| Somber: calm and dark | Low, over its bass | Quarters or halves |
+| Character | Where the tune lies |
+| --- | --- |
+| Bright: lively and light | High |
+| Mellow: calm and light | In the middle |
+| Stormy: lively and dark | In the middle |
+| Somber: calm and dark | Low, over its bass |
 
-A demanding piece may move in eighths too, whatever its character. How busy the song is decides.
-
-In 325 pieces, Mertz tells lively music from calm 84 times in 100, going by what the composers wrote over it, such as *agitato* or *tranquillo*, and light music from dark 82 times.
+In 325 pieces, Mertz tells lively music from calm 84 times in 100, going by what the composers wrote over it, such as *agitato* or *tranquillo*, and light music from dark 80 times, in pieces that it wasn't fitted to.
 
 The tune changes octave [where a phrase starts](research.md), and only goes past the seventh fret for the climax: the four measures that are loudest, highest and fullest together. A demanding piece gets a second voice in the middle, so that it isn't easier than it deserves.
-
-Notes that nobody heard are chosen by [voice leading](https://en.wikipedia.org/wiki/Voice_leading). A voice moves as little as it can, stays under the tune and well over the bass, and the bass doesn't run along with the tune in fifths or octaves.
 
 ## Musicality
 

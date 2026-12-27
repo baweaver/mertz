@@ -180,11 +180,18 @@ module Mertz
           end
 
           steps.reject! { |measure, _| @shedding.level_of(measure) >= Shedding::LAST }
+          busy = steps.reject { |measure, _| rests?(measure) }
+          steps = busy if busy.any?
           steps.each { |measure, step|
             @shedding.levels[measure] = [@shedding.level_of(measure) + step, Shedding::LAST].min
           }
           steps.any?
         end
+
+        # Whether a measure hardly moves and is down to its tune and bass. It isn't what makes the passage hard,
+        # and without its bass the music would stop.
+        sig { params(measure: Songs::Measure).returns(T::Boolean) }
+        def rests?(measure) = @shedding.level_of(measure) >= Shedding::INNER && @shedding.still?(measure)
 
         # The passages to work on when it is only the whole that is too hard.
         sig do

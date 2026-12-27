@@ -8,7 +8,7 @@ module Mertz
       #
       # Source
       # - Y. Yan, F. Cwitkowitz and Z. Duan, "Skipping the Frame-Level: Event-Based Piano Transcription With
-      #   Neural Semi-CRFs", 2021. https://arxiv.org/abs/2110.15403
+      #   Neural Semi-CRFs", 2021. https://proceedings.neurips.cc/paper/2021/hash/ac53fab47b547a0d47b77e424cf119ba-Abstract.html
       #
       # Method
       # Notes of one key can't overlap, though one may start where the last one ends. Of all the ways to choose

@@ -56,7 +56,8 @@ module Mertz
       MINOR_THIRD = 3
       MAJOR_THIRD = 4
 
-      # Semitones that the tune wants above the lowest string. Dark music lies low over its bass.
+      # Semitones that the tune wants above the lowest string. Dark music lies low over its bass. How low is a matter
+      # of taste.
       ROOMS = T.let({bright: 18, mellow: 15, somber: 12, stormy: 14}.freeze, T::Hash[Symbol, Integer])
 
       # Measures that make up a climax, and the least that come before it.

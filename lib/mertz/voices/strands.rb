@@ -23,6 +23,9 @@ module Mertz
       # Semitones from a note under the tune to the one of the lower strand that it leads to.
       STEP = 2
 
+      # Semitones between the strands at most.
+      WIDEST = 11
+
       # In ticks: how soon the lower strand answers the upper one.
       SOON = T.let(BEAT / 2, Integer)
 
@@ -49,12 +52,34 @@ module Mertz
       sig { returns(T::Array[Integer]) }
       def figure
         tune = call
-        sung, ticks = tune.to_set { |place| start(place) }, woven.sort
-        low = @places.select { |place| woven.include?(start(place)) && !sung.include?(start(place)) }
+        ticks = (woven | highest.keys.select { |tick| amid?(tick) }).sort
+        low = answers(tune)
         ([*low, *low.flat_map { |place| leading_to(place, ticks:) }].uniq - tune).sort
       end
 
       private
+
+      # The notes of the lower strand, whether the line went through them or not: the highest where the tune has none,
+      # shortly after a note of it that lies not too far above.
+      sig { params(tune: T::Array[Integer]).returns(T::Array[Integer]) }
+      def answers(tune)
+        sung = tune.to_h { |place| [start(place), pitch(place)] }
+        highest.filter_map do |tick, place|
+          next if sung.key?(tick) || !amid?(tick)
+
+          before = (tick - SOON...tick).filter_map { |at| sung[at] }.last
+          place if before && (before - pitch(place)).between?(HOP, WIDEST)
+        end
+      end
+
+      # Whether the tune goes back and forth around there.
+      sig { params(tick: Integer).returns(T::Boolean) }
+      def amid?(tick)
+        @ticks ||= T.let(woven.sort, T.nilable(T::Array[Integer]))
+        following = @ticks.bsearch_index { |at| at >= tick } || @ticks.size
+        near = [(@ticks[following - 1] if following.positive?), @ticks[following]].compact
+        near.any? { |at| (at - tick).abs <= BEAT }
+      end
 
       # The notes right before one of the lower strand that are a step from it, such as the wrong notes of the étude.
       sig { params(low: Integer, ticks: T::Array[Integer]).returns(T::Array[Integer]) }

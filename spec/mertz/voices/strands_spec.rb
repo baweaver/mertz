@@ -25,6 +25,14 @@ module Mertz
         expect(strands.call.size + strands.figure.size).to(eq(notes.size))
       end
 
+      it "knows it though the line went past a note of it, and leaves out a bass" do
+        with_bass = [*notes, [12, 48, 45]].sort_by(&:first)
+        line = places.map { |place| with_bass.index(notes[place]) } - [with_bass.index(notes[8])]
+        figure = described_class.new(with_bass, places: line).figure.map { |place| with_bass[place] }
+        expect(figure).to(include(notes[8]))
+        expect(figure).not_to(include([12, 48, 45]))
+      end
+
       it "leaves a tune alone that doesn't hop" do
         scale = (0...8).map { |beat| [beat * BEAT, beat * BEAT + BEAT, 60 + beat] }
         strands = described_class.new(scale, places: (0...8).to_a)

@@ -62,7 +62,6 @@ module Mertz
           meter: [Integer, Integer],
           sections: T::Boolean,
           beside: T.nilable(String),
-          freedom: Float,
           piano: T::Boolean
         )
           .returns(Source)
@@ -73,7 +72,6 @@ module Mertz
         meter: COMMON_TIME,
         sections: false,
         beside: nil,
-        freedom: Arranging::Smoothing::USUAL,
         piano: false
       )
         unless File.file?(name) || name.match?(Listening::Recording::URL)
@@ -89,9 +87,9 @@ module Mertz
           song = Arranging::ScoreSong.from(score)
           new(title: title_of(name), song:, pickup: Arranging::ScoreSong.pickup(score))
         else
-          return of_piano(name, freedom:) if piano
+          return of_piano(name) if piano
 
-          sections ? by_section(name, beside:, freedom:) : recording(name, bpm:, meter:)
+          sections ? by_section(name, beside:) : recording(name, bpm:, meter:)
         end
       end
 
@@ -118,32 +116,32 @@ module Mertz
         new(title: title_of(name), song: reading.song, heard: true, tune: :line)
       end
 
-      sig { params(name: String, beside: T.nilable(String), freedom: Float).returns(Source) }
-      def by_section(name, beside:, freedom:)
+      sig { params(name: String, beside: T.nilable(String)).returns(Source) }
+      def by_section(name, beside:)
         Listening::Setup.new.prepare(name)
         recording = Listening::Recording.load(name)
         reading = Listening::Sections::Reading.of(
           recording,
           beside: (Listening::Recording.load(beside) if beside)
         )
-        adapted(reading, title: recording.title, freedom:)
+        adapted(reading, title: recording.title)
       end
 
       # A recording of a piano and nothing else.
-      sig { params(name: String, freedom: Float).returns(Source) }
-      def of_piano(name, freedom:)
+      sig { params(name: String).returns(Source) }
+      def of_piano(name)
         Listening::Setup.new.prepare(name)
         Listening::Piano::Files.new.prepare
         recording = Listening::Recording.load(name, rate: Listening::Piano::RATE)
         notes = Listening::Piano.new.call(recording.samples)
         raise Error, "#{name}: no piano heard" if notes.empty?
 
-        adapted(Listening::Sections::Performance.of(notes), title: recording.title, freedom:)
+        adapted(Listening::Sections::Performance.of(notes), title: recording.title)
       end
 
-      sig { params(reading: Listening::Sections::Reading, title: String, freedom: Float).returns(Source) }
-      def adapted(reading, title:, freedom:)
-        song = Listening::Sections::Mender.song_of(reading, title:, freedom:)
+      sig { params(reading: Listening::Sections::Reading, title: String).returns(Source) }
+      def adapted(reading, title:)
+        song = Listening::Sections::Mender.song_of(reading, title:)
         new(title:, song:, heard: true, tune: :line, reading:)
       end
     end

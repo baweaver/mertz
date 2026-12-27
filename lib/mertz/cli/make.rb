@@ -52,7 +52,6 @@ module Mertz
           meter: @options.meter,
           sections: @options.sections,
           beside: @options.beside,
-          freedom: @options.freedom,
           piano: @options.piano
         )
         bpm, measures, key = @options.bpm, @options.measures, @options.key

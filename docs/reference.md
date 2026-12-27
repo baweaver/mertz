@@ -147,17 +147,6 @@ mertz recording.mp3 --sections --odd
 
 Mertz keeps to what was played. It leaves out what no hand could hold, and moves notes by octaves, as [Hori, Kameoka and Sagayama](https://doi.org/10.2197/ipsjjip.21.264) do. The tune comes first and then the bass.
 
-`--freedom` lets it go further, from 0, which is the default, to 10. Mertz then writes the song anew, weighing what makes [music sound written](#musicality) against what it changes:
-
-- **The tune moves in small steps and in one register.** Each note goes to the octave that makes the smoothest line of all, notes that jump out of it go to the accompaniment, and gaps are closed.
-- **What the song is known by stays.** A figure that comes back three times is kept in the tune however it leaps, and only what is around it is smoothed.
-- **A phrase that comes back is played as it was the first time.** Two hearings are never quite alike, though the music was.
-- **A phrase keeps its direction.** What climbs still climbs, whichever octaves it takes.
-- **The accompaniment keeps to a figure** over the chord that was heard, with a bass where the measure starts. It is what was heard, or eighths, quarters or halves, and it stays until the music changes. A quiet part stays quiet.
-- **Notes ring** until the measure is over or something next to them is played.
-
-This scores better for musicality, and to our ears sounds worse.
-
 If there is a piano and nothing else, `--piano` hears it much better. In 10 pieces that we played on a computer's piano, 93 of 100 notes that it wrote down were right, where `--sections` got 60. The first time it gets [Transkun](https://huggingface.co/TuesdayCrowd/transkun-onnx) (59 MB), a model that knows only pianos, by [Yan, Cwitkowitz and Duan](https://arxiv.org/abs/2110.15403). It takes about as long as the recording.
 
 ```sh

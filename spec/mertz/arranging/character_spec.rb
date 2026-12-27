@@ -48,31 +48,8 @@ module Mertz
       end
 
       it "lets a tune lie lower in a somber piece than in a bright one" do
-        rooms = %i[bright mellow somber].map { |name| described_class::MANNERS[name].room }
+        rooms = %i[bright mellow somber].map { |name| described_class::ROOMS.fetch(name) }
         expect(rooms).to(eq(rooms.sort.reverse))
-      end
-    end
-
-    RSpec.describe Smoothing::VoiceLeading do
-      let(:tune) { [[0, 96, 72], [96, 192, 74], [192, 288, 76]] }
-      let(:voices) { described_class.new(tune) }
-
-      it "moves a voice as little as the chord allows" do
-        chords = [[0, 4, 7], [5, 9, 0], [7, 11, 2], [0, 4, 7]]
-        line = chords.each_with_index.map { |chord, index| voices.middle(index * 48, chord:) }
-        expect(line.each_cons(2).map { |one, other| (one - other).abs }.max).to(be <= 3)
-      end
-
-      it "keeps the voices apart" do
-        bass = voices.bass(0, chord: [0, 4, 7])
-        middle = voices.middle(0, chord: [0, 4, 7])
-        expect(middle - bass).to(be >= 7)
-        expect(tune.first.last - middle).to(be >= 3)
-      end
-
-      it "doesn't let the bass run along with the tune in octaves" do
-        voices.heard_bass(0, 48)
-        expect((74 - voices.bass(96, chord: [2, 5, 9])) % 12).not_to(eq(0))
       end
     end
   end

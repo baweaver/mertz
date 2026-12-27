@@ -56,25 +56,8 @@ module Mertz
       MINOR_THIRD = 3
       MAJOR_THIRD = 4
 
-      # How an arrangement leans into each: semitones that the tune wants above the lowest string,
-      # the notes of the accompaniment as the ticks between them, with the best first, and how
-      # many sound at once.
-      class Manner < T::Struct
-        const :room, Integer
-        const :figures, T::Array[Integer]
-        const :most, Integer
-      end
-
-      # Calm music has room between its notes, and dark music lies low over its bass.
-      MANNERS = T.let(
-        {
-          bright: Manner.new(room: 18, figures: [EIGHTH, BEAT], most: 2),
-          mellow: Manner.new(room: 15, figures: [BEAT, EIGHTH, 2 * BEAT], most: 2),
-          somber: Manner.new(room: 12, figures: [BEAT, 2 * BEAT], most: 2),
-          stormy: Manner.new(room: 14, figures: [EIGHTH, BEAT], most: 3)
-        }.freeze,
-        T::Hash[Symbol, Manner]
-      )
+      # Semitones that the tune wants above the lowest string. Dark music lies low over its bass.
+      ROOMS = T.let({bright: 18, mellow: 15, somber: 12, stormy: 14}.freeze, T::Hash[Symbol, Integer])
 
       # Measures that make up a climax, and the least that come before it.
       CLIMAX = 4
@@ -131,8 +114,9 @@ module Mertz
         lively.positive? ? :stormy : :somber
       end
 
-      sig { returns(Manner) }
-      def manner = T.must(MANNERS[name])
+      # How far above the lowest string its tune wants to be, in semitones.
+      sig { returns(Integer) }
+      def room = ROOMS.fetch(name)
 
       # The ticks of the few measures that everything leads to: the loudest, highest and fullest.
       sig { returns(T::Range[Integer]) }
@@ -188,7 +172,6 @@ module Mertz
         name = @song.dynamics_of.take_while { |at, _| at <= tick }.last&.last
         (Dynamics::USUAL.keys.index(name) || Dynamics::USUAL.size / 2).to_f
       end
-
     end
   end
 end

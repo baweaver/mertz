@@ -76,7 +76,7 @@ module Mertz
           @tune = T.let(voices.tune, Line)
           sung = @tune.to_set { |note| [note.start, note.pitch] }
           @under = T.let(voices.played.reject { |note| sung.include?([note.start, note.pitch]) }, Line)
-          @room = T.let(character&.manner&.room, T.nilable(Integer))
+          @room = T.let(character&.room, T.nilable(Integer))
           @climax = T.let(character&.climax || (0...0), T::Range[Integer])
           @measures = measures
           @shift = shift

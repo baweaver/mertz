@@ -12,7 +12,6 @@
 - All the times that a measure was heard are put together, and every one of them gets the same notes.
 - A bass goes up an octave where no hand can reach it under the tune. It used to be left out.
 - An adaptation is as full as the music is demanding. A third of its notes used to be left out though the hands had room for them.
-- `--freedom N` says how freely a recording is adapted. At 0, the default, only notes that no hand could hold are left out, and the others keep their time. Going up to 10, Mertz writes the tune and its accompaniment anew, with phrases that come back alike. That scores better for sounding written and sounds worse.
 - Voices sing on. Mertz follows the bass and the inner voices of a song, keeps each in its register, and makes a voice pay for falling silent or coming back.
 - A chord that is struck again as it was rings on instead, and only its bass repeats.
 - A tune that nobody sings stays in one octave for longer.
@@ -31,7 +30,7 @@
 - A long recording stays in time. After a minute everything used to be a third of a second late, and so were its dynamics.
 - Beats are counted from the barline, and are dotted in 6/8. That goes for the accompaniment of an adaptation, for what is left out of an easier version, and for the score of its rhythm.
 - Mertz tells the tune of a recording from what accompanies it by how it moves, how long and loud its notes are, and how much room they have. In songs that it wasn't fitted to, it finds more of the tune than the highest notes do, and makes up less.
-- An adaptation leans into the character of the piece: bright, mellow, somber or stormy. Its tune only goes up the neck for the climax, and its inner voices follow the rules of voice leading.
+- An adaptation leans into the character of the piece: bright, mellow, somber or stormy. Its tune only goes up the neck for the climax.
 - `mertz compare a.json b.json -o both.svg` shows tabs of the same music next to each other.
 - Mertz finds phrases in the rhythm of a tune, and only changes octave between them where it can. The data of a tab has its phrases and its character.
 - `docs/research.md` has the studies behind the rules, and what was tried and left out.

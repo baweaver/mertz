@@ -6,6 +6,7 @@
 - A tune in tremolo rings on through the strokes of the thumb.
 - A broken chord over a slower tune is recognized for as long as it runs on, so the music no longer lurches where it used to turn from accompaniment into tune and back. It is played over the tune, lightly.
 - A measure that hardly moves keeps its bass, though the measures around it are too hard. It used to be thinned out with them.
+- The grade in a JSON file has two decimals. A tab just within Grade 8 used to be rounded past it.
 - A long trill goes on at a pace that a guitar can play. It used to be three notes and then silence.
 - Chords that a file writes out as two halves are one chord again, and ring for as long as nothing else comes.
 - A note that rings for long costs more to leave out, and a bass stays where nothing else sounds.

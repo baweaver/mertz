@@ -10,6 +10,9 @@ module Mertz
     class Data
       extend T::Sig
 
+      # So that a grade just under a limit doesn't round to it.
+      GRADE_DIGITS = 2
+
       Data = T.type_alias { T::Hash[Symbol, T.untyped] }
 
       sig { params(tab: Tab).void }
@@ -41,7 +44,7 @@ module Mertz
         grade = @tab.grade
         {
           hands: grade.strain.round(1),
-          grade: Grading::Abrsm.estimate(@tab).round(1),
+          grade: Grading::Abrsm.estimate(@tab).round(GRADE_DIGITS),
           notes: @tab.steps.sum { |step| step.shape.pitches.size },
           learn: Grading::Learning.new(@tab).notes.round,
           speed: grade.speed.round(1),
@@ -62,7 +65,7 @@ module Mertz
           capo: @tab.result.capo,
           key: @tab.key,
           difficulty: @tab.grade.strain.round(1),
-          grade: Grading::Abrsm.estimate(@tab).round(1),
+          grade: Grading::Abrsm.estimate(@tab).round(GRADE_DIGITS),
           hardest: Grading::Spikes.of(@tab).places.map(&:minmax)
         }
       end

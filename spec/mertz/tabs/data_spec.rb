@@ -13,6 +13,12 @@ module Mertz
         expect(data[:effort][:bars].size).to eq(data[:measures].size)
         expect(data[:steps].first[:notes].first).to include(string: 1, fret: 0, stop: 96, pluck: "p")
       end
+
+      it "doesn't round a grade up to the next one" do
+        allow(Grading::Abrsm).to receive(:estimate).and_return(8.48)
+        data = described_class.new(tab_of([[0, 96, 45]])).to_h
+        expect([data[:grade], data[:effort][:grade]]).to all(be < Arranging::Simplifying::WithinGrade::HARDEST)
+      end
     end
   end
 end

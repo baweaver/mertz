@@ -19,6 +19,76 @@ module Mertz
       expect(Songs::FromScore.pickup(score(full, full, beats: 3))).to eq(0.0)
     end
 
+    it "takes only recordings from the web" do
+      ["https://example.com/a.mid", "https://example.com/a.MusicXML"].each do |address|
+        expect { Source.open(address) }.to raise_error(Error, /Download #{address}/)
+      end
+    end
+
+    describe "of a recording" do
+      around { |example| in_folder { |folder| Dir.chdir(folder) { example.run } } }
+
+      before { File.write("a.mp3", "") }
+
+      it "refuses a tempo or a meter where it finds them itself" do
+        [{sections: true, bpm: 60.0}, {sections: true, meter: [4, 4]}, {piano: true, bpm: 60.0}].each do |given|
+          expect { Source.open("a.mp3", **given) }.to raise_error(Error, /Leave out --bpm and --meter/)
+        end
+      end
+
+      it "takes a tempo for a score, which --sections does nothing for" do
+        expect(Source.open(minuet, sections: true, bpm: 60.0).song.notes).not_to be_empty
+      end
+
+      it "refuses a tempo that is none" do
+        [0.0, -60.0, 9000.0, Float::NAN].each do |bpm|
+          expect { Source.open("a.mp3", bpm:) }.to raise_error(Error, /--bpm goes from 10 to 600/)
+        end
+      end
+
+      it "asks for a second recording that is there, and for none with a piano" do
+        expect { Source.open("a.mp3", sections: true, beside: "nosuch-file") }.to(
+          raise_error(Error, /nosuch-file is not a file/)
+        )
+        expect { Source.open("a.mp3", piano: true, beside: "a.mp3") }.to(raise_error(Error, /no use for --beside/))
+      end
+
+      it "says so if it hears no notes" do
+        recording = Listening::Recording.new(title: "a", samples: Array.new(20 * Listening::Recording::RATE, 0.01))
+        frames = Listening.frames_of([], length: 20.0)
+        allow(Listening::Setup).to(receive(:new).and_return(double(prepare: nil)))
+        allow(Listening::Recording).to(receive(:load).and_return(recording))
+        allow(Listening::Recognizer).to(receive(:new).and_return(instance_double(Listening::Recognizer, frames:)))
+        expect { Source.open("a.mp3", sections: true) }.to(raise_error(Error, /no notes heard/))
+      end
+
+      # A piano that plays the second half much louder. Only the model and the file are left out.
+      it "writes how loud a piano is" do
+        notes = Array.new(80) { |at|
+          Listening::Piano::Note.new(
+            pitch: 60 + at % 5,
+            start: at * 0.25,
+            stop: at * 0.25 + 0.24,
+            velocity: 80,
+            begins: true,
+            ends: true
+          )
+        }
+        rate = Listening::Piano::RATE
+        samples = Array.new(20 * rate) { |at| at < 10 * rate ? 0.02 : 0.4 }
+        recording = Listening::Recording.new(title: "a", samples:, rate:)
+        allow(Listening::Setup).to(receive(:new).and_return(double(prepare: nil)))
+        allow(Listening::Piano::Files).to(receive(:new).and_return(double(prepare: nil)))
+        allow(Listening::Recording).to(receive(:load).and_return(recording))
+        allow(Listening::Piano).to(receive(:new).and_return(double(call: notes)))
+        source = Source.open("a.mp3", sections: true, piano: true)
+        changes = source.song.dynamics_of
+        names = Listening::Sections::Loudness::NAMES
+        expect(changes.map { |_, name| names.index(name) }.each_cons(2).map { |one, other| other <=> one }).to(eq([1]))
+        expect(source.reading.grid.time_at(changes.last.first)).to(be_within(2.0).of(10.0))
+      end
+    end
+
     it "says what it can take" do
       expect { Source.open("nothing") }.to raise_error(Error, /not a file or a web address/)
     end

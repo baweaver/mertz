@@ -43,6 +43,67 @@ module Mertz
     end
 
     RSpec.describe Score do
+      # A score of one measure, or of what stands in for a part of it.
+      def damaged(from, to)
+        written = <<~XML
+          <score-partwise><part id="P1"><measure number="1">
+          <attributes><divisions>2</divisions><time><beats>4</beats><beat-type>4</beat-type></time></attributes>
+          <sound tempo="90"/>
+          <note><pitch><step>C</step><octave>4</octave></pitch><duration>2</duration></note>
+          <backup><duration>2</duration></backup>
+          <note><pitch><step>E</step><octave>4</octave></pitch><duration>8</duration></note>
+          </measure></part></score-partwise>
+        XML
+        raise "nothing to replace" unless written.include?(from)
+
+        in_folder do |folder|
+          path = File.join(folder, "damaged.musicxml")
+          File.write(path, written.sub(from, to))
+          described_class.new(path)
+        end
+      end
+
+      {
+        "a quarter note divided into nothing" => ["<divisions>2", "<divisions>0", /divides/],
+        "a meter without beats" => ["<beats>4", "<beats>0", %r{no meter, 0/4}],
+        "a meter without a beat type" => ["<beat-type>4</beat-type>", "", /no meter/],
+        "a step that is none" => ["<step>C", "<step>H", /no note, H4/],
+        "a note without an octave" => ["<octave>4</octave>", "", /no note, C/],
+        "a note that never ends" => ["<duration>8", "<duration>200000000", /lasts for/]
+      }.each do |name, (from, to, message)|
+        it "explains #{name}" do
+          expect { damaged(from, to) }.to(raise_error(Error, message))
+        end
+      end
+
+      it "takes no notice of a tempo that is none" do
+        expect(damaged("tempo=\"90\"", "tempo=\"72\"").tempos).to(eq([[0, 72.0]]))
+        ["0", ""].each { |tempo| expect(damaged("tempo=\"90\"", "tempo=\"#{tempo}\"").tempos).to(be_empty) }
+      end
+
+      it "goes back no further than to the start of a measure" do
+        onsets = damaged("<backup><duration>2", "<backup><duration>40").notes.map(&:onset)
+        expect(onsets).to(eq([0, 0]))
+      end
+
+      {
+        "is empty" => ["", /doesn't say/],
+        "declares entities" => ["<!DOCTYPE c [<!ENTITY a \"b\">]><container/>", /entities/]
+      }.each do |name, (container, message)|
+        it "explains a compressed file whose list of files #{name}" do
+          in_folder do |folder|
+            path = File.join(folder, "a.mxl")
+            Zip::File.open(path, create: true) do |archive|
+              archive.get_output_stream("META-INF/container.xml") { |file| file.write(container) }
+            end
+
+            expect { described_class.new(path) }.to(raise_error(Error, message))
+          end
+        end
+      end
+    end
+
+    RSpec.describe Score do
       def note(step, text: nil)
         lyric = text &&
           "<lyric number=\"1\"><text>#{text}</text></lyric><lyric number=\"2\"><text>other,</text></lyric>"

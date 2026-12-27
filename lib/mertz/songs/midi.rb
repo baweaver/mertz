@@ -150,6 +150,9 @@ module Mertz
 
       VELOCITY = 80
 
+      # A file with more ticks in a quarter note than this counts time like a film, in frames.
+      MOST_IN_QUARTER = 0x7fff
+
       # What a time signature says about the metronome.
       CLOCKS_IN_CLICK = 24
       THIRTY_SECONDS_IN_QUARTER = 8
@@ -197,12 +200,29 @@ module Mertz
       def read(data)
         raise Unreadable, "not a MIDI file" unless data.b.start_with?(HEADER)
 
-        sequence = MIDI::Sequence.new
-        sequence.read(StringIO.new(data))
+        sequence = parsed(data)
         tracks = sequence.tracks.map { |track| notes_in(track) }
         raise Unreadable, "no pitched notes" if tracks.all?(&:empty?)
 
-        song_from(sequence, tracks:)
+        song = song_from(sequence, tracks:)
+        return song if song.notes.none? { |_, stop, _| stop > Measure::LONGEST }
+
+        raise Unreadable, "a MIDI file that says it goes on for days"
+      end
+
+      # midilib doesn't check what it reads, so a damaged file can make it fail in any way.
+      sig { params(data: String).returns(MIDI::Sequence) }
+      def parsed(data)
+        sequence = MIDI::Sequence.new
+        begin
+          sequence.read(StringIO.new(data))
+        rescue StandardError => e
+          raise Unreadable, "a damaged MIDI file (#{e.message})"
+        end
+
+        return sequence if sequence.ppqn.between?(1, MOST_IN_QUARTER)
+
+        raise Unreadable, "a MIDI file that counts time without quarter notes"
       end
 
       # Puts everything in a file on our own ticks.
@@ -215,12 +235,10 @@ module Mertz
       end
       def song_from(sequence, tracks:)
         scale = BEAT.fdiv(sequence.ppqn)
-        tempos = timed(sequence, kind: MIDI::Tempo).map { |tick, event|
-          [tick, MIDI::Tempo.mpq_to_bpm(event.tempo)]
-        }
-        meters = timed(sequence, kind: MIDI::TimeSig).map { |tick, event|
-          [T.cast(tick.round(half: :even), Integer), event.numerator, 1 << event.denominator]
-        }
+        # A tempo of 0 says nothing.
+        tempos = timed(sequence, kind: MIDI::Tempo).select { |_, event| event.tempo.positive? }
+        tempos = tempos.map { |tick, event| [tick, MIDI::Tempo.mpq_to_bpm(event.tempo)] }
+        meters = meters_in(sequence)
         keys = timed(sequence, kind: MIDI::KeySig).map { |tick, event| [tick, event.sharpflat] }
         Song.new(
           tracks: tracks.map { |notes| scaled(notes, by: scale) },
@@ -229,6 +247,16 @@ module Mertz
           keys: keys.empty? ? [DEFAULT_KEY] : keys.uniq.sort,
           dynamics: sequence.tracks.map { |track| dynamics_in(track, scale:) }
         )
+      end
+
+      sig { params(sequence: MIDI::Sequence).returns(T::Array[[Integer, Integer, Integer]]) }
+      def meters_in(sequence)
+        timed(sequence, kind: MIDI::TimeSig).map do |tick, event|
+          beats, beat_type = event.numerator, 1 << event.denominator
+          raise Unreadable, "there is no meter #{beats}/#{beat_type}" unless Measure.possible?(beats, beat_type)
+
+          [T.cast(tick.round(half: :even), Integer), beats, beat_type]
+        end
       end
 
       # scale is how many of our ticks one of the file's is worth.

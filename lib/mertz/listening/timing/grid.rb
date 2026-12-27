@@ -12,6 +12,9 @@ module Mertz
         # The tempo is that of so many measures together, so it breathes without stumbling.
         TOGETHER = 4
 
+        # What is left at the end of a section has a tempo of its own if it is at least so many measures long.
+        LEFT_OVER = 2
+
         # A tempo has to change by this share to be written.
         CHANGE = 0.02
 
@@ -95,15 +98,30 @@ module Mertz
         sig { params(part: Part, tick: Integer).returns(Integer) }
         def lay(part, tick:)
           meter = part.meter
-          part.bars.each_slice(TOGETHER) do |bars|
+          groups_of(part).each do |bars|
             from = part.section.from + T.must(bars.first).from
-            written = bars.sum { |bar| steps_of(bar, meter:) }
-            write_tempo(from:, to: from + bars.sum(&:size), ticks: written * meter.ticks, tick:)
+            played = bars.sum { |bar| edge?(bar, part:) ? bar.size : meter.steps }
+            write_tempo(from:, to: from + bars.sum(&:size), ticks: played * meter.ticks, tick:)
             bars.each { |bar| tick = lay_bar(bar, meter:, at: part.section.from + bar.from, tick:) }
           end
 
           tick
         end
+
+        # The measures that have a tempo together.
+        sig { params(part: Part).returns(T::Array[T::Array[Barlines::Bar]]) }
+        def groups_of(part)
+          *whole, last = part.bars.each_slice(TOGETHER).to_a
+          return [T.must(last)] if whole.empty?
+          return [*whole, T.must(last)] if T.must(last).sum(&:size) >= LEFT_OVER * part.meter.steps
+
+          [*whole[0...-1], T.must(whole.last) + T.must(last)]
+        end
+
+        # The first and the last measure of a section may be only partly there. Rests fill them up, but nobody played
+        # those, so they don't count for the tempo.
+        sig { params(bar: Barlines::Bar, part: Part).returns(T::Boolean) }
+        def edge?(bar, part:) = bar.size < part.meter.steps && [part.bars.first, part.bars.last].include?(bar)
 
         # What is left of a measure at the start of a section ends with a barline.
         sig { params(bar: Barlines::Bar, meter: Meter, at: Integer, tick: Integer).returns(Integer) }
@@ -133,11 +151,8 @@ module Mertz
 
         sig { params(from: Integer, to: Integer, ticks: Integer, tick: Integer).void }
         def write_tempo(from:, to:, ticks:, tick:)
-          to = [to, @times.size - 1].min
-          return if to <= from
-
           beats = ticks.fdiv(BEAT)
-          bpm = (BeatFinder::SECONDS_IN_MINUTE * beats / (T.must(@times[to]) - T.must(@times[from]))).round(1).to_f
+          bpm = (BeatFinder::SECONDS_IN_MINUTE * beats / (time_of(to) - time_of(from))).round(1).to_f
           before = @tempos.last&.last
           @tempos << [tick.to_f, bpm] if before.nil? || (before / bpm - 1).abs > CHANGE
         end

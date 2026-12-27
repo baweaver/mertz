@@ -30,7 +30,7 @@ module Mertz
 
         sig { params(recording: Recording).returns(Loudness) }
         def self.of(recording)
-          size = (SLICE * Recording::RATE).round
+          size = (SLICE * recording.rate).round
           new(
             recording.samples.each_slice(size).map { |slice|
               Math.sqrt(slice.sum(0.0) { |sample| sample * sample } / slice.size)

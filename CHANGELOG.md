@@ -2,6 +2,17 @@
 
 ## Unreleased
 
+- A song that was read with `--sections` or `--piano` keeps its tempo to the end. The last measure used to be played faster, sometimes four times as fast.
+- `--sections` hears the notes that a recording starts with, and reads one that is cut off in the middle.
+- `--sections` and `--piano` refuse `--bpm` and `--meter`, and `--piano` refuses `--beside`. They used to ignore them.
+- `--piano` writes how loud the recording is as dynamics, as `--sections` does, and no longer needs the model for other recordings.
+- `--bpm` goes from 10 to 600.
+- A recording can have a colon in its name. One whose two channels cancel each other out is heard, and one with nothing but silence or faint noise is refused.
+- A model that was only half downloaded is downloaded again, and trouble with the network is explained.
+- The first recording installs its gem for the Ruby that runs Mertz, and not for whichever comes first on the `PATH`.
+- A download from the web works whatever your settings for yt-dlp write beside it. The address of a MIDI file or a score is refused with a reason.
+- Damaged MIDI files and scores are explained. Some used to end in a stack trace, and a meter without beats never ended. A tempo of 0 in a file is ignored.
+- Errors are printed even with `RUBYOPT=-W0`.
 - The sound of a string has more of its own note than of any overtone. In 17 of 44 notes it had less, and some of those sounded an octave too high in MP3 and WAV files.
 - A tune in tremolo rings on through the strokes of the thumb.
 - Notes that the hand of a broken chord holds on its way belong to it, and no longer interrupt the tune under it.

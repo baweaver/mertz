@@ -65,16 +65,18 @@ module Mertz
         sig { params(pitch: Integer, row: Integer).returns(Float) }
         def struck(pitch, row:)
           first = [row + AROUND.begin, 0].max
-          T.must(row_of(@onsets, pitch)[first..row + AROUND.end]).max || 0.0
+          row_of(@onsets, pitch)[first..row + AROUND.end]&.max || 0.0
         end
 
         # The most that a pitch sounds in some frames.
         sig { params(pitch: Integer, rows: T::Range[Integer]).returns(Float) }
         def loudest(pitch, rows:) = row_of(@sounding, pitch)[[rows.begin, 0].max..rows.max]&.max || 0.0
 
-        # The average over some frames.
+        # The average over some frames. Before the first one there was silence.
         sig { params(pitch: Integer, rows: T::Range[Integer]).returns(Float) }
         def sound(pitch, rows:)
+          return 0.0 if rows.end.negative?
+
           inside = row_of(@sounding, pitch)[[rows.begin, 0].max..rows.max] || []
           inside.empty? ? 0.0 : inside.sum(0.0) / rows.count
         end
@@ -82,13 +84,13 @@ module Mertz
         sig { params(pitch: Integer, row: Integer).returns(Float) }
         def loudness(pitch, row:) = sound(pitch, rows: row..row + FIRST - 1)
 
-        # The frames in which a pitch starts.
+        # The frames in which a pitch starts. That may be the very first.
         sig { params(pitch: Integer, least: Float).returns(T::Array[Integer]) }
         def starts(pitch, least: QUIET)
           line = row_of(@onsets, pitch)
-          peaks = (1...size - 1).select { |row|
+          peaks = (0...size).select { |row|
             here = T.must(line[row])
-            here >= least && here > T.must(line[row - 1]) && here >= T.must(line[row + 1])
+            here >= least && here > onset(pitch, row: row - 1) && here >= onset(pitch, row: row + 1)
           }
           peaks.select { |row| note?(pitch, row:) }
         end
@@ -127,12 +129,12 @@ module Mertz
           @onsets.sum(0.0) { |line| T.must(line[row]).then { |value| value > least ? value : 0.0 } }
         end
 
-        # How much each note name sounds, adding up to a length of 1.
+        # How much each note name sounds, adding up to a length of 1. After the last frame nothing does.
         sig { params(rows: T::Range[Integer]).returns(T::Array[Float]) }
         def names(rows)
           names = Array.new(OCTAVE, 0.0)
           PITCHES.each do |pitch|
-            heard = T.must(row_of(@sounding, pitch)[rows]).select { |value| value > QUIET_SOUND }
+            heard = (row_of(@sounding, pitch)[rows] || []).select { |value| value > QUIET_SOUND }
             names[pitch % OCTAVE] += heard.sum
           end
 

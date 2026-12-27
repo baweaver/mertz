@@ -33,6 +33,64 @@ module Mertz
         )
       end
 
+      # A sound for as many channels as there are blocks, each from -1 to 1 at a time in seconds.
+      def wav(folder, name: "sound.wav", channels: [])
+        skip("ffmpeg isn't installed") unless Common::Programs.find("ffmpeg")
+        rate = 8000
+        data = Array.new(rate) { |at| channels.map { |wave| (wave.call(at.fdiv(rate)) * 32_767).round } }
+        data = data.flatten.pack("s<*")
+        format = [16, 1, channels.size, rate, rate * 2 * channels.size, 2 * channels.size, 16].pack("VvvVVvv")
+        path = File.join(folder, name)
+        File.binwrite(
+          path,
+          "RIFF#{[36 + data.size].pack("V")}WAVEfmt ".b + format + "data#{[data.size].pack("V")}".b + data
+        )
+        path
+      end
+
+      let(:tone) { -> (time) { 0.5 * Math.sin(2 * Math::PI * 440 * time) } }
+
+      it "reads a file with a colon in its name" do
+        in_folder do |folder|
+          wav(folder, name: "Sor: Study.wav", channels: [tone])
+          Dir.chdir(folder) { expect(Recording.load("Sor: Study.wav").title).to(eq("Sor: Study")) }
+        end
+      end
+
+      it "hears two channels that cancel each other out" do
+        in_folder do |folder|
+          upside_down = -> (time) { -tone.call(time) }
+          recording = Recording.load(wav(folder, channels: [tone, upside_down]))
+          expect(recording.samples.max).to(be_within(0.05).of(0.5))
+        end
+      end
+
+      it "hears nothing in silence or in faint noise" do
+        random = Random.new(1)
+        in_folder do |folder|
+          [-> (_) { 0.0 }, -> (_) { random.rand(-0.0005..0.0005) }].each do |faint|
+            expect { Recording.load(wav(folder, channels: [faint])) }.to(raise_error(Error, /no sound in it/))
+          end
+        end
+      end
+
+      it "finds what yt-dlp fetched among what its settings leave beside it" do
+        in_folder do |folder|
+          sound = wav(folder, channels: [tone])
+          run = Common::Programs.method(:run)
+          allow(Common::Programs).to(receive(:run)) do |name, arguments, purpose:|
+            next run.call(name, arguments, purpose:) unless name == "yt-dlp"
+
+            place = arguments[arguments.index("--output") + 1]
+            File.write(place.sub("%(ext)s", "info.json"), "{}")
+            FileUtils.cp(sound, place.sub("%(ext)s", "wav"))
+            "something else\nA title\n#{place.sub("%(ext)s", "wav")}\n".b
+          end
+
+          expect(Recording.load("https://example.com/a").title).to(eq("A title"))
+        end
+      end
+
       it "explains a file that isn't there" do
         expect { Recording.load("nothing here.mp3") }.to raise_error(Error, /no such file/)
       end

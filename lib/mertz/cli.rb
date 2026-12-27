@@ -79,7 +79,7 @@ module Mertz
       prop :piano, T::Boolean, default: false
       prop :duet, T::Boolean, default: false
       prop :measures, T.nilable(T::Range[Integer])
-      prop :meter, [Integer, Integer], default: [4, 4]
+      prop :meter, T.nilable([Integer, Integer])
       prop :against, T.nilable(String)
       prop :plan, T.nilable(String)
       prop :limit, T.nilable(Integer)
@@ -105,7 +105,8 @@ module Mertz
     def self.run(words)
       new.run(words.map { |word| word.dup.force_encoding(Encoding::UTF_8) })
     rescue Error, OptionParser::ParseError => e
-      warn(e.message)
+      # Not warn, which is silent when Ruby is told to be.
+      $stderr.puts(e.message)
       1
     end
 

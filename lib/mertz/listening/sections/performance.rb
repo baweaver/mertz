@@ -19,9 +19,6 @@ module Mertz
         # Seconds before the first note and after the last one.
         AROUND = 0.3
 
-        # Seconds. A start has to stand out from what is before it, so there has to be something.
-        EARLIEST = 0.03
-
         # The keys of a piano.
         KEYS = 88
 
@@ -38,7 +35,7 @@ module Mertz
           range = [loudest.to_i - softest.to_i, 1].max
           keys = notes.map do |note|
             strength = SOFTEST + (LOUDEST - SOFTEST) * (note.velocity - softest.to_i) / range
-            [[note.start, EARLIEST].max, note.stop, within(note.pitch) - Recognizer::LOWEST_PITCH, strength]
+            [note.start, note.stop, within(note.pitch) - Recognizer::LOWEST_PITCH, strength]
           end
 
           Reading.new(frames(keys), loudness:, certain: true)

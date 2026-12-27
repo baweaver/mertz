@@ -6,7 +6,7 @@ Guitar tab from any music.
 mertz song.mid
 ```
 
-That writes `song-guitar.pdf`. The song can be a [MIDI](https://en.wikipedia.org/wiki/MIDI) file, a [MusicXML](https://www.musicxml.com) score, a recording, a video or a web address:
+That writes `song-guitar.pdf`. The song can be a [MIDI](https://en.wikipedia.org/wiki/MIDI) file, a [MusicXML](https://www.musicxml.com) score, a recording, a video, or the web address of one of the last two:
 
 ```bash
 mertz "https://www.youtube.com/watch?v=VIDEO_ID"

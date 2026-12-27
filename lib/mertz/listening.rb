@@ -6,6 +6,7 @@ module Mertz
   #
   #   Recording      the sound, from a file or a web page
   #   Setup          the gem, models and programs that all this needs
+  #   Download       a model, from the web
   #   Recognizer     how strongly each pitch starts and sounds at each moment, from
   #                  Spotify's basic-pitch model
   #   Piano          the notes of a piano, from the model Transkun
@@ -29,6 +30,7 @@ module Mertz
 end
 
 require_relative "listening/recording"
+require_relative "listening/download"
 require_relative "listening/recognizer"
 require_relative "listening/fourier"
 require_relative "listening/piano"

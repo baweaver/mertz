@@ -192,6 +192,13 @@ RSpec.describe Mertz::CLI do
     expect { expect(&asked).to(raise_error(SystemExit)) }.to(printed)
   end
 
+  it "says what is wrong even when Ruby is told to be quiet" do
+    loud, $VERBOSE = $VERBOSE, nil
+    expect(run("nope").last).not_to(be_empty)
+  ensure
+    $VERBOSE = loud
+  end
+
   [
     ["nope"],
     ["voicings", "H7"],

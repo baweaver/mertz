@@ -139,6 +139,12 @@ module Mertz
         expect(names.index(loud)).to(be > names.index(soft))
       end
 
+      it "reads a recording that is cut off in the middle of a note" do
+        notes = pattern(from: 0.0, step: 0.25, count: 96, measure: 8)
+        cut = [0.0, 0.02, 0.04, 0.06].map { |late| reading(notes, length: 20.0 + late).song.notes.size }
+        expect(cut).to(all(be > 90))
+      end
+
       it "starts with the music, and not with the silence before it" do
         notes = pattern(from: 6.0, step: 0.25, count: 72, measure: 8)
         expect(reading(notes, length: 25.0).song.notes.map(&:first).min).to(be < BAR)

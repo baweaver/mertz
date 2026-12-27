@@ -9,9 +9,11 @@ module Mertz
     module Programs
       extend T::Sig
 
-      # The path of a program, or nil if it isn't installed.
+      # The path of a program, or nil if it isn't installed. name may be a path already.
       sig { params(name: String).returns(T.nilable(String)) }
       def self.find(name)
+        return (name if File.executable?(name)) if name.include?(File::SEPARATOR)
+
         folders = ENV.fetch("PATH", "").split(File::PATH_SEPARATOR)
         paths = folders.map { |folder| File.join(folder, name) }
         paths.find { |path| File.file?(path) && File.executable?(path) }
@@ -29,7 +31,7 @@ module Mertz
         output, problem, status = T.unsafe(Open3).capture3(program, *arguments, binmode: true)
         return output if status.success?
 
-        raise Error, "#{name} could not #{purpose}: #{problem.lines.last&.strip}"
+        raise Error, "#{File.basename(name)} could not #{purpose}: #{problem.lines.last&.strip}"
       end
     end
   end

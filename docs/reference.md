@@ -155,6 +155,8 @@ mertz recording.mp3 --piano --odd
 
 A MIDI file that somebody played in at a keyboard has no beats either, though it has every note. `mertz played.mid --sections` finds its beats, its barlines and its tune the same way.
 
+Since each section gets a tempo and a meter of its own, neither option can be combined with `--bpm` or `--meter`.
+
 Before that, Mertz listens by these rules:
 
 - **Each section has its own pulse.** Mertz looks for the shortest steady step, where it changes, and how many steps make a measure. It changes seldom, because two recordings of a song agree on far fewer sections than one of them seems to have.
@@ -165,7 +167,7 @@ Before that, Mertz listens by these rules:
 - **What comes back comes out the same.** Measures that are alike, in any key, vouch for each other's notes. Then each is put in one of the few rhythms that the piece is made of. A difference stays if it was heard clearly. In written music [one measure in six](research.md) has a rhythm that no other has, and in what is heard three in four.
 - **The tune is a line of its own.** Mertz asks of each note how high, long and loud it is, how much room it has above and below, and whether it belongs to a chord or a figure that comes back. The line that moves most like a voice wins, and it rests where the tune does. The [weights](research.md) come from songs with piano, where it is known what is sung.
 - **A tune that is wider than a voice changes octave where it breathes,** so its few highest notes don't pull all of it down.
-- **A note that is struck again while it still sounds, within 0.4 seconds, is held.** One that another note has stopped is played again, and with `--piano` every one is.
+- **A note that is struck again while it still sounds, within 0.4 seconds, is held.** One that another note has stopped is played again, and with `--piano` or a MIDI file every one is.
 - **Notes are evened out.** They end on a sixteenth, and a note of the tune that nearly reaches the next one is joined to it.
 - **The loudness of the recording becomes dynamics,** with what is usual in it as *mf*.
 - **What sounds wrong is mended,** by taking notes away or moving them.

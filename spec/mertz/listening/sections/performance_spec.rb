@@ -71,6 +71,20 @@ module Mertz
           expect(read.notes.count { |note| note.last >= 72 }).to(be_within(4).of(96))
         end
 
+        it "keeps the first note where it was, at the very start" do
+          notes = Array.new(64) { |at|
+            Piano::Note.new(
+              pitch: 60 + at % 5,
+              start: at * 0.3,
+              stop: at * 0.3 + 0.28,
+              velocity: 80,
+              begins: true,
+              ends: true
+            )
+          }
+          expect(described_class.of(notes).ear.starts(60).first).to(eq(0))
+        end
+
         it "keeps the notes" do
           read = described_class.read(song).song
           expect(read.notes.map(&:last).uniq.sort).to(eq(song.notes.map(&:last).uniq.sort))

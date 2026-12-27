@@ -11,6 +11,9 @@ module Mertz
       COMPOUND = 8
       THREES = 3
 
+      # In ticks. No music goes on for this long, but a damaged file can say so.
+      LONGEST = T.let(100_000 * BEAT, Integer)
+
       const :number, Integer
       const :start, Integer
       const :stop, Integer
@@ -44,6 +47,10 @@ module Mertz
 
         measures
       end
+
+      # Whether a measure of so many beats lasts at all. In a damaged file it may not.
+      sig { params(beats: Integer, beat_type: Integer).returns(T::Boolean) }
+      def self.possible?(beats, beat_type) = beat_type.positive? && (BAR * beats / beat_type).positive?
 
       # The one that a tick is in, or the last.
       sig { params(measures: T::Array[Measure], tick: Integer).returns(Measure) }

@@ -79,12 +79,7 @@ module Mertz
           raise Error, "#{path}: no such file" unless File.file?(path)
           raise Error, "#{path}: score is too large" if File.size(path) > MAX_BYTES
 
-          text = compressed?(path) ? unpacked(path) : File.binread(path)
-          if text.delete("\0").include?("<!ENTITY")
-            raise Error, "#{path}: refuses files that declare XML entities"
-          end
-
-          text
+          compressed?(path) ? unpacked(path) : without_entities(File.binread(path))
         rescue Zip::Error => e
           raise Error, "#{path}: damaged compressed score (#{e.message})"
         end
@@ -94,12 +89,21 @@ module Mertz
         sig { params(path: String).returns(T::Boolean) }
         def compressed?(path) = File.binread(path, 2) == "PK"
 
+        sig { params(text: String).returns(String) }
+        def without_entities(text)
+          return text unless text.delete("\0").include?("<!ENTITY")
+
+          raise Error, "Mertz refuses files that declare XML entities"
+        end
+
         sig { params(path: String).returns(String) }
         def unpacked(path)
           Zip::File.open(path) do |archive|
             container = REXML::Document.new(contents(archive, name: CONTAINER))
-            score = container.root.elements["//rootfile"]&.attributes&.[]("full-path")
-            contents(archive, name: score.to_s)
+            score = container.root&.elements&.[]("//rootfile")&.attributes&.[]("full-path")
+            raise Error, "The compressed score doesn't say which of its files is the score" unless score
+
+            contents(archive, name: score)
           end
         end
 
@@ -109,7 +113,7 @@ module Mertz
           raise Error, "Compressed score is missing #{name}" unless entry
           raise Error, "Score is too large" if entry.size > MAX_BYTES
 
-          entry.get_input_stream.read
+          without_entities(entry.get_input_stream.read)
         end
       end
 
@@ -176,6 +180,11 @@ module Mertz
       def read(path)
         @document.root.get_elements("part").each { |part| read_part(part) }
         raise Error, "#{path}: no notes found" if @raw.empty?
+
+        length = @lengths.values.sum(0r)
+        return if length * BEAT <= Songs::Measure::LONGEST
+
+        raise Error, "#{path}: says that it lasts for #{length.ceil} quarter notes"
       end
 
       sig { params(part: REXML::Element).void }
@@ -218,6 +227,8 @@ module Mertz
       def read_tempo(element, index:, offset:)
         sound = element.name == "sound" ? element : element.elements["sound"]
         tempo = sound&.attributes&.[]("tempo") or return
+        # A tempo of 0, or an empty one, says nothing.
+        return unless tempo.to_f.positive?
 
         @tempos << Mark.new(index:, offset:, name: tempo)
       end
@@ -228,7 +239,8 @@ module Mertz
         position = previous = 0r
         measure.each_element do |element|
           length = Rational(number(element, name: "duration") || 0, setting.divisions)
-          position += length * STEPS.fetch(element.name, 0)
+          # Some files go back further than the measure goes.
+          position = [position + length * STEPS.fetch(element.name, 0), 0r].max
           read_attributes(element, setting:) if element.name == "attributes"
           read_marks(element, index:, offset: position)
           if element.name == "note" && !child(element, name: "grace")
@@ -244,6 +256,8 @@ module Mertz
       sig { params(element: REXML::Element, setting: Setting).void }
       def read_attributes(element, setting:)
         setting.divisions = number(element, name: "divisions") || setting.divisions
+        raise Error, "The score divides a quarter note into nothing" unless setting.divisions.positive?
+
         read_transpose(child(element, name: "transpose"), setting:)
         children(element, name: "clef").each { |clef| read_clef(clef) }
         time = child(element, name: "time")
@@ -262,7 +276,10 @@ module Mertz
       sig { params(time: REXML::Element, setting: Setting).void }
       def read_time(time, setting:)
         setting.beats = text(time, name: "beats").to_s.split("+").sum(&:to_i)
-        setting.beat_type = T.must(number(time, name: "beat-type"))
+        setting.beat_type = number(time, name: "beat-type") || 0
+        return if Songs::Measure.possible?(setting.beats, setting.beat_type)
+
+        raise Error, "The score has a meter that is no meter, #{setting.beats}/#{setting.beat_type}"
       end
 
       sig { params(transpose: T.nilable(REXML::Element), setting: Setting).void }
@@ -315,15 +332,16 @@ module Mertz
 
       sig { params(element: REXML::Element, shift: Integer).returns(Theory::Pitch) }
       def read_pitch(element, shift:)
-        step = text(element, name: "step").to_s
+        step, octave = text(element, name: "step").to_s, number(element, name: "octave")
+        unless SEMITONES.key?(step) && octave
+          raise Error, "The score has a note that is no note, #{[step, octave].join}"
+        end
+
         alter = number(element, name: "alter") || 0
         midi = SEMITONES.fetch(step) +
           alter +
           OCTAVE *
-          (T.must(
-            number(element, name: "octave")
-          ) +
-            1) +
+          (octave + 1) +
           shift
         return Theory::Pitch.at(midi) unless (shift % OCTAVE).zero?
 

@@ -3,6 +3,37 @@
 
 module Mertz
   module Songs
+    RSpec.describe Midi do
+      # A file with one note, after these events. in_quarter is what its header says about time.
+      def file(*events, in_quarter: 480, wait: 0)
+        note = [[wait].pack("w"), [0x90, 60, 80].pack("C*"), [480].pack("w"), [0x80, 60, 0].pack("C*")].join
+        track = [*events.map { |event| "\0".b + event.pack("C*") }, note, "\0\xff\x2f\0".b].join
+        "MThd#{[6, 0, 1, in_quarter].pack("Nnnn")}MTrk#{[track.bytesize].pack("N")}".b + track
+      end
+
+      it "reads a whole file" do
+        expect(described_class.read(file).notes).to(eq([[0, 48, 60]]))
+      end
+
+      {
+        "is cut short" => -> { file[0, 30] },
+        "counts time in frames" => -> { file(in_quarter: 0xe728) },
+        "has no ticks" => -> { file(in_quarter: 0) },
+        "has a meter without beats" => -> { file([0xff, 0x58, 4, 0, 2, 24, 8]) },
+        "has a meter of no length" => -> { file([0xff, 0x58, 4, 4, 200, 24, 8]) },
+        "goes on for days" => -> { file(in_quarter: 1, wait: 200_000_000) }
+      }.each do |name, data|
+        it "refuses a file that #{name}" do
+          expect { described_class.read(instance_exec(&data)) }.to(raise_error(Midi::Unreadable))
+        end
+      end
+
+      it "takes no notice of a tempo of 0" do
+        song = described_class.read(file([0xff, 0x51, 3, 0, 0, 0]))
+        expect(song.tempos).to(eq([[0.0, Midi::DEFAULT_TEMPO]]))
+      end
+    end
+
     RSpec.describe Midi::Song do
       # B repeats over a bass that comes home to E, with one sharp.
       def song(*basses, sharps: 1)

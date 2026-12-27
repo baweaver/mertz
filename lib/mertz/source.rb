@@ -8,6 +8,10 @@ module Mertz
 
     MIDI = T.let(%w[.mid .midi].freeze, T::Array[String])
     SCORES = T.let(%w[.musicxml .xml .mxl].freeze, T::Array[String])
+
+    # Quarter notes a minute that make sense.
+    TEMPOS = T.let((10.0..600.0), T::Range[Float])
+
     COMMON_TIME = T.let([4, 4].freeze, [Integer, Integer])
 
     const :title, String
@@ -53,13 +57,13 @@ module Mertz
     class << self
       extend T::Sig
 
-      # bpm and meter are for recordings, which don't say. With sections they are found for
-      # each part of the recording, and beside is another one of the same song.
+      # bpm and meter are for recordings, which don't say. With sections they are found for each part of the recording,
+      # so they can't be given, and beside is another one of the same song.
       sig do
         params(
           name: String,
           bpm: T.nilable(Float),
-          meter: [Integer, Integer],
+          meter: T.nilable([Integer, Integer]),
           sections: T::Boolean,
           beside: T.nilable(String),
           piano: T::Boolean
@@ -69,31 +73,70 @@ module Mertz
       def open(
         name,
         bpm: nil,
-        meter: COMMON_TIME,
+        meter: nil,
         sections: false,
         beside: nil,
         piano: false
       )
-        unless File.file?(name) || name.match?(Listening::Recording::URL)
-          raise Error, "#{name} is not a file or a web address"
-        end
+        check_name(name)
+        check_beside(beside, piano:) if beside
+        check_tempo(bpm)
 
-        case File.extname(name).downcase
-        when *MIDI
-          song = Songs::Midi.read(File.binread(name))
-          sections ? played_in(name, song:) : new(title: title_of(name), song:)
-        when *SCORES
-          score = Scores::Score.new(name)
-          song = Songs::FromScore.from(score)
-          new(title: title_of(name), song:, pickup: Songs::FromScore.pickup(score))
-        else
-          return of_piano(name) if piano
+        kind = File.extname(name).downcase
+        return written(name) if SCORES.include?(kind)
 
-          sections ? by_section(name, beside:) : recording(name, bpm:, meter:)
-        end
+        check_free(bpm:, meter:) if sections || piano
+        return from_midi(name, sections:) if MIDI.include?(kind)
+        return of_piano(name) if piano
+
+        sections ? by_section(name, beside:) : recording(name, bpm:, meter: meter || COMMON_TIME)
       end
 
       private
+
+      sig { params(name: String).void }
+      def check_name(name)
+        return if File.file?(name)
+        raise Error, "#{name} is not a file or a web address" unless name.match?(Listening::Recording::URL)
+        return unless [*MIDI, *SCORES].include?(File.extname(name).downcase)
+
+        raise Error, "Mertz gets only recordings from the web. Download #{name} and give it the file."
+      end
+
+      sig { params(beside: String, piano: T::Boolean).void }
+      def check_beside(beside, piano:)
+        raise Error, "--piano has no use for --beside" if piano
+
+        check_name(beside)
+      end
+
+      sig { params(bpm: T.nilable(Float)).void }
+      def check_tempo(bpm)
+        return if bpm.nil? || TEMPOS.cover?(bpm)
+
+        raise Error, "--bpm goes from #{TEMPOS.begin.to_i} to #{TEMPOS.end.to_i}"
+      end
+
+      # What is read section by section has a tempo and a meter for each.
+      sig { params(bpm: T.nilable(Float), meter: T.nilable([Integer, Integer])).void }
+      def check_free(bpm:, meter:)
+        return unless bpm || meter
+
+        raise Error, "--sections and --piano find the tempo and the meter themselves. Leave out --bpm and --meter."
+      end
+
+      sig { params(name: String, sections: T::Boolean).returns(Source) }
+      def from_midi(name, sections:)
+        song = Songs::Midi.read(File.binread(name))
+        sections ? played_in(name, song:) : new(title: title_of(name), song:)
+      end
+
+      # A score, which says everything itself.
+      sig { params(name: String).returns(Source) }
+      def written(name)
+        score = Scores::Score.new(name)
+        new(title: title_of(name), song: Songs::FromScore.from(score), pickup: Songs::FromScore.pickup(score))
+      end
 
       sig { params(name: String).returns(String) }
       def title_of(name) = File.basename(name, ".*")
@@ -118,7 +161,7 @@ module Mertz
 
       sig { params(name: String, beside: T.nilable(String)).returns(Source) }
       def by_section(name, beside:)
-        Listening::Setup.new.prepare(name)
+        [name, beside].compact.each { |one| Listening::Setup.new.prepare(one) }
         recording = Listening::Recording.load(name)
         reading = Listening::Sections::Reading.of(
           recording,
@@ -130,17 +173,20 @@ module Mertz
       # A recording of a piano and nothing else.
       sig { params(name: String).returns(Source) }
       def of_piano(name)
-        Listening::Setup.new.prepare(name)
+        Listening::Setup.new.prepare(name, piano: true)
         Listening::Piano::Files.new.prepare
         recording = Listening::Recording.load(name, rate: Listening::Piano::RATE)
         notes = Listening::Piano.new.call(recording.samples)
         raise Error, "#{name}: no piano heard" if notes.empty?
 
-        adapted(Listening::Sections::Performance.of(notes), title: recording.title)
+        loudness = Listening::Sections::Loudness.of(recording)
+        adapted(Listening::Sections::Performance.of(notes, loudness:), title: recording.title)
       end
 
       sig { params(reading: Listening::Sections::Reading, title: String).returns(Source) }
       def adapted(reading, title:)
+        raise Error, "#{title}: no notes heard" if reading.song.notes.empty?
+
         song = Listening::Checking::Mender.song_of(reading, title:)
         new(title:, song:, heard: true, tune: :line, reading:)
       end

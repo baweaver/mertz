@@ -1,10 +1,6 @@
 # typed: strict
 # frozen_string_literal: true
 
-require "digest"
-require "fileutils"
-require "net/http"
-
 module Mertz
   module Listening
     # Gets what listening needs and Mertz can't include: a gem, a model and two programs.
@@ -12,7 +8,9 @@ module Mertz
     class Setup
       extend T::Sig
 
+      # The gem, and the versions of it that Mertz was tried with.
       GEM = "onnxruntime"
+      VERSIONS = "~> 0.11"
 
       # One version of basic-pitch's model, and what it has to add up to.
       ADDRESS = "https://raw.githubusercontent.com/spotify/basic-pitch/v0.4.0/" \
@@ -38,15 +36,16 @@ module Mertz
         @model = model
       end
 
-      # Gets everything ready to read a source. Only the first recording has to wait.
-      sig { params(source: String).void }
-      def prepare(source)
+      # Gets everything ready to read a source. Only the first recording has to wait. A piano has a model of its own, so
+      # it needs no other.
+      sig { params(source: String, piano: T::Boolean).void }
+      def prepare(source, piano: false)
         needed = source.match?(Recording::URL) ? PROGRAMS : PROGRAMS.first(1)
         missing = needed.reject { |name| Common::Programs.find(name) }
         raise Error, advice(missing) if missing.any?
 
         add_gem unless gem?
-        add_model unless File.file?(@model)
+        add_model unless piano || model.here?
       end
 
       private
@@ -57,32 +56,22 @@ module Mertz
       sig { void }
       def add_gem
         warn("The first recording takes longer. Installing #{GEM}, which hears the notes.")
-        Common::Programs.run("gem", ["install", GEM], purpose: "install #{GEM}")
+        # The first gem command on the PATH may belong to another Ruby.
+        arguments = ["-S", "gem", "install", GEM, "--version", VERSIONS]
+        Common::Programs.run(Gem.ruby, arguments, purpose: "install #{GEM}")
         Gem.refresh
+      end
+
+      sig { returns(Download) }
+      def model
+        Download.new(name: "the basic-pitch model", address: ADDRESS, checksum: CHECKSUM, path: @model)
       end
 
       sig { void }
       def add_model
         warn("Downloading the basic-pitch model (230 KB) to #{@model}.")
-        data = download
-        raise Error, "The basic-pitch model arrived damaged. Try again." if damaged?(data)
-
-        FileUtils.mkdir_p(File.dirname(@model))
-        File.binwrite(@model, data)
+        model.get
       end
-
-      sig { returns(String) }
-      def download
-        response = Net::HTTP.get_response(URI(ADDRESS))
-        return response.body.to_s if response.is_a?(Net::HTTPSuccess)
-
-        raise Error, "Could not download the basic-pitch model: #{response.message}"
-      rescue SystemCallError, SocketError, Timeout::Error => e
-        raise Error, "Could not download the basic-pitch model: #{e.message}"
-      end
-
-      sig { params(data: String).returns(T::Boolean) }
-      def damaged?(data) = Digest::SHA256.hexdigest(data) != CHECKSUM
 
       # Each system has its own way to install programs.
       sig { params(programs: T::Array[String]).returns(String) }

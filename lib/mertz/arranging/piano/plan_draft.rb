@@ -46,7 +46,7 @@ module Mertz
 
         sig do
           params(
-            song: Midi::Song,
+            song: Songs::Midi::Song,
             title: String,
             pickup: Float,
             difficulty: T.nilable(Integer)
@@ -108,7 +108,7 @@ module Mertz
         # The tuning and key that suit the bass best, without moving the music far.
         sig { returns([String, Integer]) }
         def best_setting
-          tonic = Key.from_weights(weights).tonic_pc
+          tonic = Theory::Key.from_weights(weights).tonic_pc
           settings = TUNINGS.product(SHIFTS.to_a)
           T.must(
             settings.max_by { |tuning, shift|
@@ -120,7 +120,7 @@ module Mertz
         # What the open bass strings are worth in a key.
         sig { params(tuning: String, tonic: Integer).returns(Integer) }
         def open_basses(tuning, tonic:)
-          open = Fretboard.parse_tuning(tuning).first(BASS_STRINGS).map { |pitch| pitch % OCTAVE }
+          open = Guitar::Fretboard.parse_tuning(tuning).first(BASS_STRINGS).map { |pitch| pitch % OCTAVE }
           wanted = [tonic % OCTAVE, (tonic + FIFTH) % OCTAVE]
           OPEN_BASS * (wanted & open).size + (open.first == wanted.first ? LOW_KEYNOTE : 0)
         end
@@ -171,13 +171,13 @@ module Mertz
           T.must(@song.tempos.reverse_each.find { |start, _| start.round <= tick }).last
         end
 
-        sig { returns(T::Array[Dynamics::Change]) }
+        sig { returns(T::Array[Songs::Dynamics::Change]) }
         def dynamics = @song.dynamics_of(among: @right)
 
         sig { params(tick: Integer).returns(T::Boolean) }
         def loud?(tick)
           name = dynamics.reverse_each.find { |start, _| start <= tick }&.last
-          Dynamics::LOUD.include?(name)
+          Songs::Dynamics::LOUD.include?(name)
         end
 
         sig { returns(T::Array[T::Hash[String, String]]) }
@@ -202,7 +202,7 @@ module Mertz
         # As written, or as far down as it takes to stay off the highest frets.
         sig { params(ticks: T::Array[Integer]).returns(Integer) }
         def octave(ticks)
-          highest = T.must(Fretboard.parse_tuning(@tuning).last) + Hand::LAST_EASY_FRET
+          highest = T.must(Guitar::Fretboard.parse_tuning(@tuning).last) + Guitar::Hand::LAST_EASY_FRET
           top = ticks.flat_map { |tick| score.right.fetch(tick, []) }.max
           over = top ? top + @transpose - highest : 0
           over.positive? ? -(over.fdiv(OCTAVE).ceil) : 0

@@ -11,7 +11,7 @@ module Mertz
     COMMON_TIME = T.let([4, 4].freeze, [Integer, Integer])
 
     const :title, String
-    const :song, Arranging::Midi::Song
+    const :song, Songs::Midi::Song
 
     # Quarter notes before the first full measure.
     const :pickup, Float, default: 0.0
@@ -32,8 +32,8 @@ module Mertz
     sig { params(numbers: T::Range[Integer]).returns(Source) }
     def excerpt(numbers)
       finish = song.notes.map { |_, stop, _| stop.ceil }.max || 0
-      opening = (pickup * Arranging::BEAT).round
-      inside = Arranging::Measure
+      opening = (pickup * BEAT).round
+      inside = Songs::Measure
         .count(song.meters, finish:, pickup: opening)
         .select { |measure| numbers.cover?(measure.number) }
       first, last = inside.first, inside.last
@@ -47,7 +47,7 @@ module Mertz
     def at_tempo(bpm) = changed(song.at_tempo(bpm), pickup:)
 
     # In another key signature. The notes stay as they are.
-    sig { params(key: Key).returns(Source) }
+    sig { params(key: Theory::Key).returns(Source) }
     def in_key(key) = changed(song.in_key(key.signature), pickup:)
 
     class << self
@@ -80,12 +80,12 @@ module Mertz
 
         case File.extname(name).downcase
         when *MIDI
-          song = Arranging::Midi.read(File.binread(name))
+          song = Songs::Midi.read(File.binread(name))
           sections ? played_in(name, song:) : new(title: title_of(name), song:)
         when *SCORES
-          score = Score.new(name)
-          song = Arranging::ScoreSong.from(score)
-          new(title: title_of(name), song:, pickup: Arranging::ScoreSong.pickup(score))
+          score = Scores::Score.new(name)
+          song = Songs::FromScore.from(score)
+          new(title: title_of(name), song:, pickup: Songs::FromScore.pickup(score))
         else
           return of_piano(name) if piano
 
@@ -110,7 +110,7 @@ module Mertz
       end
 
       # Its notes are what somebody played, so nothing in it needs mending.
-      sig { params(name: String, song: Arranging::Midi::Song).returns(Source) }
+      sig { params(name: String, song: Songs::Midi::Song).returns(Source) }
       def played_in(name, song:)
         reading = Listening::Sections::Performance.read(song)
         new(title: title_of(name), song: reading.song, heard: true, tune: :line)
@@ -141,14 +141,14 @@ module Mertz
 
       sig { params(reading: Listening::Sections::Reading, title: String).returns(Source) }
       def adapted(reading, title:)
-        song = Listening::Sections::Mender.song_of(reading, title:)
+        song = Listening::Checking::Mender.song_of(reading, title:)
         new(title:, song:, heard: true, tune: :line, reading:)
       end
     end
 
     private
 
-    sig { params(song: Arranging::Midi::Song, pickup: Float).returns(Source) }
+    sig { params(song: Songs::Midi::Song, pickup: Float).returns(Source) }
     def changed(song, pickup:) = Source.new(title:, song:, pickup:, heard:, tune:, reading:, guessed_bpm:)
   end
 end

@@ -226,6 +226,7 @@ Notes keep their [spelling](https://en.wikipedia.org/wiki/Enharmonic_equivalence
 ```ruby
 require "mertz"
 include Mertz
+include Mertz::Theory
 
 Scale["Ab"].notes.join(" ")                                 # => "Ab Bb C Db Eb F G"
 Scale["C"].mode(:dorian).to_s                               # => "D dorian"
@@ -239,7 +240,7 @@ Chord.parse("D7/F#").tones.map { |t| Fifths.spell(t.fifths) } # => ["D", "F#", "
 
 ```ruby
 top = Pitch.parse("E4")
-Fretboard.new.voicings(Chord.parse("Am"), melody: top).first.to_s # => "Am x02x10"
+Guitar::Fretboard.new.voicings(Chord.parse("Am"), melody: top).first.to_s # => "Am x02x10"
 ```
 
 From the command line, these work on [MusicXML](https://www.musicxml.com) scores (`.musicxml`, `.xml` or `.mxl`). `mertz help` lists them all:
@@ -266,21 +267,30 @@ tab = Arranging::Converter.call(
   pins: {2 => 1},
   fixes: [Arranging::Fix.new(measure: 22, from: "D3", to: "D#3")]
 )
-Arranging::Export.write(tab, path: "piece.pdf")
+Tabs::Export.write(tab, path: "piece.pdf")
 ```
 
 ## Classes
 
-| Part | Classes |
-| --- | --- |
-| Theory | `Pitch`, `PitchClass`, `Interval`, `Scale`, `Chord`, `Key` |
-| Scores | [`Score`](../lib/mertz/score.rb), [`ScoreReader`](../lib/mertz/score_reader.rb), [`ScoreWriter`](../lib/mertz/score_writer.rb) |
-| Harmony | `ChordFinder`, `KeyAdvisor`, `Fretboard`, `Blender`, `ChordFiller`, `BassWriter`, `RuleOfTheOctave`, `Thinner`, `VoiceLeading` |
-| Everything at once | [`Source`](../lib/mertz/source.rb), [`Maker`](../lib/mertz/maker.rb) |
-| Recordings | `Listening::Transcription` and the classes it uses, listed in [`listening.rb`](../lib/mertz/listening.rb) |
-| MIDI and tab | everything under `Arranging`, listed in [`arranging.rb`](../lib/mertz/arranging.rb) |
+[`Source`](../lib/mertz/source.rb) opens a file, a recording or a web address, and [`Maker`](../lib/mertz/maker.rb) makes a tab from it. Everything they use is in a namespace, and the file of each lists its classes:
 
-There are two models of the hand. [`Fretboard`](../lib/mertz/fretboard.rb) measures stretches in millimeters and judges one chord at a time. [`Arranging::Hand`](../lib/mertz/arranging/hand.rb) also prices the movement between chords. They can disagree about a hard grip. Neither knows a [barre](https://en.wikipedia.org/wiki/Barre_chord) that starts above the lowest fret, so both turn down `x35555`, which guitarists play with the ring finger flat. [`data/instrument.json`](../data/instrument.json) holds the limits of the first and [`data/weights.json`](../data/weights.json) the prices of the second.
+| Namespace | What is in it |
+| --- | --- |
+| [`Theory`](../lib/mertz/theory.rb) | Notes, scales, chords and keys |
+| [`Scores`](../lib/mertz/scores.rb) | Scores in MusicXML |
+| [`Songs`](../lib/mertz/songs.rb) | Music as notes in time, and MIDI |
+| [`Voices`](../lib/mertz/voices.rb) | Which notes of a song belong together: the tune, inner voices, phrases |
+| [`Guitar`](../lib/mertz/guitar.rb) | The fretboard, the hands and the fingering |
+| [`Tabs`](../lib/mertz/tabs.rb) | A finished tab as text, PDF, MusicXML, JSON and sound |
+| [`Harmonizing`](../lib/mertz/harmonizing.rb) | Finds the chords of a score, and adds a bass or inner notes |
+| [`Listening`](../lib/mertz/listening.rb) | Turns a recording into a song |
+| [`Arranging`](../lib/mertz/arranging.rb) | Turns a song into a tab |
+| [`Grading`](../lib/mertz/grading.rb) | How hard music is |
+| [`Judging`](../lib/mertz/judging.rb) | What is wrong with a tab or a song, and how musical it is |
+| [`Teaching`](../lib/mertz/teaching.rb) | Techniques, exercises and parts to start with |
+| [`Common`](../lib/mertz/common.rb) | What all of these share |
+
+There are two models of the hand. [`Guitar::Fretboard`](../lib/mertz/guitar/fretboard.rb) measures stretches in millimeters and judges one chord at a time. [`Guitar::Hand`](../lib/mertz/guitar/hand.rb) also prices the movement between chords. They can disagree about a hard grip. Neither knows a [barre](https://en.wikipedia.org/wiki/Barre_chord) that starts above the lowest fret, so both turn down `x35555`, which guitarists play with the ring finger flat. [`data/instrument.json`](../data/instrument.json) holds the limits of the first and [`data/weights.json`](../data/weights.json) the prices of the second.
 
 ## Credits
 

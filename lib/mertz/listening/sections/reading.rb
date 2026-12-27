@@ -15,7 +15,7 @@ module Mertz
         # In ticks: how close the notes of a flourish may be, and the grid their goal is on.
         CLOSEST = 6
         FURTHEST = 12
-        SIXTEENTH = T.let(Arranging::BEAT / 4, Integer)
+        SIXTEENTH = T.let(BEAT / 4, Integer)
 
         # A note that lasts less can't be written.
         SHORTEST = 6
@@ -24,7 +24,7 @@ module Mertz
         FAR = 12
 
         # In ticks: how early or late a note of the tune may end and still lead into the next.
-        LOOSE = T.let(Arranging::EIGHTH, Integer)
+        LOOSE = T.let(EIGHTH, Integer)
 
         # A note that isn't in a flourish sounds for at least this long.
         USUAL = 12
@@ -48,11 +48,11 @@ module Mertz
           @certain = certain
           @loudness = loudness
           @ear = T.let(Ear.new(frames), Ear)
-          pulse = Pulse.new(@ear)
+          pulse = Timing::Pulse.new(@ear)
           raise Error, "No steady pulse heard" if pulse.sections.empty?
 
-          @parts = T.let(Meters.new(@ear, pulse:).parts, T::Array[Part])
-          @grid = T.let(Grid.new(pulse.times, parts:), Grid)
+          @parts = T.let(Timing::Meters.new(@ear, pulse:).parts, T::Array[Timing::Part])
+          @grid = T.let(Timing::Grid.new(pulse.times, parts:), Timing::Grid)
           @strikes = T.let(Strikes.new(@ear, grid:, beside:), Strikes)
         end
 
@@ -63,34 +63,34 @@ module Mertz
         sig { returns(Ear) }
         attr_reader :ear
 
-        sig { returns(T::Array[Part]) }
+        sig { returns(T::Array[Timing::Part]) }
         attr_reader :parts
 
-        sig { returns(Grid) }
+        sig { returns(Timing::Grid) }
         attr_reader :grid
 
         # After the measures that are alike have vouched for each other.
         sig { returns(T::Array[Struck]) }
         def notes
           @notes ||= T.let(
-            @certain ? @strikes.notes : Passages.new(@ear, grid: @grid, strikes: @strikes).notes,
+            @certain ? @strikes.notes : Recurring::Passages.new(@ear, grid: @grid, strikes: @strikes).notes,
             T.nilable(T::Array[Struck])
           )
         end
 
-        sig { returns(Key) }
+        sig { returns(Theory::Key) }
         def key
           weights = Array.new(OCTAVE, 0.0)
           notes.each { |note| weights[note.pitch % OCTAVE] += note.loudness * [note.stop - note.at, 8].min }
-          Key.from_weights(weights)
+          Theory::Key.from_weights(weights)
         end
 
         # The tune is the first track, and everything else the second.
-        sig { returns(Arranging::Midi::Song) }
+        sig { returns(Songs::Midi::Song) }
         def song
           @song ||= T.let(
             Melody.in(notes, grid:).then { |tune|
-              Arranging::Midi::Song.new(
+              Songs::Midi::Song.new(
                 tracks: [tune_spans(tune), other_spans(tune)],
                 tempos: grid.tempos,
                 meters: grid.meters,
@@ -98,7 +98,7 @@ module Mertz
                 keys: [[0.0, key.signature]]
               )
             },
-            T.nilable(Arranging::Midi::Song)
+            T.nilable(Songs::Midi::Song)
           )
         end
 
@@ -107,14 +107,14 @@ module Mertz
 
         private
 
-        sig { returns(T::Array[Arranging::Dynamics::Change]) }
+        sig { returns(T::Array[Songs::Dynamics::Change]) }
         def dynamics
-          measures = Arranging::Measure.count(grid.meters, finish: grid.finish)
+          measures = Songs::Measure.count(grid.meters, finish: grid.finish)
           @loudness&.dynamics(measures, grid:) || []
         end
 
         # The tune waits while a flourish goes by.
-        sig { params(tune: T::Array[Struck]).returns(T::Array[Arranging::Span]) }
+        sig { params(tune: T::Array[Struck]).returns(T::Array[Span]) }
         def tune_spans(tune)
           quick = high_runs(tune).flat_map { |run| spans_of(run) }
           sung = joined(tune.map { |note| span(note) }).reject { |start, _, _|
@@ -135,7 +135,7 @@ module Mertz
 
         # Nobody lets go of a note at the same moment twice. A note of the tune that nearly
         # reaches the next one was meant to.
-        sig { params(spans: T::Array[Arranging::Span]).returns(T::Array[Arranging::Span]) }
+        sig { params(spans: T::Array[Span]).returns(T::Array[Span]) }
         def joined(spans)
           spans.zip(spans.drop(1)).map do |(start, stop, pitch), following|
             coming = following&.first
@@ -144,7 +144,7 @@ module Mertz
           end
         end
 
-        sig { params(tune: T::Array[Struck]).returns(T::Array[Arranging::Span]) }
+        sig { params(tune: T::Array[Struck]).returns(T::Array[Span]) }
         def other_spans(tune)
           moments = (notes - tune).group_by(&:at).values
           kept = moments.flat_map { |together|
@@ -155,7 +155,7 @@ module Mertz
           [*kept.map { |note| span(note) }, *low].sort
         end
 
-        sig { params(note: Struck).returns(Arranging::Span) }
+        sig { params(note: Struck).returns(Span) }
         def span(note)
           start = grid.tick_of(note.at)
           stop = [grid.tick_of(note.stop).fdiv(SIXTEENTH).round * SIXTEENTH, start + USUAL].max
@@ -164,7 +164,7 @@ module Mertz
 
         # In rhythm: the goal of a flourish comes on a step, and the others are evenly spaced before
         # it.
-        sig { params(run: Run).returns(T::Array[Arranging::Span]) }
+        sig { params(run: Run).returns(T::Array[Span]) }
         def spans_of(run)
           goal = grid.tick_of(grid.step_at(run.fetch(-1).first).round)
           gap = gap_of(run)

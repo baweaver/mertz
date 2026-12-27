@@ -1,4 +1,4 @@
-# What each question of Mertz::Arranging::Musicality is called, who came up with it, and where to read
+# What each question of Mertz::Judging::Musicality is called, who came up with it, and where to read
 # about it. Where it says "after" somebody, Mertz counts it in a way of its own.
 auto_similarity: {name: Auto-similarity, by: "after Shibata, Nakamura and Yoshii 2021", url: "https://arxiv.org/abs/2008.12710"}
 short_structure: {name: Short structureness, by: "after Wu and Yang 2020, with the fitness of Müller, Jiang and Grosche 2013", url: "https://arxiv.org/abs/2008.01307"}

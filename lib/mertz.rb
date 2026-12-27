@@ -3,7 +3,27 @@
 
 require "sorbet-runtime"
 
-# Music theory, harmony and arranging for classical guitar.
+# Guitar tab from any music.
+#
+#   Source       music from a file, a recording or a web address
+#   Maker        a guitar tab from that
+#   CLI          the mertz command
+#
+#   Theory       notes, scales, chords and keys
+#   Scores       scores in MusicXML
+#   Songs        music as notes in time
+#   Voices       which notes of a song sing as one
+#   Guitar       the instrument, and the hands that play it
+#   Tabs         a finished tab, and every form it takes
+#
+#   Harmonizing  finds the harmony of a score, and adds to it
+#   Listening    turns a recording into a song
+#   Arranging    turns a song into a tab
+#   Grading      how hard music is
+#   Judging      what is wrong with a tab or a song
+#   Teaching     helps a player learn a tab
+#
+#   Common       what all of these share
 module Mertz
   extend T::Sig
 
@@ -14,29 +34,18 @@ module Mertz
 end
 
 require_relative "mertz/version"
-require_relative "mertz/value"
-require_relative "mertz/neighbors"
-require_relative "mertz/programs"
-require_relative "mertz/interval"
-require_relative "mertz/pitch"
-require_relative "mertz/pitch_class"
-require_relative "mertz/scale"
-require_relative "mertz/chord"
-require_relative "mertz/music_xml"
-require_relative "mertz/score_reader"
-require_relative "mertz/score"
-require_relative "mertz/key"
-require_relative "mertz/chord_finder"
-require_relative "mertz/fretboard"
-require_relative "mertz/voice_leading"
-require_relative "mertz/cheapest_path"
-require_relative "mertz/rule_of_the_octave"
-require_relative "mertz/blender"
-require_relative "mertz/score_writer"
-require_relative "mertz/chord_filler"
-require_relative "mertz/bass_writer"
-require_relative "mertz/key_advisor"
-require_relative "mertz/thinner"
+require_relative "mertz/units"
+require_relative "mertz/common"
+require_relative "mertz/theory"
+require_relative "mertz/scores"
+require_relative "mertz/songs"
+require_relative "mertz/guitar"
+require_relative "mertz/harmonizing"
+require_relative "mertz/voices"
+require_relative "mertz/tabs"
+require_relative "mertz/grading"
+require_relative "mertz/judging"
+require_relative "mertz/teaching"
 require_relative "mertz/arranging"
 require_relative "mertz/listening"
 require_relative "mertz/source"

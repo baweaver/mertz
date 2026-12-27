@@ -88,7 +88,7 @@ module Mertz
         tune = reading([*beat, *flourishes(5.0, 11.0, 17.0)], length: 24.0).song.tracks.first
         ticks = tune.select { |_, _, pitch| [56, 61, 63, 68].include?(pitch) }.map(&:first).each_slice(4).to_a
         expect(ticks.map { |run| run.each_cons(2).map { |one, other| other - one } }).to(eq([[6, 6, 6]] * 3))
-        expect(ticks.map { |run| run.last % Arranging::EIGHTH }).to(all(eq(0)))
+        expect(ticks.map { |run| run.last % EIGHTH }).to(all(eq(0)))
       end
 
       it "doesn't believe in a flourish that is played once" do
@@ -141,7 +141,7 @@ module Mertz
 
       it "starts with the music, and not with the silence before it" do
         notes = pattern(from: 6.0, step: 0.25, count: 72, measure: 8)
-        expect(reading(notes, length: 25.0).song.notes.map(&:first).min).to(be < Arranging::BAR)
+        expect(reading(notes, length: 25.0).song.notes.map(&:first).min).to(be < BAR)
       end
 
       describe "a tab of a recording" do
@@ -152,14 +152,14 @@ module Mertz
 
         it "can be asked whether a note is there" do
           tab = tab_from(song)
-          witness = Sections::Witness.for(heard, tab:)
+          witness = Checking::Witness.for(heard, tab:)
           tick, pitch = tab.markings.lead.to_a[20]
           expect(witness.there?(tick, pitch:)).to(be(true))
           expect(witness.there?(tick, pitch: pitch + 1)).to(be(false))
         end
 
         it "has nothing put into it that wasn't heard as a note" do
-          mended = Sections::Mender.song_of(heard, title: "Heard")
+          mended = Checking::Mender.song_of(heard, title: "Heard")
           expect(
             mended.notes.map { |start, _, pitch| [start, pitch] } -
               song.notes.map { |start, _, pitch| [start, pitch] }
@@ -181,19 +181,19 @@ module Mertz
 
         it "carries more of it than a tab that lost half" do
           heard = reading(varied, length: 70.0)
-          moments = Arranging::Oddities.moments(tab_from(heard.song))
+          moments = Judging::Oddities.moments(tab_from(heard.song))
           moments = moments.map { |one|
             one.class.new(tick: one.tick, seconds: heard.grid.time_at(one.tick), measure: one.measure, notes: one.notes)
           }
-          whole = Sections::Likeness.new(moments, ear: heard.ear).score
-          half = Sections::Likeness.new(moments.each_slice(2).map(&:first), ear: heard.ear).score
+          whole = Checking::Likeness.new(moments, ear: heard.ear).score
+          half = Checking::Likeness.new(moments.each_slice(2).map(&:first), ear: heard.ear).score
           expect(whole).to(be > half)
         end
 
         it "is said to lie too low if it does" do
           tab = tab_from(song)
           down = tab.replaced(tab.steps, lead: tab.markings.lead.transform_values { |pitch| pitch - 24 })
-          expect(Sections::Contrast.new(down, reading: heard).call.join).to(include("below the recording"))
+          expect(Checking::Contrast.new(down, reading: heard).call.join).to(include("below the recording"))
         end
       end
     end

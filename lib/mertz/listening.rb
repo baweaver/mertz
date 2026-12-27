@@ -5,15 +5,25 @@ module Mertz
   # Turns a recording into notes.
   #
   #   Recording      the sound, from a file or a web page
+  #   Setup          the gem, models and programs that all this needs
   #   Recognizer     how strongly each pitch starts and sounds at each moment, from
   #                  Spotify's basic-pitch model
-  #   NoteFinder     the notes in that, without the overtones
+  #   Piano          the notes of a piano, from the model Transkun
+  #   Fourier        how much of each frequency is in a sound
+  #
+  # One guitar at one speed:
+  #
+  #   Transcription  all of it, as a song that can become a tab
+  #   NoteFinder     the notes, without the overtones
   #   BeatFinder     where the beats fall
   #   Phrasing       rolled chords put back together, and notes left to ring
-  #   Setup          the gem, model and programs that all this needs
-  #   Transcription  all of it, as a song that can become a tab
   #
-  # It hears pitches, not strings, and does best on one clean instrument.
+  # Everything else, such as an orchestra:
+  #
+  #   Sections       all of it, each section at its own speed
+  #   Timing         the pulse, the barlines and the meter
+  #   Recurring      what comes back, which vouches for itself
+  #   Checking       a tab against the recording it was made of
   module Listening
   end
 end
@@ -25,7 +35,9 @@ require_relative "listening/piano"
 require_relative "listening/note_finder"
 require_relative "listening/beat_finder"
 require_relative "listening/phrasing"
-require_relative "listening/phrasing"
 require_relative "listening/transcription"
 require_relative "listening/setup"
+require_relative "listening/timing"
 require_relative "listening/sections"
+require_relative "listening/recurring"
+require_relative "listening/checking"

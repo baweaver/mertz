@@ -10,7 +10,7 @@ RSpec.describe Corpus do
     folder = File.expand_path("../corpus/graded", __dir__)
     misses = YAML.load_file(File.join(folder, "pieces.yml")).map { |name, piece|
       tab = Mertz.tab(File.join(folder, "#{name}.mid"))
-      (Mertz::Arranging::Abrsm.estimate(tab) - piece["grade"]).abs
+      (Mertz::Grading::Abrsm.estimate(tab) - piece["grade"]).abs
     }
     expect(misses.sum / misses.size).to(be < 1.3)
     expect(misses.max).to(be < 3)
@@ -21,7 +21,7 @@ RSpec.describe Corpus do
   def piece(name) = Corpus::PIECES.find { |found| found.name == name }
   def path(name) = File.join(Corpus::FOLDER, "#{name}.mid")
   def quantised(midi)
-    Mertz::Arranging::Midi.quantise(Mertz::Arranging::Midi.read(midi).notes).first
+    Mertz::Songs::Midi.quantise(Mertz::Songs::Midi.read(midi).notes).first
   end
 
   def moments(notes) = notes.map { |start, _, pitch| [start, pitch] }
@@ -43,9 +43,9 @@ RSpec.describe Corpus do
       end
 
       it "survives a MIDI round trip" do
-        song = Mertz::Arranging::Midi.read(piece.midi)
+        song = Mertz::Songs::Midi.read(piece.midi)
         notes = quantised(piece.midi)
-        again = quantised(Mertz::Arranging::Midi.write(notes, like: song))
+        again = quantised(Mertz::Songs::Midi.write(notes, like: song))
         expect(moments(again).sort).to(eq(moments(notes).sort))
       end
     end
@@ -124,7 +124,7 @@ RSpec.describe Corpus do
   }.each do |name, reason|
     it "gives the reason #{name} can't be arranged" do
       expect {
-        Mertz::Arranging::Arranger.new(piece(name).midi, title: name)
+        Mertz::Arranging::ArtSong::Arranger.new(piece(name).midi, title: name)
       }
         .to(raise_error(Mertz::Error, reason))
     end
@@ -140,7 +140,7 @@ RSpec.describe Corpus do
     ]
       .each do |name|
         it "makes #{name} playable from a plan that nobody has edited" do
-          song = Mertz::Arranging::Midi.read(piece(name).midi)
+          song = Mertz::Songs::Midi.read(piece(name).midi)
           draft = Mertz::Arranging::Piano::PlanDraft.new(song, title: name).to_s
           plan = Mertz::Arranging::Piano::Plan.parse(draft)
           tab = Mertz::Arranging::Piano::Arranger.new(song, plan:, title: name).call
@@ -149,7 +149,7 @@ RSpec.describe Corpus do
           Dir.mktmpdir do |folder|
             path = File.join(folder, "solo.musicxml")
             File.write(path, tab.musicxml)
-            expect(Mertz::Arranging::Audit.new(path).impossible).to(be_empty)
+            expect(Mertz::Judging::Audit.new(path).impossible).to(be_empty)
           end
         end
       end
@@ -165,7 +165,7 @@ RSpec.describe Corpus do
 
     %w[greensleaves horetzky-last-rose-of-summer].each do |name|
       it "hears nine notes in ten of #{name}, with one in ten to spare" do
-        unless File.file?(Mertz::Listening::Recognizer::MODEL) && Mertz::Programs.find("ffmpeg")
+        unless File.file?(Mertz::Listening::Recognizer::MODEL) && Mertz::Common::Programs.find("ffmpeg")
           skip("the basic-pitch model or ffmpeg isn't here")
         end
 
@@ -194,7 +194,7 @@ RSpec.describe Corpus do
   end
 
   it "drafts a plan with the dynamics of the score" do
-    song = Mertz::Arranging::Midi.read(piece("schumann-ich-grolle-nicht").midi)
+    song = Mertz::Songs::Midi.read(piece("schumann-ich-grolle-nicht").midi)
     draft = Mertz::Arranging::Piano::PlanDraft.new(song, title: "x").to_s
     expect(Mertz::Arranging::Piano::Plan.parse(draft).cues).not_to(be_empty)
   end

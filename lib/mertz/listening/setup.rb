@@ -42,7 +42,7 @@ module Mertz
       sig { params(source: String).void }
       def prepare(source)
         needed = source.match?(Recording::URL) ? PROGRAMS : PROGRAMS.first(1)
-        missing = needed.reject { |name| Programs.find(name) }
+        missing = needed.reject { |name| Common::Programs.find(name) }
         raise Error, advice(missing) if missing.any?
 
         add_gem unless gem?
@@ -57,7 +57,7 @@ module Mertz
       sig { void }
       def add_gem
         warn("The first recording takes longer. Installing #{GEM}, which hears the notes.")
-        Programs.run("gem", ["install", GEM], purpose: "install #{GEM}")
+        Common::Programs.run("gem", ["install", GEM], purpose: "install #{GEM}")
         Gem.refresh
       end
 
@@ -87,7 +87,7 @@ module Mertz
       # Each system has its own way to install programs.
       sig { params(programs: T::Array[String]).returns(String) }
       def advice(programs)
-        installer = INSTALLERS.keys.find { |name| Programs.find(name) }
+        installer = INSTALLERS.keys.find { |name| Common::Programs.find(name) }
         command = installer ? INSTALLERS.fetch(installer) : "with your package manager, install"
         "Reading this takes #{programs.join(" and ")}. To get it: #{command} #{programs.join(" ")}"
       end

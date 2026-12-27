@@ -25,9 +25,9 @@ module Mertz
       sig { returns(Answer) }
       def check
         against = @options.against
-        theirs = Arranging::TabReader.read(against) if against
-        song = Arranging::Midi.read(midi)
-        reader = Arranging::Proofreader.new(song, pickup: @options.pickup || 0, theirs:)
+        theirs = Tabs::Reader.read(against) if against
+        song = Songs::Midi.read(midi)
+        reader = Judging::Proofreader.new(song, pickup: @options.pickup || 0, theirs:)
         doubts = reader.doubts
         Answer.new(
           lines: [
@@ -40,7 +40,7 @@ module Mertz
         )
       end
 
-      sig { params(doubts: T::Array[Arranging::Doubt]).returns(T::Array[String]) }
+      sig { params(doubts: T::Array[Judging::Doubt]).returns(T::Array[String]) }
       def doubt_lines(doubts)
         lines = doubts.map { |doubt|
           format("bar %-4s %-4s %-9s %s", doubt.measure, doubt.name, doubt.kind, doubt.reason)
@@ -54,7 +54,7 @@ module Mertz
         names = @arguments.empty? ? [argument(0, what: "tabs written with -o song.json")] : @arguments
         versions = names.map { |name| version(name) }
         @options.files.each { |path|
-          File.write(path, Arranging::Contour.new(versions, measures: @options.measures).to_s)
+          File.write(path, Tabs::Contour.new(versions, measures: @options.measures).to_s)
         }
         Answer.new(
           lines: [*versions.map { |version| numbers(version) }, *@options.files.map { |path| "Wrote #{path}." }],
@@ -62,30 +62,30 @@ module Mertz
         )
       end
 
-      sig { params(version: Arranging::Contour::Version).returns(String) }
+      sig { params(version: Tabs::Contour::Version).returns(String) }
       def numbers(version)
         hands, musicality = version.tab.fetch(:effort).values_at(:hands, :musicality)
         format("%-40s hands %.1f of 10, musicality %s", version.name, hands, musicality[:score] || "unknown")
       end
 
-      sig { params(name: String).returns(Arranging::Contour::Version) }
+      sig { params(name: String).returns(Tabs::Contour::Version) }
       def version(name)
         raise Error, "#{name}: no such file" unless File.file?(name)
 
         tab = JSON.parse(File.read(name, encoding: "UTF-8"), symbolize_names: true)
-        Arranging::Contour::Version.new(name: File.basename(name, ".json"), tab:)
+        Tabs::Contour::Version.new(name: File.basename(name, ".json"), tab:)
       end
 
       sig { returns(Answer) }
       def audit
         path = argument(0, what: "a tab in MusicXML")
         # The same checks as every other score.
-        ScoreReader.text_of(path)
-        report = Arranging::Audit.new(path)
+        Scores::Reader.text_of(path)
+        report = Judging::Audit.new(path)
         Answer.new(lines: audit_lines(report), data: audit_data(report))
       end
 
-      sig { params(report: Arranging::Audit).returns(T::Array[String]) }
+      sig { params(report: Judging::Audit).returns(T::Array[String]) }
       def audit_lines(report)
         flagged = report.rows.select(&:flagged)
         impossible, grips = report.impossible, report.hard_grips
@@ -103,7 +103,7 @@ module Mertz
         ]
       end
 
-      sig { params(report: Arranging::Audit).returns(T::Hash[Symbol, T.untyped]) }
+      sig { params(report: Judging::Audit).returns(T::Hash[Symbol, T.untyped]) }
       def audit_data(report)
         {
           flagged: report.rows.select(&:flagged).map { |row|

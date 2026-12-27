@@ -63,11 +63,11 @@ module Mertz
 
         sig {
           params(
-            voices: Voices,
-            measures: T::Array[Measure],
+            voices: Division,
+            measures: T::Array[Songs::Measure],
             shift: Integer,
             lowest: Integer,
-            character: T.nilable(Character)
+            character: T.nilable(Songs::Character)
           )
             .void
         }
@@ -124,7 +124,10 @@ module Mertz
         sig { returns(T::Set[Integer]) }
         def breaths
           @breaths ||= T.let(
-            Breaths.new(@tune.map { |note| [note.start, note.stop, note.pitch] }, measures: @measures).starts.to_set,
+            Voices::Breaths
+              .new(@tune.map { |note| [note.start, note.stop, note.pitch] }, measures: @measures)
+              .starts
+              .to_set,
             T.nilable(T::Set[Integer])
           )
         end
@@ -152,7 +155,11 @@ module Mertz
         sig { params(part: T::Range[Integer]).returns(T::Boolean) }
         def pedalled?(part)
           @pedals ||= T.let(
-            Pedals.in([*@tune, *@under].map(&:span)).select { |tick, pitch| above?(tick, pitch) }.map(&:first).sort,
+            Voices::Pedals
+              .in([*@tune, *@under].map(&:span))
+              .select { |tick, pitch| above?(tick, pitch) }
+              .map(&:first)
+              .sort,
             T.nilable(T::Array[Integer])
           )
           first = @pedals.bsearch { |tick| tick >= part.begin }

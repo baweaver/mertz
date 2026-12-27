@@ -1,0 +1,305 @@
+# typed: strict
+# frozen_string_literal: true
+
+require "rexml/document"
+
+module Mertz
+  module Judging
+    # Finds the measures of a finished tab that are awkward or impossible to play.
+    # It reads any MusicXML with strings and frets.
+    class Audit
+      extend T::Sig
+
+      # A note in the tab, with ties already joined. measure counts from 1.
+      class Note < T::Struct
+        const :measure, Integer
+        const :start, Integer
+        prop :stop, Integer
+
+        # Counted from 0, the low E.
+        const :string, Integer
+        const :fret, Integer
+      end
+
+      # The movement in one measure.
+      class Row < T::Struct
+        extend T::Sig
+
+        const :measure, Integer
+
+        # Times the hand leaves its four-fret position.
+        prop :moves, Integer, default: 0
+
+        # Frets moved in all.
+        prop :travel, Integer, default: 0
+
+        # Moves to a string three or more away.
+        prop :leaps, Integer, default: 0
+        prop :fretted, Integer, default: 0
+
+        sig { params(frets: Integer).void }
+        def move(frets)
+          self.moves += 1 if frets.positive?
+          self.travel += frets
+        end
+
+        sig { returns(T::Boolean) }
+        def flagged
+          score = MOVE_WORTH * moves + travel + leaps + FRETTED_NOTE_WORTH * fretted
+          moves >= MANY_MOVES || travel >= MUCH_TRAVEL || score >= BUSY
+        end
+      end
+
+      class HardGrip < T::Struct
+        const :measure, Integer
+        const :beat, Float
+        const :frets, String
+      end
+
+      # Counts a measure as a lot of movement.
+
+      # Strings.
+      LEAP = 3
+      MOVE_WORTH = 3
+      FRETTED_NOTE_WORTH = 0.3
+      MANY_MOVES = 2
+      MUCH_TRAVEL = 5
+      BUSY = 14
+
+      # Jumps from fret to fret that can't be made in the time.
+      SIXTEENTH = T.let(BEAT / 4, Integer)
+      JUMP_IN_SIXTEENTH = 3
+      JUMP_IN_EIGHTH = 4
+
+      # What Hand#grip calls a barre.
+      HARD = 6
+
+      # In millimeters. Grips wider than a hand are found elsewhere.
+      ANY_SPAN = 200
+
+      sig { params(path: String).void }
+      def initialize(path)
+        @measure_starts = T.let([], T::Array[Integer])
+        @notes = T.let([], T::Array[Note])
+        @tempos = T.let([], T::Array[Songs::Tempos::Change])
+        read(REXML::Document.new(File.read(path, encoding: "UTF-8")).root)
+      end
+
+      # Notes in the order they are played, grouped by when they start.
+      sig { returns(T::Array[T::Array[Note]]) }
+      def chords = @notes.group_by(&:start).sort.map(&:last)
+
+      # When each measure starts.
+      sig { returns(T::Array[Integer]) }
+      attr_reader :measure_starts
+
+      # The movement in every measure.
+      sig { returns(T::Array[Row]) }
+      def rows
+        hand = T.let(nil, T.nilable(Integer))
+        string = T.let(nil, T.nilable(Float))
+        (1..measure_starts.size).map do |measure|
+          row = Row.new(measure:)
+          chords_in(measure).each do |chord|
+            frets = chord.map(&:fret).select(&:positive?)
+            landed = landing(hand, frets:)
+            middle = chord.sum(&:string).fdiv(chord.size)
+            row.fretted += frets.size
+            row.move((landed - hand).abs) if hand && landed
+            row.leaps += 1 if string && (middle - string).abs >= LEAP
+            hand, string = landed, middle
+          end
+
+          row
+        end
+      end
+
+      # Moments no hand can play, counting notes still held: measure => reasons.
+      sig { returns(T::Hash[Integer, T::Array[String]]) }
+      def impossible
+        found = T.let({}, T::Hash[Integer, T::Array[String]])
+        # The last fretted chord with no open string since.
+        previous = T.let(nil, T.nilable(T::Array[Note]))
+        chords.each do |chord|
+          first = T.must(chord.first)
+          reasons = overreaches(first.start)
+          fretted = chord.select { |note| note.fret.positive? }
+          reasons << jump(previous, to: fretted) if previous && fretted.any?
+          (found[first.measure] ||= []).concat(reasons.compact) if reasons.any?
+          # An open string covers the shift.
+          previous = fretted.any? ? fretted : nil
+        end
+
+        found
+      end
+
+      # Chords that need four fingers, a barre or a wide spread.
+      sig { returns(T::Array[HardGrip]) }
+      def hard_grips
+        chords.select { |chord| hard?(chord) }.map do |chord|
+          first = T.must(chord.first)
+          frets = Array.new(Guitar::Hand::STRINGS, "x")
+          chord.each { |note| frets[note.string] = note.fret.to_s }
+          beat = (first.start - T.must(measure_starts[first.measure - 1])).fdiv(BEAT) + 1
+          HardGrip.new(measure: first.measure, beat:, frets: frets.join(" "))
+        end
+      end
+
+      private
+
+      sig { params(measure: Integer).returns(T::Array[T::Array[Note]]) }
+      def chords_in(measure)
+        @by_measure ||= T.let(
+          chords.group_by { |chord| T.must(chord.first).measure },
+          T.nilable(T::Hash[Integer, T::Array[T::Array[Note]]])
+        )
+        @by_measure.fetch(measure, [])
+      end
+
+      # Whether a chord is awkward to hold, or can't be held at all.
+      sig { params(chord: T::Array[Note]).returns(T::Boolean) }
+      def hard?(chord)
+        places = chord.map { |note| [0, note.string, note.fret] }
+        shape = Guitar::Hand.fitted.finger(places, max_span: ANY_SPAN) or return true
+
+        Guitar::Hand.fitted.grip(shape.places, fingers: shape.fingers, barre: shape.barre) >= HARD
+      end
+
+      # Where the hand has to be for a chord. The little finger can reach one fret
+      # past its position, and open strings need no hand.
+      sig { params(hand: T.nilable(Integer), frets: T::Array[Integer]).returns(T.nilable(Integer)) }
+      def landing(hand, frets:)
+        low, high = frets.minmax
+        return hand unless low && high
+        return low if hand.nil? || low < hand
+        return hand if high <= hand + Guitar::Hand::POSITION
+
+        [1, [low, high - Guitar::Hand::POSITION + 1].min].max
+      end
+
+      # What is wrong with the notes sounding at a moment.
+      sig { params(tick: Integer).returns(T::Array[T.nilable(String)]) }
+      def overreaches(tick)
+        sounding = @notes.select { |note| note.start <= tick && tick < note.stop }
+        low, high = sounding.map(&:fret).select(&:positive?).minmax
+        reasons = T.let([], T::Array[T.nilable(String)])
+        if low &&
+            high &&
+            T.must(Guitar::Hand::FRET_MM[high]) -
+            T.must(Guitar::Hand::FRET_MM[low]) > Guitar::Hand::MAX_SPAN
+          reasons << "frets #{low}-#{high} at once"
+        end
+
+        reasons << "two notes on one string" if sounding.map(&:string).uniq.size < sounding.size
+        reasons
+      end
+
+      # A jump that is too far for the time there is, if this is one.
+      sig { params(from: T::Array[Note], to: T::Array[Note]).returns(T.nilable(String)) }
+      def jump(from, to:)
+        start, stop = [from, to].map { |chord| T.must(chord.first).start }
+        gap = T.must(stop) - T.must(start)
+        return if gap > EIGHTH || seconds(T.must(start), T.must(stop)) > Guitar::Hand::UNHURRIED_JUMP
+
+        before = from.map(&:fret)
+        after = to.map(&:fret)
+        frets = [
+          0,
+          T.must(after.min) - T.must(before.max),
+          T.must(before.min) - T.must(after.max)
+        ].max
+        quick = gap <= SIXTEENTH
+        if frets > (quick ? JUMP_IN_SIXTEENTH : JUMP_IN_EIGHTH)
+          "#{frets}-fret jump in #{quick ? "a 16th" : "an 8th"}"
+        end
+      end
+
+      sig { params(start: Integer, stop: Integer).returns(Float) }
+      def seconds(start, stop)
+        clock = T.must(@clock)
+        clock.seconds_at(stop) - clock.seconds_at(start)
+      end
+
+      # --- reading -----------------------------------------------------------------
+
+      sig { params(root: REXML::Element).void }
+      def read(root)
+        # Notes a tie may continue.
+        held = T.let({}, T::Hash[T::Array[T.untyped], Note])
+        start = 0
+        root.elements.each("part/measure") do |measure|
+          measure_starts << start
+          start += read_measure(measure, start:, held:)
+        end
+
+        @notes.sort_by!(&:start)
+        @tempos << [0, Songs::Midi::DEFAULT_TEMPO] if @tempos.empty?
+        @clock = T.let(Songs::Clock.new(@tempos), T.nilable(Songs::Clock))
+      end
+
+      # Returns how long the measure is.
+      sig do
+        params(
+          measure: REXML::Element,
+          start: Integer,
+          held: T::Hash[T::Array[T.untyped], Note]
+        )
+          .returns(Integer)
+      end
+      def read_measure(measure, start:, held:)
+        # Where each voice has got to.
+        cursors = T.let(Hash.new(0), T::Hash[String, Integer])
+        onset = 0
+        measure.elements.each("note|direction") do |element|
+          tick = start + (cursors.values.max || 0)
+          next read_tempo(element, tick:) if element.name == "direction"
+
+          voice = element.elements["voice"].text
+          length = element.elements["duration"].text.to_i
+          unless element.elements["chord"]
+            onset = T.must(cursors[voice])
+            cursors[voice] = onset + length
+          end
+
+          read_note(element, voice:, start: start + onset, length:, held:)
+        end
+
+        cursors.values.max || 0
+      end
+
+      sig { params(direction: REXML::Element, tick: Integer).void }
+      def read_tempo(direction, tick:)
+        tempo = direction.elements["sound"]&.attributes&.[]("tempo") or return
+
+        @tempos << [tick, tempo.to_f]
+      end
+
+      sig do
+        params(
+          element: REXML::Element,
+          voice: String,
+          start: Integer,
+          length: Integer,
+          held: T::Hash[T::Array[T.untyped], Note]
+        )
+          .void
+      end
+      def read_note(element, voice:, start:, length:, held:)
+        fret = element.elements["notations/technical/fret"]&.text&.to_i or return
+
+        string = Guitar::Hand::STRINGS - element.elements["notations/technical/string"].text.to_i
+        name = [voice, string, fret]
+        stop = start + length
+        tied = element.get_elements("tie").any? { |tie| tie.attributes["type"] == "stop" }
+        before = held[name] if tied
+        if before
+          before.stop = stop
+        else
+          note = Note.new(measure: measure_starts.size, start:, stop:, string:, fret:)
+          held[name] = note
+          @notes << note
+        end
+      end
+    end
+  end
+end

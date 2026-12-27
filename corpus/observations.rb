@@ -95,8 +95,8 @@ module Corpus
       def self.weights
         base, slope = fit
         {
-          "level, base" => [base, Mertz::Arranging::Demand::BASE],
-          "level, per doubling" => [slope, Mertz::Arranging::Demand::PER_DOUBLING]
+          "level, base" => [base, Mertz::Grading::Demand::BASE],
+          "level, per doubling" => [slope, Mertz::Grading::Demand::PER_DOUBLING]
         }
       end
 
@@ -114,8 +114,8 @@ module Corpus
     module Phrases
       extend T::Sig
 
-      Breaths = Mertz::Arranging::Breaths
-      Measure = Mertz::Arranging::Measure
+      Breaths = Mertz::Voices::Breaths
+      Measure = Mertz::Songs::Measure
 
       # What each rule may be worth. The gap is 1, and the others are next to it.
       LENGTHS = T.let([1.0, 1.5, 2.0].freeze, T::Array[Float])
@@ -123,7 +123,7 @@ module Corpus
       RESTS = T.let([2.0, 4.0, 6.0].freeze, T::Array[Float])
 
       class Song < T::Struct
-        const :notes, T::Array[Mertz::Arranging::Span]
+        const :notes, T::Array[Mertz::Span]
         const :measures, T::Array[Measure]
         const :pauses, T::Array[Integer]
       end
@@ -222,10 +222,10 @@ module Corpus
         base, slope = fit(MOST)
         voices_base, voices_slope = fit(VOICES_MOST)
         {
-          "ceiling, base" => [base, Mertz::Arranging::Demand::STRAIN_BASE],
-          "ceiling, per grade" => [slope, Mertz::Arranging::Demand::STRAIN_PER_GRADE],
-          "ceiling with voices, base" => [voices_base, Mertz::Arranging::Demand::VOICES_BASE],
-          "ceiling with voices, per grade" => [voices_slope, Mertz::Arranging::Demand::VOICES_PER_GRADE]
+          "ceiling, base" => [base, Mertz::Grading::Demand::STRAIN_BASE],
+          "ceiling, per grade" => [slope, Mertz::Grading::Demand::STRAIN_PER_GRADE],
+          "ceiling with voices, base" => [voices_base, Mertz::Grading::Demand::VOICES_BASE],
+          "ceiling with voices, per grade" => [voices_slope, Mertz::Grading::Demand::VOICES_PER_GRADE]
         }
       end
     end
@@ -235,7 +235,7 @@ module Corpus
     module Tunes
       extend T::Sig
 
-      LeadVoice = Mertz::Arranging::LeadVoice
+      LeadVoice = Mertz::Voices::LeadVoice
 
       # A structured perceptron: where the line that it finds isn't the one that is sung, the
       # weights move from the first to the second. The average of all of them is what counts.
@@ -263,13 +263,13 @@ module Corpus
       end
 
       class Song < T::Struct
-        const :notes, T::Array[Mertz::Arranging::Span]
+        const :notes, T::Array[Mertz::Span]
         const :sung, T::Array[Integer]
         const :voice, LeadVoice
 
         extend T::Sig
 
-        sig { params(rows: T::Array[Row], measures: T::Array[Mertz::Arranging::Measure]).returns(Song) }
+        sig { params(rows: T::Array[Row], measures: T::Array[Mertz::Songs::Measure]).returns(Song) }
         def self.of(rows, measures:)
           notes = rows.map { |row| [row.start, row.stop, row.pitch] }
           new(
@@ -294,16 +294,16 @@ module Corpus
       end
 
       # The measures of each song. They are written down by where they start and their meter.
-      sig { returns(T::Array[T::Array[Mertz::Arranging::Measure]]) }
+      sig { returns(T::Array[T::Array[Mertz::Songs::Measure]]) }
       def self.measures
         @measures ||= T.let(
           Observations.read("tunes").map { |song|
             starts = [*song[:measures].drop(1).map(&:first), song[:notes].last.first + 1]
             song[:measures].zip(starts).map.with_index(1) { |((start, beats, beat_type), stop), number|
-              Mertz::Arranging::Measure.new(number:, start:, stop:, beats:, beat_type:)
+              Mertz::Songs::Measure.new(number:, start:, stop:, beats:, beat_type:)
             }
           },
-          T.nilable(T::Array[T::Array[Mertz::Arranging::Measure]])
+          T.nilable(T::Array[T::Array[Mertz::Songs::Measure]])
         )
       end
 
@@ -380,7 +380,7 @@ module Corpus
     module Meters
       extend T::Sig
 
-      Judge = Mertz::Listening::Sections::MeterJudge
+      Judge = Mertz::Listening::Timing::MeterJudge
 
       # A regression that chooses between the candidates, in so many steps of this size. PULL holds the
       # weights back.
@@ -487,14 +487,14 @@ module Corpus
       RATE = T.let(0.02 / 3, Float)
       PULL = 1.0
 
-      Cue = Mertz::Arranging::Character::Cue
+      Cue = Mertz::Songs::Character::Cue
       Cues = T.type_alias { T::Hash[Symbol, Cue] }
 
       # The words for each side, and the cues that tell them apart.
       SIDES = T.let(
         {
-          lively: [%i[calm lively], Mertz::Arranging::Character::LIVELY],
-          light: [%i[dark light], Mertz::Arranging::Character::LIGHT]
+          lively: [%i[calm lively], Mertz::Songs::Character::LIVELY],
+          light: [%i[dark light], Mertz::Songs::Character::LIGHT]
         }.freeze,
         T::Hash[Symbol, [T::Array[Symbol], Cues]]
       )
@@ -560,7 +560,7 @@ module Corpus
 
       sig { returns(T::Hash[String, [Float, Float]]) }
       def self.weights
-        Mertz::Arranging::Musicality
+        Mertz::Judging::Musicality
           .scales
           .flat_map { |name, used|
             %w[weight none full].zip(scale(name), used).map { |part, found, one|

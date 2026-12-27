@@ -32,7 +32,7 @@ module Mertz
         class Path < T::Struct
           const :total, Float, default: 0.0
           const :voicing, T.nilable(Voicing)
-          const :shape, T.nilable(Hand::Shape)
+          const :shape, T.nilable(Guitar::Hand::Shape)
           const :hand, T.nilable(Integer)
 
           # When the hand last had to be somewhere.
@@ -40,20 +40,20 @@ module Mertz
           const :previous, T.nilable(Path)
         end
 
-        sig { params(tuning: T::Array[Integer], clock: Clock, hand: Hand).void }
-        def initialize(tuning:, clock:, hand: Hand.fitted)
+        sig { params(tuning: T::Array[Integer], clock: Songs::Clock, hand: Guitar::Hand).void }
+        def initialize(tuning:, clock:, hand: Guitar::Hand.fitted)
           @tuning = tuning
           @clock = clock
           @hand = hand
         end
 
         # A shape for each moment.
-        sig { params(moments: T::Array[Moment]).returns(T::Array[Hand::Shape]) }
+        sig { params(moments: T::Array[Moment]).returns(T::Array[Guitar::Hand::Shape]) }
         def shapes(moments)
           paths = T.let([Path.new], T::Array[Path])
           moments.each { |moment| paths = advance(paths, moment:) }
           path = T.let(paths.min_by(&:total), T.nilable(Path))
-          chosen = T.let([], T::Array[Hand::Shape])
+          chosen = T.let([], T::Array[Guitar::Hand::Shape])
           while path && (shape = path.shape)
             chosen.unshift(shape)
             path = path.previous
@@ -78,22 +78,22 @@ module Mertz
           # Only the cheapest way into each position matters from here on.
           same = arrivals.group_by { |path| [T.must(path.shape).places, path.hand] }.values
           best = same.map { |ways| T.must(ways.min_by(&:total)) }
-          Arranging.stable_sort_by(best, &:total).first(BEAM)
+          Common::Sorting.stable_sort_by(best, &:total).first(BEAM)
         end
 
-        sig { params(voicing: Voicing).returns(T::Array[Hand::Shape]) }
+        sig { params(voicing: Voicing).returns(T::Array[Guitar::Hand::Shape]) }
         def fingerings(voicing) = @hand
           .shapes_for(voicing.pitches.sort, tuning: @tuning)
           .first(SHAPES)
 
         sig do
-          params(path: Path, voicing: Voicing, shape: Hand::Shape, now: Float)
+          params(path: Path, voicing: Voicing, shape: Guitar::Hand::Shape, now: Float)
             .returns(Path)
             .checked(:never)
         end
         def arrive(path, voicing:, shape:, now:)
           fretted_at = path.fretted_at
-          gap = fretted_at ? now - fretted_at : Solver::LONG_AGO
+          gap = fretted_at ? now - fretted_at : Guitar::Solver::LONG_AGO
           moved, hand = @hand.transition(from: path.shape, hand: path.hand, to: shape, gap:)
           Path.new(
             total: path.total + voicing.cost + shape.cost + moved,

@@ -29,7 +29,7 @@ module Mertz
 
       sig { returns(Answer) }
       def chords
-        finder = ChordFinder.new(score)
+        finder = Harmonizing::ChordFinder.new(score)
         changes = finder.changes.group_by(&:bar)
         bars = finder.measures.map { |main| [main, changes.fetch(main.bar)] }
         Answer.new(
@@ -38,7 +38,7 @@ module Mertz
         )
       end
 
-      sig { params(main: Harmony, inside: T::Array[Harmony]).returns(String) }
+      sig { params(main: Harmonizing::Harmony, inside: T::Array[Harmonizing::Harmony]).returns(String) }
       def chord_line(main, inside:)
         line = format("bar %-4s %-9s %-7s", main.bar.number, main.chord, main.confidence)
         line += " or #{main.alternatives.join(", ")}" unless main.confidence == :clear
@@ -51,7 +51,9 @@ module Mertz
         strangers.empty? ? line : "#{line} | outside the chord: #{strangers.join(", ")}"
       end
 
-      sig { params(main: Harmony, inside: T::Array[Harmony]).returns(T::Hash[Symbol, T.untyped]) }
+      sig {
+        params(main: Harmonizing::Harmony, inside: T::Array[Harmonizing::Harmony]).returns(T::Hash[Symbol, T.untyped])
+      }
       def chord_data(main, inside:)
         {
           bar: main.bar.number,
@@ -66,7 +68,7 @@ module Mertz
         }
       end
 
-      sig { params(harmonies: T::Array[Harmony]).returns(T::Array[String]) }
+      sig { params(harmonies: T::Array[Harmonizing::Harmony]).returns(T::Array[String]) }
       def embellishments_in(harmonies) = harmonies
         .flat_map(&:embellishments)
         .map { |extra| "#{extra.note.pitch} #{extra.kind}" }
@@ -74,7 +76,7 @@ module Mertz
 
       sig { returns(Answer) }
       def keys
-        advisor = KeyAdvisor.new(score)
+        advisor = Harmonizing::KeyAdvisor.new(score)
         places = advisor.placements(limit: @options.limit || KEYS_SHOWN)
         Answer.new(
           lines: ["Source key: #{advisor.home}", *places.map { |place| key_line(place) }],
@@ -82,7 +84,7 @@ module Mertz
         )
       end
 
-      sig { params(place: Placement).returns(String) }
+      sig { params(place: Harmonizing::Placement).returns(String) }
       def key_line(place)
         format(
           "%-40s %3d%% in range, %3d%% playable, open basses: %s",
@@ -93,7 +95,7 @@ module Mertz
         )
       end
 
-      sig { params(place: Placement).returns(T::Hash[Symbol, T.untyped]) }
+      sig { params(place: Harmonizing::Placement).returns(T::Hash[Symbol, T.untyped]) }
       def key_data(place)
         {
           key: place.key.to_s,
@@ -110,7 +112,7 @@ module Mertz
 
       sig { returns(Answer) }
       def parallels
-        found = VoiceLeading.parallels(score)
+        found = Theory::VoiceLeading.parallels(score)
         lines = found.map { |parallel|
           "bar #{parallel.bar}: parallel #{parallel.interval}, #{parallel.from} to #{parallel.to}"
         }
@@ -125,8 +127,8 @@ module Mertz
 
       sig { returns(Answer) }
       def scale
-        found = Scale[argument(0, what: "a note to start on"), @arguments[1] || :major]
-        chords = found.steps.size == Scale::DEGREES ? found.chords.map(&:to_s) : []
+        found = Theory::Scale[argument(0, what: "a note to start on"), @arguments[1] || :major]
+        chords = found.steps.size == Theory::Scale::DEGREES ? found.chords.map(&:to_s) : []
         lines = ["#{found}: #{found.notes.join(" ")}"]
         lines << "Chords: #{chords.join(" ")}" if chords.any?
         Answer.new(lines:, data: {scale: found.to_s, notes: found.notes.map(&:to_s), chords:})

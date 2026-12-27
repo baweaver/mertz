@@ -19,7 +19,7 @@ module Mertz
         end
 
         # The first guitar and the second.
-        sig { returns([Tab, Tab]) }
+        sig { returns([Tabs::Tab, Tabs::Tab]) }
         def call
           inner = @attempt.support.inner(most: MOST).map(&:first).group_by(&:start)
           first = inner.values.flat_map { |notes| on_beat?(notes) ? notes.first(FOR_FIRST) : [] }

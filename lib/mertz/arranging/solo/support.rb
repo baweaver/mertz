@@ -42,7 +42,7 @@ module Mertz
           params(
             tune: Line,
             played: Line,
-            measures: T::Array[Measure],
+            measures: T::Array[Songs::Measure],
             shift: Integer,
             lowest: Integer,
             reach: Reach,
@@ -60,7 +60,7 @@ module Mertz
           @ceiling = T.let(BASS_BELOW + [shift, 0].max, Integer)
           sung = tune.to_set { |note| [note.start, note.pitch] }
           under = played.map(&:span).reject { |start, _, pitch| sung.include?([start, pitch]) }
-          @drones = T.let(Drones.in(under), T::Set[Strike])
+          @drones = T.let(Voices::Drones.in(under), T::Set[Strike])
           @pedals = T.let(pedals_in(played, sung:), T::Hash[Integer, Sounding])
           @struck = T.let(played.group_by(&:start).sort.to_h, T::Hash[Integer, Line])
         end
@@ -100,7 +100,7 @@ module Mertz
         # They stay where they were written, though they may be above the tune.
         sig { params(played: Line, sung: T::Set[Strike]).returns(T::Hash[Integer, Sounding]) }
         def pedals_in(played, sung:)
-          found = Pedals.in([*@tune, *played].map(&:span)) - sung
+          found = Voices::Pedals.in([*@tune, *played].map(&:span)) - sung
           played.select { |note| found.include?([note.start, note.pitch]) }.to_h { |note| [note.start, note] }
         end
 
@@ -272,7 +272,7 @@ module Mertz
         # A dissonance stays where it was written if it is high enough to be clear.
         sig { params(pitch: Integer, top: T.nilable(Integer), floor: Integer).returns(T::Boolean) }
         def close?(pitch, top:, floor:)
-          pitch >= CLEAR && pitch < (top || HIGHEST_PITCH) && pitch > floor - CLEARANCE
+          pitch >= CLEAR && pitch < (top || Theory::Semitones::HIGHEST_PITCH) && pitch > floor - CLEARANCE
         end
 
         # Name of a note of a voice, by where it starts => its pitch in the octave of that voice, or nil if it has no
@@ -312,7 +312,7 @@ module Mertz
         def room?(tick, pitch)
           top = tune_at(tick)&.pitch
           floor = floor_at(tick)
-          close?(pitch, top:, floor:) || pitch.between?(floor, top ? top - CLEARANCE : HIGHEST_PITCH)
+          close?(pitch, top:, floor:) || pitch.between?(floor, top ? top - CLEARANCE : Theory::Semitones::HIGHEST_PITCH)
         end
 
         sig { params(tick: Integer).returns(Integer) }
@@ -332,7 +332,7 @@ module Mertz
         def inner_pitch(pitch, top:, floor:)
           return pitch if close?(pitch, top:, floor:)
 
-          most = top ? top - CLEARANCE : HIGHEST_PITCH
+          most = top ? top - CLEARANCE : Theory::Semitones::HIGHEST_PITCH
           pitch -= OCTAVE while pitch > most
           pitch += OCTAVE while pitch < floor
           pitch if pitch <= most

@@ -3,12 +3,12 @@
 
 # Short ways to write down tab and MIDI for the arranging specs.
 module TabHelpers
-  STANDARD = Mertz::Fretboard::TUNINGS["standard"]
-  BAR = Mertz::Arranging::BAR
-  BEAT = Mertz::Arranging::BEAT
+  STANDARD = Mertz::Guitar::Fretboard::TUNINGS["standard"]
+  BAR = Mertz::BAR
+  BEAT = Mertz::BEAT
 
   # A minute of silence at sixty beats a minute, in 4/4 and G major.
-  def blank_song = Mertz::Arranging::Midi::Song.new(
+  def blank_song = Mertz::Songs::Midi::Song.new(
     tracks: [],
     tempos: [[0.0, 60.0]],
     meters: [[0, 4, 4]],
@@ -26,7 +26,7 @@ module TabHelpers
     Mertz::Arranging::Converter.call(midi_of(notes), title: title, tuning: tuning, **options)
   end
 
-  def midi_of(notes) = Mertz::Arranging::Midi.write(notes, like: blank_song)
+  def midi_of(notes) = Mertz::Songs::Midi.write(notes, like: blank_song)
 
   # The measures in a tab's MusicXML, as [number, whether it is a pickup].
   def printed_measures(tab)
@@ -41,7 +41,7 @@ module TabHelpers
     in_folder do |folder|
       path = File.join(folder, "tab.musicxml")
       File.write(path, tab.musicxml)
-      Mertz::Score.new(path)
+      Mertz::Scores::Score.new(path)
     end
   end
 

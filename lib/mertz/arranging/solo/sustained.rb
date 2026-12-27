@@ -27,7 +27,7 @@ module Mertz
         SILENCE = T.let(BEAT / 2, Integer)
 
         # played may have the notes of the tune in it, which stay.
-        sig { params(played: Line, tune: Line, measures: T::Array[Measure]).void }
+        sig { params(played: Line, tune: Line, measures: T::Array[Songs::Measure]).void }
         def initialize(played, tune:, measures:)
           sung = tune.to_set { |note| [note.start, note.pitch] }
           own, under = played.partition { |note| sung.include?([note.start, note.pitch]) }

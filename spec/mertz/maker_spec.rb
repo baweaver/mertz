@@ -2,28 +2,6 @@
 # frozen_string_literal: true
 
 module Mertz
-  RSpec.describe Source do
-    let(:minuet) { fixture("minuet.musicxml") }
-
-    it "reads a score, with a track for each staff" do
-      source = Source.open(minuet)
-      expect(source.title).to eq("minuet")
-      expect(source.song.tracks.size).to eq(2)
-      expect(source.song.notes.size).to eq(Score.new(minuet).notes.size)
-      expect(source.song.meters).to eq([[0, 3, 4]])
-    end
-
-    it "finds the pickup of a score" do
-      full = "C4:1 D4:1 E4:1"
-      expect(Arranging::ScoreSong.pickup(score("G4:1", full, beats: 3))).to eq(1.0)
-      expect(Arranging::ScoreSong.pickup(score(full, full, beats: 3))).to eq(0.0)
-    end
-
-    it "says what it can take" do
-      expect { Source.open("nothing") }.to raise_error(Error, /not a file or a web address/)
-    end
-  end
-
   RSpec.describe Maker do
     # Every file in the corpus, by what a player would call it.
     def made(name)
@@ -50,7 +28,7 @@ module Mertz
     end
 
     it "makes a tab in one line of Ruby" do
-      expect(Mertz.tab(fixture("minuet.musicxml"))).to be_a(Arranging::Tab)
+      expect(Mertz.tab(fixture("minuet.musicxml"))).to be_a(Tabs::Tab)
     end
   end
 
@@ -61,7 +39,7 @@ module Mertz
         pitch = at % 8 == 0 ? [40, 45, 47, 40][at / 16] : [55, 59, 64, 67, 64, 59, 55][at % 8 - 1]
         [at * 24, at * 24 + 24, pitch + up]
       }
-      song = Arranging::Midi::Song.new(tracks: [notes], tempos: [[0.0, 90.0]], meters: [[0, 4, 4]], keys: [[0.0, 1]])
+      song = Songs::Midi::Song.new(tracks: [notes], tempos: [[0.0, 90.0]], meters: [[0, 4, 4]], keys: [[0.0, 1]])
       Source.new(title: "Study", song:)
     end
 

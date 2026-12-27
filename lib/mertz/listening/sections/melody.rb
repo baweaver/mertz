@@ -16,17 +16,17 @@ module Mertz
         # In ticks: the least that a note lasts.
         SHORTEST = 6
 
-        sig { params(notes: T::Array[Struck], grid: Grid).returns(T::Array[Struck]) }
+        sig { params(notes: T::Array[Struck], grid: Timing::Grid).returns(T::Array[Struck]) }
         def self.in(notes, grid:)
           sorted = notes.sort_by { |note| [grid.tick_of(note.at), note.pitch] }
           spans = sorted.map { |note|
             start = grid.tick_of(note.at)
             [start, [grid.tick_of(note.stop), start + SHORTEST].max, note.pitch]
           }
-          loud = Arranging::Statistics.standard(sorted.map { |note| note.onset + note.loudness })
-          bonus = loud.zip(Arranging::FoundTune.worth(spans)).map { |one, more| LOUD * one + more.to_f }
-          measures = Arranging::Measure.count(grid.meters, finish: grid.finish)
-          Arranging::Refrain.new(spans, measures:, bonus:).places.map { |index| T.must(sorted[index]) }
+          loud = Common::Statistics.standard(sorted.map { |note| note.onset + note.loudness })
+          bonus = loud.zip(Voices::FoundTune.worth(spans)).map { |one, more| LOUD * one + more.to_f }
+          measures = Songs::Measure.count(grid.meters, finish: grid.finish)
+          Voices::Refrain.new(spans, measures:, bonus:).places.map { |index| T.must(sorted[index]) }
         end
       end
     end

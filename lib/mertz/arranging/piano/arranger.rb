@@ -14,7 +14,7 @@ module Mertz
       class Arranger
         extend T::Sig
 
-        sig { params(song: Midi::Song, plan: Plan, title: String).void }
+        sig { params(song: Songs::Midi::Song, plan: Plan, title: String).void }
         def initialize(song, plan:, title:)
           @song = song
           @plan = plan
@@ -23,29 +23,29 @@ module Mertz
             TwoHands.new(song, right: plan.right, left: plan.left, pickup: plan.pickup),
             TwoHands
           )
-          @tuning = T.let(Fretboard.parse_tuning(plan.tuning), T::Array[Integer])
+          @tuning = T.let(Guitar::Fretboard.parse_tuning(plan.tuning), T::Array[Integer])
           @starts = T.let(section_starts, T::Array[[Integer, Section]])
         end
 
-        sig { returns(Tab) }
+        sig { returns(Tabs::Tab) }
         def call
           moments = @score.ticks.map { |tick| moment_at(tick) }
-          clock = Clock.new(tempos)
+          clock = Songs::Clock.new(tempos)
           shapes = shapes_for(moments, clock:)
           notes = sounding(moments, shapes:)
-          song = Midi::Song.new(tracks: [notes], tempos:, meters: @song.meters, keys: [key])
+          song = Songs::Midi::Song.new(tracks: [notes], tempos:, meters: @song.meters, keys: [key])
           Converter
             .new(song, title: @title, pickup: @plan.pickup, octaves: false)
             .tab(
               tuning: @plan.tuning,
               constraints: constraints(moments, shapes:, notes:),
-              markings: Markings.new(lead: tune(moments), cues:)
+              markings: Tabs::Markings.new(lead: tune(moments), cues:)
             )
         end
 
         private
 
-        sig { params(moments: T::Array[Moment], clock: Clock).returns(T::Array[Hand::Shape]) }
+        sig { params(moments: T::Array[Moment], clock: Songs::Clock).returns(T::Array[Guitar::Hand::Shape]) }
         def shapes_for(moments, clock:)
           EasiestWay.new(tuning: @tuning, clock:).shapes(moments)
         rescue Stuck => e
@@ -107,41 +107,41 @@ module Mertz
 
         sig do
           params(section: Section, start: Integer, stop: Integer)
-            .returns(T::Array[Tempos::Change])
+            .returns(T::Array[Songs::Tempos::Change])
         end
         def speeds(section, start:, stop:)
           goal = section.bpm_at_end
           return [[start, section.bpm]] unless goal
 
-          steps = Tempos.gradual(start:, stop:, from: section.bpm, to: goal)
+          steps = Songs::Tempos.gradual(start:, stop:, from: section.bpm, to: goal)
           steps.reject { |tick, _| tick >= stop }
         end
 
         sig { returns([Float, Integer]) }
         def key
           fifths = T.must(@song.keys.first).last
-          [0.0, Arranging.transposed_key(fifths, by: @plan.transpose)]
+          [0.0, Theory::Semitones.transposed_key(fifths, by: @plan.transpose)]
         end
 
-        sig { returns(T::Array[Cue]) }
+        sig { returns(T::Array[Tabs::Cue]) }
         def cues
           written = @plan.cues.map { |cue|
-            Cue.new(
+            Tabs::Cue.new(
               tick: @score.tick_at(cue.fetch("at")),
               dynamic: cue["dynamic"],
               words: cue["words"],
               hairpin: cue["hairpin"]
             )
           }
-          Arranging.stable_sort_by([*written, *gradual_changes], &:tick)
+          Common::Sorting.stable_sort_by([*written, *gradual_changes], &:tick)
         end
 
         # The words for sections that speed up or slow down.
-        sig { returns(T::Array[Cue]) }
+        sig { returns(T::Array[Tabs::Cue]) }
         def gradual_changes
           @starts.filter_map do |start, section|
             goal = section.bpm_at_end
-            Cue.new(tick: start, words: goal > section.bpm ? "accel." : "rit.") if goal
+            Tabs::Cue.new(tick: start, words: goal > section.bpm ? "accel." : "rit.") if goal
           end
         end
 
@@ -151,7 +151,7 @@ module Mertz
 
         # The chosen notes, with how long each one sounds.
         sig do
-          params(moments: T::Array[Moment], shapes: T::Array[Hand::Shape])
+          params(moments: T::Array[Moment], shapes: T::Array[Guitar::Hand::Shape])
             .returns(T::Array[Span])
         end
         def sounding(moments, shapes:)
@@ -188,10 +188,10 @@ module Mertz
         sig do
           params(
             moments: T::Array[Moment],
-            shapes: T::Array[Hand::Shape],
+            shapes: T::Array[Guitar::Hand::Shape],
             notes: T::Array[Span]
           )
-            .returns(Constraints)
+            .returns(Guitar::Constraints)
         end
         def constraints(moments, shapes:, notes:)
           exact = moments.zip(shapes).to_h do |moment, shape|
@@ -199,7 +199,7 @@ module Mertz
           end
 
           held = notes.map { |start, _, pitch| [start, pitch] }
-          Constraints.new(held: held.to_set, tune: tune(moments).to_a.to_set, exact:)
+          Guitar::Constraints.new(held: held.to_set, tune: tune(moments).to_a.to_set, exact:)
         end
       end
     end

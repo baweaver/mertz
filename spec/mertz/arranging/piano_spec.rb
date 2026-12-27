@@ -20,7 +20,7 @@ module Mertz
         bass = [37, 45, 44, 37].each_with_index.map { |pitch, half|
           [2 * BAR + half * HALF, 2 * BAR + (half + 1) * HALF, pitch]
         }
-        Midi.read(helpers.midi_file(chords + broken, bells + bass, meter: [4, 2]))
+        Songs::Midi.read(helpers.midi_file(chords + broken, bells + bass, meter: [4, 2]))
       end
 
       PLAN = <<~TEXT
@@ -78,7 +78,7 @@ module Mertz
           Arranger.new(SCORE.call(self), plan: Plan.parse(text), title: "study").call
         end
 
-        def names(pitches) = pitches.map { |pitch| Arranging.note_name(pitch) }
+        def names(pitches) = pitches.map { |pitch| Theory::Semitones.note_name(pitch) }
 
         it "keeps every note of the tune on top" do
           tab = arrange
@@ -158,11 +158,11 @@ module Mertz
 
         it "can be followed as it is" do
           tab = Arranger.new(SCORE.call(self), plan: Plan.parse(draft), title: "study").call
-          expect(tab.steps.flat_map { |step| step.shape.frets }.max).to be <= Hand::LAST_EASY_FRET
+          expect(tab.steps.flat_map { |step| step.shape.frets }.max).to be <= Guitar::Hand::LAST_EASY_FRET
         end
 
         it "needs a score with two hands" do
-          song = Midi.read(midi_of([[0, 48, 60]]))
+          song = Songs::Midi.read(midi_of([[0, 48, 60]]))
           expect { PlanDraft.new(song, title: "one hand") }.to raise_error(Error, /own track/)
         end
       end

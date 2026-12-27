@@ -72,10 +72,10 @@ module Mertz
         on.on("--strategy A,B", Array, "blend only these ways") { |names|
           @options.strategies = names.map(&:to_sym)
         }
-        on.on("--style NAME", "blend in one style: #{Blender::STYLES.join(", ")}") { |name|
+        on.on("--style NAME", "blend in one style: #{Harmonizing::Blender::STYLES.join(", ")}") { |name|
           @options.style = name.to_sym
         }
-        on.on("--rhythm NAME", "fill as #{ChordFiller::RHYTHMS.join(", ")}") { |name|
+        on.on("--rhythm NAME", "fill as #{Harmonizing::ChordFiller::RHYTHMS.join(", ")}") { |name|
           @options.rhythm = name.to_sym
         }
         on.on(
@@ -109,7 +109,7 @@ module Mertz
         on
           .on(
             "--tune WHERE",
-            [*Arranging::Solo::Voices::KINDS, :found],
+            [*Arranging::Solo::Division::KINDS, :found],
             "keep the tune whole over a ringing bass: voice (the first part), top, found (what moves like a voice), or slow " \
               "(over quick figures)"
           ) { |kind| @options.tune = kind }
@@ -118,7 +118,7 @@ module Mertz
       # What the plucking hand can do with a note that lasts.
       sig { params(on: OptionParser).void }
       def sound_options(on)
-        patterns = Arranging::Tremolo::PATTERNS
+        patterns = Arranging::Finishing::Tremolo::PATTERNS
         on
           .on(
             "--tremolo [PATTERN]",
@@ -189,7 +189,7 @@ module Mertz
 
       sig { params(level: Integer).returns(Integer) }
       def level_from(level)
-        return level if Arranging::Grade::LEVELS.cover?(level)
+        return level if Grading::Grade::LEVELS.cover?(level)
 
         raise Error, "--difficulty goes from 1 to 10"
       end
@@ -222,7 +222,7 @@ module Mertz
             "-o",
             "--out FILE",
             "write here; tab can be " \
-              "#{Arranging::Export::KINDS.join(" ")}, and -o again for more"
+              "#{Tabs::Export::KINDS.join(" ")}, and -o again for more"
           ) do |path|
             @options.files += [path]
           end

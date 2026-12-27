@@ -34,7 +34,7 @@ module Mertz
       # change octave when that keeps the hand in place.
       sig do
         params(
-          music: T.any(String, Midi::Song),
+          music: T.any(String, Songs::Midi::Song),
           title: String,
           tuning: String,
           transpose: T.any(Integer, String),
@@ -42,11 +42,11 @@ module Mertz
           pickup: Numeric,
           pins: T::Hash[Integer, T.any(Integer, Symbol)],
           fixes: T::Array[Fix],
-          hand: Hand,
+          hand: Guitar::Hand,
           max_span: Integer,
           octaves: T::Boolean
         )
-          .returns(Tab)
+          .returns(Tabs::Tab)
       end
       def self.call(
         music,
@@ -57,31 +57,31 @@ module Mertz
         pickup: 0,
         pins: {},
         fixes: [],
-        hand: Hand.fitted,
-        max_span: Hand::MAX_SPAN,
+        hand: Guitar::Hand.fitted,
+        max_span: Guitar::Hand::MAX_SPAN,
         octaves: true
       )
-        song = music.is_a?(Midi::Song) ? music : Midi.read(music)
+        song = music.is_a?(Songs::Midi::Song) ? music : Songs::Midi.read(music)
         converter = new(song, title:, capo:, pickup:, fixes:, hand:, max_span:, octaves:)
         tuning, shift = converter.best_setting(tuning:, transpose:)
         converter.tab(
           tuning:,
           transpose: shift,
-          constraints: Constraints.new(pins:, measures: converter.measures)
+          constraints: Guitar::Constraints.new(pins:, measures: converter.measures)
         )
       end
 
-      sig { returns(T::Array[Measure]) }
+      sig { returns(T::Array[Songs::Measure]) }
       attr_reader :measures
 
       sig do
         params(
-          song: Midi::Song,
+          song: Songs::Midi::Song,
           title: String,
           capo: Integer,
           pickup: Numeric,
           fixes: T::Array[Fix],
-          hand: Hand,
+          hand: Guitar::Hand,
           max_span: Integer,
           octaves: T::Boolean
         )
@@ -93,8 +93,8 @@ module Mertz
         capo: 0,
         pickup: 0,
         fixes: [],
-        hand: Hand.fitted,
-        max_span: Hand::MAX_SPAN,
+        hand: Guitar::Hand.fitted,
+        max_span: Guitar::Hand::MAX_SPAN,
         octaves: true
       )
         @song = song
@@ -103,12 +103,12 @@ module Mertz
         @hand = hand
         @max_span = max_span
         @octaves = octaves
-        notes, grids = Midi.quantise(song.notes)
+        notes, grids = Songs::Midi.quantise(song.notes)
         @grids = T.let(grids, T::Hash[Integer, Integer])
-        @measures = T.let(count_measures(notes, pickup:), T::Array[Measure])
+        @measures = T.let(count_measures(notes, pickup:), T::Array[Songs::Measure])
         @notes = T.let(corrected(notes, fixes:), T::Array[Span])
         @corrected = T.let(notes.zip(@notes).count { |before, after| before != after }, Integer)
-        @clock = T.let(Clock.new(song.tempos), Clock)
+        @clock = T.let(Songs::Clock.new(song.tempos), Songs::Clock)
       end
 
       # markings are the song's own dynamics unless others are given. bpm replaces the
@@ -118,30 +118,30 @@ module Mertz
         params(
           tuning: String,
           transpose: Integer,
-          constraints: Constraints,
-          markings: T.nilable(Markings),
+          constraints: Guitar::Constraints,
+          markings: T.nilable(Tabs::Markings),
           bpm: T.nilable(Integer),
           shed: Integer
         )
-          .returns(Tab)
+          .returns(Tabs::Tab)
       end
       def tab(
         tuning:,
         transpose: 0,
-        constraints: Constraints.new,
+        constraints: Guitar::Constraints.new,
         markings: nil,
         bpm: nil,
         shed: 0
       )
-        clock = bpm ? Clock.new([[0, bpm.to_f]]) : @clock
-        Tab.new(
+        clock = bpm ? Songs::Clock.new([[0, bpm.to_f]]) : @clock
+        Tabs::Tab.new(
           title: @title.tr("_", " "),
           result: solver(tuning:, transpose:, constraints:).solve(@notes),
           measures: @measures,
           grids: @grids,
           markings: markings || printed,
           clock:,
-          key: Arranging.transposed_key(T.must(@song.keys.first).last, by: transpose),
+          key: Theory::Semitones.transposed_key(T.must(@song.keys.first).last, by: transpose),
           note_count: @notes.size,
           shed:,
           corrected: @corrected
@@ -171,21 +171,21 @@ module Mertz
       private
 
       # The dynamics and words that came with the song.
-      sig { returns(Markings) }
-      def printed = Markings.new(cues: @song.cues)
+      sig { returns(Tabs::Markings) }
+      def printed = Tabs::Markings.new(cues: @song.cues)
 
-      sig { params(notes: T::Array[Span], pickup: Numeric).returns(T::Array[Measure]) }
+      sig { params(notes: T::Array[Span], pickup: Numeric).returns(T::Array[Songs::Measure]) }
       def count_measures(notes, pickup:)
         finish = T.must(notes.map { |_, stop, _| stop }.max)
-        Measure.count(@song.meters, finish:, pickup: (pickup.to_f * BEAT).round)
+        Songs::Measure.count(@song.meters, finish:, pickup: (pickup.to_f * BEAT).round)
       end
 
       sig do
-        params(tuning: String, transpose: Integer, beam: Integer, constraints: Constraints)
-          .returns(Solver)
+        params(tuning: String, transpose: Integer, beam: Integer, constraints: Guitar::Constraints)
+          .returns(Guitar::Solver)
       end
-      def solver(tuning:, transpose:, beam: Solver::BEAM, constraints: Constraints.new)
-        Solver.new(
+      def solver(tuning:, transpose:, beam: Guitar::Solver::BEAM, constraints: Guitar::Constraints.new)
+        Guitar::Solver.new(
           clock: @clock,
           tuning:,
           capo: @capo,
@@ -212,10 +212,10 @@ module Mertz
           wrong = current
             .select { |start, _, pitch|
               measure.include?(start) &&
-                Arranging.note_name(pitch) == fix.from
+                Theory::Semitones.note_name(pitch) == fix.from
             }
             .drop(fix.skip)
-          target = Pitch.parse(fix.to).midi
+          target = Theory::Pitch.parse(fix.to).midi
           current.map { |note| wrong.include?(note) ? [note[0], note[1], target] : note }
         end
       end

@@ -17,14 +17,14 @@ module Mertz
         sig { returns(Struck) }
         attr_reader :left
 
-        sig { returns(T::Array[Measure]) }
+        sig { returns(T::Array[Songs::Measure]) }
         attr_reader :measures
 
         # right and left are the tracks of each hand, counted from 0. pickup is in quarter
         # notes.
         sig do
           params(
-            song: Midi::Song,
+            song: Songs::Midi::Song,
             right: T::Array[Integer],
             left: T::Array[Integer],
             pickup: Float
@@ -35,9 +35,9 @@ module Mertz
           @song = song
           @right = T.let(struck_in(right), Struck)
           @left = T.let(struck_in(left), Struck)
-          finish = T.must(Midi.quantise(song.notes).first.map { |_, stop, _| stop }.max)
+          finish = T.must(Songs::Midi.quantise(song.notes).first.map { |_, stop, _| stop }.max)
           pickup = (pickup * BEAT).round
-          @measures = T.let(Measure.count(song.meters, finish:, pickup:), T::Array[Measure])
+          @measures = T.let(Songs::Measure.count(song.meters, finish:, pickup:), T::Array[Songs::Measure])
         end
 
         # Every moment when something is struck.
@@ -72,14 +72,14 @@ module Mertz
 
         private
 
-        sig { params(tick: Integer).returns(Measure) }
+        sig { params(tick: Integer).returns(Songs::Measure) }
         def measure_at(tick) = T.must(@measures.find { |measure| measure.include?(tick) })
 
         sig { params(tracks: T::Array[Integer]).returns(Struck) }
         def struck_in(tracks)
           notes = tracks.flat_map do |number|
             track = @song.tracks[number] or raise(Error, "there is no track #{number}")
-            track.empty? ? [] : Midi.quantise(track).first
+            track.empty? ? [] : Songs::Midi.quantise(track).first
           end
 
           notes.group_by(&:first).transform_values { |struck| struck.map(&:last).uniq.sort }

@@ -35,7 +35,7 @@ The measurements are in [`corpus/observations`](../corpus/observations), and `bu
 
 ## How music is told from noise
 
-`--odd` asks 32 questions. These are the ones by other people, with how often each tells 319 written arrangements from the same music with mistakes in it: notes in the wrong octave, late or gone. A coin would get 50. Each file in [`heuristics`](../lib/mertz/arranging/heuristics) has the method and why it was chosen.
+`--odd` asks 32 questions. These are the ones by other people, with how often each tells 319 written arrangements from the same music with mistakes in it: notes in the wrong octave, late or gone. A coin would get 50. Each file in [`heuristics`](../lib/mertz/judging/heuristics) has the method and why it was chosen.
 
 | Question | Source | Right in 100 |
 | --- | --- | --- |

@@ -40,7 +40,7 @@ module Mertz
         def from_file(path, rate:, title: File.basename(path, ".*"))
           arguments = ["-loglevel", "error", "-i", path]
           arguments += ["-ac", "1", "-ar", rate.to_s, "-f", "f32le", "-"]
-          sound = Programs.run("ffmpeg", arguments, purpose: "read the recording")
+          sound = Common::Programs.run("ffmpeg", arguments, purpose: "read the recording")
           samples = T.cast(sound.unpack("e*"), T::Array[Float])
           raise Error, "#{path}: there is no sound in it" if samples.empty?
 
@@ -53,7 +53,7 @@ module Mertz
             arguments = ["--no-playlist", "--quiet", "--format", "bestaudio/best"]
             arguments += ["--no-simulate", "--print", "title"]
             arguments += ["--output", File.join(folder, "sound.%(ext)s"), "--", address]
-            title = Programs.run("yt-dlp", arguments, purpose: "download the recording")
+            title = Common::Programs.run("yt-dlp", arguments, purpose: "download the recording")
             from_file(
               T.must(Dir[File.join(folder, "sound.*")].first),
               rate:,

@@ -11,6 +11,8 @@ bundle exec rake format     # the layout of the code
 
 Specs run on [RSpec](https://rspec.info) and types on [Sorbet](https://sorbet.org), and every method has a signature. [rubyfmt](https://github.com/fables-tales/rubyfmt) does the layout and has to be installed on its own. [SimpleCov](https://github.com/simplecov-ruby/simplecov) counts what the specs run.
 
+A class goes in the [namespace](reference.md#classes) that says what it is for. Its spec has the same path under `spec` as the class has under `lib`.
+
 The metrics are [RuboCop's](https://docs.rubocop.org/rubocop/cops_metrics.html), with the limits in [`.rubocop.yml`](../.rubocop.yml). A method has at most 15 lines and [10 ways through it](https://en.wikipedia.org/wiki/Cyclomatic_complexity).
 
 The [hooks](https://git-scm.com/docs/githooks) are in `.githooks`. A commit needs the layout, the types and the metrics to be right, and a spec for every new file in `lib`. A push needs all the specs.

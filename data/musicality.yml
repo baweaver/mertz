@@ -1,4 +1,4 @@
-# What each question of Mertz::Arranging::Musicality is worth, and the answers that get nothing
+# What each question of Mertz::Judging::Musicality is worth, and the answers that get nothing
 # and everything. Weights say how well it tells 319 written arrangements from the same music
 # with mistakes in it, where 1 is always. Half of the written ones get everything.
 expectation: [1.0, -8.592, -4.701]

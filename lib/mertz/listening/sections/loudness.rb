@@ -48,8 +48,8 @@ module Mertz
         end
 
         sig do
-          params(measures: T::Array[Arranging::Measure], grid: Grid)
-            .returns(T::Array[Arranging::Dynamics::Change])
+          params(measures: T::Array[Songs::Measure], grid: Timing::Grid)
+            .returns(T::Array[Songs::Dynamics::Change])
         end
         def dynamics(measures, grid:)
           levels = measures.map { |measure| level(grid.time_at(measure.start), grid.time_at(measure.stop)) }
@@ -60,7 +60,7 @@ module Mertz
             step = wanted.round.clamp(0, NAMES.size - 1) if (wanted - step).abs > 0.5 + SURE
             [measure.start, T.must(NAMES[step])]
           }
-          Arranging::Dynamics.without_accents(Arranging::Dynamics.merged(named))
+          Songs::Dynamics.without_accents(Songs::Dynamics.merged(named))
         end
 
         private

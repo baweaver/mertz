@@ -28,7 +28,7 @@ module Mertz
         # A note as the seconds that it starts and stops at, its piano key, and how strong it is.
         Played = T.type_alias { [Float, Float, Integer, Float] }
 
-        sig { params(song: Arranging::Midi::Song).returns(Reading) }
+        sig { params(song: Songs::Midi::Song).returns(Reading) }
         def self.read(song) = Reading.new(frames(played(song)), certain: true)
 
         # The same for what was heard in a recording of a piano.
@@ -59,9 +59,9 @@ module Mertz
           }
         end
 
-        sig { params(song: Arranging::Midi::Song).returns(T::Array[Played]) }
+        sig { params(song: Songs::Midi::Song).returns(T::Array[Played]) }
         def self.played(song)
-          clock = Arranging::Clock.new(song.tempos.map { |tick, bpm| [tick.round, bpm] })
+          clock = Songs::Clock.new(song.tempos.map { |tick, bpm| [tick.round, bpm] })
           song.notes.map do |start, stop, pitch|
             key = within(pitch) - Recognizer::LOWEST_PITCH
             [clock.seconds_at(start.round) + AROUND, clock.seconds_at(stop.round) + AROUND, key, CERTAIN]

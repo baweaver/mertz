@@ -11,7 +11,7 @@ module Mertz
 
         sig { params(tuning: String).void }
         def initialize(tuning)
-          @tuning = T.let(Fretboard.parse_tuning(tuning), T::Array[Integer])
+          @tuning = T.let(Guitar::Fretboard.parse_tuning(tuning), T::Array[Integer])
           @known = T.let({}, T::Hash[[Integer, Integer], T::Boolean])
         end
 
@@ -26,7 +26,7 @@ module Mertz
 
         sig { params(low: Integer, high: Integer).returns(T::Boolean) }
         def playable?(low, high)
-          Hand.yardstick.shapes_for([low, high].sort, tuning: @tuning).any?
+          Guitar::Hand.yardstick.shapes_for([low, high].sort, tuning: @tuning).any?
         end
       end
     end

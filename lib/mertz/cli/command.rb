@@ -32,27 +32,27 @@ module Mertz
           )
       end
 
-      sig { returns(Score) }
-      def score = Score.new(argument(0, what: "a score"), guitar: @options.guitar)
+      sig { returns(Scores::Score) }
+      def score = Scores::Score.new(argument(0, what: "a score"), guitar: @options.guitar)
 
-      sig { returns(Fretboard) }
+      sig { returns(Guitar::Fretboard) }
       def board = @board ||= T.let(
-        Fretboard.new(tuning: @options.tuning || "standard", stretch: @options.stretch),
-        T.nilable(Fretboard)
+        Guitar::Fretboard.new(tuning: @options.tuning || "standard", stretch: @options.stretch),
+        T.nilable(Guitar::Fretboard)
       )
 
       # How many notes a voicing may have.
       sig { returns(T::Range[Integer]) }
       def sizes
         voices = @options.voices
-        voices ? voices..voices : Fretboard::FULL_CHORDS
+        voices ? voices..voices : Guitar::Fretboard::FULL_CHORDS
       end
 
       # How many notes a voicing may have.
       sig { returns(T::Range[Integer]) }
       def sizes
         voices = @options.voices
-        voices ? voices..voices : Fretboard::FULL_CHORDS
+        voices ? voices..voices : Guitar::Fretboard::FULL_CHORDS
       end
 
       sig { returns(String) }
@@ -64,12 +64,12 @@ module Mertz
       end
 
       # A chord symbol, or a shape such as x32010 whose notes name the chord.
-      sig { params(text: String).returns([Chord, T.nilable(Shape)]) }
+      sig { params(text: String).returns([Theory::Chord, T.nilable(Guitar::Shape)]) }
       def read_chord(text)
-        return [Chord.parse(text), nil] if text.match?(/\A[A-G]/)
+        return [Theory::Chord.parse(text), nil] if text.match?(/\A[A-G]/)
 
         shape = board.parse_shape(text)
-        chord = Chord.identify(
+        chord = Theory::Chord.identify(
           shape.midis.map { |midi| midi % OCTAVE },
           bass: T.must(shape.midis.first) % OCTAVE
         )
@@ -78,7 +78,7 @@ module Mertz
         [chord, shape]
       end
 
-      sig { params(voicing: Voicing).returns(T::Hash[Symbol, T.untyped]) }
+      sig { params(voicing: Guitar::Voicing).returns(T::Hash[Symbol, T.untyped]) }
       def describe(voicing)
         {
           chord: voicing.chord.to_s,

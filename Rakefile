@@ -17,9 +17,13 @@ task(:quality) { sh("rubocop") }
 desc("Fail if new code in lib has no spec that names it")
 task(:tested) do
   added = `git diff --cached --name-only --diff-filter=A -- lib`.lines(chomp: true).grep(/\.rb\z/)
+  # One without a class or module of its own only has constants, and nothing to test.
+  added.select! { |path| File.read(path, encoding: "UTF-8").scan(/^ *(?:class|module) /).size > 1 }
   specs = Dir["spec/**/*_spec.rb"].map { |path| File.read(path, encoding: "UTF-8") }.join
   # The class that the file is named after, such as VoiceLeading in voice_leading.rb.
-  untested = added.reject { |path| specs.match?(/\b#{File.basename(path, ".rb").split("_").map(&:capitalize).join}\b/) }
+  untested = added.reject { |path|
+    specs.match?(/\b#{File.basename(path, ".rb").split("_").map(&:capitalize).join}\b/)
+  }
   abort("No spec names what is in #{untested.join(", ")}") if untested.any?
 end
 

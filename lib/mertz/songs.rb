@@ -1,0 +1,24 @@
+# typed: strict
+# frozen_string_literal: true
+
+module Mertz
+  # Music as notes in time, before anyone plays it on a guitar.
+  #
+  #   Midi       reads and writes MIDI, and has the Song that everything else works on
+  #   Measure    where the measures are
+  #   Tempos     how fast it goes, and where that changes
+  #   Clock      ticks as seconds
+  #   Dynamics   how loud it is
+  #   Character  whether it is bright, mellow, somber or stormy
+  #   FromScore  a score as a song
+  module Songs
+  end
+end
+
+require_relative "songs/tempos"
+require_relative "songs/clock"
+require_relative "songs/measure"
+require_relative "songs/dynamics"
+require_relative "songs/midi"
+require_relative "songs/character"
+require_relative "songs/from_score"

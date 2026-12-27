@@ -15,7 +15,7 @@ module Corpus
   class Mistakes
     extend T::Sig
 
-    Oddities = Mertz::Arranging::Oddities
+    Oddities = Mertz::Judging::Oddities
     Moments = T.type_alias { Oddities::Moments }
 
     # What to plant, and what may be said about it.
@@ -135,12 +135,12 @@ end
 sing = lambda { |one|
   top = one.notes.map(&:pitch).max
   notes = one.notes.map { |note|
-    Mertz::Arranging::Oddities::Note.new(pitch: note.pitch, stop: note.stop, tune: note.pitch == top)
+    Mertz::Judging::Oddities::Note.new(pitch: note.pitch, stop: note.stop, tune: note.pitch == top)
   }
-  Mertz::Arranging::Oddities::Moment.new(tick: one.tick, seconds: one.seconds, measure: one.measure, notes:)
+  Mertz::Judging::Oddities::Moment.new(tick: one.tick, seconds: one.seconds, measure: one.measure, notes:)
 }
 results = Corpus::PIECES.map { |piece|
-  moments = Mertz::Arranging::Oddities.moments(piece.tab).map(&sing)
+  moments = Mertz::Judging::Oddities.moments(piece.tab).map(&sing)
   mistakes = Corpus::Mistakes.new(moments)
   [mistakes.found, mistakes.before.size, moments.size]
 }

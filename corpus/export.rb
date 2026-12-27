@@ -16,7 +16,7 @@ Corpus::PIECES.each do |piece|
   tab = piece.name == Corpus::SOLO ? piece.solo.tab : piece.tab
   %w[txt pdf mp3].each do |kind|
     path = File.join(folder, "#{piece.name}.#{kind}")
-    Mertz::Arranging::Export.write(tab, path:)
+    Mertz::Tabs::Export.write(tab, path:)
     puts(path)
   end
 end

@@ -46,7 +46,9 @@ module Mertz
         BASS_STRINGS = 3
 
         # most is how hard it may be, for a song that was already made for a guitar.
-        sig { params(song: Midi::Song, title: String, tune: Symbol, pickup: Float, most: T.nilable(Float)).void }
+        sig {
+          params(song: Songs::Midi::Song, title: String, tune: Symbol, pickup: Float, most: T.nilable(Float)).void
+        }
         def initialize(song, title:, tune: :top, pickup: 0.0, most: nil)
           @fullness = T.let(most ? WHOLE : FULLNESS, T::Array[[Integer, Float]])
           @most = T.let(most || PLAYABLE, Float)
@@ -57,10 +59,10 @@ module Mertz
 
         # The fullest that can be played, an octave lower if that is easier. tuning and
         # transpose may be auto.
-        sig { params(tuning: String, transpose: T.any(Integer, String)).returns(Tab) }
+        sig { params(tuning: String, transpose: T.any(Integer, String)).returns(Tabs::Tab) }
         def call(tuning: Converter::AUTO, transpose: Converter::AUTO)
           tuning, shift = setting(tuning:, transpose:)
-          lowest = T.must(Fretboard.parse_tuning(tuning).first)
+          lowest = T.must(Guitar::Fretboard.parse_tuning(tuning).first)
           usual = Attempt.new(@piece, tuning:, shift:)
           low = usual.lower
           tabs = [usual, *(low if low.lowest_sung >= lowest + ROOM && !@high)].map { |attempt| fullest(attempt) }
@@ -69,7 +71,7 @@ module Mertz
         end
 
         # For two guitars, in the key and tuning that suit one.
-        sig { params(tuning: String, transpose: T.any(Integer, String)).returns([Tab, Tab]) }
+        sig { params(tuning: String, transpose: T.any(Integer, String)).returns([Tabs::Tab, Tabs::Tab]) }
         def duet(tuning: Converter::AUTO, transpose: Converter::AUTO)
           tuning, shift = setting(tuning:, transpose:)
           Duet.new(Attempt.new(@piece, tuning:, shift:)).call
@@ -88,12 +90,12 @@ module Mertz
 
         private
 
-        sig { params(tab: Tab).returns(Integer) }
+        sig { params(tab: Tabs::Tab).returns(Integer) }
         def notes_in(tab) = tab.steps.sum { |step| step.shape.pitches.size }
 
-        sig { params(attempt: Attempt).returns(Tab) }
+        sig { params(attempt: Attempt).returns(Tabs::Tab) }
         def fullest(attempt)
-          tabs = T.let([], T::Array[Tab])
+          tabs = T.let([], T::Array[Tabs::Tab])
           @fullness.each do |most, worth|
             tab = attempt.tab(most:, worth:)
             return tab if tab.grade.strain <= @most
@@ -130,7 +132,7 @@ module Mertz
         # Whether the home note is an open bass string.
         sig { params(tuning: String, shift: Integer).returns(T::Boolean) }
         def open_home?(tuning:, shift:)
-          basses = Fretboard.parse_tuning(tuning).first(BASS_STRINGS)
+          basses = Guitar::Fretboard.parse_tuning(tuning).first(BASS_STRINGS)
           basses.any? { |string| ((string - @piece.song.home - shift) % OCTAVE).zero? }
         end
       end

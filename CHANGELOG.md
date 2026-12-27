@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- The classes are in namespaces that say what they are for: `Theory`, `Scores`, `Songs`, `Voices`, `Guitar`, `Tabs`, `Harmonizing`, `Listening`, `Arranging`, `Grading`, `Judging` and `Teaching`. Ruby code that names them has to change: `Mertz::Chord` is `Mertz::Theory::Chord`, `Mertz::Arranging::Midi` is `Mertz::Songs::Midi`, and `Mertz::Arranging::Export` is `Mertz::Tabs::Export`. [The reference](docs/reference.md#classes) lists them. `Mertz.tab` and the `mertz` command work as before.
 - `--sections` hears recordings with many instruments or several speeds: each section at its own pulse and in its own meter, with quiet notes, flourishes, dynamics, and the tune in a line of its own.
 - An arrangement keeps to its original: notes may go or change octave, and none are made up.
 - `--piano` hears a recording of a piano with a model of its own, Transkun. In 10 pieces 93 of 100 notes that it writes down are right, where it was 60.

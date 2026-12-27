@@ -81,7 +81,7 @@ module Corpus
 
       sig do
         params(
-          tab: Mertz::Arranging::Tab,
+          tab: Mertz::Tabs::Tab,
           piece: Piece,
           name: String,
           top_kept: Integer
@@ -105,7 +105,7 @@ module Corpus
         )
       end
 
-      sig { params(tab: Mertz::Arranging::Tab, piece: Piece).returns(Integer) }
+      sig { params(tab: Mertz::Tabs::Tab, piece: Piece).returns(Integer) }
       def bass_kept(tab, piece:)
         heard = heard_in(tab)
         percent(moments(piece)) { |tick, pitches|
@@ -113,7 +113,7 @@ module Corpus
         }
       end
 
-      sig { params(tab: Mertz::Arranging::Tab, piece: Piece).returns(Integer) }
+      sig { params(tab: Mertz::Tabs::Tab, piece: Piece).returns(Integer) }
       def notes_kept(tab, piece:)
         heard = heard_in(tab)
         notes = moments(piece).flat_map { |tick, pitches| pitches.map { |pitch| [tick, pitch] } }
@@ -123,14 +123,14 @@ module Corpus
       # The original, transposed: tick => pitches struck there.
       sig { params(piece: Piece).returns(T::Hash[Integer, T::Array[Integer]]) }
       def moments(piece)
-        notes, = Mertz::Arranging::Midi.quantise(Mertz::Arranging::Midi.read(piece.midi).notes)
+        notes, = Mertz::Songs::Midi.quantise(Mertz::Songs::Midi.read(piece.midi).notes)
         notes.group_by(&:first).transform_values { |struck|
           struck.map { |_, _, pitch| pitch + piece.transpose }
         }
       end
 
       # What a player would sound: tick => pitches struck there.
-      sig { params(tab: Mertz::Arranging::Tab).returns(T::Hash[Integer, T::Array[Integer]]) }
+      sig { params(tab: Mertz::Tabs::Tab).returns(T::Hash[Integer, T::Array[Integer]]) }
       def heard_in(tab) = tab.steps.to_h { |step| [step.tick, step.shape.pitches] }
 
       sig { params(pitch: Integer, among: T::Array[Integer]).returns(T::Boolean) }
@@ -146,21 +146,21 @@ module Corpus
       end
       def percent(items, &test) = 100 * T.unsafe(items).count(&test) / items.count
 
-      sig { params(tab: Mertz::Arranging::Tab).returns(Mertz::Arranging::Audit) }
+      sig { params(tab: Mertz::Tabs::Tab).returns(Mertz::Judging::Audit) }
       def audit(tab)
         Dir.mktmpdir do |folder|
           path = File.join(folder, "tab.musicxml")
-          Mertz::Arranging::Export.write(tab, path:)
-          Mertz::Arranging::Audit.new(path)
+          Mertz::Tabs::Export.write(tab, path:)
+          Mertz::Judging::Audit.new(path)
         end
       end
 
       sig { params(piece: Piece).returns(T::Boolean) }
       def key_found?(piece)
-        song = Mertz::Arranging::Midi.read(piece.midi)
+        song = Mertz::Songs::Midi.read(piece.midi)
         weights = Array.new(Mertz::OCTAVE, 0.0)
         song.notes.each { |start, stop, pitch| weights[pitch % Mertz::OCTAVE] += stop - start }
-        Mertz::Key.from_weights(weights).signature == T.must(song.keys.first).last
+        Mertz::Theory::Key.from_weights(weights).signature == T.must(song.keys.first).last
       end
     end
 

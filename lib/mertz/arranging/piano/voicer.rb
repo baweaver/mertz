@@ -56,7 +56,7 @@ module Mertz
         BELL_BELOW = 48
 
         # A left hand this high moves with the tune when that goes down.
-        HIGH_LEFT = OPEN_D
+        HIGH_LEFT = Guitar::OPEN_D
 
         # How many octaves a loud bell may have, and what each one it lacks costs.
         BELL_OCTAVES = 3
@@ -159,7 +159,7 @@ module Mertz
             .returns(T::Array[Voicing])
         end
         def chords_under(tune, names:, section:)
-          lowest = [tune - (section.full ? WIDEST_WHEN_FULL : WIDEST), OPEN_A].max
+          lowest = [tune - (section.full ? WIDEST_WHEN_FULL : WIDEST), Guitar::OPEN_A].max
           places = (lowest..tune - 2).select { |pitch| names.include?(pitch % OCTAVE) }
           under = (1...section.notes).flat_map { |count| places.combination(count).to_a }
           under = [[]] if under.empty?
@@ -185,7 +185,7 @@ module Mertz
 
         sig { params(pitches: T::Array[Integer]).returns(Float) }
         def roughness(pitches)
-          pairs = Neighbors.in(pitches)
+          pairs = Common::Neighbors.in(pitches)
           grinding = pairs.count { |low, high| high - low == SEMITONE }
           muddy = pairs.count { |low, high| low < CLEAR_ABOVE && high - low < CLEAR_INTERVAL }
           GRINDING * grinding + MUDDY * muddy

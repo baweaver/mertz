@@ -15,7 +15,7 @@ module Mertz
       FINE_GRIDS = T.let([8, 6].freeze, T::Array[Integer])
 
       # How much closer the second grid of a pair has to be to win.
-      TRIPLET_ADVANTAGE = T.let(Arranging::Midi::TRIPLET_ADVANTAGE, Float)
+      TRIPLET_ADVANTAGE = T.let(Songs::Midi::TRIPLET_ADVANTAGE, Float)
       SHORTEST = T.let(T.must(FINE_GRIDS.last), Integer)
 
       sig { returns(String) }
@@ -50,7 +50,7 @@ module Mertz
 
       # The notes on a grid of beats, in measures of the given meter. The first beat
       # with a note on it starts the first measure.
-      sig { params(beats: Integer, beat_type: Integer).returns(Arranging::Midi::Song) }
+      sig { params(beats: Integer, beat_type: Integer).returns(Songs::Midi::Song) }
       def song(beats: 4, beat_type: 4)
         first = T.must(@phrased.map { |note| beat_at(note.start) }.min).round
         starts = on_grid(@phrased.map { |note| tick_at(note.start, first:) }.uniq)
@@ -59,7 +59,7 @@ module Mertz
           [start, [tick_at(note.stop, first:), start + SHORTEST].max, note.pitch]
         end
 
-        Arranging::Midi::Song.new(
+        Songs::Midi::Song.new(
           tracks: [track],
           tempos: [[0.0, bpm]],
           meters: [[0, beats, beat_type]],
@@ -68,11 +68,11 @@ module Mertz
       end
 
       # The key the notes suggest.
-      sig { returns(Key) }
+      sig { returns(Theory::Key) }
       def key
         weights = Array.new(OCTAVE, 0.0)
         notes.each { |note| weights[note.pitch % OCTAVE] += note.length }
-        Key.from_weights(weights)
+        Theory::Key.from_weights(weights)
       end
 
       private
@@ -80,7 +80,7 @@ module Mertz
       # Tick => the place on the grid it was meant for.
       sig { params(ticks: T::Array[Float]).returns(T::Hash[Float, Integer]) }
       def on_grid(ticks)
-        beats = ticks.group_by { |tick| (tick / Arranging::BEAT).floor }.values
+        beats = ticks.group_by { |tick| (tick / BEAT).floor }.values
         beats.map { |inside| placed(inside) }.reduce({}, :merge)
       end
 
@@ -112,7 +112,7 @@ module Mertz
       def distance(placed) = placed.sum(0.0) { |tick, place| (tick - place).abs }
 
       sig { params(time: Float, first: Integer).returns(Float) }
-      def tick_at(time, first:) = [(beat_at(time) - first) * Arranging::BEAT, 0.0].max
+      def tick_at(time, first:) = [(beat_at(time) - first) * BEAT, 0.0].max
 
       # A moment counted in beats, going on at the nearest tempo past either end.
       sig { params(time: Float).returns(Float) }

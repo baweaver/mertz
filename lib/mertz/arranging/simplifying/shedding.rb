@@ -1,0 +1,333 @@
+# typed: strict
+# frozen_string_literal: true
+
+module Mertz
+  module Arranging
+    module Simplifying
+      # What stays of each moment of a tab. Every measure has a level, and with each level it sheds more:
+      # first what is missed least.
+      class Shedding
+        extend T::Sig
+
+        # A note of the tab, with the part it plays.
+        class Part < T::Struct
+          const :start, Integer
+          const :stop, Integer
+          const :pitch, Integer
+          const :role, Symbol
+        end
+
+        # What each step sheds, and all of those before it. A voice between the tune and the bass thins out
+        # with the bass.
+        DOUBLINGS = 1
+        CROWDED = 2
+        INNER_OFF_BEAT = 3
+        INNER = 4
+        BASS_OFF_BEAT = 5
+        WEAK_BASS = 6
+        BASS_AFTER_FIRST = 7
+        QUICK_TUNE = 8
+
+        # The tune comes down an octave if it needs the hand to leave the lowest frets.
+        HIGH_TUNE = 9
+        LAST = HIGH_TUNE
+
+        # Frets on the first string that need no shift from the lowest positions.
+        LOW_FRETS = 5
+
+        # G3. Anything lower at the bottom of a chord is a bass.
+        BASS_BELOW = 55
+
+        # Semitones that make a chord what it is, counted from the bass: thirds and sevenths.
+        TELLING = T.let([3, 4, 10, 11].freeze, T::Array[Integer])
+
+        # The most notes in a chord, up to each ceiling.
+        MOST_NOTES = T.let({2.0 => 3, 5.0 => 4, 10.0 => 5}.freeze, T::Hash[Float, Integer])
+
+        # The fewest semitones between two notes of a chord. Low down they need more room, or
+        # they turn to mud.
+        CLOSEST = 3
+        CLOSEST_LOW = 5
+        LOW = 53
+
+        # Semitones between the tune and what lies under it.
+        CLEARANCE = 2
+
+        # How far the whole tune has to stay from the lowest string to go down an octave.
+        ROOM_BELOW = 5
+
+        # A sixteenth note, or a note of a triplet, is quick.
+        HALF_BEAT = T.let(BEAT / 2, Integer)
+
+        # How much each measure sheds. One that isn't here is whole.
+        sig { returns(T::Hash[Songs::Measure, Integer]) }
+        attr_reader :levels
+
+        # Where the hand lands after a jump, and needs a lighter chord.
+        sig { returns(T::Set[Integer]) }
+        attr_reader :landings
+
+        # With keep_height the tune stays in the octave it is in.
+        sig { params(tab: Tabs::Tab, allowance: Allowance, keep_height: T::Boolean).void }
+        def initialize(tab, allowance:, keep_height:)
+          @tab = tab
+          @allowance = allowance
+          @keep_height = keep_height
+          @drones = T.let(Voices::Drones.of(tab), T::Set[Strike])
+          @lines = T.let(tab.markings.lines - @drones, T::Set[Strike])
+          @lead = T.let(tab.markings.lead.empty? ? tops : tab.markings.lead, T::Hash[Integer, Integer])
+          @height = T.let(Height.new(tab, lead: @lead), Height)
+          @levels = T.let({}, T::Hash[Songs::Measure, Integer])
+          @landings = T.let(Set.new, T::Set[Integer])
+        end
+
+        # Everything that stays, with the tune down by some semitones where the music isn't a highlight.
+        sig { params(down: Integer).returns(T::Array[Part]) }
+        def call(down:)
+          parts.flat_map { |tick, notes|
+            beneath(keep(notes, tick:), down: @allowance.highlight_at(@allowance.measure_of(tick)) ? 0 : down)
+          }
+        end
+
+        # Notes before anything went.
+        sig { returns(Integer) }
+        def total = parts.values.sum(&:size)
+
+        # Back to a tab that is whole.
+        sig { void }
+        def restore
+          @levels.clear
+          @landings.clear
+        end
+
+        sig { params(measure: Songs::Measure).returns(Integer) }
+        def level_of(measure) = @levels.fetch(measure, 0)
+
+        # Whether no chord is crowded as it is, and no phrase is too high.
+        sig { returns(T::Boolean) }
+        def airy?
+          parts.all? { |tick, notes| (notes - keep(notes, tick:)).empty? }
+        end
+
+        # Whether a phrase goes higher than the ceiling allows, and could come down.
+        sig { returns(T::Boolean) }
+        def high?
+          return false if @keep_height
+
+          @height.phrases.any? { |phrase| @height.comes_down?(phrase, limit: frets_for(phrase)) }
+        end
+
+        sig { returns(T::Boolean) }
+        def room_below? = T.must(@lead.values.min) - OCTAVE >= T.must(@tab.tuning.first) + ROOM_BELOW
+
+        private
+
+        # The tune down by some semitones, with nothing above it: what would bury it comes down
+        # by octaves too, or goes.
+        sig { params(notes: T::Array[Part], down: Integer).returns(T::Array[Part]) }
+        def beneath(notes, down:)
+          tune, others = notes.partition { |note| note.role == :tune }
+          return notes if tune.empty?
+
+          tune = tune.map { |note| note.with(pitch: note.pitch - down) }
+          ceiling = T.must(tune.first).pitch - CLEARANCE
+          others = others.map { |note|
+            over = [note.pitch - ceiling, 0].max
+            note.with(pitch: note.pitch - over.fdiv(OCTAVE).ceil * OCTAVE)
+          }
+          [*tune, *others.select { |note| note.pitch >= T.must(@tab.tuning.first) }]
+        end
+
+        # Tick => what is struck there.
+        sig { returns(T::Hash[Integer, T::Array[Part]]) }
+        def parts
+          @parts ||= T.let(
+            @tab.steps.to_h { |step| [step.tick, parts_of(step)] },
+            T.nilable(T::Hash[Integer, T::Array[Part]])
+          )
+        end
+
+        sig { params(step: Guitar::Step).returns(T::Array[Part]) }
+        def parts_of(step)
+          tune = @lead[step.tick]
+          low = step.ends.keys.min
+          step.ends.map do |pitch, stop|
+            bass = pitch == low && pitch < BASS_BELOW
+            role = pitch == tune ? :tune : bass ? :bass : :inner
+            role = :line if role == :inner && @lines.include?([step.tick, pitch])
+            Part.new(start: step.tick, stop:, pitch:, role:)
+          end
+        end
+
+        # When nobody says where the tune is: the highest note on each beat.
+        sig { returns(T::Hash[Integer, Integer]) }
+        def tops
+          beats = @tab.steps.group_by { |step| step.tick / BEAT }
+          beats.values.to_h do |steps|
+            step = T.must(steps.max_by { |candidate| T.must(candidate.ends.keys.max) })
+            [step.tick, T.must(step.ends.keys.max)]
+          end
+        end
+
+        # What stays of one moment.
+        sig { params(notes: T::Array[Part], tick: Integer).returns(T::Array[Part]) }
+        def keep(notes, tick:)
+          measure = @allowance.measure_of(tick)
+          level = level_of(measure)
+          into = tick - measure.start
+          tune, bass, line, inner = %i[tune bass line inner].map { |role| notes.select { |note| note.role == role } }
+          tune = keep_tune(T.must(tune), level:, into:, measure:)
+          bass = keep_bass(T.must(bass), tune:, level:, into:, measure:)
+          line = [] unless line_stays?(level:, into:, measure:)
+          inner = [
+            *line,
+            *keep_inner(T.must(inner), around: [*tune, *bass, *line], level:, on_beat: measure.on_beat?(tick))
+          ]
+          kept = [*tune, *bass, *with_room(inner, around: tune + bass, measure:)]
+          @landings.include?(tick) ? light(kept, measure:) : kept
+        end
+
+        # A chord to land on: the tune, and then what costs no finger or is left of them.
+        sig { params(notes: T::Array[Part], measure: Songs::Measure).returns(T::Array[Part]) }
+        def light(notes, measure:)
+          most = @allowance.up_to(Allowance::LANDING, measure:)
+          open, fretted = notes.partition { |note| @tab.tuning.include?(note.pitch) }
+          order = %i[tune bass line inner]
+          open + fretted.sort_by { |note| T.must(order.index(note.role)) }.first(most)
+        end
+
+        sig do
+          params(notes: T::Array[Part], level: Integer, into: Integer, measure: Songs::Measure)
+            .returns(T::Array[Part])
+        end
+        def keep_tune(notes, level:, into:, measure:)
+          return [] if level >= QUICK_TUNE && !(into % HALF_BEAT).zero? && short?(notes)
+
+          lowered(notes, phrase: @height.phrase_of(measure))
+        end
+
+        # A phrase that goes too high comes down an octave, if there is room. It moves as one,
+        # so that its shape stays and the tune only changes octave where it breathes.
+        sig { params(notes: T::Array[Part], phrase: T::Array[Songs::Measure]).returns(T::Array[Part]) }
+        def lowered(notes, phrase:)
+          return notes if @keep_height || !@height.comes_down?(phrase, limit: frets_for(phrase))
+
+          notes.map { |note| note.with(pitch: note.pitch - OCTAVE) }
+        end
+
+        # How high a phrase may go.
+        sig { params(phrase: T::Array[Songs::Measure]).returns(Integer) }
+        def frets_for(phrase)
+          return LOW_FRETS if phrase.any? { |measure| level_of(measure) >= HIGH_TUNE }
+
+          @allowance.highest_fret(phrase)
+        end
+
+        sig { params(notes: T::Array[Part]).returns(T::Boolean) }
+        def short?(notes) = notes.all? { |note| note.stop - note.start < HALF_BEAT }
+
+        sig do
+          params(notes: T::Array[Part], around: T::Array[Part], level: Integer, on_beat: T::Boolean)
+            .returns(T::Array[Part])
+        end
+        def keep_inner(notes, around:, level:, on_beat:)
+          return [] if level >= INNER || (level >= INNER_OFF_BEAT && !on_beat)
+
+          names = around.map { |note| note.pitch % OCTAVE }
+          if level >= DOUBLINGS
+            notes = notes.reject { |note| names.include?(note.pitch % OCTAVE) || drones?(note) }
+          end
+
+          level >= CROWDED ? most_telling(notes, bass: around.map(&:pitch).min) : notes
+        end
+
+        sig { params(note: Part).returns(T::Boolean) }
+        def drones?(note) = @drones.include?([note.start, note.pitch])
+
+        # As many inner notes as there is room for: those of a voice first, then those that tell the
+        # most about the chord, then new names, then the highest.
+        sig do
+          params(notes: T::Array[Part], around: T::Array[Part], measure: Songs::Measure)
+            .returns(T::Array[Part])
+        end
+        def with_room(notes, around:, measure:)
+          most = @allowance.up_to(MOST_NOTES, measure:)
+          chosen = T.let([], T::Array[Part])
+          ranked(notes, around:).each do |note|
+            others = around + chosen
+            chosen << note if others.size < most && others.all? { |other| apart?(note, other) }
+          end
+
+          chosen
+        end
+
+        sig { params(notes: T::Array[Part], around: T::Array[Part]).returns(T::Array[Part]) }
+        def ranked(notes, around:)
+          bass = around.map(&:pitch).min
+          names = around.map { |note| note.pitch % OCTAVE }
+          notes.sort_by do |note|
+            doubled = names.include?(note.pitch % OCTAVE)
+            [note.role == :line ? 0 : 1, telling?(note, bass:) ? 0 : 1, doubled ? 1 : 0, -note.pitch]
+          end
+        end
+
+        sig { params(one: Part, other: Part).returns(T::Boolean) }
+        def apart?(one, other)
+          low, high = [one.pitch, other.pitch].minmax
+          T.must(high) - T.must(low) >= (T.must(low) < LOW ? CLOSEST_LOW : CLOSEST)
+        end
+
+        sig { params(note: Part, bass: T.nilable(Integer)).returns(T::Boolean) }
+        def telling?(note, bass:) = !bass.nil? && TELLING.include?((note.pitch - bass) % OCTAVE)
+
+        # The third or the seventh if there is one, or else the highest.
+        sig { params(notes: T::Array[Part], bass: T.nilable(Integer)).returns(T::Array[Part]) }
+        def most_telling(notes, bass:)
+          notes.max_by(1) { |note| [telling?(note, bass:) ? 1 : 0, note.pitch] }
+        end
+
+        sig do
+          params(
+            notes: T::Array[Part],
+            tune: T::Array[Part],
+            level: Integer,
+            into: Integer,
+            measure: Songs::Measure
+          )
+            .returns(T::Array[Part])
+        end
+        def keep_bass(notes, tune:, level:, into:, measure:)
+          return notes if level < BASS_OFF_BEAT
+          return [] unless (into % measure.beat).zero?
+          return [] if level >= WEAK_BASS && !strong?(into, measure:)
+          return [] if level >= BASS_AFTER_FIRST && into.positive?
+
+          notes.map { |note| on_open_string(note, tune:) }
+        end
+
+        # Notes of a voice between the tune and the bass: on the beats, then on the strong ones, then on the
+        # first.
+        sig { params(level: Integer, into: Integer, measure: Songs::Measure).returns(T::Boolean) }
+        def line_stays?(level:, into:, measure:)
+          return true if level < BASS_OFF_BEAT
+          return (into % measure.beat).zero? if level < WEAK_BASS
+
+          level < BASS_AFTER_FIRST ? strong?(into, measure:) : level < QUICK_TUNE && into.zero?
+        end
+
+        # The first beat, and the middle one if there is one.
+        sig { params(into: Integer, measure: Songs::Measure).returns(T::Boolean) }
+        def strong?(into, measure:) = into.zero? || into * 2 == measure.length
+
+        # The same note on an open bass string, if one has it.
+        sig { params(note: Part, tune: T::Array[Part]).returns(Part) }
+        def on_open_string(note, tune:)
+          open = @tab.tuning.first(Guitar::Hand::BASS_STRINGS).find { |string|
+            ((string - note.pitch) % OCTAVE).zero? && tune.all? { |sung| sung.pitch > string }
+          }
+          open ? note.with(pitch: open) : note
+        end
+      end
+    end
+  end
+end

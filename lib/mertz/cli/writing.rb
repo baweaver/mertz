@@ -35,7 +35,7 @@ module Mertz
       sig { returns(Answer) }
       def voicings
         chord, = read_chord(argument(0, what: "a chord"))
-        melody, bass = [@options.melody, @options.bass].map { |name| Pitch.parse(name) if name }
+        melody, bass = [@options.melody, @options.bass].map { |name| Theory::Pitch.parse(name) if name }
         found = board.voicings(
           chord,
           melody:,
@@ -59,8 +59,8 @@ module Mertz
         to, to_shape = read_chord(argument(1, what: "two chords"))
         check_blend_options
         only, style = @options.strategies, @options.style
-        key = Key.parse(T.must(@options.key)) if @options.key
-        blender = Blender.new(fretboard: board, key:, voices: sizes)
+        key = Theory::Key.parse(T.must(@options.key)) if @options.key
+        blender = Harmonizing::Blender.new(fretboard: board, key:, voices: sizes)
         blends = blender.blend(from:, to:, only:, style:, from_shape:, to_shape:)
         raise Error, "None of those strategies connects #{from} to #{to}" if blends.empty?
 
@@ -73,19 +73,19 @@ module Mertz
 
       sig { void }
       def check_blend_options
-        known = Blender::STRATEGIES.map(&:name)
+        known = Harmonizing::Blender::STRATEGIES.map(&:name)
         unknown = (@options.strategies || []) - known
         if unknown.any?
           raise Error, "Unknown strategy: #{unknown.join(", ")}. Choose from: #{known.join(", ")}"
         end
 
         style = @options.style
-        if style && !Blender::STYLES.include?(style)
-          raise Error, "Unknown style: #{style}. Choose from: #{Blender::STYLES.join(", ")}"
+        if style && !Harmonizing::Blender::STYLES.include?(style)
+          raise Error, "Unknown style: #{style}. Choose from: #{Harmonizing::Blender::STYLES.join(", ")}"
         end
       end
 
-      sig { params(blend: Blend).returns(T::Array[String]) }
+      sig { params(blend: Harmonizing::Blend).returns(T::Array[String]) }
       def blend_lines(blend)
         steps = blend.steps.map do |step|
           parts = []
@@ -102,7 +102,7 @@ module Mertz
         ]
       end
 
-      sig { params(blend: Blend).returns(T::Hash[Symbol, T.untyped]) }
+      sig { params(blend: Harmonizing::Blend).returns(T::Hash[Symbol, T.untyped]) }
       def blend_data(blend)
         {
           strategy: blend.strategy.name,
@@ -117,8 +117,8 @@ module Mertz
       def fill
         music = score
         named = @options.chords
-        harmonies = ChordFiller.harmonies_from(named.split("|").map(&:strip), score: music) if named
-        filler = ChordFiller.new(music, fretboard: board, harmonies:, voices: @options.voices || 2)
+        harmonies = Harmonizing::ChordFiller.harmonies_from(named.split("|").map(&:strip), score: music) if named
+        filler = Harmonizing::ChordFiller.new(music, fretboard: board, harmonies:, voices: @options.voices || 2)
         path = @options.files.last
         filler.write(path, rhythm: @options.rhythm) if path
         Answer.new(
@@ -127,7 +127,7 @@ module Mertz
         )
       end
 
-      sig { params(filling: Filling).returns(T::Hash[Symbol, T.untyped]) }
+      sig { params(filling: Harmonizing::Filling).returns(T::Hash[Symbol, T.untyped]) }
       def filling_data(filling)
         {
           bar: filling.harmony.bar.number,
@@ -140,7 +140,7 @@ module Mertz
 
       sig { returns(Answer) }
       def bass
-        writer = BassWriter.new(score, fretboard: board)
+        writer = Harmonizing::BassWriter.new(score, fretboard: board)
         path = @options.files.last
         writer.write(path) if path
         Answer.new(
@@ -149,7 +149,7 @@ module Mertz
         )
       end
 
-      sig { params(note: BassNote).returns(String) }
+      sig { params(note: Harmonizing::BassNote).returns(String) }
       def bass_line(note)
         format(
           "bar %-4s beat %-4s %-9s %s",
@@ -160,7 +160,7 @@ module Mertz
         )
       end
 
-      sig { params(note: BassNote).returns(T::Hash[Symbol, T.untyped]) }
+      sig { params(note: Harmonizing::BassNote).returns(T::Hash[Symbol, T.untyped]) }
       def bass_data(note)
         {
           bar: note.harmony.bar.number,
@@ -177,8 +177,8 @@ module Mertz
       sig { returns(Answer) }
       def harmonize
         names = argument(0, what: "a bass line, such as \"C D E F\"").split
-        line = names.map { |name| PitchClass[name.sub(/\d+\z/, "")].number }
-        chords = RuleOfTheOctave.harmonize(line, key: Key.parse(@options.key || "C"))
+        line = names.map { |name| Theory::PitchClass[name.sub(/\d+\z/, "")].number }
+        chords = Theory::RuleOfTheOctave.harmonize(line, key: Theory::Key.parse(@options.key || "C"))
         Answer.new(
           lines: names.zip(chords).map { |name, chord| format("%-4s %s", name, chord) },
           data: names.zip(chords).map { |name, chord| {bass: name, chord: chord.to_s} }
@@ -188,10 +188,10 @@ module Mertz
       sig { returns(Answer) }
       def thin
         text = argument(0, what: "the notes of a chord, such as \"G2 D3 G3\"")
-        pitches = text.split.map { |name| Pitch.parse(name) }
+        pitches = text.split.map { |name| Theory::Pitch.parse(name) }
         names = pitches.to_h { |pitch| [pitch.midi, pitch.to_s] }
-        most = @options.voices || Thinner::MOST_NOTES
-        thinned = Thinner.thin(pitches.map(&:midi), fretboard: board, most:)
+        most = @options.voices || Harmonizing::Thinner::MOST_NOTES
+        thinned = Harmonizing::Thinner.thin(pitches.map(&:midi), fretboard: board, most:)
         kept = thinned.kept.map { |midi| names[midi] }
         dropped = thinned.dropped.map { |midi, reason| {note: names[midi], why: reason} }
         Answer.new(

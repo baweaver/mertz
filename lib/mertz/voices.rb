@@ -1,0 +1,30 @@
+# typed: strict
+# frozen_string_literal: true
+
+module Mertz
+  # The voices in a song: which notes belong together and sing as one.
+  #
+  #   LeadVoice   the tune in a heap of notes
+  #   FoundTune   the tune of a piece that nobody says it of
+  #   Refrain     a tune again, once it is known how it goes
+  #   InnerLines  the voices between the tune and the bass
+  #   Breaths     where the phrases of a tune start
+  #   Phrases     the phrases of a tab, as measures
+  #   Flow        whether every voice of a tab sings on
+  #   Pedals      a note that comes between all the others
+  #   Drones      notes that an accompaniment strikes over and over
+  #   Trills      trills that a file writes out
+  module Voices
+  end
+end
+
+require_relative "voices/breaths"
+require_relative "voices/phrases"
+require_relative "voices/lead_voice"
+require_relative "voices/refrain"
+require_relative "voices/inner_lines"
+require_relative "voices/flow"
+require_relative "voices/drones"
+require_relative "voices/pedals"
+require_relative "voices/found_tune"
+require_relative "voices/trills"

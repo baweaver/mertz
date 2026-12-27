@@ -1,0 +1,44 @@
+# typed: false
+# frozen_string_literal: true
+
+module Mertz
+  module Arranging
+    module Simplifying
+      RSpec.describe Levels do
+        let(:full) do
+          chords = [[45, 52, 57, 60, 64], [41, 53, 57, 60, 77]]
+          notes = Array.new(48) { |index|
+            chords[index % 2].map { |pitch| [index * EIGHTH, (index + 1) * EIGHTH, pitch] }
+          }
+          tab_of(notes.flatten(1), octaves: false)
+        end
+
+        it "goes from full to easy" do
+          levels = Levels.new(full).call
+          tabs = %i[full main easy].filter_map { |name| levels[name] }
+          grades = tabs.map { |tab| Grading::Abrsm.estimate(tab) }
+          expect(levels.keys.first).to eq(:main)
+          expect(levels).to have_key(:full)
+          expect(grades).to eq(grades.sort.reverse)
+        end
+
+        it "brings a tune down that stays too high, however easy it is" do
+          notes = Array.new(16) { |beat| [beat * BEAT, (beat + 1) * BEAT, 78 + beat % 4] }
+          lead = notes.to_h { |start, _, pitch| [start, pitch] }
+          song = blank_song.with(tracks: [notes], tempos: [[0.0, 40.0]])
+          converter = Converter.new(song, title: "x", octaves: false)
+          high = converter.tab(tuning: "standard", markings: Tabs::Markings.new(lead:))
+          levels = Levels.new(high).call
+          expect(levels[:main].markings.lead.values.max).to eq(81 - 12)
+          expect(levels[:full]).to be(high)
+        end
+
+        it "gives one version of what is easy already" do
+          easy = tab_of([[0, 48, 45], [48, 96, 60], [96, 144, 57]])
+          expect(Levels.new(easy).call.keys).to eq([:main])
+          expect(Grading::Abrsm.name(easy)).to match(/\Aabout ABRSM Grade [12]\z/)
+        end
+      end
+    end
+  end
+end

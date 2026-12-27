@@ -73,7 +73,7 @@ module Mertz
         NEAR_RUN = 0.12
 
         # beside hears another recording of the same song.
-        sig { params(ear: Ear, grid: Grid, beside: T.nilable(Ear)).void }
+        sig { params(ear: Ear, grid: Timing::Grid, beside: T.nilable(Ear)).void }
         def initialize(ear, grid:, beside: nil)
           @ear = ear
           @grid = grid
@@ -151,7 +151,7 @@ module Mertz
           return before.to_f if part < NEAR
           return before + 1.0 if part > 1 - NEAR
 
-          clear = @ear.onset(pitch, row:) >= BETWEEN && @grid.length_at(step) > MeterJudge::SIXTEENTH
+          clear = @ear.onset(pitch, row:) >= BETWEEN && @grid.length_at(step) > Timing::MeterJudge::SIXTEENTH
           before + 0.5 if clear
         end
 
@@ -225,7 +225,7 @@ module Mertz
         def confirmed?(run)
           other = @beside or return false
 
-          @second ||= T.let(Second.new(other, notes: found, grid: @grid), T.nilable(Second))
+          @second ||= T.let(Checking::Second.new(other, notes: found, grid: @grid), T.nilable(Checking::Second))
           @second.run?(run)
         end
 

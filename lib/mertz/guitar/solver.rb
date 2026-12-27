@@ -1,0 +1,638 @@
+# typed: strict
+# frozen_string_literal: true
+
+module Mertz
+  module Guitar
+    # One moment of a finished fingering: what is held, until when each pitch rings,
+    # and what it cost to get there.
+    class Step < T::Struct
+      const :tick, Integer
+      const :ends, T::Hash[Integer, Integer]
+      const :shape, Hand::Shape
+      const :cost, Float
+    end
+
+    # What the solver has to respect.
+    class Constraints < T::Struct
+      extend T::Sig
+
+      # Keep every note of a measure in its own octave, instead of pinning a position.
+      WRITTEN = :written
+
+      # Notes that keep their octave.
+      const :held, T::Set[Strike], factory: -> { Set.new }
+
+      # Notes that may be left out, at a price.
+      const :soft, T::Hash[Strike, Integer], default: {}
+
+      # Note => the voice that it belongs to. A voice that sings should sing on, and one that is silent should stay so
+      # for a while.
+      const :voices, T::Hash[Strike, Integer], default: {}
+
+      # The melody, whose string should keep ringing.
+      const :tune, T::Set[Strike], factory: -> { Set.new }
+
+      # Tick => [[string, fret], ...], how a figure is played elsewhere.
+      const :usual, T::Hash[Integer, T::Array[[Integer, Integer]]], default: {}
+
+      # Tick => [[string, fret], ...], chosen by hand.
+      const :exact, T::Hash[Integer, T::Array[[Integer, Integer]]], default: {}
+
+      # Measure number => hand position, or WRITTEN.
+      const :pins, T::Hash[Integer, T.any(Integer, Symbol)], default: {}
+
+      # The measures that the pins refer to.
+      const :measures, T::Array[Songs::Measure], default: []
+
+      sig { params(tick: Integer).returns(T.nilable(T.any(Integer, Symbol))) }
+      def pin_at(tick)
+        return if pins.empty?
+
+        measure = measures.find { |candidate| candidate.include?(tick) }
+        pins[measure.number] if measure
+      end
+    end
+
+    # Every chord gets all the ways it can be fretted. A beam search then finds the
+    # cheapest path through the piece, so each position is chosen with what follows
+    # in mind.
+    class Solver
+      extend T::Sig
+
+      # What it costs to play a figure in another way than elsewhere. A shift costs more.
+      UNFAMILIAR = 1.5
+
+      # How many paths to keep at each moment.
+      BEAM = 60
+
+      # How many shapes to try when a note changes octave.
+      VARIANT_SHAPES = 8
+
+      # How many shapes to try when a note is left out.
+      THINNED_SHAPES = 12
+
+      # How many places to try beyond the nearest hand position.
+      FURTHEST = 3
+
+      # What it costs that a voice falls silent or comes back.
+      STUTTER = 15.0
+
+      # Seconds since the last note, at the start of a piece.
+      LONG_AGO = 10.0
+
+      # What losing every note would add to the score.
+      DROPPED = 8.0
+
+      # What moving every note by octaves would add.
+      MOVED = 4.0
+
+      # The outcome. Lower scores are better.
+      class Result < T::Struct
+        extend T::Sig
+
+        const :tuning, String
+        const :capo, Integer
+        const :transpose, Integer
+        const :steps, T::Array[Step]
+        const :dropped, T::Array[Strike]
+
+        # Notes shifted by octaves to fit the instrument.
+        const :moved, Integer
+
+        # Tick => notes shifted to stay in position.
+        const :octaved, T::Hash[Integer, Integer]
+        const :score, Float
+
+        # The same music, fingered in another way.
+        sig { params(steps: T::Array[Step]).returns(Result) }
+        def fingered(steps)
+          Result.new(tuning:, capo:, transpose:, steps:, dropped:, moved:, octaved:, score:)
+        end
+      end
+
+      # One way to play a moment. octaved counts notes put in another octave.
+      class Option < T::Struct
+        const :shape, Hand::Shape
+        const :ends, T::Hash[Integer, Integer]
+        const :octaved, Integer, default: 0
+        const :price, Float, default: 0.0
+      end
+
+      # A path through the piece so far, linked back to where it came from.
+      class Path < T::Struct
+        prop :total, Float
+        const :step, T.nilable(Step)
+        const :octaved, Integer, default: 0
+        const :hand, T.nilable(Integer)
+
+        # String => when it stops.
+        const :ringing, T::Hash[Integer, Integer], default: {}
+
+        # When the hand last had to be somewhere.
+        const :fretted_at, T.nilable(Integer)
+        const :tune_string, T.nilable(Integer)
+        const :tune_until, Integer, default: 0
+        const :previous, T.nilable(Path)
+
+        # Voice => whether its last note was played.
+        prop :singing, T::Hash[Integer, T::Boolean], default: {}
+      end
+
+      # What a path looks like from the next moment.
+      class Approach < T::Struct
+        const :path, Path
+        const :shape, T.nilable(Hand::Shape)
+        const :gap, Float
+        const :travel, Float
+        const :ringing, T::Array[Integer]
+
+        # The tune's string, if using it now would cut the tune short.
+        const :tune_string, T.nilable(Integer)
+      end
+
+      # octaves allows notes to change octave when that keeps the hand in place.
+      sig do
+        params(
+          clock: Songs::Clock,
+          tuning: String,
+          capo: Integer,
+          transpose: Integer,
+          max_span: Integer,
+          beam: Integer,
+          constraints: Constraints,
+          hand: Hand,
+          octaves: T::Boolean
+        )
+          .void
+      end
+      def initialize(
+        clock:,
+        tuning:,
+        capo: 0,
+        transpose: 0,
+        max_span: Hand::MAX_SPAN,
+        beam: BEAM,
+        constraints: Constraints.new,
+        hand: Hand.fitted,
+        octaves: true
+      )
+        @clock = clock
+        @tuning_name = tuning
+        @tuning = T.let(Fretboard.parse_tuning(tuning), T::Array[Integer])
+        @capo = capo
+        @transpose = transpose
+        @max_span = max_span
+        @beam = beam
+        @constraints = constraints
+        @hand = hand
+        @octaves = octaves
+        @lowest = T.let(T.must(@tuning.first) + capo, Integer)
+        @highest = T.let(T.must(@tuning.last) + Hand::MAX_FRET, Integer)
+      end
+
+      sig { params(notes: T::Array[Span]).returns(Result) }
+      def solve(notes)
+        fitted = notes.map { |start, stop, pitch| [start, stop, fit_range(pitch + @transpose)] }
+        moved = notes.count { |_, _, pitch| outside?(pitch + @transpose) }
+        dropped = T.let([], T::Array[Strike])
+        paths = T.let([Path.new(total: 0.0)], T::Array[Path])
+        chords_in(fitted).each do |tick, chord|
+          playable = @hand.playable(chord.keys, tuning: @tuning, capo: @capo, max_span: @max_span)
+          unless @constraints.exact.key?(tick)
+            dropped.concat(playable.dropped.map { |pitch| [tick, pitch] })
+            chord = playable.pitches.to_h { |pitch| [pitch, chord.fetch(pitch)] }
+          end
+
+          options = options_for(tick, chord:, shapes: playable.shapes)
+          paths = advance(paths, tick:, chord:, options:) if chord.any?
+        end
+
+        finish(T.must(paths.min_by(&:total)), dropped:, moved:, count: notes.size)
+      end
+
+      private
+
+      # Moves a note outside the instrument by whole octaves.
+      sig { params(pitch: Integer).returns(Integer) }
+      def fit_range(pitch)
+        pitch += OCTAVE while pitch < @lowest
+        pitch -= OCTAVE while pitch > @highest
+        pitch
+      end
+
+      sig { params(pitch: Integer).returns(T::Boolean) }
+      def outside?(pitch) = !pitch.between?(@lowest, @highest)
+
+      # Tick => pitch => when it stops, in order of time.
+      sig { params(notes: T::Array[Span]).returns(T::Hash[Integer, T::Hash[Integer, Integer]]) }
+      def chords_in(notes)
+        notes.group_by(&:first).sort.to_h do |tick, struck|
+          stops = T.let({}, T::Hash[Integer, Integer])
+          struck.each { |_, stop, pitch| stops[pitch] = [stop, stops.fetch(pitch, 0)].max }
+          [tick, stops.sort.to_h]
+        end
+      end
+
+      # --- ways to play one moment -------------------------------------------------
+
+      sig do
+        params(
+          tick: Integer,
+          chord: T::Hash[Integer, Integer],
+          shapes: T::Array[Hand::Shape]
+        )
+          .returns(T::Array[Option])
+      end
+      def options_for(tick, chord:, shapes:)
+        pin = @constraints.pin_at(tick)
+        fixed = chord.keys.select { |pitch| @constraints.held.include?([tick, pitch]) }
+        spare = spare_notes(tick, chord:)
+
+        options = shapes.map { |shape| Option.new(shape:, ends: chord) } + in_other_octaves(chord)
+        options = prefer(options) { |option| fixed.all? { |pitch| option.ends.key?(pitch) } }
+        options = pinned(options, pin:)
+        options += thinned(tick, chord:, spare:)
+
+        needed = fixed - spare
+        options = prefer(options) { |option|
+          needed.all? { |pitch| option.ends.key?(pitch) } && (option.octaved.zero? || spare.empty?)
+        }
+        options = pinned(options, pin:) unless pin == Constraints::WRITTEN
+        options = familiar(options, tick:)
+        exact = @constraints.exact[tick]
+        exact ? chosen_by_hand(options, places: exact, chord:) : options
+      end
+
+      sig { params(option: Option).returns(Option) }
+      def dearer(option)
+        shape, ends, octaved = option.shape, option.ends, option.octaved
+        Option.new(shape:, ends:, octaved:, price: option.price + UNFAMILIAR)
+      end
+
+      # The options, at a small price for playing a figure in another way than elsewhere.
+      sig { params(options: T::Array[Option], tick: Integer).returns(T::Array[Option]) }
+      def familiar(options, tick:)
+        usual = @constraints.usual[tick] or return options
+        options.map do |option|
+          places = option.shape.places.map { |_, string, fret| [string, fret] }.sort
+          places == usual ? option : dearer(option)
+        end
+      end
+
+      sig { params(tick: Integer, chord: T::Hash[Integer, Integer]).returns(T::Array[Integer]) }
+      def spare_notes(tick, chord:)
+        chord.keys.select { |pitch| @constraints.soft.key?([tick, pitch]) }
+      end
+
+      # The options that pass a test, or all of them if none does.
+      sig do
+        params(
+          options: T::Array[Option],
+          test: T.proc.params(option: Option).returns(T.untyped)
+        )
+          .returns(
+            T::Array[Option]
+          )
+      end
+      def prefer(options, &test)
+        passing = options.select(&test)
+        passing.empty? ? options : passing
+      end
+
+      sig do
+        params(
+          options: T::Array[Option],
+          pin: T.nilable(T.any(Integer, Symbol))
+        )
+          .returns(T::Array[Option])
+      end
+      def pinned(options, pin:)
+        case pin
+        when Integer
+          prefer(options) { |option| option.shape.within?(pin) }
+        when Constraints::WRITTEN
+          prefer(options) { |option| option.octaved.zero? }
+        else
+          options
+        end
+      end
+
+      # The chord with its top, its bottom or every note an octave away.
+      sig { params(chord: T::Hash[Integer, Integer]).returns(T::Array[Option]) }
+      def in_other_octaves(chord)
+        return [] unless @octaves
+
+        pitches = chord.keys.sort
+        top, bottom = T.must(pitches.last), T.must(pitches.first)
+        shifts = [{top => -OCTAVE}, {bottom => OCTAVE}, {bottom => -OCTAVE}]
+        shifts << pitches.to_h { |pitch| [pitch, -OCTAVE] } if pitches.size > 1
+        shifts.flat_map do |shift|
+          ends = shifted(chord, shift:) or next []
+
+          price = shift.values.sum(0.0) { |by|
+            @hand.weights.fetch(by.negative? ? :octave_down : :octave)
+          }
+          shapes(ends).first(VARIANT_SHAPES).map { |shape|
+            Option.new(shape:, ends:, octaved: shift.size, price:)
+          }
+        end
+      end
+
+      # A chord with some notes moved, or nil if one leaves the instrument or lands
+      # on another note.
+      sig do
+        params(chord: T::Hash[Integer, Integer], shift: T::Hash[Integer, Integer]).returns(
+          T.nilable(T::Hash[Integer, Integer])
+        )
+      end
+      def shifted(chord, shift:)
+        ends = chord.dup
+        shift.each do |pitch, by|
+          target = pitch + by
+          return nil if !target.between?(@lowest, @highest) || ends.key?(target)
+
+          ends[target] = T.must(ends.delete(pitch))
+        end
+
+        ends
+      end
+
+      # The chord without some of the notes that may go.
+      sig do
+        params(
+          tick: Integer,
+          chord: T::Hash[Integer, Integer],
+          spare: T::Array[Integer]
+        )
+          .returns(T::Array[Option])
+      end
+      def thinned(tick, chord:, spare:)
+        (1..spare.size).flat_map { |count| spare.combination(count).to_a }.flat_map do |gone|
+          ends = chord.reject { |pitch, _| gone.include?(pitch) }
+          next [] if ends.empty?
+
+          price = gone.sum { |pitch| @constraints.soft.fetch([tick, pitch]) }.to_f
+          shapes(ends).first(THINNED_SHAPES).map { |shape| Option.new(shape:, ends:, price:) }
+        end
+      end
+
+      sig { params(ends: T::Hash[Integer, Integer]).returns(T::Array[Hand::Shape]) }
+      def shapes(ends)
+        @hand.shapes_for(ends.keys.sort, tuning: @tuning, capo: @capo, max_span: @max_span)
+      end
+
+      # The options with exactly these places, or that shape whatever it costs.
+      sig do
+        params(
+          options: T::Array[Option],
+          places: T::Array[[Integer, Integer]],
+          chord: T::Hash[Integer, Integer]
+        )
+          .returns(T::Array[Option])
+      end
+      def chosen_by_hand(options, places:, chord:)
+        same = options.select { |option|
+          option.shape.places.map { |_, string, fret| [string, fret] }.sort == places.sort
+        }
+        return same if same.any?
+
+        written = places.sort.map { |string, fret|
+          [T.must(@tuning[string]) + @capo + fret, string, fret]
+        }
+        fingers = @hand.finger(written, max_span: 2 * Hand::MAX_SPAN)&.fingers || {}
+        [Option.new(shape: Hand::Shape.new(places: written, fingers:, cost: 0.0), ends: chord.dup)]
+      end
+
+      # --- the search --------------------------------------------------------------
+
+      sig do
+        params(
+          paths: T::Array[Path],
+          tick: Integer,
+          chord: T::Hash[Integer, Integer],
+          options: T::Array[Option]
+        )
+          .returns(T::Array[Path])
+      end
+      def advance(paths, tick:, chord:, options:)
+        approaches = paths.map { |path| approach(path, tick:, chord:) }
+        arrivals = options.flat_map { |option| arrivals_at(option, approaches:, tick:) }
+        following = Common::Sorting
+          .stable_sort_by(arrivals, &:total)
+          .first(@beam)
+          .map { |path| with_ringing(path, tick:) }
+
+        spare = spare_notes(tick, chord:)
+        return following unless spare.size == chord.size && T.must(paths.first).step
+
+        skipping = paths.map { |path| without(path, tick:, spare:) }
+
+        Common::Sorting.stable_sort_by(following + skipping, &:total).first(@beam)
+      end
+
+      # The path that leaves a whole moment out.
+      sig { params(path: Path, tick: Integer, spare: T::Array[Integer]).returns(Path) }
+      def without(path, tick:, spare:)
+        silent = voices_at(tick, ends: {})
+        copy = path.dup
+        copy.total += spare.sum { |pitch| @constraints.soft.fetch([tick, pitch]) } + stutter(path, silent)
+        copy.singing = path.singing.merge(silent)
+        copy
+      end
+
+      sig { params(path: Path, tick: Integer, chord: T::Hash[Integer, Integer]).returns(Approach) }
+      def approach(path, tick:, chord:)
+        now = @clock.seconds_at(tick)
+        step, fretted_at = path.step, path.fretted_at
+        new_tune = chord.keys.any? { |pitch| @constraints.tune.include?([tick, pitch]) }
+        Approach.new(
+          path:,
+          shape: step&.shape,
+          gap: step ? now - @clock.seconds_at(step.tick) : LONG_AGO,
+          travel: fretted_at ? now - @clock.seconds_at(fretted_at) : LONG_AGO,
+          ringing: path.ringing.select { |_, stop| stop > tick }.keys,
+          tune_string: (path.tune_string if path.tune_until > tick && !new_tune)
+        )
+      end
+
+      # The cheapest way into an option for each place the hand could end up.
+      sig do
+        params(
+          option: Option,
+          approaches: T::Array[Approach],
+          tick: Integer
+        )
+          .returns(T::Array[Path])
+          .checked(:never)
+      end
+      def arrivals_at(option, approaches:, tick:)
+        own_cost = option.shape.cost + option.price
+        voices = voices_at(tick, ends: option.ends)
+        best = T.let({}, T::Hash[T.nilable(Integer), [Float, Float, Approach]])
+        approaches.each do |approach|
+          broken = stutter(approach.path, voices)
+          landings(option.shape, approach:).each do |hand, cost|
+            total = approach.path.total + own_cost + cost + broken
+            known = best[hand]
+            best[hand] = [total, own_cost + cost + broken, approach] if known.nil? || total < known.first
+          end
+        end
+
+        best.map do |hand, (total, cost, approach)|
+          step = Step.new(tick:, ends: option.ends, shape: option.shape, cost:)
+          Path.new(total:, step:, octaved: option.octaved, hand:, previous: approach.path)
+        end
+      end
+
+      # What it costs that voices start or stop.
+      sig { params(path: Path, voices: T::Hash[Integer, T::Boolean]).returns(Float) }
+      def stutter(path, voices)
+        STUTTER * voices.count { |voice, sung| path.singing.fetch(voice, sung) != sung }
+      end
+
+      # Voice => whether its note at a moment is one of these.
+      sig { params(tick: Integer, ends: T::Hash[Integer, Integer]).returns(T::Hash[Integer, T::Boolean]) }
+      def voices_at(tick, ends:)
+        @struck ||= T.let(
+          @constraints.voices.group_by { |(start, _), _| start },
+          T.nilable(T::Hash[Integer, T::Array[[Strike, Integer]]])
+        )
+        (@struck[tick] || []).to_h { |(_, pitch), voice| [voice, ends.key?(pitch)] }
+      end
+
+      # Where the hand could end up, and what getting there costs.
+      sig do
+        params(shape: Hand::Shape, approach: Approach)
+          .returns(T::Array[[T.nilable(Integer), Float]])
+          .checked(:never)
+      end
+      def landings(shape, approach:)
+        before = approach.path.hand
+        cuts_tune = shape.strings.include?(approach.tune_string)
+        silenced = cuts_tune ? @hand.weights.fetch(:silence_tune) : 0
+        found = T.let([], T::Array[[T.nilable(Integer), Float]])
+        (0..FURTHEST).each do |further|
+          cost, hand = enter(shape, approach:, further:)
+          found << [hand, cost + silenced]
+          # The hand did not move.
+          break if hand == before || shape.hand.nil?
+        end
+
+        found
+      end
+
+      sig do
+        params(shape: Hand::Shape, approach: Approach, further: Integer)
+          .returns([Float, T.nilable(Integer)])
+          .checked(:never)
+      end
+      def enter(shape, approach:, further:)
+        @hand.transition(
+          from: approach.shape,
+          hand: approach.path.hand,
+          to: shape,
+          gap: approach.gap,
+          ringing: approach.ringing,
+          travel: approach.travel,
+          further:
+        )
+      end
+
+      # Fills in what a path that made the cut leaves sounding.
+      sig { params(path: Path, tick: Integer).returns(Path) }
+      def with_ringing(path, tick:)
+        previous, step = T.must(path.previous), T.must(path.step)
+        struck = step.shape.places.to_h { |pitch, string, _| [string, step.ends.fetch(pitch)] }
+        sung = step.shape.places.find { |pitch, _, _| @constraints.tune.include?([tick, pitch]) }
+        Path.new(
+          total: path.total,
+          step:,
+          octaved: path.octaved,
+          hand: path.hand,
+          previous:,
+          ringing: previous.ringing.select { |_, stop| stop > tick }.merge(struck),
+          fretted_at: step.shape.hand ? tick : previous.fretted_at,
+          tune_string: sung&.fetch(1) || previous.tune_string,
+          tune_until: sung ? step.ends.fetch(sung[0]) : previous.tune_until,
+          singing: previous.singing.merge(voices_at(tick, ends: step.ends))
+        )
+      end
+
+      # --- the outcome -------------------------------------------------------------
+
+      sig do
+        params(
+          last: Path,
+          dropped: T::Array[Strike],
+          moved: Integer,
+          count: Integer
+        )
+          .returns(Result)
+      end
+      def finish(last, dropped:, moved:, count:)
+        paths = paths_to(last)
+        steps = paths.map { |path| T.must(path.step) }
+        octaved = paths.to_h { |path| [T.must(path.step).tick, path.octaved] }
+        release(steps)
+        Result.new(
+          tuning: @tuning_name,
+          capo: @capo,
+          transpose: @transpose,
+          steps:,
+          dropped:,
+          moved:,
+          octaved: octaved.select { |_, notes| notes.positive? },
+          score: score_of(steps, dropped: dropped.size.fdiv(count), moved: moved.fdiv(count))
+        )
+      end
+
+      # dropped and moved are shares of all the notes.
+      sig { params(steps: T::Array[Step], dropped: Float, moved: Float).returns(Float) }
+      def score_of(steps, dropped:, moved:)
+        steps.sum(&:cost) / [1, steps.size].max + DROPPED * dropped + MOVED * moved
+      end
+
+      # Every path that led to this one, from the start of the piece.
+      sig { params(last: Path).returns(T::Array[Path]) }
+      def paths_to(last)
+        paths = T.let([], T::Array[Path])
+        path = T.let(last, T.nilable(Path))
+        while path&.step
+          paths.unshift(path)
+          path = path.previous
+        end
+
+        paths
+      end
+
+      # Stops writing a note as ringing once the hand has to leave it: its string is
+      # needed again, or the next shape is out of reach of its fret.
+      sig { params(steps: T::Array[Step]).void }
+      def release(steps)
+        steps.each_with_index do |step, index|
+          step.shape.places.each do |pitch, string, fret|
+            later = steps.drop(index + 1).take_while { |following|
+              following.tick < step.ends.fetch(pitch)
+            }
+            leaving = later.find { |following|
+              following.shape.strings.include?(string) ||
+                out_of_reach?(fret, shape: following.shape)
+            }
+            step.ends[pitch] = leaving.tick if leaving
+          end
+        end
+      end
+
+      sig { params(fret: Integer, shape: Hand::Shape).returns(T::Boolean) }
+      def out_of_reach?(fret, shape:)
+        low, high = shape.lowest, shape.highest
+        return false unless fret.positive? && low && high
+
+        T.must(
+          Hand::FRET_MM[[high, fret].max]
+        ) -
+          T.must(Hand::FRET_MM[[low, fret].min]) > Hand::MAX_SPAN
+      end
+    end
+  end
+end

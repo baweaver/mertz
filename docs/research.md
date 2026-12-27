@@ -2,7 +2,7 @@
 
 The rules in Mertz come from three places: what players told us, what studies found, and what we measured ourselves. A rule from a study only goes in if it also works on our own music. This page has the studies, what each one gave us, and what we tried and left out.
 
-The measurements are in [`corpus/observations`](../corpus/observations), and `bundle exec rake observe` works out the numbers in the code from them again.
+The measurements are in [`corpus/observations`](https://github.com/baweaver/mertz/tree/main/corpus/observations), and `bundle exec rake observe` works out the numbers in the code from them again.
 
 ## In use
 

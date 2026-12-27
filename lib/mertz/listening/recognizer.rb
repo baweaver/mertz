@@ -47,7 +47,7 @@ module Mertz
 
         @model = T.let(OnnxRuntime::Model.new(model), T.untyped)
       rescue LoadError
-        raise Error, "Listening needs the onnxruntime gem. #{HINT}"
+        raise Error, Setup::ADD_GEM
       end
 
       sig { params(recording: Recording).returns(T::Array[Frame]) }

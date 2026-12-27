@@ -41,6 +41,7 @@ module Mertz
               constraints: constraints(moments, shapes:, notes:),
               markings: Tabs::Markings.new(lead: tune(moments), cues:)
             )
+            .transposed(by: @plan.transpose)
         end
 
         private

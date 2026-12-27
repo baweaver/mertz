@@ -4,13 +4,20 @@
 module Mertz
   module Listening
     # Gets what listening needs and Mertz can't include: a gem, a model and two programs.
-    # It gets the first two by itself the first time, and says how to install the others.
+    # It gets the model by itself the first time, and the gem if it may. It says how to install the others.
     class Setup
       extend T::Sig
 
       # The gem, and the versions of it that Mertz was tried with.
       GEM = "onnxruntime"
       VERSIONS = "~> 0.11"
+
+      # What to do about it where Mertz is only a library.
+      ADD_GEM = T.let(
+        "Hearing a recording takes the gem #{GEM}. Add this to your Gemfile: gem \"#{GEM}\". " \
+          "Without a Gemfile, run: gem install #{GEM}",
+        String
+      )
 
       # One version of basic-pitch's model, and what it has to add up to.
       ADDRESS = "https://raw.githubusercontent.com/spotify/basic-pitch/v0.4.0/" \
@@ -31,9 +38,11 @@ module Mertz
         T::Hash[String, String]
       )
 
-      sig { params(model: String).void }
-      def initialize(model: Recognizer::MODEL)
+      # install says whether it may install the gem.
+      sig { params(model: String, install: T::Boolean).void }
+      def initialize(model: Recognizer::MODEL, install: false)
         @model = model
+        @install = install
       end
 
       # Gets everything ready to read a source. Only the first recording has to wait. A piano has a model of its own, so
@@ -55,6 +64,8 @@ module Mertz
 
       sig { void }
       def add_gem
+        raise Error, ADD_GEM unless @install
+
         warn("The first recording takes longer. Installing #{GEM}, which hears the notes.")
         # The first gem command on the PATH may belong to another Ruby.
         arguments = ["-S", "gem", "install", GEM, "--version", VERSIONS]

@@ -38,7 +38,10 @@ module Mertz
       def self.read(path)
         raise Error, "#{path}: no such file" unless File.file?(path)
 
-        new(File.read(path, encoding: "#{ENCODING}:UTF-8")).onsets
+        found = new(File.read(path, encoding: "#{ENCODING}:UTF-8")).onsets
+        raise Error, "#{path}: there is no text tab in it, with six rows of dashes and frets" if found.empty?
+
+        found
       end
 
       sig { params(text: String).void }

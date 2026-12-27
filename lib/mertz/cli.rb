@@ -1,6 +1,7 @@
 # typed: strict
 # frozen_string_literal: true
 
+require "did_you_mean"
 require "json"
 
 require_relative "../mertz"
@@ -41,6 +42,9 @@ module Mertz
         mertz thin "G2 D3 G3 B3 D4 G4"            what to drop from a chord that is too big
         mertz scale A harmonic_minor              a scale and the chords on it
     TEXT
+
+    # Standard input as the name of a song, and standard output as the name of a tab.
+    STANDARD = "-"
 
     # What a command found, for a person and for a program.
     class Answer < T::Struct
@@ -85,10 +89,14 @@ module Mertz
       prop :limit, T.nilable(Integer)
       prop :files, T::Array[String], default: []
       prop :json, T::Boolean, default: false
+
+      # The names of those that were given, such as "json".
+      prop :given, T::Set[String], factory: -> { Set.new }
     end
   end
 end
 
+require_relative "cli/combinations"
 require_relative "cli/option_reader"
 require_relative "cli/command"
 require_relative "cli/analysis"
@@ -100,7 +108,14 @@ module Mertz
   class CLI
     GROUPS = T.let([Analysis, Writing, Checking].freeze, T::Array[T.class_of(Command)])
 
-    # Runs a command line and returns the exit status.
+    # What the system adds to a message: the function that failed, and what for.
+    SYSTEM_CALL = T.let(/\A(?<problem>.+?) @ \w+ - (?<path>.+)\z/m, Regexp)
+
+    # What a shell expects of a command that somebody stopped.
+    STOPPED = 130
+
+    # Runs a command line and returns the exit status. Messages go straight to $stderr, since warn says
+    # nothing when Ruby's warnings are off.
     sig { params(words: T::Array[String]).returns(Integer) }
     def self.run(words)
       new.run(words.map { |word| word.dup.force_encoding(Encoding::UTF_8) })
@@ -108,6 +123,18 @@ module Mertz
       # Not warn, which is silent when Ruby is told to be.
       $stderr.puts(e.message)
       1
+    rescue SystemCallError => e
+      $stderr.puts(reason(e))
+      1
+    rescue Interrupt
+      STOPPED
+    end
+
+    # Such as "song.mid: Permission denied".
+    sig { params(error: SystemCallError).returns(String) }
+    def self.reason(error)
+      parts = SYSTEM_CALL.match(error.message)
+      parts ? "#{parts[:path]}: #{parts[:problem]}" : error.message
     end
 
     sig { params(words: T::Array[String]).returns(Integer) }
@@ -116,16 +143,31 @@ module Mertz
       parser = OptionReader.new(options).parser
       command, *arguments = parser.parse(words)
       if command.nil? || command == "help"
+        raise Error, "Name a song too, such as: mertz song.mid #{words.join(" ")}" if command.nil? && words.any?
+
         puts(command ? parser : USAGE)
         return 0
       end
 
+      check(command, options:, arguments:)
       answer = answer_to(command, options:, arguments:)
       puts(options.json ? JSON.pretty_generate(answer.data) : answer.lines)
       0
     end
 
     private
+
+    # Raises before any work if this can't be what was meant.
+    sig { params(command: String, options: Options, arguments: T::Array[String]).void }
+    def check(command, options:, arguments:)
+      known = Combinations::COMMANDS.key?(command)
+      likely = DidYouMean::SpellChecker.new(dictionary: Combinations::COMMANDS.keys).correct(command).first
+      if !known && likely && !File.exist?(command)
+        raise Error, "#{command} is not a file or a web address. Did you mean mertz #{likely}?"
+      end
+
+      Combinations.new(command, options:).check(arguments)
+    end
 
     sig do
       params(command: String, options: Options, arguments: T::Array[String]).returns(Answer)

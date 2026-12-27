@@ -49,11 +49,21 @@ module Mertz
           "just words" => /list of settings/,
           "right: [1" => /can't read the plan/,
           PLAN.sub("arpeggio", "waltz") => /chords, arpeggio, toccata/,
-          PLAN.sub("notes: 3", "notes: many") => /notes/
+          PLAN.sub("notes: 3", "notes: many") => /notes/,
+          PLAN.sub("bpm: 60", "bpm: 0") => /bpm has to be more than 0/,
+          "difficulty: 40\n#{PLAN}" => /difficulty goes from 1 to 10/,
+          "pickup: -1\n#{PLAN}" => /pickup can't be less than 0/
         }.each do |text, problem|
           it "explains what is wrong with #{text.lines.first.strip.inspect}, #{problem.source}" do
             expect { Plan.parse(text) }.to raise_error(Error, problem)
           end
+        end
+      end
+
+      RSpec.describe PlanDraft do
+        it "keeps to the tuning and the key that it is given" do
+          draft = PlanDraft.new(SCORE.(self), title: "x", tuning: "standard", transpose: -3).to_s
+          expect(Plan.parse(draft).then { |plan| [plan.tuning, plan.transpose] }).to eq(["standard", -3])
         end
       end
 

@@ -12,6 +12,11 @@ module Mertz
     # Quarter notes a minute that make sense.
     TEMPOS = T.let((10.0..600.0), T::Range[Float])
 
+    # Files that people try, and that have no notes in them that Mertz can read.
+    OTHERS = T.let(
+      %w[.pdf .txt .md .doc .docx .json .yml .svg .png .jpg .jpeg .heic .gp .gp3 .gp4 .gp5 .gpx .mscz .sib .musx].freeze,
+      T::Array[String]
+    )
     COMMON_TIME = T.let([4, 4].freeze, [Integer, Integer])
 
     const :title, String
@@ -32,14 +37,17 @@ module Mertz
     # The tempo that was found in a recording, which is a guess.
     const :guessed_bpm, T.nilable(Float)
 
+    # Its measures, with the pickup that it has or another one.
+    sig { params(pickup: Float).returns(T::Array[Songs::Measure]) }
+    def measures(pickup: self.pickup())
+      finish = song.notes.map { |_, stop, _| stop.ceil }.max || 0
+      Songs::Measure.count(song.meters, finish:, pickup: (pickup * BEAT).round)
+    end
+
     # Some of its measures, as a source of its own.
     sig { params(numbers: T::Range[Integer]).returns(Source) }
     def excerpt(numbers)
-      finish = song.notes.map { |_, stop, _| stop.ceil }.max || 0
-      opening = (pickup * BEAT).round
-      inside = Songs::Measure
-        .count(song.meters, finish:, pickup: opening)
-        .select { |measure| numbers.cover?(measure.number) }
+      inside = measures.select { |measure| numbers.cover?(measure.number) }
       first, last = inside.first, inside.last
       raise Error, "There are no measures #{numbers.begin}-#{numbers.end}" unless first && last
 
@@ -58,7 +66,8 @@ module Mertz
       extend T::Sig
 
       # bpm and meter are for recordings, which don't say. With sections they are found for each part of the recording,
-      # so they can't be given, and beside is another one of the same song.
+      # so they can't be given, and beside is another one of the same song. The first recording needs a gem that Mertz
+      # doesn't depend on. With install it is installed, and without it is asked for.
       sig do
         params(
           name: String,
@@ -66,7 +75,8 @@ module Mertz
           meter: T.nilable([Integer, Integer]),
           sections: T::Boolean,
           beside: T.nilable(String),
-          piano: T::Boolean
+          piano: T::Boolean,
+          install: T::Boolean
         )
           .returns(Source)
       end
@@ -76,20 +86,42 @@ module Mertz
         meter: nil,
         sections: false,
         beside: nil,
-        piano: false
+        piano: false,
+        install: false
       )
         check_name(name)
         check_beside(beside, piano:) if beside
         check_tempo(bpm)
 
-        kind = File.extname(name).downcase
-        return written(name) if SCORES.include?(kind)
+        kind = kind_of(name)
+        return from_score(name) if kind == :score
 
         check_free(bpm:, meter:) if sections || piano
-        return from_midi(name, sections:) if MIDI.include?(kind)
+        return from_midi(name, sections:) if kind == :midi
+
+        [name, beside].compact.each { |one| Listening::Setup.new(install:).prepare(one, piano:) }
         return of_piano(name) if piano
 
         sections ? by_section(name, beside:) : recording(name, bpm:, meter: meter || COMMON_TIME)
+      end
+
+      # Whether it is :midi, a :score or a :recording. Raises if it is none of them.
+      sig { params(name: String).returns(Symbol) }
+      def kind_of(name)
+        return :recording if name.match?(Listening::Recording::URL)
+        raise Error, "#{name} is not a file or a web address" unless File.file?(name)
+
+        ending = File.extname(name).downcase
+        return :score if SCORES.include?(ending)
+        # A MIDI file may have another name, and says itself what it is.
+        return :midi if MIDI.include?(ending) || File.binread(name, Songs::Midi::HEADER.size) == Songs::Midi::HEADER
+        return :recording unless OTHERS.include?(ending)
+
+        raise(
+          Error,
+          "#{name} isn't music that Mertz can read. It takes MIDI files (.mid), MusicXML scores " \
+            "(#{SCORES.join(", ")}), recordings and videos. Notation programs can save the first two."
+        )
       end
 
       private
@@ -133,7 +165,7 @@ module Mertz
 
       # A score, which says everything itself.
       sig { params(name: String).returns(Source) }
-      def written(name)
+      def from_score(name)
         score = Scores::Score.new(name)
         new(title: title_of(name), song: Songs::FromScore.from(score), pickup: Songs::FromScore.pickup(score))
       end
@@ -145,7 +177,6 @@ module Mertz
         params(name: String, bpm: T.nilable(Float), meter: [Integer, Integer]).returns(Source)
       end
       def recording(name, bpm:, meter:)
-        Listening::Setup.new.prepare(name)
         heard = Listening::Transcription.of(name, bpm:)
         beats, beat_type = meter
         song = heard.song(beats:, beat_type:)
@@ -161,7 +192,6 @@ module Mertz
 
       sig { params(name: String, beside: T.nilable(String)).returns(Source) }
       def by_section(name, beside:)
-        [name, beside].compact.each { |one| Listening::Setup.new.prepare(one) }
         recording = Listening::Recording.load(name)
         reading = Listening::Sections::Reading.of(
           recording,
@@ -173,7 +203,6 @@ module Mertz
       # A recording of a piano and nothing else.
       sig { params(name: String).returns(Source) }
       def of_piano(name)
-        Listening::Setup.new.prepare(name, piano: true)
         Listening::Piano::Files.new.prepare
         recording = Listening::Recording.load(name, rate: Listening::Piano::RATE)
         notes = Listening::Piano.new.call(recording.samples)

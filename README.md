@@ -42,19 +42,22 @@ gem install mertz
 | Parts for two guitars | `mertz song.mid --duet` |
 | The parts you can play now | `mertz song.mid --segments` |
 | Only a part of it | `mertz song.mid --measures 9-24` |
-| Another arrangement | Edit the `song-plan.yml` it wrote, and run the same command again |
+| Another arrangement | Edit the [`song-plan.yml`](docs/reference.md#plans) it wrote, and run the same command again |
 | Better rhythm from a recording | Count the beats and add `--bpm 72` |
 
-The same input always gives the same tab.
+The same input always gives the same tab. If two of these don't go together, Mertz says so before it starts.
 
 ## From Ruby
 
 ```ruby
 require "mertz"
 
-tab = Mertz.tab("song.mid")
+tab = Mertz.tab("song.mid", difficulty: 4)
 puts tab.text
+Mertz::Tabs::Export.write(tab, path: "song.pdf")
 ```
+
+It takes the options of [`Maker`](docs/reference.md#classes), such as `tuning: "drop-d"` and `bpm: 72.0`. To read recordings, add `gem "onnxruntime"` to your Gemfile.
 
 ## More
 

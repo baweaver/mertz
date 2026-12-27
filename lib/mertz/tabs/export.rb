@@ -38,7 +38,20 @@ module Mertz
           if kind_of(path) == ".mp3" && !mp3?
             raise Error, "MP3 needs the program lame or ffmpeg. Install one, or write .wav instead."
           end
+
+          check_place(path)
         end
+      end
+
+      # Raises if there can't be a file of this name.
+      sig { params(path: String).void }
+      def check_place(path)
+        folder = File.dirname(path)
+        raise Error, "Can't write #{path}: there is no folder #{folder}" unless File.directory?(folder)
+        raise Error, "Can't write #{path}: it is a folder" if File.directory?(path)
+        return if File.writable?(File.exist?(path) ? path : folder)
+
+        raise Error, "Can't write #{path}: you may not write there"
       end
 
       # Whether there is a program here that makes MP3 files.

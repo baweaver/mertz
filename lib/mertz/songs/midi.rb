@@ -217,7 +217,7 @@ module Mertz
         begin
           sequence.read(StringIO.new(data))
         rescue StandardError => e
-          raise Unreadable, "a damaged MIDI file (#{e.message})"
+          raise Unreadable, "the MIDI file is cut short or damaged (#{e.message})"
         end
 
         return sequence if sequence.ppqn.between?(1, MOST_IN_QUARTER)

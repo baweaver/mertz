@@ -22,6 +22,25 @@ module Mertz
 
       private
 
+      # Raises before any work if a file can't be written, or if it would replace one that it is made from.
+      sig { params(paths: T::Array[String], from: T::Array[String], kinds: T::Array[String]).void }
+      def check_outputs(paths, from:, kinds: Tabs::Export::KINDS)
+        paths.each do |path|
+          unless kinds.include?(Tabs::Export.kind_of(path))
+            raise Error, "Can't write #{path}: use one of #{kinds.join(" ")}"
+          end
+
+          Tabs::Export.check_place(path)
+          if from.any? { |one| File.identical?(one, path) }
+            raise Error, "#{path} is what this is made from, and would be lost. Choose another name."
+          end
+        end
+      end
+
+      # Such as "1 note" and "2 notes".
+      sig { params(number: Integer, name: String).returns(String) }
+      def counted(number, name) = "#{number} #{name}#{"s" unless number == 1}"
+
       # The argument at a place on the command line. what says what it should be.
       sig { params(index: Integer, what: String).returns(String) }
       def argument(index, what:)

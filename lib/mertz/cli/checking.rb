@@ -7,6 +7,9 @@ module Mertz
     class Checking < Command
       extend T::Sig
 
+      # The parts of a tab in JSON that a comparison reads.
+      COMPARED = T.let(%i[effort measures steps].freeze, T::Array[Symbol])
+
       # Nil if the command isn't one of these.
       sig { override.params(command: String).returns(T.nilable(Answer)) }
       def answer(command)
@@ -32,7 +35,7 @@ module Mertz
         Answer.new(
           lines: [
             *doubt_lines(doubts),
-            "#{doubts.size} doubts about #{reader.notes.size} notes. Not every one is a mistake."
+            "#{counted(doubts.size, "doubt")} about #{counted(reader.notes.size, "note")}. Not every one is a mistake."
           ],
           data: doubts.map { |doubt|
             {bar: doubt.measure, note: doubt.name, kind: doubt.kind, reason: doubt.reason}
@@ -52,6 +55,7 @@ module Mertz
       sig { returns(Answer) }
       def compare
         names = @arguments.empty? ? [argument(0, what: "tabs written with -o song.json")] : @arguments
+        check_outputs(@options.files, from: names, kinds: %w[.svg])
         versions = names.map { |name| version(name) }
         @options.files.each { |path|
           File.write(path, Tabs::Contour.new(versions, measures: @options.measures).to_s)
@@ -72,15 +76,21 @@ module Mertz
       def version(name)
         raise Error, "#{name}: no such file" unless File.file?(name)
 
-        tab = JSON.parse(File.read(name, encoding: "UTF-8"), symbolize_names: true)
+        tab = JSON.parse(File.read(name, encoding: "UTF-8").scrub, symbolize_names: true)
+        unless tab.is_a?(Hash) && COMPARED.all? { |part| tab.key?(part) }
+          raise Error, "#{name} isn't a tab that Mertz wrote with -o song.json"
+        end
+
         Tabs::Contour::Version.new(name: File.basename(name, ".json"), tab:)
+      rescue JSON::ParserError
+        raise Error, "#{name} isn't a tab that Mertz wrote with -o song.json"
       end
 
       sig { returns(Answer) }
       def audit
         path = argument(0, what: "a tab in MusicXML")
         # The same checks as every other score.
-        Scores::Reader.text_of(path)
+        Scores::Reader.parse(path)
         report = Judging::Audit.new(path)
         Answer.new(lines: audit_lines(report), data: audit_data(report))
       end
@@ -99,7 +109,7 @@ module Mertz
             "bar #{grip.measure} beat #{beat_name(grip.beat)}: hard grip #{grip.frets}"
           },
           "#{flagged.size} of #{report.rows.size} measures flagged, " \
-            "#{impossible.size} impossible, #{grips.size} hard grips"
+            "#{impossible.size} impossible, #{counted(grips.size, "hard grip")}"
         ]
       end
 

@@ -16,7 +16,7 @@ Greensleaves, the Horetzky and the Sanz are stored an octave above where a guita
 
 ## Graded pieces
 
-[`graded/`](graded) has eight guitar pieces from [ABRSM's syllabus](https://www.abrsm.org/sites/default/files/2023-09/complete_guitar_syllabus.pdf), to test the estimate of a grade. They come from [PDMX](https://zenodo.org/records/15571083), where each is marked [CC0](https://creativecommons.org/publicdomain/zero/1.0/). [`pieces.yml`](graded/pieces.yml) has the grade, path and checksum of each. The estimate is fitted to these and 154 others that aren't here, because their files aren't public domain. Some of those have their grades from other boards. ABRSM's editions may differ from these files.
+[`graded/`](graded) has eight guitar pieces from [ABRSM's syllabus](https://www.abrsm.org/sites/default/files/2023-09/complete_guitar_syllabus.pdf), to test the estimate of a grade. They come from [PDMX](https://zenodo.org/records/15571083), where each is marked [CC0](https://creativecommons.org/publicdomain/zero/1.0/). [`pieces.yml`](graded/pieces.yml) has the grade, path and checksum of each. The estimate is fitted to 299 pieces. The others aren't here, because their files aren't public domain. Some of them have their grades from other boards. ABRSM's editions may differ from these files.
 
 ## Measuring
 

@@ -89,6 +89,37 @@ module Mertz
       end
     end
 
+    it "knows a MIDI file by what is in it" do
+      in_folder do |folder|
+        path = File.join(folder, "tune")
+        File.binwrite(path, midi_of([[0, 48, 60]]))
+        expect([Source.kind_of(path), Source.open(path).song.notes.size]).to eq([:midi, 1])
+      end
+    end
+
+    it "says what it reads when it gets something else, and doesn't try to hear it" do
+      allow(Listening::Setup).to receive(:new)
+      in_folder do |folder|
+        path = File.join(folder, "scan.pdf")
+        File.write(path, "%PDF")
+        expect { Source.open(path) }.to raise_error(Error, /isn't music that Mertz can read.*MusicXML scores/)
+      end
+
+      expect(Listening::Setup).not_to have_received(:new)
+    end
+
+    it "lets only those who ask for it install a gem" do
+      allow(Listening::Setup).to receive(:new).and_raise(Error, "enough")
+      in_folder do |folder|
+        path = File.join(folder, "a.mp3")
+        File.write(path, "")
+        expect { Mertz.tab(path) }.to raise_error(Error, "enough")
+        expect(Listening::Setup).to have_received(:new).with(install: false)
+        expect { Source.open(path, install: true) }.to raise_error(Error, "enough")
+        expect(Listening::Setup).to have_received(:new).with(install: true)
+      end
+    end
+
     it "says what it can take" do
       expect { Source.open("nothing") }.to raise_error(Error, /not a file or a web address/)
     end

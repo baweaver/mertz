@@ -90,17 +90,25 @@ module Mertz
         strikes = spans.to_set { |start, _, pitch| [start, pitch] }
         constraints = Guitar::Constraints.new(held: strikes, tune: markings.lead.to_a.to_set, usual:)
         steps = again(song(spans), constraints:, markings:, title:, opening: measures.first).steps
-        Tab.new(
-          title:,
-          result: result.fingered(steps),
-          measures:,
-          clock:,
-          key:,
-          grids:,
-          markings:,
-          note_count:,
-          shed:,
-          corrected:
+        but(result: result.fingered(steps))
+      end
+
+      # The same tab of music that somebody moved by so many semitones before it was fingered.
+      sig { params(by: Integer).returns(Tab) }
+      def transposed(by:)
+        return self if by == result.transpose
+
+        but(
+          result: Guitar::Solver::Result.new(
+            tuning: result.tuning,
+            capo: result.capo,
+            transpose: by,
+            steps:,
+            dropped: result.dropped,
+            moved: result.moved,
+            octaved: result.octaved,
+            score: result.score
+          )
         )
       end
 
@@ -122,18 +130,7 @@ module Mertz
         grids: self.grids(),
         tremolo: markings.tremolo
       )
-        Tab.new(
-          title:,
-          result: result.fingered(steps),
-          measures:,
-          clock:,
-          key:,
-          grids:,
-          markings: markings.but(lead:, harmonics:, tremolo:),
-          note_count:,
-          shed:,
-          corrected:
-        )
+        but(result: result.fingered(steps), grids:, markings: markings.but(lead:, harmonics:, tremolo:))
       end
 
       # Some of its measures, as a tab of their own.
@@ -152,6 +149,7 @@ module Mertz
           title: "#{title}, measures #{numbers.minmax.join("-")}",
           opening: inside.first
         )
+          .transposed(by: result.transpose)
       end
 
       # Every note, as it sounds.
@@ -242,6 +240,14 @@ module Mertz
       def musicxml = Engraver.new(self).to_s
 
       private
+
+      # The same with some of it replaced.
+      sig do
+        params(result: Guitar::Solver::Result, grids: T::Hash[Integer, Integer], markings: Markings).returns(Tab)
+      end
+      def but(result:, grids: self.grids(), markings: self.markings())
+        Tab.new(title:, result:, measures:, clock:, key:, grids:, markings:, note_count:, shed:, corrected:)
+      end
 
       # The markings from one tick to another, counted from the first.
       sig { params(from: Integer, to: Integer).returns(Markings) }

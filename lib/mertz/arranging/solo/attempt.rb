@@ -95,6 +95,7 @@ module Mertz
               constraints: Guitar::Constraints.new(held: kept, tune: sung.to_a.to_set, soft:),
               markings: Tabs::Markings.new(lead: sung, cues: @piece.song.cues)
             )
+            .transposed(by: @shift)
         end
 
         # The same an octave down.
@@ -120,6 +121,7 @@ module Mertz
               constraints: constraints(lead.to_a.to_set, soft: prices(most:, worth:)),
               markings: Tabs::Markings.new(lead:, cues: @piece.song.cues, lines: lines(most:), figure: @support.figure)
             )
+            .transposed(by: @shift)
         end
 
         private

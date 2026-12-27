@@ -13,6 +13,22 @@
 - A download from the web works whatever your settings for yt-dlp write beside it. The address of a MIDI file or a score is refused with a reason.
 - Damaged MIDI files and scores are explained. Some used to end in a stack trace, and a meter without beats never ended. A tempo of 0 in a file is ignored.
 - Errors are printed even with `RUBYOPT=-W0`.
+- `--tuning`, `--transpose`, `--bpm` and `--pickup` also work for music that is arranged, and go before what a plan says. `--tune` arranges without the plan. They used to do nothing once there was one.
+- `--capo` is turned down for music that has to be arranged. It used to be ignored.
+- Options that don't go together, such as `--levels` and `--duet`, and options that a command has no use for are errors, before any work. They used to be dropped without a word.
+- `--measures` keeps a plan of its own, such as `song-measures-9-24-plan.yml`. It used to write that of the part under the name of the whole song.
+- The header of a text tab says how far arranged music is transposed. It said +0.
+- When a plan asks for a difficulty, Mertz says so.
+- `-o` no longer writes over the song that a tab is made from.
+- `--odd` says that it can't judge music without a tune, where it said 0 of 100. With `--json`, what `--odd` and `--insights` found is in the data.
+- Mistakes such as a missing folder, a damaged MIDI file, `--capo 30` or `bpm: 0` in a plan get one line instead of a backtrace, and Ctrl-C gets none.
+- Mertz knows a MIDI file with another extension, says which files it reads when it gets a PDF, and suggests a command when one is misspelled.
+- `compare` only writes `.svg`, and `fill` and `bass` only MusicXML. They wrote that into files of any name.
+- `mertz -` reads a song from standard input, and `-o -` prints the text tab.
+- In a terminal, a line says that the work has started.
+- From Ruby, Mertz no longer runs `gem install` when it reads a recording. It says what to add to a Gemfile. The command still installs it.
+- `Mertz.tab` takes the options of `Maker` and a `Pathname`. `Maker` takes a `bpm`, and remembers its tab.
+- The gem has every page of the documentation that its README links to.
 - The sound of a string has more of its own note than of any overtone. In 17 of 44 notes it had less, and some of those sounded an octave too high in MP3 and WAV files.
 - A tune in tremolo rings on through the strokes of the thumb.
 - Notes that the hand of a broken chord holds on its way belong to it, and no longer interrupt the tune under it.

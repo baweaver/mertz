@@ -72,14 +72,14 @@ module Mertz
           [form(tab), high_point(tab), tuning(tab), tempos(tab)].compact
         end
 
-        # What to learn first, in order.
-        sig { params(tab: Tabs::Tab).returns(T::Array[String]) }
-        def plan(tab)
+        # What to learn first, in order. practice is what to call the exercises for the hardest measures.
+        sig { params(tab: Tabs::Tab, practice: String).returns(T::Array[String]) }
+        def plan(tab, practice: "The practice sheet")
           hardest = Practice.new(tab).hardest.map(&:number)
           first = techniques(tab).first
           [
             ("Play the plucking on open strings first: #{first.pattern}." if first&.pattern),
-            "Start with the hardest measures, #{listed(hardest.sort)}, while you're fresh. The practice sheet takes them apart.",
+            "Start with the hardest measures, #{listed(hardest.sort)}, while you're fresh. #{practice} takes them apart.",
             "Then learn it in phrases at 60% of the speed, and go on to the next one when three times in a row are clean.",
             "Last, play it through once a day without stopping, and mark where you stumble."
           ].compact

@@ -8,6 +8,8 @@ module Mertz
     module Piano
       # A stretch of a piece that is written in one way, until the next one starts.
       class Section < T::Struct
+        extend T::Sig
+
         # What the notes do:
         #
         #   chords     bells in the bass, and chords under the tune
@@ -32,6 +34,14 @@ module Mertz
 
         # The tempo to reach by the end, for a stretch that speeds up or slows down.
         const :bpm_at_end, T.nilable(Float)
+
+        # The same at one speed.
+        sig { params(bpm: Float).returns(Section) }
+        def at_tempo(bpm) = Section.new(from:, texture:, octave:, notes:, full:, bpm:)
+
+        # The same from another place on.
+        sig { params(from: String).returns(Section) }
+        def starting(from) = Section.new(from:, texture:, octave:, notes:, full:, bpm:, bpm_at_end:)
       end
 
       # The decisions that no rule makes well: the key, where sections start, how each is
@@ -70,6 +80,81 @@ module Mertz
         sig { returns(T.nilable(T::Array[T::Range[Integer]])) }
         def passages = highlights&.map { |place| Plan.measures(place) }
 
+        # The same with what somebody asked for in its place. bpm is one tempo for all of it.
+        sig do
+          params(
+            tuning: T.nilable(String),
+            transpose: T.nilable(Integer),
+            bpm: T.nilable(Float)
+          )
+            .returns(Plan)
+        end
+        def overruled(tuning: nil, transpose: nil, bpm: nil)
+          but(
+            tuning: tuning || self.tuning(),
+            transpose: transpose || self.transpose(),
+            sections: bpm ? sections.map { |section| section.at_tempo(bpm) } : sections
+          )
+        end
+
+        # The same with another pickup. That moves every barline, so each place gets the name that it has then.
+        sig { params(pickup: Float, song: Songs::Midi::Song).returns(Plan) }
+        def with_pickup(pickup, song:)
+          before = TwoHands.new(song, right:, left:, pickup: self.pickup())
+          after = TwoHands.new(song, right:, left:, pickup:)
+          renamed = T.let(
+            -> (place) { after.place_of(before.tick_at(place)) },
+            T.proc.params(place: String).returns(String)
+          )
+          but(
+            pickup:,
+            sections: sections.map { |section| section.starting(renamed.(section.from)) },
+            bells: bells.map(&renamed),
+            cues: cues.map { |cue| {**cue, "at" => renamed.(cue.fetch("at"))} },
+            highlights: passages&.map { |numbers|
+              numbers.minmax.uniq.map { |number| renamed.("#{number}.1").to_i }.join("-")
+            }
+          )
+        end
+
+        private
+
+        sig do
+          params(
+            tuning: String,
+            transpose: Integer,
+            pickup: Float,
+            sections: T::Array[Section],
+            bells: T::Array[String],
+            cues: T::Array[T::Hash[String, String]],
+            highlights: T.nilable(T::Array[String])
+          )
+            .returns(Plan)
+        end
+        def but(
+          tuning: self.tuning(),
+          transpose: self.transpose(),
+          pickup: self.pickup(),
+          sections: self.sections(),
+          bells: self.bells(),
+          cues: self.cues(),
+          highlights: self.highlights()
+        )
+          Plan.new(
+            title:,
+            tuning:,
+            transpose:,
+            difficulty:,
+            highlights:,
+            pickup:,
+            right:,
+            left:,
+            sections:,
+            bells:,
+            cues:
+          )
+        end
+
         class << self
           extend T::Sig
 
@@ -77,9 +162,10 @@ module Mertz
           sig { params(place: String).returns(T::Range[Integer]) }
           def measures(place)
             first, last = place.match(/\A(\d+)(?:-(\d+))?\z/)&.captures
-            raise Error, "#{place} isn't measures such as 45-52" unless first
+            numbers = Integer(first, 10)..Integer(last || first, 10) if first
+            raise Error, "#{place} isn't measures such as 45-52" unless numbers&.any?
 
-            Integer(first, 10)..Integer(last || first, 10)
+            numbers
           end
 
           # The other way around.
@@ -101,7 +187,9 @@ module Mertz
             raise Error, "a plan is a list of settings" unless fields.is_a?(Hash)
 
             check(fields, names: props.keys, needed: %w[right left sections])
-            T.unsafe(self).new(**converted(fields))
+            plan = T.unsafe(self).new(**converted(fields))
+            check_numbers(plan)
+            plan
           rescue Psych::SyntaxError, TypeError => e
             raise Error, "can't read the plan: #{e.message.lines.first&.strip}"
           end
@@ -135,6 +223,18 @@ module Mertz
               "bpm_at_end" => fields["bpm_at_end"]&.to_f
             }
             T.unsafe(Section).new(**fields.transform_keys(&:to_sym))
+          end
+
+          # Catches numbers that no tab can have.
+          sig { params(plan: Plan).void }
+          def check_numbers(plan)
+            levels = Grading::Grade::LEVELS
+            level = plan.difficulty
+            raise Error, "difficulty goes from #{levels.begin} to #{levels.end}" if level && !levels.cover?(level)
+            raise Error, "pickup can't be less than 0" if plan.pickup.negative?
+
+            tempos = plan.sections.flat_map { |section| [section.bpm, section.bpm_at_end] }
+            raise Error, "bpm has to be more than 0" unless tempos.compact.all?(&:positive?)
           end
 
           # Catches a misspelled setting, which would otherwise do nothing.

@@ -113,13 +113,23 @@ module Mertz
         }
       end
 
+      # The file that was asked for, if it can be one.
+      sig { returns(T.nilable(String)) }
+      def score_to_write
+        path, *others = @options.files
+        raise Error, "This writes one score, so give -o once" if others.any?
+
+        check_outputs(@options.files, from: @arguments, kinds: %w[.musicxml .xml])
+        path
+      end
+
       sig { returns(Answer) }
       def fill
+        path = score_to_write
         music = score
         named = @options.chords
         harmonies = Harmonizing::ChordFiller.harmonies_from(named.split("|").map(&:strip), score: music) if named
         filler = Harmonizing::ChordFiller.new(music, fretboard: board, harmonies:, voices: @options.voices || 2)
-        path = @options.files.last
         filler.write(path, rhythm: @options.rhythm) if path
         Answer.new(
           lines: filler.fillings.map(&:to_s) + added_note(path),
@@ -140,8 +150,8 @@ module Mertz
 
       sig { returns(Answer) }
       def bass
+        path = score_to_write
         writer = Harmonizing::BassWriter.new(score, fretboard: board)
-        path = @options.files.last
         writer.write(path) if path
         Answer.new(
           lines: writer.notes.map { |note| bass_line(note) } + added_note(path),

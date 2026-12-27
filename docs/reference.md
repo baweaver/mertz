@@ -8,7 +8,7 @@
 2. It fingers the music as written, trying the usual tunings. Guitar music that is stored at its written pitch, [an octave above where it sounds](https://en.wikipedia.org/wiki/Transposing_instrument#Transposition_at_the_octave), comes down an octave.
 3. If more than 1% of the notes don't fit, or more than 3% of the music lies above the twelfth fret, it arranges the music by a plan. Music on a single track stays as it is, because its hands can't be told apart.
 
-Give `--tuning`, `--transpose`, `--capo`, `--pickup`, `--key` or `--bpm` to overrule it.
+Give `--tuning`, `--transpose`, `--pickup`, `--key` or `--bpm` to overrule it, also where a [plan](#plans) says something else. `--bpm` is one tempo for the whole piece. `--capo` is only for music that is played as written.
 
 ## Files
 
@@ -23,9 +23,11 @@ Give `--tuning`, `--transpose`, `--capo`, `--pickup`, `--key` or `--bpm` to over
 | `.mid` | The notes as the tab plays them |
 | `.wav`, `.mp3` | The tab played on a [synthesized string](https://en.wikipedia.org/wiki/Karplus%E2%80%93Strong_string_synthesis), dry and without a player's touch. MP3 needs [LAME](https://lame.sourceforge.io) or [FFmpeg](https://ffmpeg.org) |
 
+`-o -` prints the text tab instead, and `mertz -` reads a song from standard input.
+
 ## Plans
 
-When Mertz arranges a song, it writes `SONG-plan.yml` with the choices that no rule makes well. Edit it and run the same command again. Delete it to start over. It is [YAML](https://yaml.org), and the top of the file explains each setting.
+When Mertz arranges a song, it writes `SONG-plan.yml` with the choices that no rule makes well. Edit it and run the same command again. Delete it to start over. It is [YAML](https://yaml.org), and the top of the file explains each setting. This one is for a piano piece with four tracks, and yours has other numbers:
 
 ```yaml
 tuning: drop-d
@@ -37,6 +39,8 @@ sections:
   - {from: 13.1, texture: chords, octave: 0, notes: 3, bpm: 44, bpm_at_end: 34}
   - {from: 14.1, texture: arpeggio, octave: 0, notes: 4, bpm: 138}
 ```
+
+The first run writes the options that you gave it into the plan, such as `--difficulty 4`, and later runs keep to them. An option that you give later goes before the plan and doesn't change it. `--transpose auto` leaves the key to the plan. `--tune` and `--duet` arrange without one. With `--measures 9-24` the plan is called `SONG-measures-9-24-plan.yml`, so that it isn't used for the whole song. `--plan FILE` takes another.
 
 It keeps the whole tune, lets low bells ring on open strings while the hand moves, and thins the chords to what lies near the hand. It takes the top note for the tune, so a tune in the left hand gets lost. Dynamics come from the score: loud passages get full chords, with the bells struck in octaves, and quiet ones stay thin. Tempos come from the score too. Add `bpm_at_end` to a section that speeds up or slows down. Better octaves are up to you.
 
@@ -129,11 +133,11 @@ highlights:
 
 It also says how hard the music is as written, with every note the composer put down. Rachmaninoff's Prelude in C sharp minor is an 11 with 17% of its notes out of reach.
 
-`mertz audit tab.musicxml` lists the measures that are hard or impossible to play. `mertz check song.mid` points out notes in a MIDI file that are likely to be wrong.
+`mertz audit tab.musicxml` lists the measures that are hard or impossible to play. `mertz check song.mid` points out notes in a MIDI file that are likely to be wrong. With `--against tab.txt` it also compares them with someone else's text tab.
 
 ## Recordings
 
-The first recording takes longer, because Mertz gets a gem and a small model, Spotify's [basic-pitch](https://github.com/spotify/basic-pitch). It needs [FFmpeg](https://ffmpeg.org), and [yt-dlp](https://github.com/yt-dlp/yt-dlp) for web addresses, and says how to install them if they are missing. Only use recordings you're allowed to copy.
+The first recording takes longer, because the `mertz` command gets a gem and a small model, Spotify's [basic-pitch](https://github.com/spotify/basic-pitch). It needs [FFmpeg](https://ffmpeg.org), and [yt-dlp](https://github.com/yt-dlp/yt-dlp) for web addresses, and says how to install them if they are missing. Only use recordings you're allowed to copy. From Ruby, Mertz gets the model and never installs the gem. Add `gem "onnxruntime"` to your Gemfile.
 
 It does best on one clean guitar or piano. On eight recordings it wasn't fitted to, it [scored 0.91](https://en.wikipedia.org/wiki/F-score) for finding the right notes at the right time, where 1.0 is perfect. Rhythm is weaker: 48% of the notes land on the right beat when it guesses the tempo, and 90% with `--bpm`. Those recordings are synthesized, so expect less from a microphone in a room. `--meter 3/4` and `--pickup 1` move the barlines.
 
@@ -147,7 +151,7 @@ mertz recording.mp3 --sections --odd
 
 Mertz keeps to what was played. It leaves out what no hand could hold, and moves notes by octaves, as [Hori, Kameoka and Sagayama](https://doi.org/10.2197/ipsjjip.21.264) do. The tune comes first and then the bass.
 
-If there is a piano and nothing else, `--piano` hears it much better than `--sections` alone. In 10 pieces that we played on a computer's piano, 92 of 100 notes that it wrote down were right, where `--sections` got 60, and it wrote down 91 of 100 that were played. Without either option it was 92 and 88, so for a piano that keeps a steady beat you may not need the download. The first time it gets [Transkun](https://huggingface.co/TuesdayCrowd/transkun-onnx) (59 MB), a model that knows only pianos. The idea is by [Yan, Cwitkowitz and Duan](https://proceedings.neurips.cc/paper/2021/hash/ac53fab47b547a0d47b77e424cf119ba-Abstract.html), and this version by [Yan and Duan](https://arxiv.org/abs/2404.09466). It takes about as long as the recording.
+If there is a piano and nothing else, `--piano` hears it much better than `--sections` alone. In 10 pieces that we played on a computer's piano, 92 of 100 notes that it wrote down were right, where `--sections` got 60, and it wrote down 91 of 100 that were played. Without either option it was 92 and 88, so for a piano that keeps a steady beat you may not need the download. The first time it gets [Transkun](https://huggingface.co/TuesdayCrowd/transkun-onnx) (59 MB), a model that knows only pianos. The idea is by [Yan, Cwitkowitz and Duan](https://proceedings.neurips.cc/paper/2021/hash/ac53fab47b547a0d47b77e424cf119ba-Abstract.html), and this version by [Yan and Duan](https://arxiv.org/abs/2404.09466). It takes a few times as long as the recording.
 
 ```sh
 mertz recording.mp3 --piano --odd
@@ -189,7 +193,7 @@ The tune changes octave [where a phrase starts](research.md), and only goes past
 
 ## Musicality
 
-`--odd` also says how much a tab sounds like music that somebody wrote, from 0 to 100. It asks 35 questions, and lists what each gave, what it is called and [whose it is](research.md#how-music-is-told-from-noise). Half of the written arrangements get everything for each of them.
+Where Mertz arranged the music, `--odd` also says how much a tab sounds like music that somebody wrote, from 0 to 100. It asks 35 questions, and lists what each gave, what it is called and [whose it is](research.md#how-music-is-told-from-noise). Half of the written arrangements get everything for each of them.
 
 Two things make the score, and neither makes up for the other:
 
@@ -250,7 +254,7 @@ top = Pitch.parse("E4")
 Guitar::Fretboard.new.voicings(Chord.parse("Am"), melody: top).first.to_s # => "Am x02x10"
 ```
 
-From the command line, these work on [MusicXML](https://www.musicxml.com) scores (`.musicxml`, `.xml` or `.mxl`). `mertz help` lists them all:
+From the command line, most of these work on [MusicXML](https://www.musicxml.com) scores (`.musicxml`, `.xml` or `.mxl`). `mertz help` lists them all:
 
 ```bash
 mertz chords score.musicxml
@@ -259,7 +263,21 @@ mertz blend C Dm --style baroque
 mertz fill skeleton.musicxml -o filled.musicxml
 ```
 
-Shapes read from the sixth string to the first, so `x02x10` is an A minor with the third string left out. Add `--json` for output another program can read.
+They take these options:
+
+| Option | For | What it does |
+| --- | --- | --- |
+| `--melody C5`, `--bass C3` | `voicings` | The highest and the lowest note |
+| `--voices 4` | `voicings`, `blend`, `thin`, `fill` | How many notes a chord has, or how many inner notes to add |
+| `--strategy suspension` | `blend` | Only this way to connect the chords, or several with commas between them |
+| `--style jazz` | `blend` | Only ways of one style |
+| `--chords "G \| C D7 \| G"` | `fill` | The chords to use, instead of those it finds |
+| `--rhythm offbeats` | `fill` | When the inner notes sound: `block`, `beats`, `offbeats` or `broken` |
+| `--guitar` | Scores | The score is guitar music on a plain treble clef, which sounds an octave lower |
+| `--stretch 1.1` | Shapes | The size of the hand |
+| `--tuning drop-d` | Shapes | The tuning |
+
+`fill` and `bass` write MusicXML, and `compare` writes SVG. Shapes read from the sixth string to the first, so `x02x10` is an A minor with the third string left out. Add `--json` for output another program can read.
 
 `mertz chords` labels each answer `clear`, `likely` or `unsure`. On 100 movements [kept out of the fitting](https://en.wikipedia.org/wiki/Training,_validation,_and_test_data_sets), those labels agreed with a human analyst 94.5%, 78.1% and 48.4% of the time. `mertz bass` is the weakest tool: 25% of its notes were the composer's own, so use it for ideas.
 
@@ -279,7 +297,7 @@ Tabs::Export.write(tab, path: "piece.pdf")
 
 ## Classes
 
-[`Source`](../lib/mertz/source.rb) opens a file, a recording or a web address, and [`Maker`](../lib/mertz/maker.rb) makes a tab from it. Everything they use is in a namespace, and the file of each lists its classes:
+[`Source`](../lib/mertz/source.rb) opens a file, a recording or a web address, and [`Maker`](../lib/mertz/maker.rb) makes a tab from it. `Mertz.tab` does both in one line. Those three, `Tabs::Tab`, `Tabs::Export` and `Theory` are meant to stay as they are, and the rest may change between versions. Everything they use is in a namespace, and the file of each lists its classes:
 
 | Namespace | What is in it |
 | --- | --- |
@@ -311,4 +329,4 @@ There are two models of the hand. [`Guitar::Fretboard`](../lib/mertz/guitar/fret
 | The sound of a string | Karplus and Strong, [Digital Synthesis of Plucked-String and Drum Timbres](https://doi.org/10.2307/3680062), 1983 |
 | Hearing notes | Spotify's [basic-pitch](https://github.com/spotify/basic-pitch), and for pianos [Transkun](https://github.com/Yujia-Yan/Transkun) |
 
-Mertz depends on [midilib](https://github.com/jimm/midilib), [Prawn](https://prawnpdf.org), [REXML](https://github.com/ruby/rexml), [rubyzip](https://github.com/rubyzip/rubyzip), [WaveFile](https://wavefilegem.com) and [sorbet-runtime](https://sorbet.org/docs/runtime), and on [onnxruntime](https://github.com/ankane/onnxruntime-ruby) if you use `listen`. Each keeps its own license, and none of them is bundled here.
+Mertz depends on [midilib](https://github.com/jimm/midilib), [Prawn](https://prawnpdf.org), [REXML](https://github.com/ruby/rexml), [rubyzip](https://github.com/rubyzip/rubyzip), [WaveFile](https://wavefilegem.com) and [sorbet-runtime](https://sorbet.org/docs/runtime), and on [onnxruntime](https://github.com/ankane/onnxruntime-ruby) for recordings. Each keeps its own license, and none of them is bundled here.

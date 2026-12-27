@@ -5,9 +5,48 @@ require "optparse"
 
 module Mertz
   class CLI
+    # Adds options to a parser that keep their names when they are given, such as "bpm".
+    class Switches
+      extend T::Sig
+
+      NAME = T.let(/\A--([a-z]+)/, Regexp)
+
+      sig { params(parser: OptionParser, given: T::Set[String]).void }
+      def initialize(parser, given:)
+        @parser = parser
+        @given = given
+      end
+
+      # words are those of OptionParser#on.
+      sig { params(words: T.untyped, found: T.proc.params(value: T.untyped).void).void }
+      def on(*words, &found)
+        name = T.must(words.grep(String).filter_map { |word| word[NAME, 1] }.first)
+        T.unsafe(@parser).on(*words) do |value|
+          @given << name
+          found.call(value)
+        end
+      end
+    end
+
     # Reads the command line into Options.
     class OptionReader
       extend T::Sig
+
+      # What makes sense for each number. Six strings have six notes, and a neck joins the body at the twelfth fret.
+      RANGES = T.let(
+        {
+          "stretch" => 0.5..2.0,
+          "voices" => 1..6,
+          "capo" => 0..12,
+          "pickup" => 0..,
+          "bpm" => 1..1000,
+          "transpose" => -36..36,
+          "difficulty" => Grading::Grade::LEVELS,
+          "limit" => 1..
+        }.freeze,
+        T::Hash[String, T::Range[Numeric]]
+      )
+      MOST_BEATS = 32
 
       METER = T.let(%r{\A(\d+)/(2|4|8|16)\z}, Regexp)
 
@@ -18,27 +57,32 @@ module Mertz
 
       sig { returns(OptionParser) }
       def parser
-        OptionParser.new do |on|
-          on.program_name = "mertz"
-          on.version = VERSION
-          on.banner = "#{USAGE}\n#{MORE}\nOptions:"
-          score_options(on)
-          chord_options(on)
-          harmony_options(on)
-          tab_options(on)
-          arranging_options(on)
-          sound_options(on)
-          version_options(on)
-          difficulty_option(on)
-          listening_options(on)
-          output_options(on)
+        OptionParser.new do |parser|
+          parser.program_name = "mertz"
+          parser.version = VERSION
+          parser.banner = "#{USAGE}\n#{MORE}\nOptions:"
+          add_options(Switches.new(parser, given: @options.given))
         end
       end
 
       private
 
+      sig { params(on: Switches).void }
+      def add_options(on)
+        score_options(on)
+        chord_options(on)
+        harmony_options(on)
+        tab_options(on)
+        arranging_options(on)
+        sound_options(on)
+        version_options(on)
+        difficulty_option(on)
+        listening_options(on)
+        output_options(on)
+      end
+
       # What the score is, and the guitar it is for.
-      sig { params(on: OptionParser).void }
+      sig { params(on: Switches).void }
       def score_options(on)
         on.on("--key KEY", "key of the music, such as G or Em") { |key| @options.key = key }
         on.on(
@@ -52,22 +96,22 @@ module Mertz
           @options.guitar = true
         }
         on.on("--stretch FACTOR", Float, "hand size, 1.1 for a large hand") { |factor|
-          @options.stretch = factor
+          @options.stretch = within("stretch", factor)
         }
       end
 
       # What a chord may be.
-      sig { params(on: OptionParser).void }
+      sig { params(on: Switches).void }
       def chord_options(on)
         on.on("--melody PITCH", "highest note of a voicing") { |pitch| @options.melody = pitch }
         on.on("--bass PITCH", "lowest note of a voicing") { |pitch| @options.bass = pitch }
         on.on("--voices N", Integer, "notes in a chord, or inner notes to add with fill") { |count|
-          @options.voices = count
+          @options.voices = within("voices", count)
         }
       end
 
       # How to join chords and fill them in.
-      sig { params(on: OptionParser).void }
+      sig { params(on: Switches).void }
       def harmony_options(on)
         on.on("--strategy A,B", Array, "blend only these ways") { |names|
           @options.strategies = names.map(&:to_sym)
@@ -76,7 +120,7 @@ module Mertz
           @options.style = name.to_sym
         }
         on.on("--rhythm NAME", "fill as #{Harmonizing::ChordFiller::RHYTHMS.join(", ")}") { |name|
-          @options.rhythm = name.to_sym
+          @options.rhythm = rhythm_from(name)
         }
         on.on(
           "--chords LIST",
@@ -85,23 +129,25 @@ module Mertz
       end
 
       # Where the notes of a tab go.
-      sig { params(on: OptionParser).void }
+      sig { params(on: Switches).void }
       def tab_options(on)
-        on.on("--transpose N", "semitones, or auto") { |shift|
+        on.on("--transpose N", "semitones, or auto for the key that suits it best") { |shift|
           @options.transpose = shift_from(shift)
         }
-        on.on("--capo N", Integer, "fret of the capo") { |fret| @options.capo = fret }
+        on.on("--capo N", Integer, "fret of the capo, for music that is played as written") { |fret|
+          @options.capo = within("capo", fret)
+        }
         on.on(
           "--pickup BEATS",
           Float,
           "quarter notes before the first full bar"
         ) { |beats|
-          @options.pickup = beats
+          @options.pickup = within("pickup", beats)
         }
       end
 
       # What to arrange, and how.
-      sig { params(on: OptionParser).void }
+      sig { params(on: Switches).void }
       def arranging_options(on)
         on.on("--measures FROM-TO", "only these, such as 9-24") { |place|
           @options.measures = Arranging::Piano::Plan.measures(place)
@@ -116,7 +162,7 @@ module Mertz
       end
 
       # What the plucking hand can do with a note that lasts.
-      sig { params(on: OptionParser).void }
+      sig { params(on: Switches).void }
       def sound_options(on)
         patterns = Arranging::Finishing::Tremolo::PATTERNS
         on
@@ -129,7 +175,7 @@ module Mertz
       end
 
       # What is playing in it.
-      sig { params(on: OptionParser).void }
+      sig { params(on: Switches).void }
       def kinds_of_recording(on)
         on.on("--sections", "a recording of many instruments, or one that changes speed") {
           @options.sections = true
@@ -140,7 +186,7 @@ module Mertz
       end
 
       # For recordings that aren't one guitar at one speed.
-      sig { params(on: OptionParser).void }
+      sig { params(on: Switches).void }
       def recording_options(on)
         kinds_of_recording(on)
         on.on("--beside RECORDING", "another recording of the same song, to confirm flourishes") { |name|
@@ -150,7 +196,7 @@ module Mertz
       end
 
       # More than one tab at once.
-      sig { params(on: OptionParser).void }
+      sig { params(on: Switches).void }
       def version_options(on)
         recording_options(on)
         on.on("--levels", "an easy version, one of moderate difficulty, and a full one") {
@@ -167,13 +213,13 @@ module Mertz
         }
       end
 
-      sig { params(on: OptionParser).void }
+      sig { params(on: Switches).void }
       def difficulty_option(on)
         on.on(
           "--difficulty N",
           Integer,
           "the hardest it may be, 1 to 10; notes are left out to get there"
-        ) { |level| @options.difficulty = level_from(level) }
+        ) { |level| @options.difficulty = within("difficulty", level) }
         on.on(
           "--highlight MEASURES",
           "may be harder than that, such as 45-52; repeat for more, or none"
@@ -187,21 +233,36 @@ module Mertz
         @options.highlights = found
       end
 
-      sig { params(level: Integer).returns(Integer) }
-      def level_from(level)
-        return level if Grading::Grade::LEVELS.cover?(level)
+      # The number, if it is one that makes sense.
+      sig {
+        type_parameters(:N).params(name: String, number: T.type_parameter(:N)).returns(T.type_parameter(:N))
+      }
+      def within(name, number)
+        range = RANGES.fetch(name)
+        return number if range.cover?(T.unsafe(number))
 
-        raise Error, "--difficulty goes from 1 to 10"
+        last = T.let(range.end, T.nilable(Numeric))
+        raise(
+          Error,
+          last ? "--#{name} goes from #{range.begin} to #{last}" : "--#{name} can't be less than #{range.begin}"
+        )
+      end
+
+      sig { params(name: String).returns(Symbol) }
+      def rhythm_from(name)
+        rhythms = Harmonizing::ChordFiller::RHYTHMS
+        rhythms.find { |rhythm| rhythm.to_s == name } or
+          raise(Error, "--rhythm can be #{rhythms.join(", ")}")
       end
 
       # What a recording or a MIDI file can't say.
-      sig { params(on: OptionParser).void }
+      sig { params(on: Switches).void }
       def listening_options(on)
         on.on(
           "--bpm N",
           Float,
           "beats a minute, for a recording or instead of what a file says"
-        ) { |bpm| @options.bpm = bpm }
+        ) { |bpm| @options.bpm = within("bpm", bpm) }
         on.on("--meter N/N", "beats in a measure of a recording, such as 3/4") { |meter|
           @options.meter = meter_from(meter)
         }
@@ -214,15 +275,17 @@ module Mertz
       end
 
       # What to print and where.
-      sig { params(on: OptionParser).void }
+      sig { params(on: Switches).void }
       def output_options(on)
-        on.on("--limit N", Integer, "how many results to show") { |count| @options.limit = count }
+        on.on("--limit N", Integer, "how many results to show") { |count|
+          @options.limit = within("limit", count)
+        }
         on
           .on(
             "-o",
             "--out FILE",
             "write here; tab can be " \
-              "#{Tabs::Export::KINDS.join(" ")}, and -o again for more"
+              "#{Tabs::Export::KINDS.join(" ")}, or - to print it, and -o again for more"
           ) do |path|
             @options.files += [path]
           end
@@ -238,7 +301,7 @@ module Mertz
           raise Error, "--transpose takes a number of semitones, or auto"
         end
 
-        text.to_i
+        within("transpose", text.to_i)
       end
 
       sig { params(text: String).returns([Integer, Integer]) }
@@ -246,7 +309,10 @@ module Mertz
         match = METER.match(text)
         raise Error, "--meter takes two numbers, such as 3/4" unless match
 
-        [match[1].to_i, match[2].to_i]
+        beats = match[1].to_i
+        raise Error, "--meter has from 1 to #{MOST_BEATS} beats" unless beats.between?(1, MOST_BEATS)
+
+        [beats, match[2].to_i]
       end
     end
   end

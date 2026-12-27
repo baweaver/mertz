@@ -27,10 +27,10 @@ module Mertz
         end
       end
 
-      it "installs the gem if it isn't there" do
+      it "installs the gem if it isn't there and it may" do
         allow(Gem::Specification).to receive(:find_all_by_name).and_return([])
         without_model do |model|
-          expect { Setup.new(model:).prepare("a.mp3") }.to output(/Installing/).to_stderr
+          expect { Setup.new(model:, install: true).prepare("a.mp3") }.to output(/Installing/).to_stderr
           expect(Common::Programs).to(
             have_received(:run).with(
               Gem.ruby,
@@ -38,6 +38,14 @@ module Mertz
               purpose: String
             )
           )
+        end
+      end
+
+      it "installs nothing for a library, and says what to add" do
+        allow(Gem::Specification).to receive(:find_all_by_name).and_return([])
+        without_model do |model|
+          expect { Setup.new(model:).prepare("a.mp3") }.to raise_error(Error, /to your Gemfile: gem "onnxruntime"/)
+          expect(Common::Programs).not_to have_received(:run)
         end
       end
 

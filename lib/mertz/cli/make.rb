@@ -13,51 +13,124 @@ module Mertz
       # What a file name shouldn't have in it.
       AWKWARD = T.let(%r{[/\\:*?"<>|\x00-\x1f]+}, Regexp)
 
+      # With these the plan from the last time stays out of it.
+      WITHOUT_PLAN = T.let(Set["sections", "piano", "beside", "tune", "duet"].freeze, T::Set[String])
+
+      # What each kind of music has no use for, and why.
+      USELESS = T.let(
+        {
+          midi: [%w[meter beside], "a MIDI file"],
+          score: [%w[meter beside sections piano], "a score"]
+        }.freeze,
+        T::Hash[Symbol, [T::Array[String], String]]
+      )
+
+      # The first bytes of what may come from standard input, and what to call it.
+      BEGINNINGS = T.let(
+        {"MThd" => ".mid", "PK" => ".mxl", "<" => ".musicxml", "\xEF\xBB\xBF<" => ".musicxml"}.freeze,
+        T::Hash[String, String]
+      )
+
       # name is the music itself.
       sig { override.params(name: String).returns(Answer) }
       def answer(name)
-        Tabs::Export.check(@options.files)
+        @name = T.let(name, T.nilable(String))
+        check_files(@options.files)
         source = source_from(name)
+        check_files(files(source))
         maker = maker_for(source)
         several = several_from(maker, source:)
         return several if several
 
         tab = maker.tab
-        File.write(plan_path(source), maker.draft) if maker.draft
-        said = said_about(tab, source:, maker:)
-        Answer.new(
-          lines: [*write(tab, source:), *said],
-          data: {title: source.title, difficulty: tab.difficulty, tab: tab.text}
-        )
+        wrote = write(tab, source:)
+        plan, draft = plan_path(source), maker.draft
+        File.write(plan, draft) if plan && draft
+        whole_answer(tab, source:, said: [*wrote, *remarks(tab, source:, maker:)])
       end
 
       private
 
-      # What to know about a tab, and what else was asked.
-      sig { params(tab: Tabs::Tab, source: Source, maker: Maker).returns(T::Array[String]) }
-      def said_about(tab, source:, maker:)
-        [
-          *remarks(tab, source:, maker:),
-          *insights_for({"" => tab}),
-          *(odd_places(tab, source:) if @options.odd)
-        ]
+      # Everything there is to say about one tab. Where the tab itself is printed, the rest goes beside it.
+      sig { params(tab: Tabs::Tab, source: Source, said: T::Array[String]).returns(Answer) }
+      def whole_answer(tab, source:, said:)
+        insights = insights_for({"" => tab})
+        odd = @options.odd ? odd_places(tab, source:) : []
+        said += insights + odd
+        data = {title: source.title, difficulty: tab.difficulty, tab: tab.text, **listed(insights:, odd:)}
+        return Answer.new(lines: said, data:) unless @options.files.include?(STANDARD)
+
+        $stderr.puts(said)
+        Answer.new(lines: [tab.text], data:)
+      end
+
+      # Lines for a program, without those that only make room, and without names that have nothing.
+      sig { params(lines: T::Array[String]).returns(T::Hash[Symbol, T::Array[String]]) }
+      def listed(**lines) = lines.transform_values { |some| some.reject(&:empty?) }.reject { |_, some| some.empty? }
+
+      # Raises if a file can't be written, or is what the tab is made from.
+      sig { params(paths: T::Array[String]).void }
+      def check_files(paths)
+        named = paths - [STANDARD]
+        Tabs::Export.check(named)
+        check_outputs(named, from: [@name, @options.beside].compact)
       end
 
       # The music, or the part of it that was asked for.
       sig { params(name: String).returns(Source) }
       def source_from(name)
-        source = Source.open(
+        source = name == STANDARD ? from_input : opened(name)
+        measures, key = @options.measures, @options.key
+        source = source.excerpt(measures) if measures
+        key ? source.in_key(Theory::Key.parse(key)) : source
+      end
+
+      # Whatever comes from standard input, which has no name to say what it is.
+      sig { returns(Source) }
+      def from_input
+        data = $stdin.binmode.read.to_s
+        _, ending = BEGINNINGS.find { |beginning, _| data.start_with?(beginning.b) }
+        Dir.mktmpdir("mertz") do |folder|
+          path = File.join(folder, "song#{ending}")
+          File.binwrite(path, data)
+          opened(path)
+        end
+      end
+
+      sig { params(name: String).returns(Source) }
+      def opened(name)
+        kind = Source.kind_of(name)
+        useless, what = USELESS[kind]
+        option = useless&.find { |one| @options.given.include?(one) }
+        raise Error, "--#{option} is for recordings, and #{name} is #{what}" if option
+
+        ask_for_patience(name, kind:)
+        Source.open(
           name,
           bpm: @options.bpm,
           meter: @options.meter,
           sections: @options.sections,
           beside: @options.beside,
-          piano: @options.piano
+          piano: @options.piano,
+          install: true
         )
-        bpm, measures, key = @options.bpm, @options.measures, @options.key
-        source = source.at_tempo(bpm) if bpm && !source.heard
-        source = source.excerpt(measures) if measures
-        key ? source.in_key(Theory::Key.parse(key)) : source
+      end
+
+      # One line for somebody who watches, since nothing else is printed until the end.
+      sig { params(name: String, kind: Symbol).void }
+      def ask_for_patience(name, kind:)
+        return unless $stderr.tty?
+
+        title = File.basename(name)
+        $stderr.puts(
+          if kind != :recording
+            "Making a tab of #{title}. A long piece takes a minute."
+          elsif @options.piano
+            "Listening to #{title}. That takes a few times as long as the music."
+          else
+            "Listening to #{title}. That takes a minute or so."
+          end
+        )
       end
 
       # What was asked for if that is more than one tab.
@@ -91,10 +164,11 @@ module Mertz
           files(source).map { |path| write_as(tab, path: with_suffix(path, suffix:)) }
         }
         lines << "As written it would be #{maker.natural}." if maker.natural
+        insights = insights_for(named)
         data = named.map { |suffix, tab|
           {name: suffix.delete_prefix("-"), difficulty: tab.difficulty, abrsm: Grading::Abrsm.estimate(tab).round(1)}
         }
-        Answer.new(lines: lines + insights_for(named), data: {title: source.title, tabs: data})
+        Answer.new(lines: lines + insights, data: {title: source.title, tabs: data, **listed(insights:)})
       end
 
       # A tab for each guitar, and one recording of both.
@@ -109,12 +183,15 @@ module Mertz
           seen.map { |path| write_as(tab, path: with_suffix(path, suffix: "-#{index + 1}")) }
         }
         heard.each do |path|
+          check_files([path])
           Tabs::Export.write(T.must(tabs.first), path:, others: tabs.drop(1))
           lines << "Wrote #{path}, both guitars together."
         end
 
         named = tabs.each.with_index(1).to_h { |tab, number| ["-guitar-#{number}", tab] }
-        Answer.new(lines: lines + insights_for(named), data: {title: source.title, tabs: tabs.map(&:difficulty)})
+        insights = insights_for(named)
+        data = {title: source.title, tabs: tabs.map(&:difficulty), **listed(insights:)}
+        Answer.new(lines: lines + insights, data:)
       end
 
       sig { params(path: String, suffix: String).returns(String) }
@@ -122,6 +199,8 @@ module Mertz
 
       sig { params(tab: Tabs::Tab, path: String).returns(String) }
       def write_as(tab, path:)
+        # With what was added to its name it may be the song after all.
+        check_files([path])
         Tabs::Export.write(tab, path:)
         said = "Wrote #{path}. Difficulty #{tab.difficulty} to play, #{Grading::Abrsm.name(tab)} as a whole."
         [said, Grading::Spikes.of(tab).to_s_or_nil].compact.join(" ")
@@ -130,18 +209,37 @@ module Mertz
       sig { params(source: Source).returns(T::Array[String]) }
       def files(source) = @options.files.any? ? @options.files : ["#{stem(source)}-guitar.pdf"]
 
+      # The plan to go by: the one that was asked for, or the one from the last time. What was heard section by
+      # section has other tracks than the plan was made for, and a tune and a duet are arranged without one.
+      sig { params(source: Source).returns(T.nilable(Arranging::Piano::Plan)) }
+      def plan_for(source)
+        path = plan_path(source)
+        return unless path
+        return Arranging::Piano::Plan.load(path) if @options.plan
+
+        Arranging::Piano::Plan.load(path) if File.file?(path) && !@options.given.intersect?(WITHOUT_PLAN)
+      end
+
+      # Highlights are an exception to a ceiling, so there has to be one.
+      sig { params(source: Source).void }
+      def check_highlights(source)
+        return if @options.highlights.nil? || @options.difficulty || plan_for(source)&.difficulty
+        return if @options.levels || @options.duet
+
+        raise Error, "--highlight does nothing without --difficulty, which says how hard the rest may be"
+      end
+
       sig { params(source: Source).returns(Maker) }
       def maker_for(source)
-        path = plan_path(source)
-        raise Error, "#{path}: no such file" if @options.plan && !File.file?(path)
-
+        check_highlights(source)
         Maker.new(
           source,
-          plan: (Arranging::Piano::Plan.load(path) if File.file?(path)),
+          plan: plan_for(source),
           tuning: @options.tuning || Arranging::Converter::AUTO,
           transpose: @options.transpose,
           capo: @options.capo,
           pickup: @options.pickup,
+          bpm: @options.bpm,
           difficulty: @options.difficulty,
           highlights: @options.highlights,
           tune: @options.tune,
@@ -154,12 +252,20 @@ module Mertz
       sig { params(source: Source).returns(String) }
       def stem(source) = source.title.gsub(AWKWARD, " ").squeeze(" ").strip
 
-      sig { params(source: Source).returns(String) }
-      def plan_path(source) = @options.plan || "#{stem(source)}-plan.yml"
+      # A part of a song has a plan of its own. What comes from standard input has no name of its own, so its plan
+      # would be taken for that of the next song.
+      sig { params(source: Source).returns(T.nilable(String)) }
+      def plan_path(source)
+        plan, measures = @options.plan, @options.measures
+        return plan if plan || @name == STANDARD
+
+        part = "-measures-#{Arranging::Piano::Plan.place_of(measures)}" if measures
+        "#{stem(source)}#{part}-plan.yml"
+      end
 
       sig { params(tab: Tabs::Tab, source: Source).returns(T::Array[String]) }
       def write(tab, source:)
-        files(source).map do |path|
+        (files(source) - [STANDARD]).map do |path|
           Tabs::Export.write(tab, path:)
           "Wrote #{path}. Difficulty #{tab.difficulty}."
         end
@@ -174,7 +280,7 @@ module Mertz
         likeness = Listening::Checking::Likeness.of(tab, reading:) if reading
         [
           "",
-          odd.empty? ? "Nothing sounds odd." : "#{odd.size} places sound odd. Not every one is a mistake.",
+          how_many_odd(odd.size),
           *odd.map(&:to_s),
           *musicality(tab, source:),
           ("It carries #{likeness} of 100 of the recording." if likeness),
@@ -183,10 +289,21 @@ module Mertz
         ].compact
       end
 
+      sig { params(number: Integer).returns(String) }
+      def how_many_odd(number)
+        return "Nothing sounds odd." if number.zero?
+        return "1 place sounds odd. It may not be a mistake." if number == 1
+
+        "#{number} places sound odd. Not every one is a mistake."
+      end
+
       # The score, and what each question gave and whose it is.
       sig { params(tab: Tabs::Tab, source: Source).returns(T::Array[String]) }
       def musicality(tab, source:)
         found = Judging::Musicality.of(tab)
+        # Music that is played as written says nothing about which notes are the tune.
+        return ["Musicality: can't say, because no tune is marked in it."] if found.answers.empty?
+
         questions = found.by_question.map { |name, score|
           format("  %3d  %s", score, Judging::Heuristics.credits.fetch(name))
         }
@@ -212,39 +329,62 @@ module Mertz
       # The techniques that it needs, what to know about the music, and what to do first.
       sig { params(tab: Tabs::Tab, name: String).returns(T::Array[String]) }
       def insights(tab, name:)
-        techniques = Teaching::Insights.techniques(tab).map { |one|
+        steps = Teaching::Insights.plan(tab, practice: "--practice")
+        [
+          "",
+          "To play #{name} well:",
+          *techniques(tab),
+          *Teaching::Insights.ideas(tab).map { |idea| "- #{idea}" },
+          "",
+          "What to do first:",
+          *steps.each.with_index(1).map { |step, number| "#{number}. #{step}" }
+        ]
+      end
+
+      # Each with where it is needed and how to practice it.
+      sig { params(tab: Tabs::Tab).returns(T::Array[String]) }
+      def techniques(tab)
+        Teaching::Insights.techniques(tab).map { |one|
           places = one.places.map { |numbers| numbers.minmax.uniq.join("-") }.join(", ")
           pattern = " (#{one.pattern})" if one.pattern
           "- #{one.name}#{pattern}, measures #{places}. #{one.practice}"
         }
-        [
-          "",
-          "To play #{name} well:",
-          *techniques,
-          *Teaching::Insights.ideas(tab).map { |idea| "- #{idea}" },
-          "",
-          "What to do first:",
-          *Teaching::Insights.plan(tab).each.with_index(1).map { |step, number| "#{number}. #{step}" }
-        ]
       end
 
       # What there is to know about this tab, and how to change it.
       sig { params(tab: Tabs::Tab, source: Source, maker: Maker).returns(T::Array[String]) }
       def remarks(tab, source:, maker:)
-        path = plan_path(source)
-        lost = tab.result.dropped.size
+        lost, shed = tab.result.dropped.size, tab.shed
         [
-          ("Followed #{path}." if File.file?(path) && !maker.draft),
-          ("Arranged for guitar. To change how, edit #{path} and run this again." if maker.draft),
-          ("Left out #{lost} notes that no hand can reach." if lost.positive?),
-          ("Left out #{tab.shed} notes to make it easier." if tab.shed.positive?),
+          *plan_hints(source, maker:),
+          ("Left out #{counted(lost, "note")} that no hand can reach." if lost.positive?),
+          ("Left out #{counted(shed, "note")} to make it easier." if shed.positive?),
           (slower_hint(maker.slower) unless maker.easy_enough),
           highlight_hint(maker.highlights),
           Grading::Spikes.of(tab).to_s_or_nil,
           high_hint(tab),
-          ("As written it would be #{maker.natural}." if maker.natural && (maker.draft || tab.shed.positive?)),
+          ("As written it would be #{maker.natural}." if maker.natural && (maker.draft || shed.positive?)),
           tempo_hint(source.guessed_bpm)
         ].compact
+      end
+
+      # Which plan the tab goes by.
+      sig { params(source: Source, maker: Maker).returns(T::Array[T.nilable(String)]) }
+      def plan_hints(source, maker:)
+        path = plan_path(source)
+        return ["Followed #{path}.", ceiling_hint(source)] if maker.follows_plan?
+        return [] unless maker.draft
+
+        ["Arranged for guitar.#{" To change how, edit #{path} and run this again." if path}"]
+      end
+
+      # The first run writes its difficulty into the plan, where it is easily forgotten.
+      sig { params(source: Source).returns(T.nilable(String)) }
+      def ceiling_hint(source)
+        level = plan_for(source)&.difficulty
+        return if level.nil? || @options.difficulty
+
+        "#{plan_path(source)} asks for difficulty #{level}. For another, add --difficulty or change it there."
       end
 
       sig { params(highlights: T::Array[T::Range[Integer]]).returns(T.nilable(String)) }

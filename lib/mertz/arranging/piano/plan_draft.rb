@@ -42,16 +42,19 @@ module Mertz
           # cues       such as {at: 14.1, dynamic: mf, words: Agitato}
         TEXT
 
+        # It picks the tuning and the semitones to move by, unless they are given.
         sig do
           params(
             song: Songs::Midi::Song,
             title: String,
             pickup: Float,
-            difficulty: T.nilable(Integer)
+            difficulty: T.nilable(Integer),
+            tuning: T.nilable(String),
+            transpose: T.nilable(Integer)
           )
             .void
         end
-        def initialize(song, title:, pickup: 0.0, difficulty: nil)
+        def initialize(song, title:, pickup: 0.0, difficulty: nil, tuning: nil, transpose: nil)
           @difficulty = difficulty
           @song = song
           @title = title
@@ -59,7 +62,10 @@ module Mertz
           right, left = hands
           @right = T.let(right, T::Array[Integer])
           @left = T.let(left, T::Array[Integer])
-          tuning, transpose = best_setting
+          tuning, transpose = best_setting(
+            tunings: tuning ? [tuning] : Guitar::USUAL_TUNINGS,
+            shifts: transpose ? [transpose] : SHIFTS.to_a
+          )
           @tuning = T.let(tuning, String)
           @transpose = T.let(transpose, Integer)
         end
@@ -104,10 +110,10 @@ module Mertz
         end
 
         # The tuning and key that suit the bass best, without moving the music far.
-        sig { returns([String, Integer]) }
-        def best_setting
+        sig { params(tunings: T::Array[String], shifts: T::Array[Integer]).returns([String, Integer]) }
+        def best_setting(tunings:, shifts:)
           tonic = Theory::Key.from_weights(weights).tonic_pc
-          settings = Guitar::USUAL_TUNINGS.product(SHIFTS.to_a)
+          settings = tunings.product(shifts)
           T.must(
             settings.max_by { |tuning, shift|
               open_basses(tuning, tonic: tonic + shift) - MOVED * shift.abs

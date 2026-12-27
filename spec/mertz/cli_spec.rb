@@ -1,19 +1,10 @@
 # typed: false
 # frozen_string_literal: true
 
-require "stringio"
-
 RSpec.describe Mertz::CLI do
-  let(:minuet) { fixture("minuet.musicxml") }
+  include(CLIHelpers)
 
-  # -> [exit status, what it printed, what it complained about]
-  def run(*words)
-    out, err, $stdout, $stderr = $stdout, $stderr, StringIO.new, StringIO.new
-    status = described_class.run(words)
-    [status, $stdout.string, $stderr.string]
-  ensure
-    $stdout, $stderr = out, err
-  end
+  let(:minuet) { fixture("minuet.musicxml") }
 
   it "spells a scale" do
     status, printed, = run("scale", "A", "harmonic_minor")
@@ -39,28 +30,6 @@ RSpec.describe Mertz::CLI do
       expect(printed).not_to(be_empty)
       expect(JSON.parse(run(command, *words, "--json")[1])).to(be_truthy)
     end
-  end
-
-  # Runs mertz in a folder of its own, with a file in it.
-  def make(name, contents, *options)
-    in_folder do |folder|
-      Dir.chdir(folder) do
-        File.binwrite(name, contents)
-        status, printed, problem = run(name, *options)
-        yield(status, printed + problem)
-      end
-    end
-  end
-
-  let(:guitar) { midi_of([[0, 48, 45], [0, 48, 60], [48, 96, 64]]) }
-
-  # Too low and too wide for a guitar.
-  let(:piano) do
-    right = Array.new(8) { |index| [index * 48, (index + 1) * 48, 76 + index % 3] }
-    chords = Array.new(8) { |index|
-      [52, 55, 60, 64, 67, 72].map { |pitch| [index * 48, index * 48 + 48, pitch] }
-    }
-    midi_file(right, chords.flatten(1), Array.new(4) { |bar| [bar * 96, bar * 96 + 96, 28] })
   end
 
   it "writes a PDF next to you when it is given a song" do
@@ -135,6 +104,7 @@ RSpec.describe Mertz::CLI do
       make("a.mid", piano, *options, "-o", "a.txt") do |status, printed|
         expect(status).to(eq(0))
         expect(printed.scan(/^To play .* well:$/)).to(eq(headings))
+        expect(printed).to(include("--practice takes them apart."))
       end
     end
   end
@@ -172,17 +142,23 @@ RSpec.describe Mertz::CLI do
   end
 
   it "makes music easier on request, and says what that took" do
-    song = File.expand_path("../../corpus/schumann-ich-grolle-nicht.mid", __dir__)
-    in_folder do |folder|
-      Dir.chdir(folder) do
-        status, printed = run(song, "--difficulty", "4", "-o", "easy.txt")
-        expect(status).to(eq(0))
-        expect(printed).to(include("to make it easier", "As written it would be"))
-        expect(File.read("schumann-ich-grolle-nicht-plan.yml")).to(include("difficulty: 4"))
-        expect(run(song, "--highlight", "3-4", "--highlight", "9", "-o", "easy.txt")[1]).to(
-          include("the high point: measures 3-4, 9.")
-        )
-      end
+    make("a.mid", piano(measures: 8), "--difficulty", "1", "-o", "easy.txt") do |status, printed|
+      expect(status).to(eq(0))
+      expect(printed).to(include("to make it easier", "As written it would be"))
+      expect(File.read("a-plan.yml")).to(include("difficulty: 1"))
+      expect(run("a.mid", "--highlight", "3-4", "--highlight", "7", "-o", "easy.txt")[1]).to(
+        include("the high point: measures 3-4, 7.", "a-plan.yml asks for difficulty 1.")
+      )
+    end
+  end
+
+  it "compares tabs in numbers and in a picture" do
+    make("a.mid", guitar, "-o", "a.json") do |status, _|
+      expect(status).to(eq(0))
+      status, printed, = run("compare", "a.json", "a.json", "-o", "both.svg")
+      expect([status, printed.scan(/hands \d/).size]).to(eq([0, 2]))
+      expect(File.read("both.svg")).to(start_with("<svg"))
+      expect(run("compare", "missing.json").last).to(include("no such file"))
     end
   end
 
@@ -212,20 +188,69 @@ RSpec.describe Mertz::CLI do
     %w[blend C],
     ["missing.mid", "-o", "a.docx"]
   ].each do |words|
-    it "compares tabs in numbers and in a picture" do
-      make("a.mid", guitar, "-o", "a.json") do |status, _|
-        expect(status).to(eq(0))
-        status, printed, = run("compare", "a.json", "a.json", "-o", "both.svg")
-        expect([status, printed.scan(/hands \d/).size]).to(eq([0, 2]))
-        expect(File.read("both.svg")).to(start_with("<svg"))
-        expect(run("compare", "missing.json").last).to(include("no such file"))
-      end
-    end
-
     it "explains what is wrong with #{words.join(" ").inspect}" do
       status, _, problem = run(*words)
       expect(status).to(eq(1))
       expect(problem).not_to(be_empty)
+    end
+  end
+
+  {
+    ["cut.mid"] => /cut short/,
+    ["closed.mid"] => /\Aclosed\.mid: Permission denied\n\z/,
+    ["a.mid", "-o", "nowhere/a.pdf"] => /there is no folder nowhere/,
+    ["a.mid", "-o", "closed.mid"] => /may not write there/,
+    ["a.mid", "-o", "a.mid"] => /a\.mid is what this is made from/,
+    ["a.mid", "-o", "folder.txt"] => /it is a folder/,
+    %w[audit a.mid] => /not readable as MusicXML/,
+    %w[compare a.mid] => /isn't a tab/,
+    %w[compare other.json] => /isn't a tab/,
+    %w[compare other.json -o both.pdf] => /use one of \.svg/,
+    %w[check a.mid --against a.mid] => /no text tab/,
+    ["bass", :minuet, "-o", "bass.pdf"] => /use one of \.musicxml \.xml/,
+    ["bass", :minuet, "-o", "a.xml", "-o", "b.xml"] => /one score/,
+    ["bass", :minuet, "-o", :minuet] => /would be lost/,
+    ["fill", :minuet, "--rhythm", "waltz"] => /--rhythm can be block/,
+    ["chrods", :minuet] => /Did you mean mertz chords/,
+    ["scan.pdf"] => /MIDI files.*MusicXML scores.*recordings/,
+    ["--odd"] => /Name a song too/
+  }.each do |words, problem|
+    it "says in a line why it can't do #{words.join(" ")}" do
+      in_folder do |folder|
+        Dir.chdir(folder) do
+          %w[a.mid closed.mid].each { |name| File.binwrite(name, guitar) }
+          File.chmod(0, "closed.mid")
+          File.binwrite("cut.mid", guitar[0, guitar.size / 2])
+          File.write("other.json", "{\"a\": 1}")
+          File.write("scan.pdf", "%PDF")
+          Dir.mkdir("folder.txt")
+          FileUtils.cp(minuet, "minuet.musicxml")
+          status, printed, said = run(*words.map { |word| word == :minuet ? "minuet.musicxml" : word })
+          expect([status, printed, said.lines.size]).to(eq([1, "", 1]))
+          expect(said).to(match(problem))
+          expect(File.binread("a.mid")).to(eq(guitar))
+        end
+      end
+    end
+  end
+
+  it "stops without a word when somebody stops it" do
+    allow(Mertz::Source).to(receive(:open).and_raise(Interrupt))
+    make("a.mid", guitar) { |status, printed| expect([status, printed]).to(eq([130, ""])) }
+  end
+
+  it "says what is wrong even when Ruby's warnings are off" do
+    before, $VERBOSE = $VERBOSE, nil
+    expect(run("nosuch.mid").last).to(include("nosuch.mid is not a file"))
+  ensure
+    $VERBOSE = before
+  end
+
+  it "counts one thing as one" do
+    in_folder do |folder|
+      midi = File.join(folder, "a.mid")
+      File.binwrite(midi, midi_of([[0, 48, 60]]))
+      expect(run("check", midi)[1]).to(include("0 doubts about 1 note."))
     end
   end
 end

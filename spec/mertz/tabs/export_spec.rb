@@ -122,6 +122,16 @@ module Mertz
           expect { Export.check(["a.mp3"]) }.to raise_error(Error, /lame or ffmpeg/)
         end
 
+        it "says beforehand where it can't write" do
+          in_folder do |folder|
+            Dir.mkdir(File.join(folder, "tab.txt"))
+            Dir.mkdir(File.join(folder, "closed"), 0o500)
+            expect { Export.check([File.join(folder, "no", "a.txt")]) }.to raise_error(Error, /no folder/)
+            expect { Export.check([File.join(folder, "tab.txt")]) }.to raise_error(Error, /is a folder/)
+            expect { Export.check([File.join(folder, "closed", "a.txt")]) }.to raise_error(Error, /may not write/)
+          end
+        end
+
         it "refuses other extensions" do
           expect { Export.check(["a.docx"]) }.to raise_error(Error, /use one of/)
         end

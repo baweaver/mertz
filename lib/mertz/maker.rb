@@ -13,31 +13,21 @@ module Mertz
     MOST_LOST = 0.01
     MOST_HIGH = 0.03
 
-    # How hard the music is as it was written, once there is a tab. Nil when following a plan.
-    sig { returns(T.nilable(Grading::Natural)) }
-    attr_reader :natural
+    # What there is to say about a tab besides the tab.
+    class Found < T::Struct
+      prop :natural, T.nilable(Grading::Natural)
+      prop :easy_enough, T::Boolean, default: true
+      prop :highlights, T::Array[T::Range[Integer]], default: []
+      prop :slower, T.nilable(Float)
+      prop :draft, T.nilable(String)
+    end
 
-    # Whether the tab is as easy as was asked.
-    sig { returns(T::Boolean) }
-    attr_reader :easy_enough
-
-    # The measures that were allowed to be harder, because they matter most.
-    sig { returns(T::Array[T::Range[Integer]]) }
-    attr_reader :highlights
-
-    # How much slower to play it to stay under the ceiling, as a share of its tempo, or nil
-    # if it is easy enough or nothing helps.
-    sig { returns(T.nilable(Float)) }
-    attr_reader :slower
-
-    # The plan that was drafted for the music, or nil if it needed none.
-    sig { returns(T.nilable(String)) }
-    attr_reader :draft
-
-    # pickup overrules what the source says. difficulty is the hardest the tab may be, from
-    # 1 to 10, and tune is where the tune is, to keep it whole over a ringing bass. Both overrule
-    # the plan. highlights are measures that may be harder. Without them Mertz looks for the high
-    # point itself.
+    # A tune is arranged without the plan. Every other setting that is given takes the place of what the plan
+    # says, and the rest of it stays. bpm is one tempo for the whole piece, and difficulty the hardest the tab may be, from
+    # 1 to 10. tune is where the tune is, to keep it whole over a ringing bass. highlights are measures that may be
+    # harder. Without them Mertz looks for the high point itself.
+    #
+    # Raises if the music has no such measures, or the pickup is too long for it.
     sig do
       params(
         source: Source,
@@ -46,6 +36,7 @@ module Mertz
         transpose: T.nilable(T.any(Integer, String)),
         capo: Integer,
         pickup: T.nilable(Float),
+        bpm: T.nilable(Float),
         difficulty: T.nilable(Integer),
         highlights: T.nilable(T::Array[T::Range[Integer]]),
         tune: T.nilable(Symbol),
@@ -61,40 +52,66 @@ module Mertz
       transpose: nil,
       capo: 0,
       pickup: nil,
+      bpm: nil,
       difficulty: nil,
       highlights: nil,
       tune: nil,
       tremolo: nil,
       harmonics: false
     )
-      @source = source
-      @plan = plan
+      @source = T.let(at_tempo(source, bpm:), Source)
       @tuning = tuning
       @transpose = transpose
       @capo = capo
-      # Tremolo needs to know what the tune is.
-      @tune = T.let(tune || source.tune || (:top if tremolo && !plan), T.nilable(Symbol))
+      @tune = T.let(tune || source.tune || usual_tune(tremolo, plan:), T.nilable(Symbol))
+      plan = overruled(plan, tune:, pickup:, bpm:)
       @finish = T.let(Arranging::Finishing::Finish.new(tremolo:, harmonics:), Arranging::Finishing::Finish)
-      @pickup = T.let(pickup || source.pickup, Float)
+      # A plan has the pickup that was asked for by now.
+      @pickup = T.let(plan&.pickup || pickup || source.pickup, Float)
       @difficulty = T.let(difficulty || plan&.difficulty, T.nilable(Integer))
       @wanted = T.let(highlights || plan&.passages, T.nilable(T::Array[T::Range[Integer]]))
-      @highlights = T.let([], T::Array[T::Range[Integer]])
-      @draft = T.let(nil, T.nilable(String))
-      @slower = T.let(nil, T.nilable(Float))
-      @natural = T.let(nil, T.nilable(Grading::Natural))
-      @easy_enough = T.let(true, T::Boolean)
+      @plan = T.let(plan, T.nilable(Arranging::Piano::Plan))
+      @found = T.let(Found.new, Found)
+      check_places
     end
 
+    # How hard the music is as it was written, once there is a tab. Nil when following a plan.
+    sig { returns(T.nilable(Grading::Natural)) }
+    def natural = @found.natural
+
+    # Whether the tab is as easy as was asked.
+    sig { returns(T::Boolean) }
+    def easy_enough = @found.easy_enough
+
+    # The measures that were allowed to be harder, because they matter most.
+    sig { returns(T::Array[T::Range[Integer]]) }
+    def highlights = @found.highlights
+
+    # How much slower to play it to stay under the ceiling, as a share of its tempo, or nil
+    # if it is easy enough or nothing helps.
+    sig { returns(T.nilable(Float)) }
+    def slower = @found.slower
+
+    # The plan that was drafted for the music, or nil if it needed none.
+    sig { returns(T.nilable(String)) }
+    def draft = @found.draft
+
+    # Whether it goes by the plan that it was given.
+    sig { returns(T::Boolean) }
+    def follows_plan? = !@plan.nil?
+
+    # Made the first time, and then remembered.
     sig { returns(Tabs::Tab) }
-    def tab = @finish.call(eased(made))
+    def tab = @tab ||= T.let(@finish.call(eased(made)), T.nilable(Tabs::Tab))
 
     # Name => tab, for players of different levels.
     sig { returns(T::Hash[Symbol, Tabs::Tab]) }
     def levels
+      full = made
       tabs = Arranging::Simplifying::Levels
-        .new(made, highlights: @wanted, most: Grading::Demand.new(song).ceiling, keep_height: keep_height?)
+        .new(full, highlights: @wanted, most: Grading::Demand.new(song).ceiling, keep_height: keep_height?)
         .call
-      tabs.to_h { |name, tab| [name, @finish.call(tab, easy: name == :easy)] }
+      tabs.to_h { |name, tab| [name, @finish.call(moved_like(full, tab), easy: name == :easy)] }
     end
 
     # Measures => tab, for the longest parts that are easy enough. They come from the full
@@ -107,31 +124,102 @@ module Mertz
         parts = Teaching::Segments.new(Arranging::Simplifying::Levels.new(full, highlights: []).main).call
       end
 
-      parts.transform_values { |tab| @finish.call(tab) }
+      parts.transform_values { |tab| @finish.call(moved_like(full, tab)) }
     end
 
     # The music for two guitars. Each part is under the ceiling, or thinned like the main
     # version of a solo if there is none.
     sig { returns(T::Array[Tabs::Tab]) }
     def duet
+      refuse_capo
       transpose = @transpose || Arranging::Converter::AUTO
       reducer.duet(tuning: @tuning, transpose:).map do |tab|
         easier = @difficulty ? eased(tab) : Arranging::Simplifying::Levels.new(tab, highlights: @wanted).main
-        @finish.call(easier)
+        @finish.call(moved_like(tab, easier))
       end
     end
 
     private
 
+    # The tuning and the semitones that somebody asked for, if they did.
+    sig { returns({tuning: T.nilable(String), transpose: T.nilable(Integer)}) }
+    def asked
+      transpose = @transpose
+      {
+        tuning: (@tuning unless @tuning == Arranging::Converter::AUTO),
+        transpose: (transpose if transpose.is_a?(Integer))
+      }
+    end
+
+    # The plan with what was asked for in it, or none for a tune.
+    sig do
+      params(
+        plan: T.nilable(Arranging::Piano::Plan),
+        tune: T.nilable(Symbol),
+        pickup: T.nilable(Float),
+        bpm: T.nilable(Float)
+      )
+        .returns(T.nilable(Arranging::Piano::Plan))
+    end
+    def overruled(plan, tune:, pickup:, bpm:)
+      return if plan.nil? || tune
+
+      plan = plan.overruled(**asked, bpm:)
+      pickup ? plan.with_pickup(pickup, song: @source.song) : plan
+    end
+
+    # Tremolo needs to know what the tune is.
+    sig { params(tremolo: T.nilable(String), plan: T.nilable(Arranging::Piano::Plan)).returns(T.nilable(Symbol)) }
+    def usual_tune(tremolo, plan:) = tremolo && !plan ? :top : nil
+
+    # What was heard in a recording was counted at its tempo already.
+    sig { params(source: Source, bpm: T.nilable(Float)).returns(Source) }
+    def at_tempo(source, bpm:) = bpm && !source.heard ? source.at_tempo(bpm) : source
+
+    sig { void }
+    def check_places
+      _, beats, beat_type = @source.song.meters.first || Songs::Midi::DEFAULT_METER
+      longest = BAR.fdiv(BEAT) * beats / beat_type
+      if @pickup.negative? || @pickup > longest
+        raise(
+          Error,
+          "A pickup is no longer than a measure, which has #{longest.to_s.delete_suffix(".0")} quarter notes here"
+        )
+      end
+
+      last = @source.measures(pickup: @pickup).fetch(-1).number
+      missing = @wanted&.find { |numbers| numbers.begin > last } or return
+      raise Error, "There are no measures #{Arranging::Piano::Plan.place_of(missing)}. The last one is #{last}."
+    end
+
+    # The arrangers have no capo.
+    sig { void }
+    def refuse_capo
+      return if @capo.zero?
+
+      raise(
+        Error,
+        "--capo only goes with music that is played as it is written, and this has to be arranged. " \
+          "Leave it out, or use --transpose to change the key."
+      )
+    end
+
+    # Making a tab easier forgets how far the music was moved.
+    sig { params(tab: Tabs::Tab, easier: Tabs::Tab).returns(Tabs::Tab) }
+    def moved_like(tab, easier) = easier.transposed(by: tab.result.transpose)
+
     sig { returns(Tabs::Tab) }
     def made
-      return follow(@plan) if @plan
+      plan = @plan
+      refuse_capo if plan || (@tune && @tune != :found)
+      return follow(plan) if plan
 
       written = as_written
-      @natural = Grading::Natural.of(written)
+      @found.natural = Grading::Natural.of(written)
       # Nobody has to find the tune of what is guitar music already.
       return written if @tune == :found ? for_guitar?(written) : @tune.nil? && fits?(written)
 
+      refuse_capo
       @tune ? solo : arranged || written
     end
 
@@ -157,24 +245,24 @@ module Mertz
     sig { params(tab: Tabs::Tab).returns(Tabs::Tab) }
     def eased(tab)
       ceiling = @difficulty or return tab
-      @highlights = @wanted || [Arranging::Simplifying::Climax.new(tab).measures].compact
+      @found.highlights = @wanted || [Arranging::Simplifying::Climax.new(tab).measures].compact
       simplifier = Arranging::Simplifying::Simplifier.new(
         tab,
         ceiling:,
-        highlights: @highlights,
+        highlights:,
         keep_height: keep_height?
       )
       easier = simplifier.call
-      @easy_enough = simplifier.strain(easier).round <= ceiling
-      @slower = simplifier.tempo_for(easier) unless @easy_enough
-      @draft = note_highlights(@draft) if @draft
-      easier
+      @found.easy_enough = simplifier.strain(easier).round <= ceiling
+      @found.slower = simplifier.tempo_for(easier) unless easy_enough
+      @found.draft = draft&.then { |text| note_highlights(text) }
+      moved_like(tab, easier)
     end
 
     # Adds what was found to the plan, so that a person can change it.
     sig { params(draft: String).returns(String) }
     def note_highlights(draft)
-      places = @highlights.map { |numbers| Arranging::Piano::Plan.place_of(numbers) }
+      places = highlights.map { |numbers| Arranging::Piano::Plan.place_of(numbers) }
       draft + YAML.dump("highlights" => places).delete_prefix("---\n")
     end
 
@@ -196,10 +284,10 @@ module Mertz
     sig { returns(T.nilable(Tabs::Tab)) }
     def arranged
       text = Arranging::Piano::PlanDraft
-        .new(song, title: @source.title, pickup: @pickup, difficulty: @difficulty)
+        .new(song, title: @source.title, pickup: @pickup, difficulty: @difficulty, **asked)
         .to_s
       tab = follow(Arranging::Piano::Plan.parse(text))
-      @draft = text
+      @found.draft = text
       tab
     rescue Error
       nil
@@ -256,7 +344,11 @@ module Mertz
     end
   end
 
-  # A guitar tab from any music: a file or a web address in, a Tabs::Tab out.
-  sig { params(name: String).returns(Tabs::Tab) }
-  def self.tab(name) = Maker.new(Source.open(name)).tab
+  # A guitar tab from any music: a file or a web address in, a Tabs::Tab out. options are those of
+  # Maker, such as difficulty: 4.
+  sig { params(name: T.any(String, Pathname), options: T.untyped).returns(Tabs::Tab) }
+  def self.tab(name, **options)
+    source = Source.open(name.to_s, bpm: options[:bpm])
+    T.unsafe(Maker).new(source, **options).tab
+  end
 end

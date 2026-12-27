@@ -26,6 +26,11 @@ module Mertz
         expect(Dynamics.changes(soft, scale: Dynamics::USUAL)).to eq([[0, "pp"]])
       end
 
+      it "copes with the thousands of accents that an orchestra may have" do
+        struck = Array.new(20_000) { |beat| [beat * BEAT, beat.even? ? 33 : 112] }
+        expect(Dynamics.changes(struck, scale: Dynamics::USUAL).size).to(eq(1))
+      end
+
       it "ignores the notes that LilyPond leaves unmarked" do
         expect(changes(90, 101, 53, scale: Dynamics::LILYPOND)).to(
           eq(

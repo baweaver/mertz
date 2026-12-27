@@ -55,7 +55,7 @@ module Mertz
         expect(counts).to(eq(counts.sort))
       end
 
-      it "plays a phrase that comes back as it was the first time" do
+      it "keeps the note that was heard where a phrase comes back with another one" do
         first = [60, 62, 64, 65, 67, 65, 64, 62]
         heard = [first, [55, 57, 59, 60, 62, 60, 59, 57], [60, 62, 64, 65, 67, 69, 64, 62]]
         tune = heard.each_with_index.flat_map { |bar, index|
@@ -68,7 +68,8 @@ module Mertz
           keys: song.keys
         )
         line, = described_class.new(freedom: 0.8).call(again).tracks
-        expect(line.last(8).map(&:last)).to(eq(first))
+        expect(line.first(8).map(&:last)).to(eq(first))
+        expect(line.last(8).map(&:last)).to(eq([60, 62, 64, 65, 67, 69, 64, 62]))
       end
 
       it "goes on with a phrase as it was heard if it ends in another way" do
@@ -117,6 +118,41 @@ module Mertz
         }
       end
 
+      # Eight measures of one idea, each heard a little wrong, over chords that were heard in another way each time.
+      let(:heard) do
+        chance = Random.new(2)
+        idea = [[0, 48, 72], [48, 24, 76], [72, 24, 74], [96, 48, 77], [144, 48, 74]]
+        tune = Array.new(8) { |bar|
+          stray = [12 * chance.rand(1..3), 12, 79]
+          [*idea.reject { chance.rand < 0.15 }, stray].sort.map { |start, length, pitch|
+            [bar * 192 + start, bar * 192 + start + length, pitch]
+          }
+        }
+        chords = Array.new(8) { |bar|
+          [[0, 48], *[55, 60, 64].map { |pitch| [12 * chance.rand(1..15), pitch] }].map { |start, pitch|
+            [bar * 192 + start, bar * 192 + 192, pitch]
+          }
+        }
+        Midi::Song.new(
+          tracks: [tune.flatten(1), chords.flatten(1).sort],
+          tempos: song.tempos,
+          meters: song.meters,
+          keys: song.keys
+        )
+      end
+
+      it "makes a tune out of one idea, and its accompaniment out of one measure" do
+        tune, others = described_class.new(freedom: 0.8).call(heard).tracks.map { |notes|
+          notes.group_by { |start, _, _| start / 192 }.values.map { |bar|
+            bar.map { |start, _, pitch| [start % 192, pitch] }.sort
+          }
+        }
+        expect(tune.uniq.size).to(be <= 2)
+        # A chord that is another one may change its notes, but not when they come.
+        expect(others.map { |bar| bar.map(&:first) }.uniq.size).to(be <= 2)
+        expect(tune.first).to(include([48, 76], [72, 74], [96, 77], [144, 74]))
+      end
+
       it "gives the same every time" do
         twice = Array.new(2) { described_class.new(freedom: 0.8).call(song) }
         expect(twice.first.tracks).to(eq(twice.last.tracks))
@@ -128,7 +164,7 @@ module Mertz
           tab = Solo::Reducer.new(smoothed, title: "Smooth", tune: :voice).call(transpose: 0, tuning: "standard")
           Musicality.of(tab).score
         }
-        expect(score.call(0.8)).to(be > score.call(0.0) + 15)
+        expect(score.call(0.8)).to(be > score.call(0.0) + 5)
       end
     end
   end

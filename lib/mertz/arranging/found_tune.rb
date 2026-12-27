@@ -21,23 +21,32 @@ module Mertz
       # In ticks: how long two notes may sound together when one follows the other.
       LOOSE = 6
 
-      # The same song with the tune as its first part, and all the rest as the second.
+      # The same song with the tune as its first part, and all the rest as the second. A note that comes
+      # between all the others isn't the tune.
       sig { params(song: Midi::Song).returns(Midi::Song) }
       def self.split(song)
-        spans = Midi.quantise(song.notes).first.sort
-        measures = Measure.count(song.meters, finish: spans.map { |_, stop, _| stop }.max || 0)
-        places = LeadVoice.new(spans, measures:, bonus: worth(spans)).places.to_set
+        all = Midi.quantise(song.notes).first.sort
+        pedals = Pedals.in(all)
+        repeated, spans = all.partition { |start, _, pitch| pedals.include?([start, pitch]) }
+        places = places_in(spans, meters: song.meters)
         tune, others = spans.each_with_index.partition { |_, index| places.include?(index) }.map { |list|
           list.map(&:first)
         }
         Midi::Song.new(
-          tracks: [T.must(tune), T.must(others)],
+          tracks: [T.must(tune), [*T.must(others), *repeated].sort],
           tempos: song.tempos,
           meters: song.meters,
           dynamics: [song.dynamics_of],
           words: song.words,
           keys: song.keys
         )
+      end
+
+      # The places of the tune among the notes.
+      sig { params(spans: T::Array[Span], meters: T::Array[[Integer, Integer, Integer]]).returns(T::Set[Integer]) }
+      def self.places_in(spans, meters:)
+        measures = Measure.count(meters, finish: spans.map { |_, stop, _| stop }.max || 0)
+        LeadVoice.new(spans, measures:, bonus: worth(spans)).places.to_set
       end
 
       # What each note is worth for where it lies. spans are in order of time, and then of height.

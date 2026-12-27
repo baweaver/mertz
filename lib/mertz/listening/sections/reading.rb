@@ -37,10 +37,15 @@ module Mertz
           new(recognizer.frames(recording), loudness: Loudness.of(recording), beside: other)
         end
 
-        # Without loudness there are no dynamics. beside is another recording of the same song,
+        # Without loudness there are no dynamics. certain says that every note was heard as it was played, and
+        # needs no other measure to vouch for it. beside is another recording of the same song,
         # which can confirm what is only played once.
-        sig { params(frames: T::Array[Frame], loudness: T.nilable(Loudness), beside: T.nilable(Ear)).void }
-        def initialize(frames, loudness: nil, beside: nil)
+        sig {
+          params(frames: T::Array[Frame], loudness: T.nilable(Loudness), beside: T.nilable(Ear), certain: T::Boolean)
+            .void
+        }
+        def initialize(frames, loudness: nil, beside: nil, certain: false)
+          @certain = certain
           @loudness = loudness
           @ear = T.let(Ear.new(frames), Ear)
           pulse = Pulse.new(@ear)
@@ -50,6 +55,10 @@ module Mertz
           @grid = T.let(Grid.new(pulse.times, parts:), Grid)
           @strikes = T.let(Strikes.new(@ear, grid:, beside:), Strikes)
         end
+
+        # Whether every note was heard as it was played.
+        sig { returns(T::Boolean) }
+        def certain? = @certain
 
         sig { returns(Ear) }
         attr_reader :ear
@@ -63,7 +72,10 @@ module Mertz
         # After the measures that are alike have vouched for each other.
         sig { returns(T::Array[Struck]) }
         def notes
-          @notes ||= T.let(Passages.new(@ear, grid: @grid, strikes: @strikes).notes, T.nilable(T::Array[Struck]))
+          @notes ||= T.let(
+            @certain ? @strikes.notes : Passages.new(@ear, grid: @grid, strikes: @strikes).notes,
+            T.nilable(T::Array[Struck])
+          )
         end
 
         sig { returns(Key) }

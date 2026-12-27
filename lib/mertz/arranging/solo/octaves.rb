@@ -50,9 +50,16 @@ module Mertz
         # to go, or bury the tune. Without this one high passage pulls everything around it down.
         BURIED = 18.0
 
+        # What it costs that note if all of its accompaniment had to stay where it is, because it can't go
+        # any lower. Then the tune comes nearer to it.
+        SQUEEZED = 10.0
+
         # What it costs to change octave where a phrase starts, and elsewhere.
         AT_REST = 30.0
         ANYWHERE = 90.0
+
+        # How many times that for a tune that nobody sings. Each change breaks its line.
+        INSTRUMENT = 3.0
 
         sig {
           params(
@@ -133,10 +140,37 @@ module Mertz
           below = under(part)
           misfit = @tune.select { |note| part.cover?(note.start) }.sum(0.0) { |note|
             pitch = note.pitch + @shift + OCTAVE * to
+            next away(pitch, to:) if pedalled?(part)
+
             misfit(pitch, climax: @climax.cover?(note.start)) + buried(note.pitch, by: OCTAVE * to, below:)
           }
           moved = before == to ? changes : [*changes, [part.begin, to]]
           [cost + turn * (before - to).abs + misfit, moved]
+        end
+
+        # Whether a note comes between those of the tune, above it. Such a tune needs no room below.
+        sig { params(part: T::Range[Integer]).returns(T::Boolean) }
+        def pedalled?(part)
+          @pedals ||= T.let(
+            Pedals.in([*@tune, *@under].map(&:span)).select { |tick, pitch| above?(tick, pitch) }.map(&:first).sort,
+            T.nilable(T::Array[Integer])
+          )
+          first = @pedals.bsearch { |tick| tick >= part.begin }
+          !first.nil? && part.cover?(first)
+        end
+
+        # Whether it is at least as high as the note of the tune before it.
+        sig { params(tick: Integer, pitch: Integer).returns(T::Boolean) }
+        def above?(tick, pitch)
+          @at ||= T.let(@tune.map(&:start), T.nilable(T::Array[Integer]))
+          after = @at.bsearch_index { |start| start > tick } || @at.size
+          after.positive? && T.must(@tune[after - 1]).pitch <= pitch
+        end
+
+        # What it costs that kind of tune to leave the octave that it was written in, or the guitar.
+        sig { params(pitch: Integer, to: Integer).returns(Float) }
+        def away(pitch, to:)
+          UP_THE_NECK * OCTAVE * to.abs + TOO_LOW * [@lowest - pitch, 0].max + TOO_HIGH * [pitch - HIGH_TOP, 0].max
         end
 
         # The pitches of what accompanies a part, as they are written.
@@ -151,14 +185,18 @@ module Mertz
         def buried(pitch, by:, below:)
           return 0.0 if by >= 0 || below.empty? || @room.nil?
 
-          BURIED * below.count { |other| other < pitch && other >= pitch + by }.fdiv(below.size)
+          # It moves with the tune, unless that is below the guitar. Then it has to stay.
+          left = below.select { |other| other + @shift + by < @lowest }
+          over = left.count { |other| other < pitch && other >= pitch + by }
+          (BURIED * over + SQUEEZED * (left.size - over)) / below.size
         end
 
         # The first note from there on starts a phrase, or it doesn't.
         sig { params(tick: Integer).returns(Float) }
         def turn_at(tick)
           note = @tune.find { |one| one.start >= tick }
-          note.nil? || breaths.include?(note.start) ? AT_REST : ANYWHERE
+          price = note.nil? || breaths.include?(note.start) ? AT_REST : ANYWHERE
+          @room ? INSTRUMENT * price : price
         end
 
         sig { params(pitch: Integer, climax: T::Boolean).returns(Float) }

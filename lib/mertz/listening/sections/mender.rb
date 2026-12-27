@@ -22,10 +22,12 @@ module Mertz
         ROUNDS = 2
 
         # The song of a recording, mended until a tab of it sounds right, and then adapted as freely
-        # as freedom says.
+        # as freedom says. What is certain needs no mending.
         sig { params(reading: Reading, title: String, freedom: Float).returns(Arranging::Midi::Song) }
         def self.song_of(reading, title:, freedom: 0.0)
           first = reading.song
+          return Arranging::Smoothing.new(freedom:).call(first) if reading.certain?
+
           # A few notes more or less don't change the key.
           tuning, transpose = Arranging::Solo::Reducer.new(first, title:, tune: :line).setting
           mended = ROUNDS.times.reduce(first) do |song, _|

@@ -69,15 +69,29 @@ module Mertz
       end
 
       # Takes the shortest away until what is left has time to be heard. The last one lasts
-      # to the end.
+      # to the end. An orchestra may have thousands.
       sig { params(changes: T::Array[Change]).returns(T::Array[Change]) }
       def self.without_accents(changes)
-        lengths = Neighbors.in(changes).map { |one, following| following.first - one.first }
-        shortest = lengths.min
-        return changes if shortest.nil? || shortest >= SHORTEST
+        left = changes.dup
+        lengths = Neighbors.in(left).map { |one, following| following.first - one.first }
+        while (shortest = lengths.min) && shortest < SHORTEST
+          place = T.must(lengths.index(shortest))
+          take_away(place, left:, lengths:)
+          same = place.positive? && left.dig(place - 1, 1) == left.dig(place, 1)
+          take_away(place, left:, lengths:) if same
+        end
 
-        place = T.must(lengths.index(shortest))
-        without_accents(merged(changes.reject.with_index { |_, index| index == place }))
+        left
+      end
+
+      # The one before it lasts longer then, unless it was the last one.
+      sig { params(place: Integer, left: T::Array[Change], lengths: T::Array[Integer]).void }
+      def self.take_away(place, left:, lengths:)
+        left.delete_at(place)
+        return lengths.pop unless place < lengths.size
+
+        length = T.must(lengths.delete_at(place))
+        lengths[place - 1] = T.must(lengths[place - 1]) + length if place.positive?
       end
 
       sig { params(velocity: Integer, scale: T::Hash[String, Integer]).returns(String) }

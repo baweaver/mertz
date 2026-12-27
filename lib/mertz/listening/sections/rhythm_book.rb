@@ -87,30 +87,11 @@ module Mertz
         def chosen_for(indexes)
           tried = indexes.map { |index| T.must(@sure[index]).keys.sort }.uniq
           prices = tried.to_h { |rhythm| [rhythm, indexes.map { |index| price(index, rhythm:) }] }
-          book = book_of(prices, measures: indexes.size)
+          book = Arranging::ShortestList.of(prices, without: indexes.map { WITHOUT }, cost: NEW)
           indexes.each_with_index.to_h { |index, at|
             [index, T.must(book.min_by { |rhythm| prices.fetch(rhythm).fetch(at) })]
           }
         end
-
-        # Adds the rhythm that saves the most, for as long as that is more than it costs.
-        sig { params(prices: T::Hash[Rhythm, T::Array[Float]], measures: Integer).returns(T::Array[Rhythm]) }
-        def book_of(prices, measures:)
-          paid = T.let(Array.new(measures, WITHOUT), T::Array[Float])
-          book = T.let([], T::Array[Rhythm])
-          loop do
-            saved, best = (prices.keys - book)
-              .map { |rhythm| [saving(prices.fetch(rhythm), paid:), rhythm] }
-              .max_by(&:first)
-            break book if best.nil? || (saved.to_f <= NEW && book.any?)
-
-            book << best
-            paid = paid.zip(prices.fetch(best)).map { |now, new| [now, new.to_f].min }
-          end
-        end
-
-        sig { params(prices: T::Array[Float], paid: T::Array[Float]).returns(Float) }
-        def saving(prices, paid:) = paid.zip(prices).sum(0.0) { |now, new| [now - new.to_f, 0.0].max }
 
         # What a measure has to change to be in a rhythm.
         sig { params(index: Integer, rhythm: Rhythm).returns(Float) }

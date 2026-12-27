@@ -11,6 +11,10 @@ module Mertz
       # What stands out is a bass, many notes, another chord, or a long note. The last is a rule of how
       # we hear meter, number 5 of Lerdahl and Jackendoff's: a strong beat is where a long note starts.
       # https://en.wikipedia.org/wiki/Generative_theory_of_tonal_music
+      #
+      # Music also comes back after whole measures. How much a piece is like itself so many beats later told
+      # Shibata, Nakamura and Yoshii the meter of 97.5 songs in 100, where a model of rhythm knew 87.7.
+      # https://arxiv.org/abs/2008.12710
       class MeterJudge
         extend T::Sig
 
@@ -33,27 +37,28 @@ module Mertz
 
         # What each answer is worth: for each kind of accent the first beat, the others, and likeness.
         # Then slips, how far a beat and a measure are from their usual lengths, and what the meters
-        # are worth by themselves. Fitted to written pieces, in Corpus::Observations::Meters.
+        # are worth by themselves, and how much the music comes back after whole measures. Fitted to written pieces, in Corpus::Observations::Meters.
         WEIGHTS = T.let(
           [
-            1.096,
+            0.683,
             0.37,
-            0.897,
-            0.842,
-            0.467,
-            0.667,
-            0.984,
-            0.422,
-            0.659,
-            1.267,
-            0.546,
-            0.603,
-            -0.031,
-            -0.015,
-            -0.152,
-            0.377,
-            0.071,
-            -0.508
+            0.418,
+            0.57,
+            0.534,
+            0.321,
+            0.673,
+            0.542,
+            0.283,
+            0.949,
+            0.649,
+            0.301,
+            -0.014,
+            -0.022,
+            -0.53,
+            0.311,
+            -0.08,
+            -0.622,
+            1.644
           ].freeze,
           T::Array[Float]
         )
@@ -65,12 +70,17 @@ module Mertz
         BEAT = 0.55
         MEASURE = 2.0
 
+        # So many measures later the music is compared with itself.
+        LATER = T.let((1..4), T::Range[Integer])
+
         # Those that are worth something by themselves. 12/8 is what they are compared with.
         NAMES = T.let(%w[4/4 3/4 6/8].freeze, T::Array[String])
 
-        # length is that of a step, in seconds.
-        sig { params(accents: Accents, length: Float).void }
-        def initialize(accents, length:)
+        # length is that of a step, in seconds, and likeness how much the section is like itself after each
+        # number of steps.
+        sig { params(accents: Accents, length: Float, likeness: T::Array[Float]).void }
+        def initialize(accents, length:, likeness:)
+          @likeness = likeness
           @accents = accents
           @length = length
           @sum = T.let(accents.transpose.map { |step| step.sum(0.0) }, T::Array[Float])
@@ -105,7 +115,8 @@ module Mertz
             starts.each_cons(2).count { |one, other| T.must(other) - T.must(one) != meter.steps }.fdiv(starts.size),
             Math.log2(meter.beat * @length / BEAT) ** 2,
             Math.log2(meter.steps * @length / MEASURE) ** 2,
-            *NAMES.map { |name| name == meter.to_s ? 1.0 : 0.0 }
+            *NAMES.map { |name| name == meter.to_s ? 1.0 : 0.0 },
+            average(LATER.filter_map { |measures| @likeness[measures * meter.steps] })
           ]
         end
 

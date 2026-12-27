@@ -20,6 +20,7 @@ module Mertz
     #   Alignment finds the same place in two recordings, by their harmony
     #   Second    another recording of the same song, to confirm what was heard
     #   Reading   all of it, as a song with the tune in a part of its own
+    #   Performance  a MIDI file that somebody played in, as if it was heard
     #   Witness   whether something in a tab is in the recording
     #   Mender    puts right what sounds wrong in a tab, from the recording
     #   Likeness  how much of the recording a tab carries
@@ -38,6 +39,7 @@ require_relative "sections/meter_judge"
 require_relative "sections/grid"
 require_relative "sections/strikes"
 require_relative "sections/repeats"
+require_relative "sections/hearings"
 require_relative "sections/rhythm_book"
 require_relative "sections/passages"
 require_relative "sections/melody"
@@ -45,6 +47,7 @@ require_relative "sections/loudness"
 require_relative "sections/alignment"
 require_relative "sections/second"
 require_relative "sections/reading"
+require_relative "sections/performance"
 require_relative "sections/witness"
 require_relative "sections/mender"
 require_relative "sections/likeness"

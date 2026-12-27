@@ -62,7 +62,8 @@ module Mertz
           meter: [Integer, Integer],
           sections: T::Boolean,
           beside: T.nilable(String),
-          freedom: Float
+          freedom: Float,
+          piano: T::Boolean
         )
           .returns(Source)
       end
@@ -72,7 +73,8 @@ module Mertz
         meter: COMMON_TIME,
         sections: false,
         beside: nil,
-        freedom: Arranging::Smoothing::USUAL
+        freedom: Arranging::Smoothing::USUAL,
+        piano: false
       )
         unless File.file?(name) || name.match?(Listening::Recording::URL)
           raise Error, "#{name} is not a file or a web address"
@@ -80,12 +82,15 @@ module Mertz
 
         case File.extname(name).downcase
         when *MIDI
-          new(title: title_of(name), song: Arranging::Midi.read(File.binread(name)))
+          song = Arranging::Midi.read(File.binread(name))
+          sections ? played_in(name, song:) : new(title: title_of(name), song:)
         when *SCORES
           score = Score.new(name)
           song = Arranging::ScoreSong.from(score)
           new(title: title_of(name), song:, pickup: Arranging::ScoreSong.pickup(score))
         else
+          return of_piano(name, freedom:) if piano
+
           sections ? by_section(name, beside:, freedom:) : recording(name, bpm:, meter:)
         end
       end
@@ -106,6 +111,13 @@ module Mertz
         new(title: heard.title, song:, heard: true, guessed_bpm: (heard.bpm unless bpm))
       end
 
+      # Its notes are what somebody played, so nothing in it needs mending.
+      sig { params(name: String, song: Arranging::Midi::Song).returns(Source) }
+      def played_in(name, song:)
+        reading = Listening::Sections::Performance.read(song)
+        new(title: title_of(name), song: reading.song, heard: true, tune: :line)
+      end
+
       sig { params(name: String, beside: T.nilable(String), freedom: Float).returns(Source) }
       def by_section(name, beside:, freedom:)
         Listening::Setup.new.prepare(name)
@@ -114,8 +126,25 @@ module Mertz
           recording,
           beside: (Listening::Recording.load(beside) if beside)
         )
-        song = Listening::Sections::Mender.song_of(reading, title: recording.title, freedom:)
-        new(title: recording.title, song:, heard: true, tune: :line, reading:)
+        adapted(reading, title: recording.title, freedom:)
+      end
+
+      # A recording of a piano and nothing else.
+      sig { params(name: String, freedom: Float).returns(Source) }
+      def of_piano(name, freedom:)
+        Listening::Setup.new.prepare(name)
+        Listening::Piano::Files.new.prepare
+        recording = Listening::Recording.load(name, rate: Listening::Piano::RATE)
+        notes = Listening::Piano.new.call(recording.samples)
+        raise Error, "#{name}: no piano heard" if notes.empty?
+
+        adapted(Listening::Sections::Performance.of(notes), title: recording.title, freedom:)
+      end
+
+      sig { params(reading: Listening::Sections::Reading, title: String, freedom: Float).returns(Source) }
+      def adapted(reading, title:, freedom:)
+        song = Listening::Sections::Mender.song_of(reading, title:, freedom:)
+        new(title:, song:, heard: true, tune: :line, reading:)
       end
     end
 

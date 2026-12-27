@@ -89,14 +89,7 @@ module Mertz
           }
         end
 
-        private
-
-        sig { params(one: Integer, other: Integer).returns([Float, Integer]) }
-        def pair(one, other)
-          likeness, up = T.must(@pairs[[one, other].max])[[one, other].min] || [0.0, 0]
-          [likeness, one > other ? up : -up]
-        end
-
+        # How alike two measures are, from 0 to 1.
         sig { params(one: Integer, other: Integer).returns(Float) }
         def alike(one, other) = pair(one, other).first
 
@@ -107,6 +100,14 @@ module Mertz
             pair.all? { |at| at.between?(0, @bars.size - 1) }
           }
           both.sum(0.0) { |mine, theirs| alike(mine, theirs) } / both.size
+        end
+
+        private
+
+        sig { params(one: Integer, other: Integer).returns([Float, Integer]) }
+        def pair(one, other)
+          likeness, up = T.must(@pairs[[one, other].max])[[one, other].min] || [0.0, 0]
+          [likeness, one > other ? up : -up]
         end
 
         # How alike a partner has to be in this piece.

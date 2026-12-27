@@ -5,14 +5,23 @@ require "yaml"
 
 module Mertz
   module Arranging
-    # How much a tab sounds like music that somebody wrote, from 0 to 100. It knows nothing about
-    # beauty. It asks eighteen questions that written arrangements answer in one way and wrong
-    # ones in another, and an arrangement that does as well as half of those written gets 100 for
-    # it. More than that earns nothing, or the smoothest music would be the best, and it isn't.
+    # How much a tab sounds like music that somebody wrote, from 0 to 100. It knows nothing about beauty.
     #
-    # Of 28 questions, these are the ones that told 319 written arrangements from songs that were
-    # heard in recordings, or from the same arrangements after somebody damaged them.
-    # data/musicality.yml has what each is worth and where its scale starts and ends.
+    # Sources
+    # Every question has a name and says whose it is, in Heuristics.credits. Those about form are other
+    # people's, and each file in heuristics/ says how it works and why it was chosen.
+    #
+    # Method
+    # It asks questions that written arrangements answer in one way and wrong ones in another. Each has a scale: an
+    # arrangement that does as well as half of those written gets everything for it, and more earns nothing, or the
+    # smoothest music would be the best, and it isn't. The answers are weighed by how often each tells written music
+    # from the rest, and data/musicality.yml has the weights.
+    #
+    # Why it is like this
+    # No single question can be trusted, and neither can all of them. An arranger who knows them will learn to please
+    # them, and ours did: its adaptations got better marks and sounded worse. So no arrangement is made to please this.
+    # It is there to find mistakes. What tells 319 written arrangements from the same music with mistakes in it is
+    # whether a listener could know what comes next, and whether anything comes back.
     class Musicality
       extend T::Sig
 
@@ -50,9 +59,32 @@ module Mertz
       # What a question belongs to.
       PARTS = T.let(
         {
-          tune: %i[shapes steps no_wide_leaps no_hops register turns_back joined above room direction long_on_beats],
-          rhythm: %i[shared_rhythms like_before every_beat even no_stutters],
-          sound: %i[rings no_rubs]
+          form: %i[
+            auto_similarity
+            short_structure
+            middling_structure
+            long_structure
+            motifs_in_place
+            compression
+            familiar_chords
+            expectation
+          ],
+          tune: %i[
+            shapes
+            steps
+            no_wide_leaps
+            no_hops
+            register
+            turns_back
+            joined
+            above
+            room
+            direction
+            long_on_beats
+            zipf
+          ],
+          rhythm: %i[tune_rhythms grooving_similarity shared_rhythms like_before every_beat even no_stutters],
+          sound: %i[rings no_rubs pitch_clarity key_clarity scale_consistency]
         }.freeze,
         T::Hash[Symbol, T::Array[Symbol]]
       )
@@ -86,7 +118,7 @@ module Mertz
       sig { returns(Integer) }
       def score = worth(PARTS.values.flatten)
 
-      # The same for the tune, the rhythm and the sound.
+      # The same for the form, the tune, the rhythm and the sound.
       sig { returns(T::Hash[Symbol, Integer]) }
       def parts = PARTS.transform_values { |questions| worth(questions) }
 
@@ -97,9 +129,16 @@ module Mertz
       sig { returns(T::Hash[Symbol, Float]) }
       def answers
         @answers ||= T.let(
-          @tune.size < FEWEST ? {} : {**line, **voice, **rhythm, **sound},
+          @tune.size < FEWEST ? {} : {**line, **voice, **rhythm, **sound, **Heuristics.answers(@moments)},
           T.nilable(T::Hash[Symbol, Float])
         )
+      end
+
+      # From 0 to 100 for each question that was asked, the ones that count most first.
+      sig { returns(T::Hash[Symbol, Integer]) }
+      def by_question
+        asked = Musicality.scales.keys.select { |name| answers.key?(name) }
+        asked.sort_by { |name| -Musicality.scales.fetch(name).first }.to_h { |name| [name, worth([name])] }
       end
 
       private

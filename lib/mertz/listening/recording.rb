@@ -25,21 +25,21 @@ module Mertz
 
         # Takes a sound or video file, a web address, or a YouTube video's id. Only
         # fetch what you're allowed to copy.
-        sig { params(source: String).returns(Recording) }
-        def load(source)
-          return from_file(source) if File.file?(source)
-          return download(source) if source.match?(URL)
-          return download("https://www.youtube.com/watch?v=#{source}") if source.match?(VIDEO_ID)
+        sig { params(source: String, rate: Integer).returns(Recording) }
+        def load(source, rate: RATE)
+          return from_file(source, rate:) if File.file?(source)
+          return download(source, rate:) if source.match?(URL)
+          return download("https://www.youtube.com/watch?v=#{source}", rate:) if source.match?(VIDEO_ID)
 
           raise Error, "#{source}: no such file, and not a web address"
         end
 
         private
 
-        sig { params(path: String, title: String).returns(Recording) }
-        def from_file(path, title: File.basename(path, ".*"))
+        sig { params(path: String, rate: Integer, title: String).returns(Recording) }
+        def from_file(path, rate:, title: File.basename(path, ".*"))
           arguments = ["-loglevel", "error", "-i", path]
-          arguments += ["-ac", "1", "-ar", RATE.to_s, "-f", "f32le", "-"]
+          arguments += ["-ac", "1", "-ar", rate.to_s, "-f", "f32le", "-"]
           sound = Programs.run("ffmpeg", arguments, purpose: "read the recording")
           samples = T.cast(sound.unpack("e*"), T::Array[Float])
           raise Error, "#{path}: there is no sound in it" if samples.empty?
@@ -47,8 +47,8 @@ module Mertz
           new(title:, samples:)
         end
 
-        sig { params(address: String).returns(Recording) }
-        def download(address)
+        sig { params(address: String, rate: Integer).returns(Recording) }
+        def download(address, rate:)
           Dir.mktmpdir("mertz") do |folder|
             arguments = ["--no-playlist", "--quiet", "--format", "bestaudio/best"]
             arguments += ["--no-simulate", "--print", "title"]
@@ -56,6 +56,7 @@ module Mertz
             title = Programs.run("yt-dlp", arguments, purpose: "download the recording")
             from_file(
               T.must(Dir[File.join(folder, "sound.*")].first),
+              rate:,
               title: title.force_encoding(Encoding::UTF_8).strip
             )
           end

@@ -20,6 +20,8 @@ end
 
 require_relative "listening/recording"
 require_relative "listening/recognizer"
+require_relative "listening/fourier"
+require_relative "listening/piano"
 require_relative "listening/note_finder"
 require_relative "listening/beat_finder"
 require_relative "listening/phrasing"

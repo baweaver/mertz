@@ -548,8 +548,7 @@ module Corpus
       end
     end
 
-    # Written arrangements, heard ones, and written ones that were damaged, by the questions of
-    # Musicality.
+    # Written arrangements, and the same ones with mistakes in them, by the questions of Musicality.
     module Arrangements
       extend T::Sig
 
@@ -574,13 +573,13 @@ module Corpus
       sig { params(name: Symbol).returns(T::Array[Float]) }
       def self.scale(name)
         rows = Observations.read("arrangements").group_by { |row| row[:kind] }
-        written, heard, damaged = %w[written heard damaged].map { |kind|
+        written, *others = %w[written damaged].map { |kind|
           rows.fetch(kind).map { |row| row[name].to_f }
         }
-        written, heard, damaged = T.must(written), T.must(heard), T.must(damaged)
-        told = (Observations.told_apart(written, heard) + Observations.told_apart(written, damaged)) / 2
+        written = T.must(written)
+        told = others.sum(0.0) { |list| Observations.told_apart(written, list) } / others.size
         lowest = written.sort[(written.size * LOWEST).floor].to_f
-        none = [Observations.middle(heard), Observations.middle(damaged), lowest].min.to_f
+        none = [*others.map { |list| Observations.middle(list) }, lowest].min.to_f
         [[(told - 0.5) * 2, LEAST].max, none, Observations.middle(written)]
       end
     end

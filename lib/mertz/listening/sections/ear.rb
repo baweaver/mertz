@@ -46,6 +46,7 @@ module Mertz
 
         sig { params(frames: T::Array[Frame]).void }
         def initialize(frames)
+          frames = evenly(frames)
           @size = T.let(frames.size, Integer)
           @onsets = T.let(by_pitch(frames.map(&:onsets)), T::Array[T::Array[Float]])
           @sounding = T.let(by_pitch(frames.map(&:sounding)), T::Array[T::Array[Float]])
@@ -140,6 +141,25 @@ module Mertz
         end
 
         private
+
+        # One frame for each step, whichever is nearest. The recognizer hears two seconds at a time, and where two
+        # stretches meet there is a bit more than a step's worth of them. Taken as they come, everything was a third
+        # of a second late after a minute.
+        sig { params(frames: T::Array[Frame]).returns(T::Array[Frame]) }
+        def evenly(frames)
+          first, last = frames.first, frames.last
+          return frames unless first && last
+
+          at = 0
+          (0..((last.time - first.time) / STEP).round).map do |row|
+            time = first.time + row * STEP
+            at += 1 while at + 1 < frames.size && nearer?(T.must(frames[at + 1]), T.must(frames[at]), time)
+            T.must(frames[at])
+          end
+        end
+
+        sig { params(one: Frame, other: Frame, time: Float).returns(T::Boolean) }
+        def nearer?(one, other, time) = (one.time - time).abs < (other.time - time).abs
 
         sig { params(rows: T::Array[T::Array[Float]]).returns(T::Array[T::Array[Float]]) }
         def by_pitch(rows)

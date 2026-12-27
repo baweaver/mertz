@@ -47,8 +47,6 @@ module Mertz
         call.flatten(1).group_by(&:first).transform_values { |notes| notes.map { |_, _, pitch| pitch % OCTAVE } }
       end
 
-      private
-
       # The lowest at each moment, unless a lower one still sounds.
       sig { returns(T::Array[Span]) }
       def bass
@@ -61,6 +59,7 @@ module Mertz
           low unless under
         end
       end
+
     end
   end
 end

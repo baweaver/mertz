@@ -58,6 +58,10 @@ module Mertz
         # one.
         SHORT = 0.25
 
+        # Steps after which a section may be like itself: more than a beat, and up to four measures.
+        FIRST = 5
+        LAST = 64
+
         sig { params(ear: Ear, pulse: Pulse).void }
         def initialize(ear, pulse:)
           @ear = ear
@@ -68,7 +72,7 @@ module Mertz
         def parts
           @pulse.sections.map do |section|
             accents = accents_of(section)
-            meter = MeterJudge.new(accents, length: section.length).call
+            meter = MeterJudge.new(accents, length: section.length, likeness: likeness_of(section)).call
             sum = accents.transpose.map { |step| step.sum(0.0) }
             Part.new(section:, meter:, bars: Barlines.new(sum, meter:).call)
           end
@@ -88,7 +92,37 @@ module Mertz
           [bass, many, changes(rows), rows.map { |row| length_at(row) }].map { |list| standard(list) }
         end
 
+        # How much a section is like itself after each number of steps, next to other numbers: the notes that
+        # are struck in both places, as a share of all of them.
+        sig { params(section: Pulse::Section).returns(T::Array[Float]) }
+        def likeness_of(section)
+          steps = struck_in(section)
+          sizes = steps.map { |notes| notes.values.sum(0.0) }
+          last = [LAST, steps.size / 2].min
+          return [] if last < FIRST
+
+          found = (FIRST..last).map { |later|
+            both = steps.zip(steps.drop(later)).first(steps.size - later).sum(0.0) { |one, other|
+              shared(one, T.must(other))
+            }
+            both / [sizes.sum(0.0), Float::EPSILON].max * steps.size / (steps.size - later)
+          }
+          [*Array.new(FIRST, 0.0), *standard(found)]
+        end
+
         private
+
+        # The notes that start on each step, and how clearly.
+        sig { params(section: Pulse::Section).returns(T::Array[T::Hash[Integer, Float]]) }
+        def struck_in(section)
+          T.must(@pulse.times[section.from...section.to]).map do |time|
+            row = @ear.row_at(time)
+            Ear::PITCHES.to_h { |pitch| [pitch, @ear.struck(pitch, row:)] }.select { |_, value| value > Ear::QUIET }
+          end
+        end
+
+        sig { params(one: T::Hash[Integer, Float], other: T::Hash[Integer, Float]).returns(Float) }
+        def shared(one, other) = one.sum(0.0) { |pitch, value| [value, other.fetch(pitch, 0.0)].min }
 
         # Of the longest note that starts there, in doublings.
         sig { params(row: Integer).returns(Float) }

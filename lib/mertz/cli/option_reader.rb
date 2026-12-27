@@ -128,12 +128,21 @@ module Mertz
         on.on("--harmonics", "play slow, high notes as harmonics") { @options.harmonics = true }
       end
 
-      # For recordings that aren't one guitar at one speed.
+      # What is playing in it.
       sig { params(on: OptionParser).void }
-      def recording_options(on)
+      def kinds_of_recording(on)
         on.on("--sections", "a recording of many instruments, or one that changes speed") {
           @options.sections = true
         }
+        on.on("--piano", "a recording of a piano and nothing else, which Mertz hears much better") {
+          @options.sections = @options.piano = true
+        }
+      end
+
+      # For recordings that aren't one guitar at one speed.
+      sig { params(on: OptionParser).void }
+      def recording_options(on)
+        kinds_of_recording(on)
         on.on("--beside RECORDING", "another recording of the same song, to confirm flourishes") { |name|
           @options.sections = true
           @options.beside = name
@@ -142,7 +151,7 @@ module Mertz
           .on(
             "--freedom N",
             Integer,
-            "from 0, true to the recording, to 10, true to the guitar; 8 unless you say"
+            "from 0, true to the recording, to 10, where a tune is written anew; 0 unless you say"
           ) { |freedom| @options.freedom = share_from(freedom) }
       end
 

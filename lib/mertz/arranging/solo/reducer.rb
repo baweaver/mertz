@@ -17,6 +17,10 @@ module Mertz
           T::Array[[Integer, Float]]
         )
 
+        # The same for a song that was already made for a guitar, and so has nothing in it to spare. What is
+        # between counts for as much as the bass, and then for less.
+        WHOLE = T.let([[3, 3.0], [3, 2.0], [3, 1.5], *FULLNESS].freeze, T::Array[[Integer, Float]])
+
         # Take the first that is no harder than this.
         PLAYABLE = 6.5
 
@@ -41,8 +45,11 @@ module Mertz
         STAYS = 15.0
         BASS_STRINGS = 3
 
-        sig { params(song: Midi::Song, title: String, tune: Symbol, pickup: Float).void }
-        def initialize(song, title:, tune: :top, pickup: 0.0)
+        # most is how hard it may be, for a song that was already made for a guitar.
+        sig { params(song: Midi::Song, title: String, tune: Symbol, pickup: Float, most: T.nilable(Float)).void }
+        def initialize(song, title:, tune: :top, pickup: 0.0, most: nil)
+          @fullness = T.let(most ? WHOLE : FULLNESS, T::Array[[Integer, Float]])
+          @most = T.let(most || PLAYABLE, Float)
           @piece = T.let(Piece.of(song, title:, tune:, pickup:), Piece)
           # A line that nobody sings stays high, though it is easier an octave lower.
           @high = T.let(tune == :line, T::Boolean)
@@ -87,9 +94,9 @@ module Mertz
         sig { params(attempt: Attempt).returns(Tab) }
         def fullest(attempt)
           tabs = T.let([], T::Array[Tab])
-          FULLNESS.each do |most, worth|
+          @fullness.each do |most, worth|
             tab = attempt.tab(most:, worth:)
-            return tab if tab.grade.strain <= PLAYABLE
+            return tab if tab.grade.strain <= @most
 
             tabs << tab
           end

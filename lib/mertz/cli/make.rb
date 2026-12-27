@@ -52,7 +52,8 @@ module Mertz
           meter: @options.meter,
           sections: @options.sections,
           beside: @options.beside,
-          freedom: @options.freedom
+          freedom: @options.freedom,
+          piano: @options.piano
         )
         bpm, measures, key = @options.bpm, @options.measures, @options.key
         source = source.at_tempo(bpm) if bpm && !source.heard
@@ -176,11 +177,21 @@ module Mertz
           "",
           odd.empty? ? "Nothing sounds odd." : "#{odd.size} places sound odd. Not every one is a mistake.",
           *odd.map(&:to_s),
-          "Musicality: #{Arranging::Musicality.of(tab)} of 100.",
+          *musicality(tab),
           ("It carries #{likeness} of 100 of the recording." if likeness),
           ("Signal to noise: #{Listening::Sections::Noise.new(tab, reading:)}." if reading),
           *(Listening::Sections::Contrast.new(tab, reading:).call if reading)
         ].compact
+      end
+
+      # The score, and what each question gave and whose it is.
+      sig { params(tab: Arranging::Tab).returns(T::Array[String]) }
+      def musicality(tab)
+        found = Arranging::Musicality.of(tab)
+        questions = found.by_question.map { |name, score|
+          format("  %3d  %s", score, Arranging::Heuristics.credits.fetch(name))
+        }
+        ["Musicality: #{found} of 100. By question, those that count most first:", *questions]
       end
 
       # For the main tab, or for each if they are all as important, such as the parts of a duet.

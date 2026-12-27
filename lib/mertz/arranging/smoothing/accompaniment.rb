@@ -70,12 +70,14 @@ module Mertz
             measures: T::Array[Measure],
             freedom: Float,
             character: Character,
-            lines: T::Array[Spans]
+            lines: T::Array[Spans],
+            heard: Spans
           )
             .void
         }
-        def initialize(notes, tune:, measures:, freedom:, character:, lines:)
+        def initialize(notes, tune:, measures:, freedom:, character:, lines:, heard:)
           @notes = notes
+          @heard = heard
           @tune = tune
           @measures = measures
           @freedom = freedom
@@ -90,7 +92,8 @@ module Mertz
         def call
           voices = VoiceLeading.new(@tune)
           chosen = @measures.zip(best_way).flat_map { |measure, choice| led(T.must(choice).notes, measure:, voices:) }
-          ringing(steady(clear(chosen.sort)))
+          few = Figures.new(chosen.sort, tune: @tune, heard: @heard, measures: @measures, freedom: @freedom).call
+          ringing(steady(clear(few.sort)))
         end
 
         private

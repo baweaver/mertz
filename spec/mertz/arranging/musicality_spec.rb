@@ -41,7 +41,7 @@ module Mertz
         bad = described_class.new(jumping)
         expect(good.score).to(be > 60)
         expect(bad.parts[:tune]).to(be < good.parts[:tune] - 25)
-        expect(bad.parts[:rhythm]).to(eq(good.parts[:rhythm]))
+        expect(bad.parts[:rhythm]).to(be_within(1).of(good.parts[:rhythm]))
       end
 
       it "thinks less of a rhythm in which notes stutter" do

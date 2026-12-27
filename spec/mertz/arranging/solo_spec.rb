@@ -53,6 +53,24 @@ module Mertz
         expect(line.min).to be >= 40
       end
 
+      it "lifts a bass to where the hand is, if it can't reach it under the tune" do
+        reach = Solo::Reach.new("standard")
+        expect([reach.both?(41, 74), reach.both?(53, 74), reach.both?(40, 74)]).to eq([false, true, true])
+        tune = Array.new(8) { |bar| [bar * BAR, (bar + 1) * BAR, 74] }
+        bass = Array.new(8) { |bar| [bar * BAR, (bar + 1) * BAR, 41] }
+        source = blank_song.with(tracks: [tune, bass])
+        tab = Solo::Reducer.new(source, title: "x", tune: :line).call(tuning: "standard", transpose: 0)
+        expect(tab.steps.map { |step| step.shape.pitches }.uniq).to eq([[53, 74]])
+      end
+
+      it "is as full as it may be hard, for a song that was made for a guitar" do
+        notes = -> (most) {
+          tab = Solo::Reducer.new(song, title: "x", tune: :voice, most:).call(tuning: "standard", transpose: 0)
+          tab.steps.sum { |step| step.shape.pitches.size }
+        }
+        expect(notes.call(5.0)).to be >= notes.call(nil)
+      end
+
       it "doesn't double a tune that is by itself" do
         tune = [67, 65, 64, 62].each_with_index.map { |pitch, index| [index * BEAT, (index + 1) * BEAT, pitch] }
         source = blank_song.with(tracks: [tune])
@@ -63,7 +81,14 @@ module Mertz
       it "keeps a dissonance next to its neighbor" do
         tune, *under = [67, 60, 59, 45].map { |pitch| Solo::Sounding.new(start: 0, stop: BAR, pitch:) }
         measures = Measure.count([[0, 4, 4]], finish: BAR)
-        support = Solo::Support.new([tune], played: [tune, *under], measures:, shift: 0, lowest: 40)
+        support = Solo::Support.new(
+          [tune],
+          played: [tune, *under],
+          measures:,
+          shift: 0,
+          lowest: 40,
+          reach: Solo::Reach.new("standard")
+        )
         expect(support.inner(most: 3).map { |note, _| note.pitch }).to contain_exactly(59, 60)
       end
 

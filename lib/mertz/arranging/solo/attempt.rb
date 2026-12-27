@@ -14,8 +14,11 @@ module Mertz
         const :voices, Voices
         const :measures, T::Array[Measure]
 
+        # What accompanies the tune, with chords that ring instead of being struck again.
+        const :played, Line
+
         # The inner voices that a demanding piece should keep.
-        const :lines, InnerLines::Names
+        const :lines, T::Array[T::Array[Span]]
 
         # Only an instrument's tune has a choice of where to lie.
         const :character, T.nilable(Character)
@@ -25,22 +28,29 @@ module Mertz
           voices = Voices.new(song, kind: tune)
           finish = [*voices.sung, *voices.played].map(&:stop).max || 0
           measures = Measure.count(song.meters, finish:, pickup: (pickup * BEAT).round)
+          played = Sustained.new(voices.played, tune: voices.tune, measures:).call
           new(
             song:,
+            played:,
             title:,
             pickup:,
             voices:,
             measures:,
-            lines: lines_of(song, voices:, measures:),
+            lines: lines_of(song, played:, tune: voices.tune, measures:),
             character: (Character.new(song, written: false) if tune == :line)
           )
         end
 
-        sig { params(song: Midi::Song, voices: Voices, measures: T::Array[Measure]).returns(InnerLines::Names) }
-        def self.lines_of(song, voices:, measures:)
-          sung = voices.tune.to_set { |note| [note.start, note.pitch] }
-          others = voices.played.map(&:span).reject { |start, _, pitch| sung.include?([start, pitch]) }
-          InnerLines.new(others.sort, count: Demand.new(song).lines, measures:).names
+        sig {
+          params(song: Midi::Song, played: Line, tune: Line, measures: T::Array[Measure]).returns(
+            T::Array[T::Array[Span]]
+          )
+        }
+        def self.lines_of(song, played:, tune:, measures:)
+          sung = tune.to_set { |note| [note.start, note.pitch] }
+          others = played.map(&:span).reject { |start, _, pitch| sung.include?([start, pitch]) }
+          lines = InnerLines.new(others.sort, count: Demand.new(song).lines, measures:)
+          [*lines.call.map(&:sort), lines.bass]
         end
       end
 
@@ -95,8 +105,6 @@ module Mertz
         sig { params(most: Integer, worth: Float).returns(Tab) }
         def tab(most:, worth:)
           lead = @tune.to_h { |note| [note.start, note.pitch] }
-          sung = lead.to_a.to_set
-          soft = prices(most:, worth:).reject { |strike, _| sung.include?(strike) }
           Converter
             .new(
               song_with([*@tune, *@support.bass, *@support.inner(most:).map(&:first)]),
@@ -106,12 +114,20 @@ module Mertz
             )
             .tab(
               tuning: @tuning,
-              constraints: Constraints.new(held: sung, tune: sung, soft:),
+              constraints: constraints(lead.to_a.to_set, soft: prices(most:, worth:)),
               markings: Markings.new(lead:, cues: @piece.song.cues, lines: lines(most:))
             )
         end
 
         private
+
+        # What has to stay, and what may go at a price.
+        sig { params(sung: T::Set[Strike], soft: T::Hash[Strike, Integer]).returns(Constraints) }
+        def constraints(sung, soft:)
+          soft = soft.reject { |strike, _| sung.include?(strike) }
+          voices = @support.voices.select { |strike, _| soft.key?(strike) }
+          Constraints.new(held: sung, tune: sung, soft:, voices:)
+        end
 
         # The notes between that belong to a voice of their own.
         sig { params(most: Integer).returns(T::Set[Strike]) }
@@ -133,9 +149,17 @@ module Mertz
 
         sig { returns(Support) }
         def supported
-          played = moved(@piece.voices.played)
-          lines = @piece.lines.transform_values { |names| names.map { |name| (name + @shift) % OCTAVE } }
-          Support.new(@tune, played:, measures: @piece.measures, shift: @shift, lowest: @lowest, lines:)
+          played = moved(@piece.played)
+          lines = @piece.lines.map { |line| line.map { |start, stop, pitch| [start, stop, pitch + @shift] } }
+          Support.new(
+            @tune,
+            played:,
+            measures: @piece.measures,
+            shift: @shift,
+            lowest: @lowest,
+            reach: Reach.new(@tuning),
+            lines:
+          )
         end
 
         sig { params(line: Line).returns(Line) }

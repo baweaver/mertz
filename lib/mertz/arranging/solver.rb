@@ -25,6 +25,10 @@ module Mertz
       # Notes that may be left out, at a price.
       const :soft, T::Hash[Strike, Integer], default: {}
 
+      # Note => the voice that it belongs to. A voice that sings should sing on, and one that is silent should stay so
+      # for a while.
+      const :voices, T::Hash[Strike, Integer], default: {}
+
       # The melody, whose string should keep ringing.
       const :tune, T::Set[Strike], factory: -> { Set.new }
 
@@ -69,6 +73,9 @@ module Mertz
 
       # How many places to try beyond the nearest hand position.
       FURTHEST = 3
+
+      # What it costs that a voice falls silent or comes back.
+      STUTTER = 15.0
 
       # Seconds since the last note, at the start of a piece.
       LONG_AGO = 10.0
@@ -126,6 +133,9 @@ module Mertz
         const :tune_string, T.nilable(Integer)
         const :tune_until, Integer, default: 0
         const :previous, T.nilable(Path)
+
+        # Voice => whether its last note was played.
+        prop :singing, T::Hash[Integer, T::Boolean], default: {}
       end
 
       # What a path looks like from the next moment.
@@ -415,15 +425,19 @@ module Mertz
         spare = spare_notes(tick, chord:)
         return following unless spare.size == chord.size && T.must(paths.first).step
 
-        # Or leave the whole moment out.
-        price = spare.sum { |pitch| @constraints.soft.fetch([tick, pitch]) }
-        skipping = paths.map do |path|
-          copy = path.dup
-          copy.total += price
-          copy
-        end
+        skipping = paths.map { |path| without(path, tick:, spare:) }
 
         Arranging.stable_sort_by(following + skipping, &:total).first(@beam)
+      end
+
+      # The path that leaves a whole moment out.
+      sig { params(path: Path, tick: Integer, spare: T::Array[Integer]).returns(Path) }
+      def without(path, tick:, spare:)
+        silent = voices_at(tick, ends: {})
+        copy = path.dup
+        copy.total += spare.sum { |pitch| @constraints.soft.fetch([tick, pitch]) } + stutter(path, silent)
+        copy.singing = path.singing.merge(silent)
+        copy
       end
 
       sig { params(path: Path, tick: Integer, chord: T::Hash[Integer, Integer]).returns(Approach) }
@@ -453,12 +467,14 @@ module Mertz
       end
       def arrivals_at(option, approaches:, tick:)
         own_cost = option.shape.cost + option.price
+        voices = voices_at(tick, ends: option.ends)
         best = T.let({}, T::Hash[T.nilable(Integer), [Float, Float, Approach]])
         approaches.each do |approach|
+          broken = stutter(approach.path, voices)
           landings(option.shape, approach:).each do |hand, cost|
-            total = approach.path.total + own_cost + cost
+            total = approach.path.total + own_cost + cost + broken
             known = best[hand]
-            best[hand] = [total, own_cost + cost, approach] if known.nil? || total < known.first
+            best[hand] = [total, own_cost + cost + broken, approach] if known.nil? || total < known.first
           end
         end
 
@@ -466,6 +482,22 @@ module Mertz
           step = Step.new(tick:, ends: option.ends, shape: option.shape, cost:)
           Path.new(total:, step:, octaved: option.octaved, hand:, previous: approach.path)
         end
+      end
+
+      # What it costs that voices start or stop.
+      sig { params(path: Path, voices: T::Hash[Integer, T::Boolean]).returns(Float) }
+      def stutter(path, voices)
+        STUTTER * voices.count { |voice, sung| path.singing.fetch(voice, sung) != sung }
+      end
+
+      # Voice => whether its note at a moment is one of these.
+      sig { params(tick: Integer, ends: T::Hash[Integer, Integer]).returns(T::Hash[Integer, T::Boolean]) }
+      def voices_at(tick, ends:)
+        @struck ||= T.let(
+          @constraints.voices.group_by { |(start, _), _| start },
+          T.nilable(T::Hash[Integer, T::Array[[Strike, Integer]]])
+        )
+        (@struck[tick] || []).to_h { |(_, pitch), voice| [voice, ends.key?(pitch)] }
       end
 
       # Where the hand could end up, and what getting there costs.
@@ -510,8 +542,7 @@ module Mertz
       sig { params(path: Path, tick: Integer).returns(Path) }
       def with_ringing(path, tick:)
         previous, step = T.must(path.previous), T.must(path.step)
-        ringing = previous.ringing.select { |_, stop| stop > tick }
-        step.shape.places.each { |pitch, string, _| ringing[string] = step.ends.fetch(pitch) }
+        struck = step.shape.places.to_h { |pitch, string, _| [string, step.ends.fetch(pitch)] }
         sung = step.shape.places.find { |pitch, _, _| @constraints.tune.include?([tick, pitch]) }
         Path.new(
           total: path.total,
@@ -519,10 +550,11 @@ module Mertz
           octaved: path.octaved,
           hand: path.hand,
           previous:,
-          ringing:,
+          ringing: previous.ringing.select { |_, stop| stop > tick }.merge(struck),
           fretted_at: step.shape.hand ? tick : previous.fretted_at,
-          tune_string: sung ? sung[1] : previous.tune_string,
-          tune_until: sung ? step.ends.fetch(sung[0]) : previous.tune_until
+          tune_string: sung&.fetch(1) || previous.tune_string,
+          tune_until: sung ? step.ends.fetch(sung[0]) : previous.tune_until,
+          singing: previous.singing.merge(voices_at(tick, ends: step.ends))
         )
       end
 

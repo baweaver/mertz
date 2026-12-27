@@ -3,8 +3,20 @@
 ## Unreleased
 
 - `--sections` hears recordings with many instruments or several speeds: each section at its own pulse and in its own meter, with quiet notes, flourishes, dynamics, and the tune in a line of its own.
-- `--freedom N` says how freely a recording is adapted, from 0, true to the recording, to 10, true to the guitar. At 8, the default, Mertz solves for a smoother tune, phrases that come back alike, and an accompaniment that keeps to a figure.
-- `--odd` says how much a tab sounds like music that somebody wrote. Among eighteen questions, it asks whether each measure's rhythm comes again and whether notes stutter.
+- An arrangement keeps to its original: notes may go or change octave, and none are made up.
+- `--piano` hears a recording of a piano with a model of its own, Transkun. In 10 pieces 93 of 100 notes that it writes down are right, where it was 60.
+- `--sections` also finds the beats and barlines of a MIDI file that somebody played in at a keyboard.
+- A note that comes between all the others, such as the open B string in *Asturias*, stays where it was written, with the tune under it. The fingers repeat it and the thumb has the tune.
+- `--tune found` leaves music alone that nearly fits a guitar as it is, such as *Asturias*, with all of its notes in their octaves.
+- A tune goes down to where the hand is at ease if its accompaniment can go with it. It used to stay past the seventh fret.
+- All the times that a measure was heard are put together, and every one of them gets the same notes.
+- A bass goes up an octave where no hand can reach it under the tune. It used to be left out.
+- An adaptation is as full as the music is demanding. A third of its notes used to be left out though the hands had room for them.
+- `--freedom N` says how freely a recording is adapted. At 0, the default, only notes that no hand could hold are left out, and the others keep their time. Going up to 10, Mertz writes the tune and its accompaniment anew, with phrases that come back alike. That scores better for sounding written and sounds worse.
+- Voices sing on. Mertz follows the bass and the inner voices of a song, keeps each in its register, and makes a voice pay for falling silent or coming back.
+- A chord that is struck again as it was rings on instead, and only its bass repeats.
+- A tune that nobody sings stays in one octave for longer.
+- `--odd` says how much a tab sounds like music that somebody wrote, with a score for each of 32 questions, what it is called and whose it is. Among them are the auto-similarity of Shibata, Nakamura and Yoshii, the structureness of Wu and Yang, melodic expectation after Pearce, and compression after Louboutin and Meredith.
 - The main version of `--levels` is as hard for a guitarist as the music is for the player it was written for, up to 5.8. The ceiling comes from 299 guitar pieces that examination boards have graded, and used to be 4.5 for everything.
 - The harder the original, the more voices a tab keeps. From about Grade 6 it has one line between the tune and the bass, and from about Grade 8 two, such as the second violin and the viola of an orchestra.
 - Without `--transpose`, a tune goes to the key that people would choose more often: one with many open strings and an open bass string for its home note, or the one it is in.
@@ -12,10 +24,11 @@
 - The tune that Mertz finds is the same on Linux as on macOS.
 - Trills that a file writes out become one turn and a long note, and a passage in octaves is as low as the guitar goes.
 - What comes back in a recording comes out the same. Measures that are alike, in any key, vouch for each other's notes, and every measure is put in one of the few rhythms that the piece is made of.
-- The meter of a recording is right in 71 written pieces of 100, where it was 61. Long notes count for it now, and a piece may change from 3/4 to 4/4.
+- The meter of a recording is right in 75 written pieces of 100, where it was 61. Long notes count for it now, and so does how much the music comes back after whole measures, and a piece may change from 3/4 to 4/4.
 - A note that an accompaniment strikes over and over is quieter, and the first to go from a crowded passage.
 - Gaps in a recording are no longer filled with the loudest sound in them, which struck notes again that were still ringing.
 - Barlines are followed through a recording. A player who lingers used to put everything after it a sixteenth note off the beat.
+- A long recording stays in time. After a minute everything used to be a third of a second late, and so were its dynamics.
 - Beats are counted from the barline, and are dotted in 6/8. That goes for the accompaniment of an adaptation, for what is left out of an easier version, and for the score of its rhythm.
 - Mertz tells the tune of a recording from what accompanies it by how it moves, how long and loud its notes are, and how much room they have. In songs that it wasn't fitted to, it finds more of the tune than the highest notes do, and makes up less.
 - An adaptation leans into the character of the piece: bright, mellow, somber or stormy. Its tune only goes up the neck for the climax, and its inner voices follow the rules of voice leading.
@@ -26,6 +39,7 @@
 - `--beside other.mp3` confirms flourishes with a second recording of the song. Without one, only those that come back are believed.
 - `--odd` lists places in a tab that sound like mistakes, such as stutters, dead space, off notes and jagged passages. With `--sections` it also says how much of the recording the tab carries, and its signal-to-noise ratio.
 - A tune that is wider than a voice changes octave where it breathes. Its few highest notes used to pull all of it down.
+- A score with thousands of accents, such as a concerto with its orchestra, no longer stops with a stack error.
 - `rake oddities` plants mistakes in the corpus and counts those that are found.
 
 ## 0.3.0 (2026-12-25)

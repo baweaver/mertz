@@ -128,9 +128,10 @@ module Mertz
 
       written = as_written
       @natural = Arranging::Natural.of(written)
-      return solo if @tune
+      # Nobody has to find the tune of what is guitar music already.
+      return written if @tune == :found ? for_guitar?(written) : @tune.nil? && fits?(written)
 
-      fits?(written) ? written : arranged || written
+      @tune ? solo : arranged || written
     end
 
     # The tune over a ringing bass, in the best key unless one was asked for.
@@ -142,7 +143,11 @@ module Mertz
     sig { returns(Arranging::Solo::Reducer) }
     def reducer
       tune = @tune || :top
-      return Arranging::Solo::Reducer.new(song, title: @source.title, tune:, pickup: @pickup) unless tune == :found
+      # What was heard in a recording is made for a guitar before it gets here.
+      most = Arranging::Demand.new(song).ceiling if @source.heard && tune == :line
+      unless tune == :found
+        return Arranging::Solo::Reducer.new(song, title: @source.title, tune:, pickup: @pickup, most:)
+      end
 
       Arranging::Solo::Reducer.new(Arranging::FoundTune.split(song), title: @source.title, tune: :line, pickup: @pickup)
     end
@@ -199,12 +204,17 @@ module Mertz
         song,
         title: @source.title,
         tuning: @tuning,
-        transpose: @transpose || usual_shift,
+        transpose: own_key? ? usual_shift : T.must(@transpose),
         capo: @capo,
         pickup: @pickup,
         octaves: !@source.heard
       )
     end
+
+    # Whether it is tried in its own key. Before looking for a tune it is, though any key would do, because
+    # guitar music suits the key it is in.
+    sig { returns(T::Boolean) }
+    def own_key? = @transpose.nil? || (@tune == :found && @transpose == Arranging::Converter::AUTO)
 
     # Guitar music is written an octave above where it sounds, and some files keep the
     # written pitch. Few guitar pieces never go below the open fourth string.
@@ -214,14 +224,25 @@ module Mertz
       high && !@source.heard ? -OCTAVE : 0
     end
 
+    # Whether nearly every note is where it was written, though it may be piano music on one track.
+    sig { params(tab: Arranging::Tab).returns(T::Boolean) }
+    def for_guitar?(tab)
+      result = tab.result
+      result.dropped.size + result.octaved.size <= MOST_LOST * tab.note_count && reachable?(tab)
+    end
+
     # Music on a single track can't be split between two hands, so it stays as it is.
     sig { params(tab: Arranging::Tab).returns(T::Boolean) }
     def fits?(tab)
       return true if song.tracks.count(&:any?) < 2
 
-      steps = tab.steps
-      high = steps.count { |step| (step.shape.frets.max || 0) > Arranging::Hand::NECK_JOINT }
-      tab.result.dropped.size <= MOST_LOST * tab.note_count && high <= MOST_HIGH * steps.size
+      tab.result.dropped.size <= MOST_LOST * tab.note_count && reachable?(tab)
+    end
+
+    sig { params(tab: Arranging::Tab).returns(T::Boolean) }
+    def reachable?(tab)
+      high = tab.steps.count { |step| (step.shape.frets.max || 0) > Arranging::Hand::NECK_JOINT }
+      high <= MOST_HIGH * tab.steps.size
     end
   end
 

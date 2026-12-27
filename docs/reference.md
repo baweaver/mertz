@@ -145,7 +145,9 @@ Mertz hears one guitar at one speed best. `--sections` is for everything else, s
 mertz recording.mp3 --sections --odd
 ```
 
-An arrangement is an adaptation, so `--freedom` says how far it may go, from 0, true to the recording, to 10, true to the guitar. It is 8 unless you say. Mertz solves for the whole song at once, weighing what makes [music sound written](#musicality) against what it changes:
+Mertz keeps to what was played. It leaves out what no hand could hold, and moves notes by octaves, as [Hori, Kameoka and Sagayama](https://doi.org/10.2197/ipsjjip.21.264) do. The tune comes first and then the bass.
+
+`--freedom` lets it go further, from 0, which is the default, to 10. Mertz then writes the song anew, weighing what makes [music sound written](#musicality) against what it changes:
 
 - **The tune moves in small steps and in one register.** Each note goes to the octave that makes the smoothest line of all, notes that jump out of it go to the accompaniment, and gaps are closed.
 - **What the song is known by stays.** A figure that comes back three times is kept in the tune however it leaps, and only what is around it is smoothed.
@@ -154,7 +156,15 @@ An arrangement is an adaptation, so `--freedom` says how far it may go, from 0, 
 - **The accompaniment keeps to a figure** over the chord that was heard, with a bass where the measure starts. It is what was heard, or eighths, quarters or halves, and it stays until the music changes. A quiet part stays quiet.
 - **Notes ring** until the measure is over or something next to them is played.
 
-At 8, about five in six notes are still where the recording has them.
+This scores better for musicality, and to our ears sounds worse.
+
+If there is a piano and nothing else, `--piano` hears it much better. In 10 pieces that we played on a computer's piano, 93 of 100 notes that it wrote down were right, where `--sections` got 60. The first time it gets [Transkun](https://huggingface.co/TuesdayCrowd/transkun-onnx) (59 MB), a model that knows only pianos, by [Yan, Cwitkowitz and Duan](https://arxiv.org/abs/2110.15403). It takes about as long as the recording.
+
+```sh
+mertz recording.mp3 --piano --odd
+```
+
+A MIDI file that somebody played in at a keyboard has no beats either, though it has every note. `mertz played.mid --sections` finds its beats, its barlines and its tune the same way.
 
 Before that, Mertz listens by these rules:
 
@@ -192,18 +202,9 @@ Notes that nobody heard are chosen by [voice leading](https://en.wikipedia.org/w
 
 ## Musicality
 
-`--odd` also says how much a tab sounds like music that somebody wrote, from 0 to 100, with a score each for the tune, the rhythm and the sound. It asks eighteen questions, and half of 319 written arrangements get everything for each of them. More earns nothing, because the smoothest music isn't the best. These are the questions that count most:
+`--odd` also says how much a tab sounds like music that somebody wrote, from 0 to 100, with a score each for the form, the tune, the rhythm and the sound. It asks 32 questions, and lists what each gave, what it is called and [whose it is](research.md#how-music-is-told-from-noise). Half of the written arrangements get everything for each of them. More earns nothing, because the smoothest music isn't the best.
 
-| Question | How often it tells written music from heard music |
-| --- | --- |
-| Do the shapes of the tune come back? | 97% |
-| Does the rhythm of each measure come again somewhere? | 97% |
-| Is the rhythm like that of the measure before? | 93% |
-| Does the tune move in small steps? | 91% |
-| Is there something on every beat? | 89% |
-| Does it keep from leaping there and back? | 84% |
-
-Ten other questions told little, such as how many strings are open or how few notes sound at once, and aren't asked. Written arrangements score 86 in the middle, and the same ones after damage 28. It can't tell whether anybody would like them.
+The questions that count most ask whether a listener could know what comes next, and whether anything comes back. The middle of written arrangements is 84, and that of the same music with mistakes in it is 25. It can't tell whether anybody would like them.
 
 ## How hard it may be
 
@@ -302,6 +303,6 @@ There are two models of the hand. [`Fretboard`](../lib/mertz/fretboard.rb) measu
 | Harmonizing a bass line | The eighteenth-century [rule of the octave](https://en.wikipedia.org/wiki/Rule_of_the_octave) |
 | Finding the beat | Ellis, [Beat Tracking by Dynamic Programming](https://doi.org/10.1080/09298210701653344), 2007 |
 | The sound of a string | Karplus and Strong, [Digital Synthesis of Plucked-String and Drum Timbres](https://doi.org/10.2307/3680062), 1983 |
-| Hearing notes | Spotify's [basic-pitch](https://github.com/spotify/basic-pitch) |
+| Hearing notes | Spotify's [basic-pitch](https://github.com/spotify/basic-pitch), and for pianos [Transkun](https://github.com/Yujia-Yan/Transkun) |
 
 Mertz depends on [midilib](https://github.com/jimm/midilib), [Prawn](https://prawnpdf.org), [REXML](https://github.com/ruby/rexml), [rubyzip](https://github.com/rubyzip/rubyzip), [WaveFile](https://wavefilegem.com) and [sorbet-runtime](https://sorbet.org/docs/runtime), and on [onnxruntime](https://github.com/ankane/onnxruntime-ruby) if you use `listen`. Each keeps its own license, and none of them is bundled here.

@@ -71,7 +71,7 @@ module Mertz
       def musicality
         found = Musicality.of(@tab)
         # Without a tune there is nothing to judge.
-        found.answers.empty? ? {} : {score: found.score, **found.parts}
+        found.answers.empty? ? {} : {score: found.score, **found.parts, questions: found.by_question}
       end
 
       # How hard each measure is for the hands by itself, in order. One without notes is 0.

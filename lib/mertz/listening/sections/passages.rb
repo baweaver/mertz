@@ -30,8 +30,6 @@ module Mertz
 
         sig { returns(T::Array[Struck]) }
         def notes
-          heard, lengths = marks, @measures.map(&:length)
-          bars = RhythmBook.new(Repeats.new(heard, lengths:).call, heard:, lengths:).call
           found = bars.each_with_index.flat_map { |bar, index|
             start = T.must(@measures[index]).start
             bar.filter_map { |(place, pitch), mark| note_at(start + place, pitch:, mark:) }
@@ -43,6 +41,22 @@ module Mertz
         end
 
         private
+
+        # Measures that come back are all the same, and the others ask those that are most like them.
+        sig { returns(T::Array[Repeats::Bar]) }
+        def bars
+          heard, lengths = marks, @measures.map(&:length)
+          repeats = Repeats.new(heard, lengths:)
+          hearings = Hearings.new(heard, repeats:, lengths:)
+          notes, traces = hearings.together, hearings.together(least: 0.0)
+          RhythmBook
+            .new(
+              repeats.call.each_with_index.map { |bar, index| notes.fetch(index, bar) },
+              heard: heard.each_with_index.map { |bar, index| traces.fetch(index, bar) },
+              lengths:
+            )
+            .call
+        end
 
         # What was heard in every measure, and the traces of what may have been missed.
         sig { returns(T::Array[Repeats::Bar]) }
@@ -104,7 +118,8 @@ module Mertz
           )
         end
 
-        # A note that was moved, or one that comes back. Nothing goes where the recording has no step.
+        # A note that was moved, or one that comes back. Nothing goes where the recording has no step, or
+        # to a pitch that a guitar doesn't have.
         sig { params(tick: Integer, pitch: Integer, mark: Repeats::Mark).returns(T.nilable(Struck)) }
         def note_at(tick, pitch:, mark:)
           note = mark.note
@@ -112,6 +127,7 @@ module Mertz
 
           step = steps[tick]&.to_f or return note
           return note.with(at: step, stop: [note.stop, step + 1].max) if note
+          return unless Ear::PITCHES.cover?(pitch)
 
           row = @ear.row_at(@grid.time_of(step))
           stop = @grid.step_at(@ear.fades(pitch, row:) * Ear::STEP)

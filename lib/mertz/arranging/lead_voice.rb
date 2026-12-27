@@ -96,10 +96,10 @@ module Mertz
       def call = places.map { |index| T.must(@notes[index]) }
 
       # The same as places in the notes. Singers have few quick notes, and so the line leaves some out
-      # that an instrument passes through on its way. They come back here.
-      sig { returns(T::Array[Integer]) }
-      def places
-        found = line
+      # that an instrument passes through on its way. They come back here. Another bonus finds another line.
+      sig { params(bonus: T::Array[Float]).returns(T::Array[Integer]) }
+      def places(bonus: @bonus)
+        found = line(bonus:)
         first, last = found.first, found.last
         return [] unless first && last
 
@@ -108,10 +108,10 @@ module Mertz
       end
 
       # The line that answers best, before that.
-      sig { params(weights: T::Array[Float]).returns(T::Array[Integer]) }
-      def line(weights = WEIGHTS.values)
+      sig { params(weights: T::Array[Float], bonus: T::Array[Float]).returns(T::Array[Integer]) }
+      def line(weights = WEIGHTS.values, bonus: @bonus)
         of_notes, of_steps = T.must(weights[0...OF_A_NOTE]), T.must(weights[OF_A_NOTE..])
-        worth = answers.zip(@bonus).map { |one, more| dot(one, of_notes) + T.must(more) }
+        worth = answers.zip(bonus).map { |one, more| dot(one, of_notes) + T.must(more) }
         ways = T.let([Way.new(total: 0.0)], T::Array[Way])
         moments.each { |struck| ways = onward(ways, struck:, worth:, weights: of_steps) }
         back_from(T.must(ways.max_by(&:total)))

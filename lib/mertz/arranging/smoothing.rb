@@ -14,11 +14,12 @@ module Mertz
 
       Spans = T.type_alias { T::Array[Span] }
 
-      # Mostly for the guitar.
-      USUAL = 0.8
+      # Nothing is rewritten unless somebody asks. What it makes
+      # sounded much worse than what was played.
+      USUAL = 0.0
 
       sig { params(freedom: Float).void }
-      def initialize(freedom: USUAL)
+      def initialize(freedom:)
         @freedom = freedom
       end
 
@@ -31,8 +32,10 @@ module Mertz
         finish = song.notes.map { |_, stop, _| stop.ceil }.max || 0
         measures = Measure.count(song.meters, finish:)
         tune, spare = TuneLine.new(T.must(tune), freedom: @freedom, measures:).call
-        tune = Motifs.new(tune, measures:, freedom: @freedom).call
-        others = accompany([*T.must(others), *spare], tune:, measures:, song:)
+        others = [*T.must(others), *spare].sort
+        ideas = Ideas.new(tune, others:, measures:, freedom: @freedom).call
+        others = accompany(others + left_over(tune, ideas), tune: ideas, measures:, song:)
+        tune = ideas
         with_tracks(song, [tune, others])
       end
 
@@ -42,7 +45,15 @@ module Mertz
       def accompany(notes, tune:, measures:, song:)
         character = Character.new(song, written: false)
         lines = InnerLines.new(notes.sort, count: Demand.new(song).lines, measures:).call
-        Accompaniment.new(notes, tune:, measures:, freedom: @freedom, character:, lines:).call
+        heard = whole([song.notes]).flatten(1).sort
+        Accompaniment.new(notes.sort, tune:, measures:, freedom: @freedom, character:, lines:, heard:).call
+      end
+
+      # Notes of the tune that no idea has are for the others.
+      sig { params(tune: Spans, ideas: Spans).returns(Spans) }
+      def left_over(tune, ideas)
+        taken = ideas.to_set { |start, _, pitch| [start, pitch % OCTAVE] }
+        tune.reject { |start, _, pitch| taken.include?([start, pitch % OCTAVE]) }
       end
 
       # Ticks as whole numbers.
@@ -65,6 +76,7 @@ module Mertz
 end
 
 require_relative "smoothing/tune_line"
-require_relative "smoothing/motifs"
+require_relative "smoothing/ideas"
+require_relative "smoothing/figures"
 require_relative "smoothing/voice_leading"
 require_relative "smoothing/accompaniment"

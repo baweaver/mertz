@@ -3,8 +3,9 @@
 
 module Mertz
   module Common
-    # Picks one option at each step so that the whole path costs least. Fingerings,
-    # inner voices and bass lines are all chosen this way.
+    # Picks one option at each step so that the whole path costs least. Inner
+    # voices, bass lines and blends are chosen this way. The price may look at the last option, and no further back, or
+    # another path could be cheaper. Fingerings have a search of their own, in Guitar::Solver.
     module CheapestPath
       extend T::Sig
 

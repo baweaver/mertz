@@ -26,6 +26,15 @@ module Mertz
         expect(found.map(&:first).max).to(be < 384)
       end
 
+      it "leaves a figure alone that has a tune on top of it already, whatever the bass does" do
+        nocturne = [88, 90, 88, 87].each_with_index.map { |pitch, at| [at * 96, at * 96 + 96, pitch] }
+        expect(described_class.in([*figure.map { |start, stop, pitch| [start, stop, pitch - 24] }, *nocturne].sort)).to(
+          be_empty
+        )
+        song = [*figure, *tune, *nocturne.map { |start, stop, pitch| [start, stop, pitch + 2] }]
+        expect(described_class.in(song.sort)).to(be_empty)
+      end
+
       it "finds none where nothing else is there, or where it is a scale" do
         scale = (0...24).map { |at| [at * 16, at * 16 + 16, 60 + at] }
         expect(described_class.in(figure)).to(be_empty)

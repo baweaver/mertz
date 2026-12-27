@@ -105,7 +105,9 @@ module Mertz
 
           steps = starts.zip(thumbs.compact).flat_map do |tick, thumbed|
             fingers = (1...STROKES).map { |count|
-              step(note.place, tick: tick + count * note.stroke, stop: tick + (count + 1) * note.stroke)
+              # The last of them rings on through the stroke of the thumb.
+              long = count == STROKES - 1 ? 2 : 1
+              step(note.place, tick: tick + count * note.stroke, stop: tick + (count + long) * note.stroke)
             }
             [step(T.must(thumbed), tick:, stop: tick + group), *fingers]
           end

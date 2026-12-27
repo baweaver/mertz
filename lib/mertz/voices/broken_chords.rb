@@ -27,11 +27,18 @@ module Mertz
       LONG = T.let(BEAT * 3 / 4, Integer)
       FILLED = 0.5
 
+      # How many times as long as the rest of a figure a note is that sings on top of it, and how much of the time such
+      # notes may fill. With more there is a tune up there already, as in most of Mendelssohn's songs without words.
+      SLOWER = 1.5
+      ABOVE = 0.25
+
       # The notes that are part of one, as where they start and their pitch. notes come in order of time.
       sig { params(notes: T::Array[Span]).returns(T::Set[Strike]) }
       def self.in(notes)
         singing = notes.select { |note| long?(note) }
-        figures = runs_in(notes).select { |run| sung_under?(run.flatten(1), singing) }
+        figures = runs_in(notes).select { |run|
+          filled(run, under(run, singing)) >= FILLED && filled(run, held_in(run, slower(run, notes))) <= ABOVE
+        }
         figures.flat_map { |run| [*run.flatten(1), *held_in(run, singing)] }.to_set { |start, _, pitch|
           [start, pitch]
         }
@@ -76,29 +83,46 @@ module Mertz
         tops.each_cons(2).count { |one, other| (T.must(other) - T.must(one)).abs <= STEP } <= STEPS * (tops.size - 1)
       end
 
-      # Whether long notes fill most of the time.
-      sig { params(run: T::Array[Span], singing: T::Array[Span]).returns(T::Boolean) }
-      def self.sung_under?(run, singing)
-        from, to = run.fetch(0).first, T.must(run.map { |_, stop, _| stop }.max)
-        filled = T.let(from, Integer)
-        total = singing.sum { |start, stop, _|
-          new = [[stop, to].min - [start, filled].max, 0].max
-          filled = [filled, [stop, to].min].max
+      # The notes that last longer than is usual in a figure.
+      sig { params(run: T::Array[T::Array[Span]], notes: T::Array[Span]).returns(T::Array[Span]) }
+      def self.slower(run, notes)
+        lengths = run.flatten(1).map { |start, stop, _| stop - start }.sort
+        usual = lengths.fetch(lengths.size / 2)
+        notes.select { |start, stop, _| stop - start >= SLOWER * usual }
+      end
+
+      # How much of the time of a figure these notes fill.
+      sig { params(run: T::Array[T::Array[Span]], notes: T::Array[Span]).returns(Float) }
+      def self.filled(run, notes)
+        from, to = start_of(run.fetch(0)), T.must(run.flatten(1).map { |_, stop, _| stop }.max)
+        last = T.let(from, Integer)
+        total = notes.sum { |start, stop, _|
+          new = [[stop, to].min - [start, last].max, 0].max
+          last = [last, [stop, to].min].max
           new
         }
-        total >= FILLED * (to - from)
+        total.fdiv(to - from)
+      end
+
+      # The longer notes that lie under a figure. Under a tune that sings on top, as in a nocturne, a broken chord is
+      # accompaniment that nobody takes for anything else.
+      sig { params(run: T::Array[T::Array[Span]], singing: T::Array[Span]).returns(T::Array[Span]) }
+      def self.under(run, singing)
+        singing.select { |note| lowest_near(run, note)&.then { |low| note.last <= low } }
       end
 
       # Longer notes that the same hand holds on its way: they lie among those of the figure, and not under them.
       sig { params(run: T::Array[T::Array[Span]], singing: T::Array[Span]).returns(T::Array[Span]) }
       def self.held_in(run, singing)
-        singing.select do |start, _, pitch|
-          at = run.bsearch_index { |moment| start_of(moment) >= start } || run.size
-          near = [(run[at - 1] if at.positive?), run[at], run[at + 1]].compact.select { |moment|
-            (start_of(moment) - start).abs < QUICK
-          }
-          near.any? && pitch > T.must(near.flatten(1).map(&:last).min)
-        end
+        singing.select { |note| lowest_near(run, note)&.then { |low| note.last > low } }
+      end
+
+      # The lowest note of a figure around the start of another one.
+      sig { params(run: T::Array[T::Array[Span]], note: Span).returns(T.nilable(Integer)) }
+      def self.lowest_near(run, note)
+        at = run.bsearch_index { |moment| start_of(moment) >= note.first } || run.size
+        near = [(run[at - 1] if at.positive?), run[at], run[at + 1]].compact
+        near.select { |moment| (start_of(moment) - note.first).abs < QUICK }.flatten(1).map(&:last).min
       end
     end
   end

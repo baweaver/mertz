@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- The sound of a string has more of its own note than of any overtone. In 17 of 44 notes it had less, and some of those sounded an octave too high in MP3 and WAV files.
+- A tune in tremolo rings on through the strokes of the thumb.
 - A broken chord over a slower tune is recognized for as long as it runs on, so the music no longer lurches where it used to turn from accompaniment into tune and back. It is played over the tune, lightly.
 - A long trill goes on at a pace that a guitar can play. It used to be three notes and then silence.
 - Chords that a file writes out as two halves are one chord again, and ring for as long as nothing else comes.

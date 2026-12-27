@@ -102,7 +102,7 @@ Every tab gets a grade from 1 to 10. Each measure is graded by itself, by grips,
 
 Measures that are easy enough stay as they are. Passages that end up easier than they have to be get notes back. If the notes alone don't get there, Mertz says at what tempo it would be easy enough. It also says where a tab suddenly gets harder, and whether it goes past the twelfth fret.
 
-`--levels` writes up to three versions: a main one at difficulty 4 or less if there is one that keeps the tune, an easy one at about 2, and a full one. The main one keeps to the frets that a ceiling of 4 allows, even if the full one is easy enough. 
+`--levels` writes up to three versions: a main one that is [as hard as it may be](#how-hard-it-may-be), an easy one at about 2, and a full one. 
 Next to the difficulty comes an estimate of the [ABRSM](https://www.abrsm.org) grade of the whole piece. The two can be far apart: a long, easy song is a lot to learn. The estimate is fitted to 299 pieces for guitar, 49 of them by Bach, that ABRSM, [Trinity](https://www.trinitycollege.com/qualifications/music/grade-exams/classical-guitar), the [Royal Conservatory of Music](https://www.rcmusic.com), the [New Zealand Music Examinations Board](https://nzmeb.org) and [This Is Classical Guitar](https://www.thisisclassicalguitar.com/graded-classical-guitar-sheet-music-and-lessons/) have graded. What counts most is how much your hands have to learn. An arpeggio over a held chord counts as one grip, and a straight scale for less than half of its notes. A measure that is nearly like an earlier one, or has the same shapes at another fret or on other strings, only counts for what is different and a little more. Accidentals, sharps and flats in the key, and difficulty add to that. ABRSM's diplomas count as Grades 9 and 10. It misses by 0.7 grades on average, half a grade for Bach, and by two or more for one piece in twenty. For the easiest pieces it tends to say a grade too much.
 
 `--segments` writes up to three parts of a piece that are below Grade 6, the longest first. Each has eight measures or more and starts and ends where the tune breathes.
@@ -206,7 +206,7 @@ A tab by itself can't show that a note left the octave it belongs in. So `--odd`
 
 With `--levels`, no main version is harder than ABRSM's Grade 8 if the piece can bear it. Mertz takes notes from the hardest measures, or has the accompaniment play on the beats all through, and picks the fuller of the two. If both would cost the piece its tune or its bass, it stays a little harder.
 
-Up to there, the main version is about as hard for a guitarist as the music is for the player it was written for. Mertz counts what there is to learn: new notes in full, a figure that comes back in other chords for less, and the same notes again for hardly anything. In 40 piano pieces that the [Royal Conservatory](https://www.rcmusic.com)'s syllabus has a level for, that is right to one level in 34. Speed, stretches and the key told less.
+Up to there, the main version is about as hard for a guitarist as the music is for the player it was written for. Mertz counts what there is to learn: new notes in full, a figure that comes back in other chords for less, and the same notes again for hardly anything. In 40 piano pieces that the [Royal Conservatory](https://www.rcmusic.com)'s syllabus has a level for, that is right to one level in 35. Speed, stretches and the key told less.
 
 A piece of Level 5 may then ask up to about 3.8 of 10 of the hands, one of Level 8 up to 5.1, and none more than 5.8. Those are what most guitar pieces of [the same grade](research.md) ask.
 
@@ -226,7 +226,7 @@ With `--sections`, the recording is asked too, and there are three more answers:
 - **Signal to noise,** in [decibels](https://en.wikipedia.org/wiki/Decibel), compares the notes that the recording has with those that it doesn't. At 10 dB there are ten good notes for each doubtful one.
 - **What is different all through,** such as a tune that lies far below the recording.
 
-`rake oddities` plants mistakes in the corpus and counts how many are found. Stutters and dead space nearly always are. Off notes and hops are found in about one of four, because a tab alone rarely shows them.
+`rake oddities` plants mistakes in the corpus and counts how many are found. Stutters and dead space nearly always are. Off notes are found in about one of five and hops in about one of four, because a tab alone rarely shows them.
 
 ## Theory
 

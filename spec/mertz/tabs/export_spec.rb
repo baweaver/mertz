@@ -70,6 +70,20 @@ module Mertz
           end
         end
 
+        it "has more of every note than of the one an octave above it" do
+          weak = (40..83).reject { |pitch|
+            samples = Synth.new(tab_of([[0, 48, pitch]])).to_wav.byteslice(44..).unpack("s<*")[200, 4000]
+            own, above = [1, 2].map { |times|
+              turn = 2 * Math::PI * times * 440.0 * 2 ** ((pitch - 69) / 12.0) / Synth::RATE
+              [:cos, :sin].sum { |wave|
+                samples.each_with_index.sum { |sample, at| sample * Math.public_send(wave, turn * at) } ** 2
+              }
+            }
+            own > above
+          }
+          expect(weak).to be_empty
+        end
+
         it "lasts as long as the music" do
           wav = Synth.new(tab).to_wav
           expect(wav[4, 4].unpack1("V")).to eq(wav.bytesize - 8)

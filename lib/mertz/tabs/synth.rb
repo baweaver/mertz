@@ -61,6 +61,9 @@ module Mertz
       # A fifth of the way along the string.
       PLUCKING_POINT = 5
 
+      # How much of the noise of a fingertip there is, next to the string that it pulls.
+      TOUCH = 0.35
+
       # How loud the loudest moment gets, as a share of what the file can hold.
       HEADROOM = 0.89
 
@@ -212,9 +215,24 @@ module Mertz
         noise = noise.zip(noise.rotate(-size / PLUCKING_POINT)).map { |sample, reflected|
           sample - reflected
         }
-        middle = noise.sum / size
-        power = Math.sqrt(noise.sum { |sample| (sample - middle) ** 2 } / size)
-        noise.map { |sample| (sample - middle) / power }
+        shape = evened(pulled(size))
+        evened(evened(noise).zip(shape).map { |sample, pull| TOUCH * sample + T.must(pull) })
+      end
+
+      # The string as it is pulled to the side, a corner where the finger is. It has more of its own note than of any
+      # overtone. Noise alone has them by chance, and then a note can sound an octave too high.
+      sig { params(size: Integer).returns(T::Array[Float]) }
+      def pulled(size)
+        corner = size.fdiv(PLUCKING_POINT)
+        Array.new(size) { |at| at < corner ? at / corner : (size - at) / (size - corner) }
+      end
+
+      # Around zero, and as strong as any other.
+      sig { params(samples: T::Array[Float]).returns(T::Array[Float]) }
+      def evened(samples)
+        middle = samples.sum / samples.size
+        power = Math.sqrt(samples.sum { |sample| (sample - middle) ** 2 } / samples.size)
+        samples.map { |sample| (sample - middle) / power }
       end
     end
   end

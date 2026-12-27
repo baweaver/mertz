@@ -14,7 +14,8 @@ module Mertz
     # Every other question looks from one note to the next, or for what comes back, and is content with music that is
     # smooth and always the same. We put one figure under whole pieces, in one register, and Musicality could not tell
     # them from the originals: 83 and 82. When Mertz rewrote songs so as to please it, they got 84 and sounded
-    # worse than what they were made from, which got 36. In all 13 of them these three questions agree with the listener.
+    # worse than what they were made from, which got 36. By themselves these three questions agree with the listener on all 13 of them, and the
+    # whole score, which counts mistakes too, on 9.
     class Life
       extend T::Sig
 

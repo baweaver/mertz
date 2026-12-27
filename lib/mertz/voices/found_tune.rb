@@ -77,7 +77,7 @@ module Mertz
         Strands.new(spans, places:)
       end
 
-      # What each note is worth for where it lies. spans are in order of time, and then of height.
+      # What each note is worth for where it lies. spans are in order of time.
       # Where a broken chord runs on over them, one of them has to be the tune.
       sig { params(spans: T::Array[Span], over: T::Set[Strike]).returns(T::Array[Float]) }
       def self.worth(spans, over: Set.new)
@@ -93,7 +93,8 @@ module Mertz
       sig { params(spans: T::Array[Span], index: Integer).returns(T::Boolean) }
       def self.top?(spans, index)
         start, _, pitch = T.must(spans[index])
-        return false if spans[index + 1]&.first == start
+        together = spans.drop(index + 1).take_while { |from, _, _| from == start }
+        return false if together.any? { |_, _, other| other > pitch }
 
         recent = (0...index).reverse_each.lazy.map { |at| T.must(spans[at]) }.take_while { |from, _, _|
           from > start - BEAT

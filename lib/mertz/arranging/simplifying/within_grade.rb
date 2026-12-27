@@ -24,6 +24,10 @@ module Mertz
         TUNE_KEPT = 0.9
         BASS_KEPT = 0.8
 
+        # The share of the moments off the beats. An accompaniment that has lost more has holes in it, and one that only
+        # plays on the beats is better.
+        FIGURE_KEPT = 0.8
+
         # Anything lower at the bottom of a chord is a bass.
         BASS_BELOW = T.let(Guitar::OPEN_G, Integer)
 
@@ -47,8 +51,13 @@ module Mertz
         # The fullest that is within the grade, or else the one that comes nearest to it. Nil if none is the piece.
         sig { returns(T.nilable(Tabs::Tab)) }
         def call
-          same = [false, true].flat_map { |on_beats| versions(on_beats:) }.select { |tab| same_piece?(tab) }
+          loose, on_beats = [false, true].map { |on_beats|
+            versions(on_beats:).select { |tab| same_piece?(tab) }
+          }
+          same = [*loose, *on_beats]
           within = same.select { |tab| within?(tab) }
+          whole = within.reject { |tab| T.must(loose).include?(tab) && holes?(tab) }
+          within = whole if whole.any?
           within.max_by { |tab| notes_in(tab) } || same.min_by { |tab| grade_of(tab) }
         end
 
@@ -82,6 +91,13 @@ module Mertz
           bass = beats_with_bass(@full)
           tab.markings.lead.size >= TUNE_KEPT * tune && beats_with_bass(tab) >= BASS_KEPT * bass
         end
+
+        # Whether much of what was off the beats is gone.
+        sig { params(tab: Tabs::Tab).returns(T::Boolean) }
+        def holes?(tab) = off_beats(tab) < FIGURE_KEPT * off_beats(@full)
+
+        sig { params(tab: Tabs::Tab).returns(Integer) }
+        def off_beats(tab) = tab.steps.count { |step| !tab.measure_at(step.tick).on_beat?(step.tick) }
 
         sig { params(tab: Tabs::Tab).returns(Integer) }
         def beats_with_bass(tab)

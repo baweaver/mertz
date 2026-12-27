@@ -8,6 +8,7 @@
 - A slow tune that leaps back and forth keeps its low notes.
 - A broken chord over a slower tune is recognized for as long as it runs on, so the music no longer lurches where it used to turn from accompaniment into tune and back. It is played over the tune, lightly.
 - The left hand has time for every move. How long people get for one comes from 299 graded guitar pieces, by how far it goes and with how many fingers. Mertz looks for a fingering that keeps to it, and the versions of `--levels` leave out what no fingering has time for. In Chopin's "Wrong Note" étude that was 53 places.
+- An accompaniment that would have holes in it plays on the beats instead, in the versions of `--levels`.
 - A measure that hardly moves keeps its bass, though the measures around it are too hard. It used to be thinned out with them.
 - The grade in a JSON file has two decimals. A tab just within Grade 8 used to be rounded past it.
 - A rolled chord is put together also when a trill runs up to it.

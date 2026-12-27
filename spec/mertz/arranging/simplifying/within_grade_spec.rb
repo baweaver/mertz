@@ -8,12 +8,14 @@ module Mertz
         # The first part of a long, busy piece is as hard as all of it, only shorter.
         let(:full) { version(2) }
 
-        # A tune over a bass, with this many notes to each beat between them.
-        def version(between, measures: 40)
+        # A tune over a bass, with this many notes to each beat between them, in some of the beats of a measure.
+        def version(between, measures: 40, beats: 0..3)
           random = Random.new(1)
           notes = (0...measures * 4).flat_map { |beat|
             at = beat * BEAT
-            inner = (0...between).map { |one| [at + one * 24, at + one * 24 + 24, 55 + random.rand(9)] }
+            inner = (0...(beats.cover?(beat % 4) ? between : 0)).map { |one|
+              [at + one * 24, at + one * 24 + 24, 55 + random.rand(9)]
+            }
             [[at, at + 48, 40 + random.rand(9)], [at, at + 48, 67 + random.rand(9)], *inner].uniq { |start, _, pitch|
               [start, pitch]
             }
@@ -26,6 +28,12 @@ module Mertz
           short = [version(1, measures: 12), version(0, measures: 12)]
           allow_any = -> (tab) { described_class.new(tab, most: 3.0) { |_, on_beats| short[on_beats ? 1 : 0] } }
           expect(allow_any.call(short.first).call).to(equal(short.first))
+        end
+
+        it "would rather have an accompaniment on the beats than one with holes in it" do
+          whole, holes, even = version(2, measures: 12), version(2, measures: 12, beats: 0..1), version(0, measures: 12)
+          found = described_class.new(whole, most: 9.0) { |_, on_beats| on_beats ? even : holes }.call
+          expect(found).to(equal(even))
         end
 
         it "would rather be too hard than another piece" do

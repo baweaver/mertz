@@ -23,6 +23,9 @@ module Mertz
         # How often to look for jumps again, since a new fingering has new ones.
         LOOKS = 4
 
+        # How often to look for moves that the hand has no time for.
+        CALMING = 8
+
         # Slower tempos to suggest when notes alone don't get there, from the fastest.
         SLOWER = T.let([0.9, 0.8, 0.7, 0.6, 0.5].freeze, T::Array[Float])
 
@@ -53,7 +56,7 @@ module Mertz
         sig { returns(Tabs::Tab) }
         def call
           @shedding.restore
-          return @tab if @shedding.airy? && @allowance.landings(@tab).empty? && @allowance.under?(@tab)
+          return @tab if fine?(@tab)
 
           best = shed(down: 0)
           return best if @allowance.under?(best) || !@shedding.room_below?
@@ -93,9 +96,29 @@ module Mertz
           loop do
             tab = lighten(solve(down:), down:)
             best = tab if best.nil? || strain(tab) < strain(best)
-            return refill(give_back(tab, down:), down:) if @allowance.under?(tab)
-            return relieved(best, last: tab, down:) unless ease(tab)
+            return calm(refill(give_back(tab, down:), down:), down:) if @allowance.under?(tab)
+            return calm(relieved(best, last: tab, down:), down:) unless ease(tab)
           end
+        end
+
+        # Whether there is nothing to do.
+        sig { params(tab: Tabs::Tab).returns(T::Boolean) }
+        def fine?(tab)
+          @shedding.airy? && @allowance.under?(tab) && @allowance.landings(tab).empty? && @allowance.rushed(tab).empty?
+        end
+
+        # Leaves out what the hand has no time to get to, however easy the rest is. A new fingering may have other
+        # such moves, so it looks again.
+        sig { params(tab: Tabs::Tab, down: Integer).returns(Tabs::Tab) }
+        def calm(tab, down:)
+          CALMING.times do
+            found = @allowance.rushed(tab)
+            break if found.empty? || !@shedding.calm(found)
+
+            tab = solve(down:)
+          end
+
+          tab
         end
 
         # Takes weight off the chords that the hand has to jump to, until none is too heavy.

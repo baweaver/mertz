@@ -132,18 +132,20 @@ module Mertz
       # Whether the tops of these moments go back and forth. indexes are places in the tune.
       sig { params(indexes: T::Array[Integer], top: T::Hash[Integer, Integer]).returns(T::Boolean) }
       def woven?(indexes, top)
-        tops = indexes.sort.map { |index| pitch(top.fetch(start(@places.fetch(index)))) }
+        tops = indexes.sort.map { |index| top.fetch(start(@places.fetch(index))) }
         return false if tops.size < FEWEST
 
         hops = tops.each_cons(3).count { |one| hop?(one.fetch(0), one.fetch(1), one.fetch(2)) }
         hops >= WOVEN * (tops.size - 2)
       end
 
-      # Whether it leaps away and comes back.
+      # Whether it leaps away and comes back, one way or the other so soon that it is one hand going back and forth.
+      # All three are places.
       sig { params(before: Integer, here: Integer, after: Integer).returns(T::Boolean) }
       def hop?(before, here, after)
-        away, back = here - before, here - after
-        [away.abs, back.abs].min >= HOP && away.positive? == back.positive?
+        away, back = pitch(here) - pitch(before), pitch(here) - pitch(after)
+        soon = [start(here) - start(before), start(after) - start(here)].min <= SOON
+        soon && [away.abs, back.abs].min >= HOP && away.positive? == back.positive?
       end
 
       # Without the notes of the lower strand, which have a higher one on both sides.

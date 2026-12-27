@@ -93,6 +93,10 @@ module Mertz
         sig { params(one: Integer, other: Integer).returns(Float) }
         def alike(one, other) = pair(one, other).first
 
+        # How many semitones the other one has to go up to be like the first.
+        sig { params(one: Integer, other: Integer).returns(Integer) }
+        def up(one, other) = one == other ? 0 : pair(one, other).last
+
         # How alike the measures around two are, on average.
         sig { params(one: Integer, other: Integer).returns(Float) }
         def around(one, other)

@@ -4,9 +4,16 @@
 
 - The sound of a string has more of its own note than of any overtone. In 17 of 44 notes it had less, and some of those sounded an octave too high in MP3 and WAV files.
 - A tune in tremolo rings on through the strokes of the thumb.
+- Notes that the hand of a broken chord holds on its way belong to it, and no longer interrupt the tune under it.
+- A slow tune that leaps back and forth keeps its low notes.
 - A broken chord over a slower tune is recognized for as long as it runs on, so the music no longer lurches where it used to turn from accompaniment into tune and back. It is played over the tune, lightly.
+- The left hand has time for every move. How long people get for one comes from 299 graded guitar pieces, by how far it goes and with how many fingers. Mertz looks for a fingering that keeps to it, and the versions of `--levels` leave out what no fingering has time for. In Chopin's "Wrong Note" étude that was 53 places.
 - A measure that hardly moves keeps its bass, though the measures around it are too hard. It used to be thinned out with them.
 - The grade in a JSON file has two decimals. A tab just within Grade 8 used to be rounded past it.
+- A rolled chord is put together also when a trill runs up to it.
+- A voice that nobody plays is no longer counted as holding a note of the bass, in the score for how voices sing on.
+- `--piano` keeps a note that is struck again while it still sounds. In 10 pieces, 91 of 100 notes that were played are in the song, where it was 82.
+- `--sections` leaves a verse that comes back in another key in its own key.
 - A long trill goes on at a pace that a guitar can play. It used to be three notes and then silence.
 - Chords that a file writes out as two halves are one chord again, and ring for as long as nothing else comes.
 - A note that rings for long costs more to leave out, and a bass stays where nothing else sounds.
@@ -16,13 +23,13 @@
 - No main version of `--levels` is harder than ABRSM's Grade 8, unless it would lose its tune or its bass.
 - The score for musicality hears whether music is alive. It asks how phrases differ and how much harmony and variety there is, and no longer likes music best that is smooth and always the same.
 - `--odd` says how many notes are in the octave of those around them.
-- `--levels` takes a quarter of the time on a song that took 35 seconds. Mertz remembers how to play what is left of a tab and how hard it is, and doesn't work it out again.
+- `--levels` takes about a quarter of the time on a study that took 35 seconds. Mertz remembers how to play what is left of a tab and how hard it is, and doesn't work it out again.
 - The `mertz` command turns on [YJIT](https://docs.ruby-lang.org/en/master/jit/yjit_md.html), which makes it about half again as fast.
 - The arranger that only took songs in 4/4 with three tracks is gone. No command used it, and `--tune voice` makes easier tabs of any song.
 - The classes are in namespaces that say what they are for: `Theory`, `Scores`, `Songs`, `Voices`, `Guitar`, `Tabs`, `Harmonizing`, `Listening`, `Arranging`, `Grading`, `Judging` and `Teaching`. Ruby code that names them has to change: `Mertz::Chord` is `Mertz::Theory::Chord`, `Mertz::Arranging::Midi` is `Mertz::Songs::Midi`, and `Mertz::Arranging::Export` is `Mertz::Tabs::Export`. [The reference](docs/reference.md#classes) lists them. `Mertz.tab` and the `mertz` command work as before.
 - `--sections` hears recordings with many instruments or several speeds: each section at its own pulse and in its own meter, with quiet notes, flourishes, dynamics, and the tune in a line of its own.
 - An arrangement keeps to its original: notes may go or change octave, and none are made up.
-- `--piano` hears a recording of a piano with a model of its own, Transkun. In 10 pieces 93 of 100 notes that it writes down are right, where it was 60.
+- `--piano` hears a recording of a piano with a model of its own, Transkun. In 10 pieces 92 of 100 notes that it writes down are right, where `--sections` alone gets 60.
 - `--sections` also finds the beats and barlines of a MIDI file that somebody played in at a keyboard.
 - A note that comes between all the others, such as the open B string in *Asturias*, stays where it was written, with the tune under it. The fingers repeat it and the thumb has the tune.
 - `--tune found` leaves music alone that nearly fits a guitar as it is, such as *Asturias*, with all of its notes in their octaves.

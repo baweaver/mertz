@@ -59,7 +59,7 @@ module Mertz
       SHORTEST = 0.01
 
       # What life counts for in the score, next to everything else. It is as much as a listener needed in order to
-      # be agreed with, on versions of 13 songs.
+      # be agreed with, on versions of 13 songs, which it was set by.
       LIVING = T.let(2 / 3.0, Float)
 
       # What a question belongs to.

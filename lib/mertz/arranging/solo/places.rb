@@ -6,9 +6,9 @@ module Mertz
     module Solo
       # Which octave each note under a tune goes to, so that what belongs together stays together.
       #
-      # Between a tune and a bass there is seldom room for all that two hands play. When every note
-      # looked for room by itself, a figure that came back came back in other octaves, one note in ten of
-      # them, and nobody could follow it. In music written for guitar that is one in a hundred.
+      # Between a tune and a bass there is seldom room for all that two hands play. When every inner
+      # note looked for room by itself, a figure that came back came back in other octaves, one note in ten of them, and
+      # nobody could follow it.
       # So each note asks those around it, near in time and in pitch, where they are. They settle on an
       # octave together, and a note that has no room there is left out.
       class Places

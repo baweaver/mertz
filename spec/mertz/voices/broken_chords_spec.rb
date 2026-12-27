@@ -20,6 +20,23 @@ module Mertz
         expect(found.size).to(eq(figure.size))
       end
 
+      it "has the first note of a beat that the same hand holds, though it is as slow as the tune" do
+        beats = [96, 144]
+        held = beats.map { |start| [start, start + 48, 74] }
+        moving = [*tune.reject { |start, _, _| start == 96 }, *beats.map { |start| [start, start + 48, 61] }]
+        rest = figure.reject { |start, _, _| beats.include?(start) }
+        found = described_class.in([*rest, *held, *moving].sort)
+        expect(found).to(eq([*rest, *held].to_set { |start, _, pitch| [start, pitch] }))
+      end
+
+      it "has such notes also while a note of the tune rings on" do
+        beats = [144, 240]
+        held = beats.map { |start| [start, start + 48, 74] }
+        rest = figure.reject { |start, _, _| beats.include?(start) }
+        found = described_class.in([*rest, *held, *tune].sort)
+        expect(found).to(include(*held.map { |start, _, pitch| [start, pitch] }))
+      end
+
       it "stops where another figure starts" do
         after = [[384, 394, 71], [392, 432, 47], [396, 432, 64]]
         found = described_class.in([*figure, *tune, *after].sort)

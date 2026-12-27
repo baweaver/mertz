@@ -18,9 +18,10 @@ module Mertz
       # for each name, in doublings.
       #
       # Why it was chosen
-      # The best account of a piece is the shortest. Louboutin and Meredith found that the better a way of packing
-      # does, the better it tells families of folk songs apart, and that LZ77 does well for how simple it is. Unlike
-      # the other questions it needs no measures, so a barline in the wrong place can't fool it.
+      # The best account of a piece is the shortest. In fugues by Bach, Louboutin and Meredith found that the smaller a
+      # way of packing makes the music, the better it finds the subjects. LZ77 also did well at telling families of
+      # folk songs apart, among other ways. Unlike the other questions it needs no measures, so a barline in the wrong
+      # place can't fool it.
       #
       # What is different
       # They compared four ways of packing and several ways to write down a tune. This is one of each.

@@ -134,7 +134,7 @@ module Mertz
         on.on("--sections", "a recording of many instruments, or one that changes speed") {
           @options.sections = true
         }
-        on.on("--piano", "a recording of a piano and nothing else, which Mertz hears much better") {
+        on.on("--piano", "a recording of a piano and nothing else, which Mertz hears much better than with --sections") {
           @options.sections = @options.piano = true
         }
       end

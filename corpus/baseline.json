@@ -132,14 +132,14 @@
   {
     "name": "schumann-ich-grolle-nicht",
     "difficulty": 7,
-    "top_kept": 99,
+    "top_kept": 98,
     "bass_kept": 98,
     "notes_kept": 95,
     "left_out": 62,
-    "octaved": 34,
+    "octaved": 40,
     "impossible": 2,
     "hard": 18,
-    "flagged": 10,
+    "flagged": 6,
     "key_found": true
   },
   {

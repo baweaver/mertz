@@ -40,6 +40,9 @@ module Mertz
         # A note that comes again this soon while it sounds is one note on a guitar. Seconds.
         AGAIN = 0.42
 
+        # The same where every note is certain, and a repeated one was struck again.
+        CERTAINLY_AGAIN = 0.1
+
         # It sounds until then if it stops less than this share of a step before. In a turn, the
         # note between has stopped it.
         STILL = 0.4
@@ -72,12 +75,14 @@ module Mertz
         TOGETHER = 0.05
         NEAR_RUN = 0.12
 
-        # beside hears another recording of the same song.
-        sig { params(ear: Ear, grid: Timing::Grid, beside: T.nilable(Ear)).void }
-        def initialize(ear, grid:, beside: nil)
+        # beside hears another recording of the same song, and again is how soon a note that still sounds may be struck
+        # again, in seconds.
+        sig { params(ear: Ear, grid: Timing::Grid, beside: T.nilable(Ear), again: Float).void }
+        def initialize(ear, grid:, beside: nil, again: AGAIN)
           @ear = ear
           @grid = grid
           @beside = beside
+          @again = again
         end
 
         # The notes on the steps, without those in runs and without quick repeats.
@@ -200,7 +205,7 @@ module Mertz
         sig { params(same: T::Array[Struck]).returns(T::Array[Struck]) }
         def held(same)
           rows = same.sort_by(&:at).slice_when { |one, other|
-            other.at - one.stop > STILL || apart(one, other) > AGAIN
+            other.at - one.stop > STILL || apart(one, other) > @again
           }
           rows.flat_map do |row|
             kept = spaced(row)
@@ -214,7 +219,7 @@ module Mertz
         def spaced(row)
           row.each_with_object(T.let([], T::Array[Struck])) do |note, kept|
             before = kept.last
-            kept << note if before.nil? || apart(before, note) > AGAIN
+            kept << note if before.nil? || apart(before, note) > @again
           end
         end
 

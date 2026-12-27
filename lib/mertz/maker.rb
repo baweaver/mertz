@@ -178,11 +178,12 @@ module Mertz
       draft + YAML.dump("highlights" => places).delete_prefix("---\n")
     end
 
-    # Whoever arranges a tune doesn't play trills that are written out.
+    # Whoever arranges a tune doesn't play trills that are written out. They go first, since the strokes of a trill
+    # run on into a chord that is rolled after it.
     sig { returns(Songs::Midi::Song) }
     def song
       @song ||= T.let(
-        @tune ? Voices::Trills.new(Voices::Rolls.new(@source.song).call).call : @source.song,
+        @tune ? Voices::Rolls.new(Voices::Trills.new(@source.song).call).call : @source.song,
         T.nilable(Songs::Midi::Song)
       )
     end

@@ -142,7 +142,8 @@ module Mertz
       sig { params(name: Symbol).returns(Float) }
       def weight(name) = @weights.fetch(name)
 
-      # Paths that end alike have the same future, so only the cheapest of them stays.
+      # Of the paths that end alike only the cheapest stays. They may differ in which fingers are tired, so another could
+      # have turned out better. In 38 fingered scores that mattered in 7, for less than half a percent of the price.
       sig { params(paths: T::Array[Path]).returns(T::Array[Path]) }
       def best(paths)
         paths.sort_by(&:total).uniq(&:grasp).first(BEAM)

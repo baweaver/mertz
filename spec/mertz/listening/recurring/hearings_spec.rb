@@ -33,6 +33,14 @@ module Mertz
           expect([0, 3, 6, 9].map { |index| together.fetch(index).keys.sort }).to(all(eq(phrases[0])))
         end
 
+        it "leaves a verse in its own key" do
+          higher = phrases.map { |places| places.map { |tick, pitch| [tick, pitch + 2] } }
+          heard = (phrases * 2 + higher).map { |places| bar(places) }
+          heard[7] = bar(higher[1].first(3))
+          together = hearings(heard).together
+          expect([1, 7].map { |index| together.fetch(index).keys.sort }).to(eq([phrases[1], higher[1]]))
+        end
+
         it "leaves each measure the bass that it heard clearly, though the others have another" do
           basses = [40, 45, 43, 47]
           heard = basses.map { |pitch| bar(phrases[0]).merge(bar([[0, pitch]], sure: 0.9)) }

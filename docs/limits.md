@@ -19,5 +19,9 @@ Measured on 17 recordings that `rake corpus:export` synthesizes. Expect less fro
 
 ## Fingering
 
-- **Low positions:** on 35 tabs of Mertz's music, Mertz picks the same string as the person 92.9% of the time. Always taking the lowest fret scores 95.6%. Up the neck, where that rule is always wrong, Mertz is right 54% of the time.
+- **Low positions:** on 35 tabs of Mertz's music, which its prices were learned from, Mertz picks the same string as the person 92.9% of the time. Always taking the lowest fret scores 95.6%. Up the neck, where that rule is always wrong, Mertz is right 54% of the time.
 - **Barres:** it doesn't know a barre above the lowest fret, such as `x35555`.
+
+## Musicality
+
+- **It finds what is flat or wrong, and not what is beautiful.** The [score](reference.md#musicality) was set by what one listener said about versions of 13 songs. It agreed with 9 of those, and with 5 when the same songs were arranged again. To choose between two good arrangements, listen to them.

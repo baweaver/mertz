@@ -14,8 +14,10 @@ module Mertz
     # Every other question looks from one note to the next, or for what comes back, and is content with music that is
     # smooth and always the same. We put one figure under whole pieces, in one register, and Musicality could not tell
     # them from the originals: 83 and 82. When Mertz rewrote songs so as to please it, they got 84 and sounded
-    # worse than what they were made from, which got 36. By themselves these three questions agree with the listener on all 13 of them, and the
-    # whole score, which counts mistakes too, on 9.
+    # worse than what they were made from, which got 36. The three questions were chosen with that verdict in view, one
+    # listener's on versions of 13 songs. They put all 13 the right way round, and the whole score, which counts
+    # mistakes too, 9. On versions that Mertz made of the same songs a little later the score only managed 5, so it
+    # finds what is flat and what is wrong, and can't tell which of two good arrangements is better.
     class Life
       extend T::Sig
 

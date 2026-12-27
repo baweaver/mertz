@@ -114,19 +114,19 @@ module Mertz
       end
 
       # A voice and a tick => the note of the tab that it has there. The tune chooses first and then the bass, each the
-      # nearest octave, and no two have the same.
+      # nearest octave, and no two have the same, not even while it rings on.
       sig { returns(T::Hash[[Symbol, Integer], Span]) }
       def kept
         @kept ||= T.let(
           begin
-            taken = Set.new
+            taken = T.let({}, T::Hash[Span, Symbol])
             %i[tune bass].union(voices.keys).each_with_object({}) do |voice, found|
               voices.fetch(voice).each do |start, _, pitch|
                 same = struck.fetch(start, []).select { |note| ((note.last - pitch) % OCTAVE).zero? }
-                near = same.reject { |note| taken.include?(note) }.min_by { |note| (note.last - pitch).abs }
-                near ||= held(start, pitch:) or next
+                near = same.reject { |note| taken.key?(note) }.min_by { |note| (note.last - pitch).abs }
+                near ||= held(start, pitch:, free: -> (note) { [nil, voice].include?(taken[note]) }) or next
                 found[[voice, start]] = near
-                taken << near
+                taken[near] ||= voice
               end
             end
           end,
@@ -134,22 +134,29 @@ module Mertz
         )
       end
 
-      # A note that was struck before and still rings, if it is the same one. To hold a note is to sing on.
-      sig { params(tick: Integer, pitch: Integer).returns(T.nilable(Span)) }
-      def held(tick, pitch:)
+      # A note that was struck before and still rings, if it is the same one and free to have. To hold a note is to
+      # sing on.
+      sig {
+        params(tick: Integer, pitch: Integer, free: T.proc.params(note: Span).returns(T::Boolean))
+          .returns(T.nilable(Span))
+      }
+      def held(tick, pitch:, free: -> (_) { true })
         @names ||= T.let(
           struck.values.flatten(1).sort.group_by { |note| note.last % OCTAVE },
           T.nilable(T::Hash[Integer, T::Array[Span]])
         )
         same = @names.fetch(pitch % OCTAVE, [])
         before = same.bsearch_index { |note| note.first >= tick } || same.size
-        same.first(before).last(AROUND).select { |note| note[1] > tick }.min_by { |note| (note.last - pitch).abs }
+        same.first(before).last(AROUND).select { |note| note[1] > tick && free.call(note) }.min_by { |note|
+          (note.last - pitch).abs
+        }
       end
 
       # Whether the tab has its name there. Two voices that meet sound like one.
       sig { params(note: Span).returns(T::Boolean) }
       def hidden?(note)
-        struck.fetch(note.first, []).any? { |_, _, pitch| ((pitch - note.last) % OCTAVE).zero? }
+        struck.fetch(note.first, []).any? { |_, _, pitch| ((pitch - note.last) % OCTAVE).zero? } ||
+          !held(note.first, pitch: note.last).nil?
       end
 
       # The notes of the tab in the key of the song.

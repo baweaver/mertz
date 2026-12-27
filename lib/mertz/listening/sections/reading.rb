@@ -53,7 +53,8 @@ module Mertz
 
           @parts = T.let(Timing::Meters.new(@ear, pulse:).parts, T::Array[Timing::Part])
           @grid = T.let(Timing::Grid.new(pulse.times, parts:), Timing::Grid)
-          @strikes = T.let(Strikes.new(@ear, grid:, beside:), Strikes)
+          again = certain ? Strikes::CERTAINLY_AGAIN : Strikes::AGAIN
+          @strikes = T.let(Strikes.new(@ear, grid:, beside:, again:), Strikes)
         end
 
         # Whether every note was heard as it was played.

@@ -9,6 +9,8 @@ module Mertz
     # Sources
     # - Y. Yan, F. Cwitkowitz and Z. Duan, "Skipping the Frame-Level: Event-Based Piano Transcription With
     #   Neural Semi-CRFs", 2021. https://proceedings.neurips.cc/paper/2021/hash/ac53fab47b547a0d47b77e424cf119ba-Abstract.html
+    # - Y. Yan and Z. Duan, "Scoring Time Intervals Using Non-Hierarchical Transformer for Automatic Piano
+    #   Transcription", 2024, for this version. https://arxiv.org/abs/2404.09466
     # - The model as it is used here: https://huggingface.co/TuesdayCrowd/transkun-onnx
     #
     # Method

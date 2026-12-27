@@ -105,6 +105,10 @@ module Mertz
             .map(&:tick)
         end
 
+        # Where the hand has no time to get to.
+        sig { params(tab: Tabs::Tab).returns(T::Array[Integer]) }
+        def rushed(tab) = Guitar::Haste.in(tab.steps, clock: tab.clock)
+
         # What a table allows under the ceiling of a measure.
         sig { params(table: T::Hash[Float, Integer], measure: Songs::Measure).returns(Integer) }
         def up_to(table, measure:)

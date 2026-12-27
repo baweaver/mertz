@@ -1,0 +1,109 @@
+# typed: strict
+# frozen_string_literal: true
+
+module Mertz
+  module Guitar
+    # Whether the left hand gets from one place to the next in the time that there is.
+    #
+    # The times come from 299 pieces that examination boards have graded, with 28,000 such moves in them. Of the moves
+    # as far as that, with as many fingers, 95 in 100 have at least so much time. What has less in those is mostly an
+    # ornament. A finger that can be put down ahead of time doesn't have to move, so all that one hand can hold at once
+    # counts as no move.
+    module Haste
+      extend T::Sig
+
+      # The most frets that the hand shifts => seconds for one finger, for two, and for more.
+      LEAST = T.let(
+        {
+          0 => [0.125, 0.20, 0.22],
+          2 => [0.125, 0.25, 0.28],
+          4 => [0.15, 0.32, 0.37],
+          7 => [0.26, 0.42, 0.50],
+          3 * OCTAVE => [0.28, 0.58, 0.67]
+        }.freeze,
+        T::Hash[Integer, T::Array[Float]]
+      )
+
+      # Seconds from one chord to the next, for both hands. In those pieces 95 in 100 have as much.
+      CHORDS = 0.15
+
+      # frets is how far the hand shifts.
+      sig {
+        params(from: Hand::Shape, to: Hand::Shape, frets: Integer, seconds: Float)
+          .returns(T::Boolean)
+          .checked(:never)
+      }
+      def self.too_fast?(from:, to:, frets:, seconds:)
+        landing = landing(from, to)
+        return false if landing.empty? || seconds >= least(landing.size, frets:)
+
+        fingers = moving(from, to, landing:)
+        fingers.positive? && seconds < least(fingers, frets: fingers == landing.size ? frets : 0)
+      end
+
+      # Ticks of the moments that the hands can't get to in time.
+      sig { params(steps: T::Array[Step], clock: Songs::Clock).returns(T::Array[Integer]) }
+      def self.in(steps, clock:) = (moves_in(steps, clock:) | chords_in(steps, clock:)).sort
+
+      sig { params(steps: T::Array[Step], clock: Songs::Clock).returns(T::Array[Integer]) }
+      def self.chords_in(steps, clock:)
+        Common::Neighbors.in(steps).filter_map do |before, step|
+          next if [before, step].any? { |one| one.shape.places.one? }
+
+          step.tick if clock.seconds_at(step.tick) - clock.seconds_at(before.tick) < CHORDS
+        end
+      end
+
+      sig { params(steps: T::Array[Step], clock: Songs::Clock).returns(T::Array[Integer]) }
+      def self.moves_in(steps, clock:)
+        hand = T.let(nil, T.nilable(Integer))
+        fretted = steps.select { |step| step.shape.hand }
+        Common::Neighbors.in(fretted).filter_map do |before, step|
+          hand ||= before.shape.hand
+          landed, = Hand.yardstick.move(hand, shape: step.shape)
+          frets = (landed.to_i - hand.to_i).abs
+          hand = landed
+          seconds = clock.seconds_at(step.tick) - clock.seconds_at(before.tick)
+          step.tick if too_fast?(from: before.shape, to: step.shape, frets:, seconds:)
+        end
+      end
+
+      # What wasn't held before.
+      sig { params(from: Hand::Shape, to: Hand::Shape).returns(T::Array[Place]).checked(:never) }
+      def self.landing(from, to)
+        to.places.select { |place| place[2].positive? && !from.places.include?(place) }
+      end
+
+      # How many of those have to wait for the last moment. If a hand can hold both at once, only what goes up on a
+      # string that is in use does.
+      sig {
+        params(from: Hand::Shape, to: Hand::Shape, landing: T::Array[Place]).returns(Integer).checked(:never)
+      }
+      def self.moving(from, to, landing:)
+        strings = landing.map { |place| place[1] }
+        kept = from.places.reject { |place| strings.include?(place[1]) || place[2].zero? }
+        together = [*kept, *to.places.select { |place| place[2].positive? }].uniq.sort
+        return landing.size if spread(from, to) > Hand::MAX_SPAN || Hand.yardstick.finger(together).nil?
+
+        landing.count { |place|
+          from.places.any? { |other| other[1] == place[1] && other[2].between?(1, place[2]) }
+        }
+      end
+
+      # In millimeters: from the lowest fret of the two to the highest.
+      sig { params(from: Hand::Shape, to: Hand::Shape).returns(Float).checked(:never) }
+      def self.spread(from, to)
+        low, high = [*from.frets, *to.frets].minmax
+        low && high ? Hand::FRET_MM.fetch(high) - Hand::FRET_MM.fetch(low) : 0.0
+      end
+
+      sig { params(fingers: Integer, frets: Integer).returns(Float).checked(:never) }
+      def self.least(fingers, frets:)
+        times = T.must(LEAST.find { |most, _| frets <= most }).last
+        T.must(times[[fingers, times.size].min - 1])
+      end
+
+      private_class_method :chords_in, :moves_in, :landing, :moving, :spread, :least
+    end
+  end
+end

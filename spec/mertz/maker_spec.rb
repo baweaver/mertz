@@ -47,6 +47,15 @@ module Mertz
       step.shape.pitches
     }
 
+    it "puts a rolled chord together that comes right after a trill" do
+      trill = Array.new(64) { |at| [at * 6, at * 6 + 6, 83 + at % 2] }
+      chord = [[384, 392, 40], [384, 392, 47], [392, 404, 76], [392, 576, 56]]
+      notes = [*trill, [0, 192, 28], [192, 384, 35], *chord].sort
+      song = Songs::Midi::Song.new(tracks: [notes], tempos: [[0.0, 120.0]], meters: [[0, 4, 4]], keys: [[0.0, 4]])
+      steps = Maker.new(Source.new(title: "Ending", song:), tune: :found).levels.fetch(:main).steps
+      expect(steps.map(&:tick).select { |tick| tick >= 384 }).to(eq([384]))
+    end
+
     it "leaves guitar music as it is, in its own key" do
       written = music.song.notes.map { |note| note.last.to_i }
       expect(pitches(music)).to(eq(written))

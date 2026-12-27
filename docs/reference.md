@@ -42,9 +42,9 @@ It keeps the whole tune, lets low bells ring on open strings while the hand move
 
 ## Fingers
 
-Under the strings are the letters of the [plucking hand](https://en.wikipedia.org/wiki/Classical_guitar_technique#Plucking_hand): p for the thumb, i for the index, m for the middle and a for the ring finger, from the lowest string up. A measure that goes on with the pattern of the one before it has none. The `.musicxml` file has them on every note, and the fingers of the fretting hand as well.
+Under the strings are the letters of the [plucking hand](https://en.wikipedia.org/wiki/Classical_guitar_technique#Fingering_notation): p for the thumb, i for the index, m for the middle and a for the ring finger, from the lowest string up. A measure that goes on with the pattern of the one before it has none. The `.musicxml` file has them on every note, and the fingers of the fretting hand as well.
 
-The thumb takes the basses, higher strings go to fingers further from it, and fingers take turns. Compared with 1,900 notes that people fingered in 38 scores, Mertz agrees about thumb or finger for 90% of them, and about the exact finger for 62%. Where it differs, there is often more than one good answer.
+The thumb takes the basses, higher strings go to fingers further from it, and fingers take turns. Compared with 1,921 notes that people fingered in 38 scores, Mertz agrees about thumb or finger for 90% of them, and about the exact finger for 62%. One finger for each string would get 88% and 55%. The price of the ring finger was picked on these same scores. Where it differs, there is often more than one good answer.
 
 ## Insights
 
@@ -147,7 +147,7 @@ mertz recording.mp3 --sections --odd
 
 Mertz keeps to what was played. It leaves out what no hand could hold, and moves notes by octaves, as [Hori, Kameoka and Sagayama](https://doi.org/10.2197/ipsjjip.21.264) do. The tune comes first and then the bass.
 
-If there is a piano and nothing else, `--piano` hears it much better. In 10 pieces that we played on a computer's piano, 93 of 100 notes that it wrote down were right, where `--sections` got 60. The first time it gets [Transkun](https://huggingface.co/TuesdayCrowd/transkun-onnx) (59 MB), a model that knows only pianos, by [Yan, Cwitkowitz and Duan](https://proceedings.neurips.cc/paper/2021/hash/ac53fab47b547a0d47b77e424cf119ba-Abstract.html). It takes about as long as the recording.
+If there is a piano and nothing else, `--piano` hears it much better than `--sections` alone. In 10 pieces that we played on a computer's piano, 92 of 100 notes that it wrote down were right, where `--sections` got 60, and it wrote down 91 of 100 that were played. Without either option it was 92 and 88, so for a piano that keeps a steady beat you may not need the download. The first time it gets [Transkun](https://huggingface.co/TuesdayCrowd/transkun-onnx) (59 MB), a model that knows only pianos. The idea is by [Yan, Cwitkowitz and Duan](https://proceedings.neurips.cc/paper/2021/hash/ac53fab47b547a0d47b77e424cf119ba-Abstract.html), and this version by [Yan and Duan](https://arxiv.org/abs/2404.09466). It takes about as long as the recording.
 
 ```sh
 mertz recording.mp3 --piano --odd
@@ -165,14 +165,14 @@ Before that, Mertz listens by these rules:
 - **What comes back comes out the same.** Measures that are alike, in any key, vouch for each other's notes. Then each is put in one of the few rhythms that the piece is made of. A difference stays if it was heard clearly. In written music [one measure in six](research.md) has a rhythm that no other has, and in what is heard three in four.
 - **The tune is a line of its own.** Mertz asks of each note how high, long and loud it is, how much room it has above and below, and whether it belongs to a chord or a figure that comes back. The line that moves most like a voice wins, and it rests where the tune does. The [weights](research.md) come from songs with piano, where it is known what is sung.
 - **A tune that is wider than a voice changes octave where it breathes,** so its few highest notes don't pull all of it down.
-- **A note that is struck again while it still sounds, within 0.4 seconds, is held.** One that another note has stopped is played again.
+- **A note that is struck again while it still sounds, within 0.4 seconds, is held.** One that another note has stopped is played again, and with `--piano` every one is.
 - **Notes are evened out.** They end on a sixteenth, and a note of the tune that nearly reaches the next one is joined to it.
 - **The loudness of the recording becomes dynamics,** with what is usual in it as *mf*.
 - **What sounds wrong is mended,** by taking notes away or moving them.
 
 ## Character
 
-An arrangement leans into the character of the piece. Mertz hears two things that [listeners keep apart](https://doi.org/10.3389/fpsyg.2013.00487): how lively music is, by its tempo and its notes a second, and how light or dark, by its major or minor thirds and its low notes.
+An arrangement leans into the character of the piece. Mertz hears two things that [listeners keep apart](https://doi.org/10.3389/fpsyg.2013.00487): how lively music is, by its notes a second, and how light or dark, by its major or minor thirds and its low notes.
 
 | Character | Where the tune lies |
 | --- | --- |
@@ -181,7 +181,7 @@ An arrangement leans into the character of the piece. Mertz hears two things tha
 | Stormy: lively and dark | In the middle |
 | Somber: calm and dark | Low, over its bass |
 
-In 325 pieces, Mertz tells lively music from calm 84 times in 100, going by what the composers wrote over it, such as *agitato* or *tranquillo*, and light music from dark 80 times, in pieces that it wasn't fitted to.
+The [labels](research.md) are what composers wrote over 325 pieces, such as *agitato* or *tranquillo*. Shown a lively piece and a calm one, Mertz picks the lively one 77 times in 100, and out of a light and a dark one that it wasn't fitted to, the light one 80 times. Some of the words, such as *allegro*, are about tempo more than about character. Without those, 77 becomes 65.
 
 The tune changes octave [where a phrase starts](research.md), and only goes past the seventh fret for the climax: the four measures that are loudest, highest and fullest together. A demanding piece gets a second voice in the middle, so that it isn't easier than it deserves.
 
@@ -196,7 +196,7 @@ Two things make the score, and neither makes up for the other:
 
 The middle of written arrangements is 82, of the same music with mistakes in it 58, and with one figure under all of it 36.
 
-A tab by itself can't show that a note left the octave it belongs in. So `--odd` also holds the tab against its original, and says how many notes moved the way those around them did. Guitar music gets 99 of 100.
+A tab by itself can't show that a note left the octave it belongs in. So `--odd` also holds the tab against its original, and says how many notes moved the way those around them did. Guitar pieces, once Mertz has fitted them to the strings, get 99 of 100.
 
 ## How hard it may be
 

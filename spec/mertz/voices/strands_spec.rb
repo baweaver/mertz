@@ -33,6 +33,11 @@ module Mertz
         expect(figure).not_to(include([12, 48, 45]))
       end
 
+      it "leaves a slow tune alone, however far it leaps" do
+        slow = (0...12).map { |beat| [beat * BEAT, beat * BEAT + BEAT, beat.even? ? 52 : 59] }
+        expect(described_class.new(slow, places: (0...12).to_a).call).to(eq((0...12).to_a))
+      end
+
       it "leaves a tune alone that doesn't hop" do
         scale = (0...8).map { |beat| [beat * BEAT, beat * BEAT + BEAT, 60 + beat] }
         strands = described_class.new(scale, places: (0...8).to_a)

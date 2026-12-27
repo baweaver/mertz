@@ -73,6 +73,10 @@ module Mertz
         sig { returns(T::Set[Integer]) }
         attr_reader :landings
 
+        # What a moment loses where the hand is in a hurry: all but the tune, and then the tune too.
+        BARE = 1
+        SILENT = 2
+
         # With keep_height the tune stays in the octave it is in. With on_beats what
         # accompanies it only plays on the beats, all through the piece.
         sig { params(tab: Tabs::Tab, allowance: Allowance, keep_height: T::Boolean, on_beats: T::Boolean).void }
@@ -87,6 +91,7 @@ module Mertz
           @height = T.let(Height.new(tab, lead: @lead), Height)
           @levels = T.let({}, T::Hash[Songs::Measure, Integer])
           @landings = T.let(Set.new, T::Set[Integer])
+          @calmed = T.let({}, T::Hash[Integer, Integer])
         end
 
         # Everything that stays, with the tune down by some semitones where the music isn't a highlight.
@@ -106,6 +111,7 @@ module Mertz
         def restore
           @levels.clear
           @landings.clear
+          @calmed.clear
         end
 
         sig { params(measure: Songs::Measure).returns(Integer) }
@@ -115,6 +121,13 @@ module Mertz
         sig { params(measure: Songs::Measure).returns(T::Boolean) }
         def still?(measure)
           parts.keys.count { |tick| tick >= measure.start && tick < measure.stop } < measure.length / measure.beat
+        end
+
+        # Takes something from the moments that the hand has no time to get to: what accompanies the tune there, then what
+        # accompanies it right before, and in the end the one of the two that is off the beat. False if nothing is left.
+        sig { params(ticks: T::Array[Integer]).returns(T::Boolean) }
+        def calm(ticks)
+          ticks.count { |tick| calmed?(tick) }.positive?
         end
 
         # Whether no chord is crowded as it is, and no phrase is too high.
@@ -135,6 +148,22 @@ module Mertz
         def room_below? = T.must(@lead.values.min) - OCTAVE >= T.must(@tab.tuning.first) + ROOM_BELOW
 
         private
+
+        sig { params(tick: Integer).returns(T::Boolean) }
+        def calmed?(tick)
+          before = parts.keys.select { |other| other < tick && @calmed[other] != SILENT }.max
+          both = [tick, before].compact
+          bare = both.find { |one| !@calmed.key?(one) && accompanied?(one) }
+          return !(@calmed[bare] = BARE).nil? if bare
+
+          weak = both.find { |one| !@allowance.measure_of(one).on_beat?(one) } or return false
+          @calmed[weak] = SILENT
+          true
+        end
+
+        # Whether a finger is needed there for more than the tune.
+        sig { params(tick: Integer).returns(T::Boolean) }
+        def accompanied?(tick) = keep(parts.fetch(tick), tick:).then { |notes| bare(notes).size < notes.size }
 
         # The tune down by some semitones, with nothing above it: what would bury it comes down
         # by octaves too, or goes.
@@ -204,6 +233,22 @@ module Mertz
         # What stays of one moment.
         sig { params(notes: T::Array[Part], tick: Integer).returns(T::Array[Part]) }
         def keep(notes, tick:)
+          return [] if @calmed[tick] == SILENT
+
+          kept = kept_at(notes, tick:)
+          @calmed[tick] == BARE ? bare(kept) : kept
+        end
+
+        # The tune and what costs no finger.
+        sig { params(notes: T::Array[Part]).returns(T::Array[Part]) }
+        def bare(notes)
+          open, fretted = notes.partition { |note| @tab.tuning.include?(note.pitch) }
+          tune = notes.find { |note| note.role == :tune } || notes.max_by(&:pitch)
+          (open + fretted.select { |note| note == tune }).uniq
+        end
+
+        sig { params(notes: T::Array[Part], tick: Integer).returns(T::Array[Part]) }
+        def kept_at(notes, tick:)
           measure = @allowance.measure_of(tick)
           level = level_of(measure)
           into = tick - measure.start

@@ -32,6 +32,9 @@ module Mertz
       SLOWER = 1.5
       ABOVE = 0.25
 
+      # In ticks: a note that stops this soon after another starts doesn't sound under it.
+      LOOSE = 6
+
       # The notes that are part of one, as where they start and their pitch. notes come in order of time.
       sig { params(notes: T::Array[Span]).returns(T::Set[Strike]) }
       def self.in(notes)
@@ -108,13 +111,39 @@ module Mertz
       # accompaniment that nobody takes for anything else.
       sig { params(run: T::Array[T::Array[Span]], singing: T::Array[Span]).returns(T::Array[Span]) }
       def self.under(run, singing)
-        singing.select { |note| lowest_near(run, note)&.then { |low| note.last <= low } }
+        filling = filling(run, singing)
+        singing.select { |note| lowest_near(run, note)&.then { |low| note.last <= low && !filling.include?(note) } }
       end
 
-      # Longer notes that the same hand holds on its way: they lie among those of the figure, and not under them.
+      # Longer notes that the same hand holds on its way: they lie among those of the figure, and not under them, or
+      # the figure would have a hole without them.
       sig { params(run: T::Array[T::Array[Span]], singing: T::Array[Span]).returns(T::Array[Span]) }
       def self.held_in(run, singing)
-        singing.select { |note| lowest_near(run, note)&.then { |low| note.last > low } }
+        filling = filling(run, singing)
+        singing.select { |note| lowest_near(run, note)&.then { |low| note.last > low || filling.include?(note) } }
+      end
+
+      # Notes where a figure pauses that lie nearer to it than to what sounds under them. A pianist holds the first note
+      # of each beat, for one, and goes on from there.
+      sig { params(run: T::Array[T::Array[Span]], singing: T::Array[Span]).returns(T::Set[Span]) }
+      def self.filling(run, singing)
+        struck = run.to_set { |moment| start_of(moment) }
+        tops = singing.group_by(&:first).reject { |start, _| struck.include?(start) }.values.map { |chord|
+          T.must(chord.max_by(&:last))
+        }
+        tops
+          .select { |top|
+            low, below = lowest_near(run, top), highest_under(singing, top)
+            low && below && (low - top.last).between?(0, top.last - below - 1)
+          }
+          .to_set
+      end
+
+      # The highest pitch under a note that sounds when it starts.
+      sig { params(singing: T::Array[Span], note: Span).returns(T.nilable(Integer)) }
+      def self.highest_under(singing, note)
+        start, _, pitch = note
+        singing.filter_map { |from, to, other| other if from <= start && to > start + LOOSE && other < pitch }.max
       end
 
       # The lowest note of a figure around the start of another one.

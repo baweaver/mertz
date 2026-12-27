@@ -14,7 +14,8 @@ module Mertz
       # Measures that are alike, and whose neighbors are alike, go into one group, the most alike first, as long as all
       # of both groups are alike on average. Then every note counts by how surely it was heard on average, where a
       # measure that didn't hear it says no. What is sure enough is what all of the group have. What one of them heard
-      # clearly stays there.
+      # clearly stays there. A measure that comes back in another key is moved to the key of the first, and what they have
+      # is moved back.
       #
       # Why it was chosen
       # A song says the same thing again and again, and a recording is heard anew each time, so it comes out in as many
@@ -65,7 +66,9 @@ module Mertz
           groups.each_with_object({}) do |group, found|
             sure = sure_of(group).select { |_, much| much >= least }
             group.each do |index|
-              shared = sure.to_h { |place, much| [place, mark(place, index:, sure: much)] }
+              shared = moved(sure, by: -up(group, index)).to_h { |place, much|
+                [place, mark(place, index:, sure: much)]
+              }
               found[index] = shared.merge(clear(index)) { |_, one, other| one.sure > other.sure ? one : other }
             end
           end
@@ -114,9 +117,17 @@ module Mertz
         sig { params(group: Group).returns(T::Hash[Repeats::Place, Float]) }
         def sure_of(group)
           group.each_with_object(Hash.new(0.0)) { |index, sure|
-            T.must(@bars[index]).each { |place, mark| sure[place] += mark.sure / group.size }
+            heard = T.must(@bars[index]).transform_values(&:sure)
+            moved(heard, by: up(group, index)).each { |place, much| sure[place] += much / group.size }
           }
         end
+
+        # Semitones from a measure up to the first of its group.
+        sig { params(group: Group, index: Integer).returns(Integer) }
+        def up(group, index) = @repeats.up(group.fetch(0), index)
+
+        sig { params(sure: T::Hash[Repeats::Place, Float], by: Integer).returns(T::Hash[Repeats::Place, Float]) }
+        def moved(sure, by:) = sure.transform_keys { |tick, pitch| [tick, pitch + by] }
 
         sig { params(place: Repeats::Place, index: Integer, sure: Float).returns(Repeats::Mark) }
         def mark(place, index:, sure:)

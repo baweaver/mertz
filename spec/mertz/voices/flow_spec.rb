@@ -32,6 +32,16 @@ module Mertz
         expect(described_class.new(song, tab_of(tune)).steps[:bass]).to(eq([]))
       end
 
+      it "doesn't let a silent voice have the note that the bass is holding" do
+        inner = [[0, 96, 57], [96, 192, 52], [192, 288, 57], [288, 384, 52]]
+        held = [[0, 192, 45], [192, 384, 40]]
+        long = song.with(tracks: [tune, inner, held])
+        flow = described_class.new(long, tab_of(tune, held))
+        voices = flow.steps
+        expect(voices[:bass]).to(eq(%i[sung]))
+        expect(voices[:inner_1]).to(eq([]))
+      end
+
       it "knows a tab in another key" do
         higher = [tune, bass].map { |track|
           track.map { |start, stop, pitch| [start, stop, pitch - 5 + 12 * (track == bass ? 1 : 0)] }

@@ -50,6 +50,26 @@ module Mertz
           expect(Simplifier.new(slow, ceiling: 2, highlights: [7..10]).strain(marked).round).to be <= 2
         end
 
+        it "leaves out what the hands have no time to get to, and not the tune" do
+          quick = Array.new(16) { |at| at * BEAT }.flat_map { |start|
+            [
+              [start, start + 12, 76],
+              [start, start + 12, 60],
+              [start + 12, start + BEAT, 72],
+              [start + 12, start + BEAT, 57]
+            ]
+          }
+          song = blank_song.with(tracks: [quick], tempos: [[0.0, 120.0]])
+          lead = quick.select { |_, _, pitch| pitch >= 72 }.to_h { |start, _, pitch| [start, pitch] }
+          full = Converter
+            .new(song, title: "x", octaves: false)
+            .tab(tuning: "standard", markings: Tabs::Markings.new(lead:))
+          easy = Simplifier.new(full, ceiling: 10).call
+          expect(Guitar::Haste.in(full.steps, clock: full.clock)).not_to be_empty
+          expect(Guitar::Haste.in(easy.steps, clock: easy.clock)).to be_empty
+          expect(easy.markings.lead.size).to eq(lead.size)
+        end
+
         it "leaves a measure its bass that hardly moves, though its neighbors are too hard" do
           still = (4 * BEAT * 2)...(4 * BEAT * 3)
           full = tab

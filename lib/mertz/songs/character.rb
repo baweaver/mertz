@@ -7,9 +7,8 @@ module Mertz
     # or dark. The two are independent, as listeners have them.
     # https://doi.org/10.3389/fpsyg.2013.00487
     #
-    # Both are fitted to what composers wrote over 325 pieces, such as tranquillo and agitato. In
-    # pieces that it hadn't seen, it told lively ones from calm ones 84 times in 100, and light ones
-    # from dark ones 80 times.
+    # Both are fitted to what composers wrote over 325 pieces, such as tranquillo and agitato. Of two pieces that it
+    # hadn't seen, it picked the lively one 84 times in 100, or 77 by notes a second alone, and the light one 80 times.
     class Character
       extend T::Sig
 

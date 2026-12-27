@@ -66,6 +66,8 @@ module Mertz
           chord_jump: 0.5,
           # A stretch or jump no hand can make in the time there is.
           reach: 40.0,
+          # A move for which there is less time than people get for it.
+          haste: 12.0,
           # Little finger reaching one fret past the position.
           stretch: 1.0,
           # Multiplies the cost of chords that need too many fingers.
@@ -87,6 +89,7 @@ module Mertz
       # What is different when grading.
       GRADING_WEIGHTS = T.let(
         {
+          haste: 0.0,
           hand_height: 0.1,
           leave_position: 3.0,
           stretch: 2.0,
@@ -429,20 +432,22 @@ module Mertz
         cost += chord_jump(from: hand, to: landed, shape: to, seconds: travel) if hand && landed
         if from
           cost += weight(:reach) * impossible_moves(from:, to:, gap:)
+          cost += haste(from:, to:, frets: landed.to_i - hand.to_i, seconds: landed == hand ? gap : travel)
           cost += finger_hops(from:, to:) * hurry(gap) if landed == hand
         end
 
-        unless ringing.empty?
-          cost += weight(:cut) * to.strings.count { |string| ringing.include?(string) }
-          if hand && landed && (landed - hand).abs > FAR_SHIFT
-            cost += weight(:cut) * FAR_CUT_SHARE * ringing.size
-          end
-        end
-
+        cost += silenced(to, ringing:, frets: hand && landed ? landed - hand : 0) unless ringing.empty?
         [cost, landed]
       end
 
       private
+
+      # What it costs to silence notes that should ring on, by taking their strings or by a far shift.
+      sig { params(shape: Shape, ringing: T::Array[Integer], frets: Integer).returns(Float).checked(:never) }
+      def silenced(shape, ringing:, frets:)
+        cost = weight(:cut) * shape.strings.count { |string| ringing.include?(string) }
+        frets.abs > FAR_SHIFT ? cost + weight(:cut) * FAR_CUT_SHARE * ringing.size : cost
+      end
 
       sig { params(name: Symbol).returns(Float).checked(:never) }
       def weight(name) = @weights.fetch(name)
@@ -605,6 +610,12 @@ module Mertz
       # How much harder a move gets with little time for it.
       sig { params(seconds: Float).returns(Float).checked(:never) }
       def hurry(seconds) = 1 + [MOST_HURRY, MOVE_TIME / [seconds, SHORTEST_TIME].max].min
+
+      # What it costs to have too little time.
+      sig { params(from: Shape, to: Shape, frets: Integer, seconds: Float).returns(Float).checked(:never) }
+      def haste(from:, to:, frets:, seconds:)
+        Haste.too_fast?(from:, to:, frets: frets.abs, seconds:) ? weight(:haste) : 0.0
+      end
 
       # How many ways a move is out of reach: too wide for one hand, or too far to jump.
       sig { params(from: Shape, to: Shape, gap: Float).returns(Integer).checked(:never) }

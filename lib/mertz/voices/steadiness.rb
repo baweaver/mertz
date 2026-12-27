@@ -11,7 +11,7 @@ module Mertz
     #
     # Each note of a tab is found again in the song, and says how many octaves it has moved. The answer is how many of
     # those around it say the same. The tune is only held against itself, and so is what accompanies it. In
-    # guitar music it is 99 of 100.
+    # guitar pieces that Mertz fits to the strings it is 99 of 100.
     class Steadiness
       extend T::Sig
 

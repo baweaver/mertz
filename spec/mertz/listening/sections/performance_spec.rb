@@ -64,6 +64,13 @@ module Mertz
           expect(loud.map(&:onset).min).to(be > soft.map(&:onset).max)
         end
 
+        it "keeps a note that is struck again while the pedal holds it" do
+          pedal = song.tracks.last
+          repeated = Array.new(96) { |note| [note * 28.8, (note + 1) * 28.8, [72, 72, 76, 76][note % 4]] }
+          read = described_class.read(song.with(tracks: [repeated, pedal])).song
+          expect(read.notes.count { |note| note.last >= 72 }).to(be_within(4).of(96))
+        end
+
         it "keeps the notes" do
           read = described_class.read(song).song
           expect(read.notes.map(&:last).uniq.sort).to(eq(song.notes.map(&:last).uniq.sort))

@@ -10,6 +10,7 @@ module Mertz
   #   Statistics    the few sums that measurements share
   #   CheapestPath  one choice for each step, so that all of them cost least
   #   ShortestList  the few options that everybody can do with
+  #   Surroundings  a list in which every place sees what is around it
   #   Programs      other programs, such as ffmpeg
   module Common
   end
@@ -21,4 +22,5 @@ require_relative "common/sorting"
 require_relative "common/statistics"
 require_relative "common/cheapest_path"
 require_relative "common/shortest_list"
+require_relative "common/surroundings"
 require_relative "common/programs"

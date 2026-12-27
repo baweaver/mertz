@@ -67,9 +67,11 @@ module Mertz
         sig { returns(T::Set[Integer]) }
         attr_reader :landings
 
-        # With keep_height the tune stays in the octave it is in.
-        sig { params(tab: Tabs::Tab, allowance: Allowance, keep_height: T::Boolean).void }
-        def initialize(tab, allowance:, keep_height:)
+        # With keep_height the tune stays in the octave it is in. With on_beats what
+        # accompanies it only plays on the beats, all through the piece.
+        sig { params(tab: Tabs::Tab, allowance: Allowance, keep_height: T::Boolean, on_beats: T::Boolean).void }
+        def initialize(tab, allowance:, keep_height:, on_beats: false)
+          @on_beats = on_beats
           @tab = tab
           @allowance = allowance
           @keep_height = keep_height
@@ -126,11 +128,11 @@ module Mertz
         # by octaves too, or goes.
         sig { params(notes: T::Array[Part], down: Integer).returns(T::Array[Part]) }
         def beneath(notes, down:)
-          tune, others = notes.partition { |note| note.role == :tune }
+          tune, others = notes.partition { |note| %i[tune figure].include?(note.role) }
           return notes if tune.empty?
 
           tune = tune.map { |note| note.with(pitch: note.pitch - down) }
-          ceiling = T.must(tune.first).pitch - CLEARANCE
+          ceiling = T.must(tune.map(&:pitch).max) - CLEARANCE
           others = others.map { |note|
             over = [note.pitch - ceiling, 0].max
             note.with(pitch: note.pitch - over.fdiv(OCTAVE).ceil * OCTAVE)
@@ -154,6 +156,7 @@ module Mertz
           step.ends.map do |pitch, stop|
             bass = pitch == low && pitch < BASS_BELOW
             role = pitch == tune ? :tune : bass ? :bass : :inner
+            role = :figure if role != :tune && @tab.markings.figure.include?([step.tick, pitch])
             role = :line if role == :inner && @lines.include?([step.tick, pitch])
             Part.new(start: step.tick, stop:, pitch:, role:)
           end
@@ -169,15 +172,25 @@ module Mertz
           end
         end
 
+        # The tune with its figure, the bass, the voices between them, and the rest.
+        sig { params(notes: T::Array[Part]).returns(T::Array[T::Array[Part]]) }
+        def by_role(notes)
+          [%i[tune figure], %i[bass], %i[line], %i[inner]].map { |roles|
+            notes.select { |note| roles.include?(note.role) }
+          }
+        end
+
         # What stays of one moment.
         sig { params(notes: T::Array[Part], tick: Integer).returns(T::Array[Part]) }
         def keep(notes, tick:)
           measure = @allowance.measure_of(tick)
           level = level_of(measure)
           into = tick - measure.start
-          tune, bass, line, inner = %i[tune bass line inner].map { |role| notes.select { |note| note.role == role } }
+          tune, bass, line, inner = by_role(notes)
           tune = keep_tune(T.must(tune), level:, into:, measure:)
-          bass = keep_bass(T.must(bass), tune:, level:, into:, measure:)
+          return tune if @on_beats && !measure.on_beat?(tick)
+
+          bass = keep_bass(T.must(bass), level:, into:, measure:)
           line = [] unless line_stays?(level:, into:, measure:)
           inner = [
             *line,
@@ -192,7 +205,7 @@ module Mertz
         def light(notes, measure:)
           most = @allowance.up_to(Allowance::LANDING, measure:)
           open, fretted = notes.partition { |note| @tab.tuning.include?(note.pitch) }
-          order = %i[tune bass line inner]
+          order = %i[tune bass figure line inner]
           open + fretted.sort_by { |note| T.must(order.index(note.role)) }.first(most)
         end
 
@@ -289,20 +302,19 @@ module Mertz
         sig do
           params(
             notes: T::Array[Part],
-            tune: T::Array[Part],
             level: Integer,
             into: Integer,
             measure: Songs::Measure
           )
             .returns(T::Array[Part])
         end
-        def keep_bass(notes, tune:, level:, into:, measure:)
+        def keep_bass(notes, level:, into:, measure:)
           return notes if level < BASS_OFF_BEAT
           return [] unless (into % measure.beat).zero?
           return [] if level >= WEAK_BASS && !strong?(into, measure:)
           return [] if level >= BASS_AFTER_FIRST && into.positive?
 
-          notes.map { |note| on_open_string(note, tune:) }
+          notes
         end
 
         # Notes of a voice between the tune and the bass: on the beats, then on the strong ones, then on the
@@ -318,15 +330,6 @@ module Mertz
         # The first beat, and the middle one if there is one.
         sig { params(into: Integer, measure: Songs::Measure).returns(T::Boolean) }
         def strong?(into, measure:) = into.zero? || into * 2 == measure.length
-
-        # The same note on an open bass string, if one has it.
-        sig { params(note: Part, tune: T::Array[Part]).returns(Part) }
-        def on_open_string(note, tune:)
-          open = @tab.tuning.first(Guitar::BASS_STRINGS).find { |string|
-            ((string - note.pitch) % OCTAVE).zero? && tune.all? { |sung| sung.pitch > string }
-          }
-          open ? note.with(pitch: open) : note
-        end
       end
     end
   end

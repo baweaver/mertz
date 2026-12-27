@@ -548,7 +548,7 @@ module Corpus
       end
     end
 
-    # Written arrangements, and the same ones with mistakes in them, by the questions of Musicality.
+    # Written arrangements, the same ones with mistakes in them, and those with one figure under all of it, by the questions of Musicality.
     module Arrangements
       extend T::Sig
 
@@ -570,11 +570,16 @@ module Corpus
           .to_h
       end
 
+      # How the wrong ones went wrong: by mistakes, or by one figure under all of it. The second is for the questions
+      # about life, which music with mistakes in it answers as well as before.
+      sig { params(name: Symbol).returns(String) }
+      def self.wrong(name) = Mertz::Judging::Musicality::PARTS.fetch(:life).include?(name) ? "flat" : "damaged"
+
       sig { params(name: Symbol).returns(T::Array[Float]) }
       def self.scale(name)
         rows = Observations.read("arrangements").group_by { |row| row[:kind] }
-        written, *others = %w[written damaged].map { |kind|
-          rows.fetch(kind).map { |row| row[name].to_f }
+        written, *others = ["written", wrong(name)].map { |kind|
+          rows.fetch(kind).filter_map { |row| row[name]&.to_f }
         }
         written = T.must(written)
         told = others.sum(0.0) { |list| Observations.told_apart(written, list) } / others.size

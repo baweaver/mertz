@@ -115,7 +115,7 @@ module Mertz
             .tab(
               tuning: @tuning,
               constraints: constraints(lead.to_a.to_set, soft: prices(most:, worth:)),
-              markings: Tabs::Markings.new(lead:, cues: @piece.song.cues, lines: lines(most:))
+              markings: Tabs::Markings.new(lead:, cues: @piece.song.cues, lines: lines(most:), figure: @support.figure)
             )
         end
 
@@ -150,6 +150,7 @@ module Mertz
         sig { returns(Support) }
         def supported
           played = moved(@piece.played)
+          homes = @piece.played.map { |note| octave_at(note.start) }
           lines = @piece.lines.map { |line| line.map { |start, stop, pitch| [start, stop, pitch + @shift] } }
           Support.new(
             @tune,
@@ -158,17 +159,18 @@ module Mertz
             shift: @shift,
             lowest: @lowest,
             reach: Reach.new(@tuning),
+            homes:,
+            figure: @piece.song.figure,
             lines:
           )
         end
 
         sig { params(line: Line).returns(Line) }
-        def moved(line)
-          line.map do |note|
-            change = @changes.reverse_each.find { |tick, _| tick <= note.start }
-            note.up(@shift + OCTAVE * T.must(change).last)
-          end
-        end
+        def moved(line) = line.map { |note| note.up(@shift + OCTAVE * octave_at(note.start)) }
+
+        # How many octaves up the tune is there.
+        sig { params(tick: Integer).returns(Integer) }
+        def octave_at(tick) = T.must(@changes.reverse_each.find { |start, _| start <= tick }).last
 
         sig { params(notes: Line).returns(Songs::Midi::Song) }
         def song_with(notes)

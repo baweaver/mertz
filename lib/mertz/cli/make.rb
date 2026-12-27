@@ -176,7 +176,7 @@ module Mertz
           "",
           odd.empty? ? "Nothing sounds odd." : "#{odd.size} places sound odd. Not every one is a mistake.",
           *odd.map(&:to_s),
-          *musicality(tab),
+          *musicality(tab, source:),
           ("It carries #{likeness} of 100 of the recording." if likeness),
           ("Signal to noise: #{Listening::Checking::Noise.new(tab, reading:)}." if reading),
           *(Listening::Checking::Contrast.new(tab, reading:).call if reading)
@@ -184,13 +184,18 @@ module Mertz
       end
 
       # The score, and what each question gave and whose it is.
-      sig { params(tab: Tabs::Tab).returns(T::Array[String]) }
-      def musicality(tab)
+      sig { params(tab: Tabs::Tab, source: Source).returns(T::Array[String]) }
+      def musicality(tab, source:)
         found = Judging::Musicality.of(tab)
         questions = found.by_question.map { |name, score|
           format("  %3d  %s", score, Judging::Heuristics.credits.fetch(name))
         }
-        ["Musicality: #{found} of 100. By question, those that count most first:", *questions]
+        steady = (100 * Voices::Steadiness.new(source.song, tab).score).round
+        [
+          "Musicality: #{found} of 100. By question, those that count most first:",
+          *questions,
+          "Notes in the octave of those around them: #{steady} of 100."
+        ]
       end
 
       # For the main tab, or for each if they are all as important, such as the parts of a duet.

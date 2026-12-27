@@ -10,6 +10,7 @@ module Mertz
     #   Shedding    which notes go, and in which order
     #   Notebook    what was worked out already, so that nothing is worked out twice
     #   Levels      a tab for easy, middling and advanced players
+    #   WithinGrade a version that is no harder than Grade 8
     #   Climax      the high point, which may stay harder
     #   Height      phrases that lie too high up the neck
     module Simplifying
@@ -23,4 +24,5 @@ require_relative "simplifying/notebook"
 require_relative "simplifying/allowance"
 require_relative "simplifying/shedding"
 require_relative "simplifying/simplifier"
+require_relative "simplifying/within_grade"
 require_relative "simplifying/levels"

@@ -18,6 +18,8 @@ module Mertz
     # from the rest, and data/musicality.yml has the weights.
     #
     # Why it is like this
+    # Music without mistakes can still be lifeless, so Life counts for more than all the others.
+    #
     # No single question can be trusted, and neither can all of them. An arranger who knows them will learn to please
     # them, and ours did: its adaptations got better marks and sounded worse. So no arrangement is made to please this.
     # It is there to find mistakes. What tells 319 written arrangements from the same music with mistakes in it is
@@ -56,6 +58,10 @@ module Mertz
       # The shortest gap that is told from none, in seconds.
       SHORTEST = 0.01
 
+      # What life counts for in the score, next to everything else. It is as much as a listener needed in order to
+      # be agreed with, on versions of 13 songs.
+      LIVING = T.let(2 / 3.0, Float)
+
       # What a question belongs to.
       PARTS = T.let(
         {
@@ -84,7 +90,8 @@ module Mertz
             zipf
           ],
           rhythm: %i[tune_rhythms grooving_similarity shared_rhythms like_before every_beat even no_stutters],
-          sound: %i[rings no_rubs pitch_clarity key_clarity scale_consistency]
+          sound: %i[rings no_rubs pitch_clarity key_clarity scale_consistency],
+          life: %i[contrast harmony variety]
         }.freeze,
         T::Hash[Symbol, T::Array[Symbol]]
       )
@@ -115,10 +122,16 @@ module Mertz
         )
       end
 
+      # What is right and what is alive, multiplied, since neither makes up for the other.
       sig { returns(Integer) }
-      def score = worth(PARTS.values.flatten)
+      def score
+        right = worth(PARTS.except(:life).values.flatten)
+        return right unless answers.key?(:contrast)
 
-      # The same for the form, the tune, the rhythm and the sound.
+        (worth(PARTS.fetch(:life)).to_f ** LIVING * right.to_f ** (1 - LIVING)).to_f.round
+      end
+
+      # The same for the form, the tune, the rhythm, the sound and the life in it.
       sig { returns(T::Hash[Symbol, Integer]) }
       def parts = PARTS.transform_values { |questions| worth(questions) }
 
@@ -129,7 +142,14 @@ module Mertz
       sig { returns(T::Hash[Symbol, Float]) }
       def answers
         @answers ||= T.let(
-          @tune.size < FEWEST ? {} : {**line, **voice, **rhythm, **sound, **Heuristics.answers(@moments)},
+          @tune.size < FEWEST ? {} : {
+            **line,
+            **voice,
+            **rhythm,
+            **sound,
+            **Heuristics.answers(@moments),
+            **Life.new(@moments, tune: @tune).answers
+          },
           T.nilable(T::Hash[Symbol, Float])
         )
       end

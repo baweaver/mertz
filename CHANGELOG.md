@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Notes that belong together stay in one octave. Each accompanying note asks those around it where they are, and goes there or not at all. In Chopin's "Wrong Note" étude one repeated note in ten used to come back in another octave, and now it is one in 25.
+- `--tune found` finds the tune of a figure that goes between two strands, and a tune that sings under a broken chord.
+- No main version of `--levels` is harder than ABRSM's Grade 8, unless it would lose its tune or its bass.
+- The score for musicality hears whether music is alive. It asks how phrases differ and how much harmony and variety there is, and no longer likes music best that is smooth and always the same.
+- `--odd` says how many notes are in the octave of those around them.
 - `--levels` takes a quarter of the time on a song that took 35 seconds. Mertz remembers how to play what is left of a tab and how hard it is, and doesn't work it out again.
 - The `mertz` command turns on [YJIT](https://docs.ruby-lang.org/en/master/jit/yjit_md.html), which makes it about half again as fast.
 - The arranger that only took songs in 4/4 with three tracks is gone. No command used it, and `--tune voice` makes easier tabs of any song.
@@ -16,10 +21,10 @@
 - All the times that a measure was heard are put together, and every one of them gets the same notes.
 - A bass goes up an octave where no hand can reach it under the tune. It used to be left out.
 - An adaptation is as full as the music is demanding. A third of its notes used to be left out though the hands had room for them.
-- Voices sing on. Mertz follows the bass and the inner voices of a song, keeps each in its register, and makes a voice pay for falling silent or coming back.
+- Voices sing on. Mertz follows the bass and the inner voices of a song, keeps each together, and makes a voice pay for falling silent or coming back.
 - A chord that is struck again as it was rings on instead, and only its bass repeats.
 - A tune that nobody sings stays in one octave for longer.
-- `--odd` says how much a tab sounds like music that somebody wrote, with a score for each of 32 questions, what it is called and whose it is. Among them are the auto-similarity of Shibata, Nakamura and Yoshii, the structureness of Wu and Yang, melodic expectation after Pearce, and compression after Louboutin and Meredith.
+- `--odd` says how much a tab sounds like music that somebody wrote, with a score for each of 35 questions, what it is called and whose it is. Among them are the auto-similarity of Shibata, Nakamura and Yoshii, the structureness of Wu and Yang, melodic expectation after Pearce, and compression after Louboutin and Meredith.
 - The main version of `--levels` is as hard for a guitarist as the music is for the player it was written for, up to 5.8. The ceiling comes from 299 guitar pieces that examination boards have graded, and used to be 4.5 for everything.
 - The harder the original, the more voices a tab keeps. From about Grade 6 it has one line between the tune and the bass, and from about Grade 8 two, such as the second violin and the viola of an orchestra.
 - Without `--transpose`, a tune goes to the key that people would choose more often: one with many open strings and an open bass string for its home note, or the one it is in.

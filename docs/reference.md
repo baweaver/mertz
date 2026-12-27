@@ -191,13 +191,22 @@ Notes that nobody heard are chosen by [voice leading](https://en.wikipedia.org/w
 
 ## Musicality
 
-`--odd` also says how much a tab sounds like music that somebody wrote, from 0 to 100, with a score each for the form, the tune, the rhythm and the sound. It asks 32 questions, and lists what each gave, what it is called and [whose it is](research.md#how-music-is-told-from-noise). Half of the written arrangements get everything for each of them. More earns nothing, because the smoothest music isn't the best.
+`--odd` also says how much a tab sounds like music that somebody wrote, from 0 to 100. It asks 35 questions, and lists what each gave, what it is called and [whose it is](research.md#how-music-is-told-from-noise). Half of the written arrangements get everything for each of them.
 
-The questions that count most ask whether a listener could know what comes next, and whether anything comes back. The middle of written arrangements is 84, and that of the same music with mistakes in it is 25. It can't tell whether anybody would like them.
+Two things make the score, and neither makes up for the other:
+
+- **What is right:** the form, the tune, the rhythm and the sound. The questions that count most ask whether a listener could know what comes next, and whether anything comes back.
+- **What is alive:** how much phrases differ from each other, how many different notes a beat has, and how seldom a measure only repeats the rhythm of the last. This counts for two thirds.
+
+The middle of written arrangements is 82, of the same music with mistakes in it 58, and with one figure under all of it 36.
+
+A tab by itself can't show that a note left the octave it belongs in. So `--odd` also holds the tab against its original, and says how many notes moved the way those around them did. Guitar music gets 99 of 100.
 
 ## How hard it may be
 
-With `--levels`, the main version is about as hard for a guitarist as the music is for the player it was written for. Mertz counts what there is to learn: new notes in full, a figure that comes back in other chords for less, and the same notes again for hardly anything. In 40 piano pieces that the [Royal Conservatory](https://www.rcmusic.com)'s syllabus has a level for, that is right to one level in 34. Speed, stretches and the key told less.
+With `--levels`, no main version is harder than ABRSM's Grade 8 if the piece can bear it. Mertz takes notes from the hardest measures, or has the accompaniment play on the beats all through, and picks the fuller of the two. If both would cost the piece its tune or its bass, it stays a little harder.
+
+Up to there, the main version is about as hard for a guitarist as the music is for the player it was written for. Mertz counts what there is to learn: new notes in full, a figure that comes back in other chords for less, and the same notes again for hardly anything. In 40 piano pieces that the [Royal Conservatory](https://www.rcmusic.com)'s syllabus has a level for, that is right to one level in 34. Speed, stretches and the key told less.
 
 A piece of Level 5 may then ask up to about 3.8 of 10 of the hands, one of Level 8 up to 5.1, and none more than 5.8. Those are what most guitar pieces of [the same grade](research.md) ask.
 

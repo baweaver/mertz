@@ -32,3 +32,6 @@ rings: {name: Notes that ring, by: Mertz}
 no_rubs: {name: No semitones that rub, by: Mertz}
 expectation: {name: Melodic expectation, by: "after Pearce 2005, and Gold, Pearce and others 2019", url: "https://pmc.ncbi.nlm.nih.gov/articles/PMC6867811"}
 scale_consistency: {name: Scale consistency, by: "Mogren 2016, as in MusPy by Dong and others 2020", url: "https://arxiv.org/abs/2008.01951"}
+contrast: {name: Contrast between phrases, by: Mertz}
+harmony: {name: Different notes in a beat, by: Mertz}
+variety: {name: Measures that differ from the last, by: Mertz}

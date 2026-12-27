@@ -59,11 +59,17 @@ module Mertz
           }.compact
         end
 
-        # The fullest that is easy enough, or as near as it gets.
+        # The fullest that is easy enough, or as near as it gets, and no harder than Grade 8 if the piece can bear it.
         sig { returns(Tabs::Tab) }
         def main
           @main ||= T.let(
-            main?(@full) && !high? ? @full : main_of([*(@full unless high?), *easier]),
+            begin
+              found = main?(@full) && !high? ? @full : main_of([*(@full unless high?), *easier])
+              grade = WithinGrade.new(@full, most: @most) { |ceiling, on_beats|
+                simplified(ceiling, highlights: @highlights, on_beats:)
+              }
+              grade.within?(found) ? found : grade.call || found
+            end,
             T.nilable(Tabs::Tab)
           )
         end
@@ -107,9 +113,11 @@ module Mertz
           nil
         end
 
-        sig { params(ceiling: Numeric, highlights: T::Array[T::Range[Integer]]).returns(Tabs::Tab) }
-        def simplified(ceiling, highlights:)
-          Simplifier.new(@full, ceiling:, highlights:, keep_height: @keep_height, notebook: @notebook).call
+        sig {
+          params(ceiling: Numeric, highlights: T::Array[T::Range[Integer]], on_beats: T::Boolean).returns(Tabs::Tab)
+        }
+        def simplified(ceiling, highlights:, on_beats: false)
+          Simplifier.new(@full, ceiling:, highlights:, keep_height: @keep_height, on_beats:, notebook: @notebook).call
         end
 
         # The fullest that is easy enough, or else the easiest that keeps the tune, or the one that

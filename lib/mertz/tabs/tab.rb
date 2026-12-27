@@ -14,16 +14,27 @@ module Mertz
     # What a tab says beyond its notes. lead is the tune, written in a voice of its
     # own so it can be held.
     class Markings < T::Struct
+      extend T::Sig
+
       # Tick => pitch.
       const :lead, T::Hash[Integer, Integer], default: {}
       const :cues, T::Array[Cue], default: []
 
       # Notes of the voices between the tune and the bass, which are worth more than a filled chord.
       const :lines, T::Set[Strike], factory: -> { Set.new }
+
+      # Notes that belong to the figure of the tune, and go when it goes.
+      const :figure, T::Set[Strike], factory: -> { Set.new }
       const :harmonics, T::Set[Strike], factory: -> { Set.new }
 
       # The fingers that play tremolo.
       const :tremolo, String, default: "pami"
+
+      # The same with some of it replaced.
+      sig { params(lead: T::Hash[Integer, Integer], harmonics: T::Set[Strike], tremolo: String).returns(Markings) }
+      def but(lead: self.lead(), harmonics: self.harmonics(), tremolo: self.tremolo())
+        Markings.new(lead:, cues:, lines:, figure:, harmonics:, tremolo:)
+      end
     end
 
     # A finished tab.
@@ -113,7 +124,7 @@ module Mertz
           clock:,
           key:,
           grids:,
-          markings: Markings.new(lead:, cues: markings.cues, lines: markings.lines, harmonics:, tremolo:),
+          markings: markings.but(lead:, harmonics:, tremolo:),
           note_count:,
           shed:,
           corrected:

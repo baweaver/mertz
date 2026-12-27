@@ -87,7 +87,8 @@ module Mertz
           measures:,
           shift: 0,
           lowest: 40,
-          reach: Solo::Reach.new("standard")
+          reach: Solo::Reach.new("standard"),
+          homes: [0] * 4
         )
         expect(support.inner(most: 3).map { |note, _| note.pitch }).to contain_exactly(59, 60)
       end

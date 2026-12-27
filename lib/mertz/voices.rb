@@ -6,11 +6,14 @@ module Mertz
   #
   #   LeadVoice   the tune in a heap of notes
   #   FoundTune   the tune of a piece that nobody says it of
+  #   BrokenChords  notes that run through a chord under or over a tune
+  #   Strands     one strand of a figure that goes between two
   #   Refrain     a tune again, once it is known how it goes
   #   InnerLines  the voices between the tune and the bass
   #   Breaths     where the phrases of a tune start
   #   Phrases     the phrases of a tab, as measures
   #   Flow        whether every voice of a tab sings on
+  #   Steadiness  whether notes that belong together stay in one octave
   #   Pedals      a note that comes between all the others
   #   Drones      notes that an accompaniment strikes over and over
   #   Trills      trills that a file writes out
@@ -24,7 +27,10 @@ require_relative "voices/lead_voice"
 require_relative "voices/refrain"
 require_relative "voices/inner_lines"
 require_relative "voices/flow"
+require_relative "voices/steadiness"
 require_relative "voices/drones"
 require_relative "voices/pedals"
+require_relative "voices/broken_chords"
+require_relative "voices/strands"
 require_relative "voices/found_tune"
 require_relative "voices/trills"

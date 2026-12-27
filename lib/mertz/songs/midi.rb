@@ -33,7 +33,10 @@ module Mertz
         const :meters, T::Array[[Integer, Integer, Integer]]
 
         # Tick, sharps (or minus flats).
-        const :keys, T::Array[[Float, Integer]]
+        const :keys, T::Array[[Tick, Integer]]
+
+        # Notes that belong to the tune as the other half of its figure, if somebody has found them.
+        const :figure, T::Set[Strike], factory: -> { Set.new }
 
         # For each track, where its loudness changes.
         const :dynamics, T::Array[T::Array[Dynamics::Change]], default: []

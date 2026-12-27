@@ -32,10 +32,11 @@ The measurements are in [`corpus/observations`](../corpus/observations), and `bu
 | A demanding piece stays demanding, and an easy one easy | [Nakamura and Yoshii 2018](https://arxiv.org/abs/1808.05006), who hold the difficulty of a piano reduction where the player wants it | Against the Royal Conservatory's syllabus of 2022, 35 of 40 piano pieces come within a level. The ceiling for a guitar is what three in four of 299 graded guitar pieces stay under, and nine in ten where there are more voices to keep |
 | Chords become two or three notes, and doubled octaves one line | Barrueco's versions of Albéniz, in [Chien 2016](https://scholarsbank.uoregon.edu/server/api/core/bitstreams/101e2f73-c7f3-4342-a057-3ca2aa9584b2/content) | Not measured by itself |
 | Moving the hand and holding down more strings are hard | [Song2Guitar](https://archives.ismir.net/ismir2017/paper/000041.pdf): in 50 ratings of ClassTab tabs, they go along with difficulty at 0.55 and 0.51 | Both were in Mertz before |
+| Notes near each other, in time and in pitch, go to another octave together. One that can't is left out | Guitar music, where 99 in 100 notes agree with those around them | In ten arrangements 85 to 92 of 100 agreed, and now 92 to 96. In a Chopin étude a note that came back within two measures was in another octave one time in ten, and now one in 25 |
 
 ## How music is told from noise
 
-`--odd` asks 32 questions. These are the ones by other people, with how often each tells 319 written arrangements from the same music with mistakes in it: notes in the wrong octave, late or gone. A coin would get 50. Each file in [`heuristics`](../lib/mertz/judging/heuristics) has the method and why it was chosen.
+`--odd` asks 35 questions. These are the ones by other people, with how often each tells 319 written arrangements from the same music with mistakes in it: notes in the wrong octave, late or gone. A coin would get 50. Each file in [`heuristics`](../lib/mertz/judging/heuristics) has the method and why it was chosen.
 
 | Question | Source | Right in 100 |
 | --- | --- | --- |

@@ -9,7 +9,7 @@ module Mertz
     #   Attempt    one try, in one key
     #   Division   tells the tune from what accompanies it
     #   Octaves    which octave each part of the tune goes to
-    #   Registers  the same for the accompanying voices
+    #   Places     the same for what lies under it, all together
     #   Support    the bass, and the notes between it and the tune
     #   Sustained  chords that ring where they were struck again
     #   Reach      whether one hand can hold two notes
@@ -23,7 +23,7 @@ require_relative "solo/division"
 require_relative "solo/octaves"
 require_relative "solo/reach"
 require_relative "solo/sustained"
-require_relative "solo/registers"
+require_relative "solo/places"
 require_relative "solo/support"
 require_relative "solo/attempt"
 require_relative "solo/duet"

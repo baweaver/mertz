@@ -40,13 +40,7 @@ module Mertz
         # The markings of the tab, with what is left of the tune.
         sig { params(lead: T::Hash[Integer, Integer]).returns(Tabs::Markings) }
         def marked(lead)
-          before = @tab.markings
-          Tabs::Markings.new(
-            lead: before.lead.empty? ? {} : lead,
-            cues: before.cues,
-            lines: before.lines,
-            harmonics: before.harmonics
-          )
+          @tab.markings.but(lead: @tab.markings.lead.empty? ? {} : lead)
         end
 
         sig { params(spans: T::Array[Span]).returns(Converter) }

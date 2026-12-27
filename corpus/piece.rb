@@ -47,8 +47,10 @@ module Corpus
     def tab = Mertz::Arranging::Converter.call(midi, title: full_title, transpose:, pickup:)
 
     # As a solo that carries the tune, for a song.
-    sig { returns(Mertz::Arranging::ArtSong::Arrangement) }
-    def solo = Mertz::Arranging::ArtSong::Arranger.new(midi, title: full_title, transpose:, rules: true).call
+    sig { returns(Mertz::Tabs::Tab) }
+    def solo
+      Mertz::Maker.new(Mertz::Source.open(File.join(FOLDER, file)), tune: :voice, transpose:).tab
+    end
   end
 
   PIECES = T.let(
@@ -59,6 +61,6 @@ module Corpus
     T::Array[Piece]
   )
 
-  # The one song so far that the arranger can take: 4/4, with a voice part.
+  # A song with its voice in a part of its own.
   SOLO = "schumann-ich-grolle-nicht"
 end

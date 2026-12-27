@@ -10,7 +10,7 @@ module Mertz
         def label(tab)
           step = tab.steps.first
           place = step.shape.places.max
-          [Guitar::Hand::STRINGS - place[1], tab.fret_label(place, tick: step.tick)]
+          [Guitar::STRINGS - place[1], tab.fret_label(place, tick: step.tick)]
         end
 
         it "plays a slow, high note as a natural harmonic" do

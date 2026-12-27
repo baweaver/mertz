@@ -73,8 +73,6 @@ module Mertz
       # How many keys to report.
       SHOWN = 5
 
-      BASS_STRINGS = 3
-
       # The three main bass notes of a key, in semitones above the tonic.
       MAIN_BASSES = T.let(
         {
@@ -197,7 +195,7 @@ module Mertz
       # Which of the three main bass notes a key has on an open string.
       sig { params(board: Guitar::Fretboard, key: Theory::Key).returns(T::Array[Symbol]) }
       def open_basses(board, key:)
-        open = board.open_strings.first(BASS_STRINGS).map { |midi| midi % OCTAVE }
+        open = board.open_strings.first(Guitar::BASS_STRINGS).map { |midi| midi % OCTAVE }
         MAIN_BASSES
           .select { |_, up|
             open.include?((key.tonic_pc + up) % OCTAVE)

@@ -13,7 +13,7 @@ require_relative "piece"
 folder = Corpus::EXPORTS
 FileUtils.mkdir_p(folder)
 Corpus::PIECES.each do |piece|
-  tab = piece.name == Corpus::SOLO ? piece.solo.tab : piece.tab
+  tab = piece.name == Corpus::SOLO ? piece.solo : piece.tab
   %w[txt pdf mp3].each do |kind|
     path = File.join(folder, "#{piece.name}.#{kind}")
     Mertz::Tabs::Export.write(tab, path:)

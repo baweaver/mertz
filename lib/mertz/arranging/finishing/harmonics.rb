@@ -102,7 +102,7 @@ module Mertz
         sig { params(index: Integer).returns(T::Array[Guitar::Place]) }
         def held(index)
           now = T.must(@tab.steps[index]).tick
-          @tab.steps.first(index).last(Guitar::Hand::STRINGS).flat_map { |step|
+          @tab.steps.first(index).last(Guitar::STRINGS).flat_map { |step|
             step.shape.places.select { |pitch, _, _| step.ends.fetch(pitch) > now }
           }
         end

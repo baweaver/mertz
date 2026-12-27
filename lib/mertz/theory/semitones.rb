@@ -31,30 +31,9 @@ module Mertz
       sig { params(pitch: Integer).returns(String) }
       def note_name(pitch) = "#{SHARPS[pitch % OCTAVE]}#{pitch / OCTAVE - 1}"
 
-      # The octave of a pitch, between two limits, that lies closest to a target.
-      sig do
-        params(
-          pitch: Integer,
-          target: T.any(Integer, Float),
-          low: Integer,
-          high: Integer
-        )
-          .returns(T.nilable(Integer))
-      end
-      def nearest(pitch, target:, low:, high:)
-        octaves = (low..high).select { |choice| choice % OCTAVE == pitch % OCTAVE }
-        octaves.min_by { |octave| (octave - target).abs }
-      end
-
       # Semitone and minor ninth: the intervals that grind.
       sig { params(first: Integer, second: Integer).returns(T::Boolean) }
       def grinds?(first, second) = [SEMITONE, MINOR_NINTH].include?((first - second).abs)
-
-      # Whether two notes would be a semitone apart if they were in the same octave.
-      sig { params(first: Integer, second: Integer).returns(T::Boolean) }
-      def semitone_apart?(first, second)
-        [SEMITONE, OCTAVE - SEMITONE].include?((first - second) % OCTAVE)
-      end
     end
   end
 end

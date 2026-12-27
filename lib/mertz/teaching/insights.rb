@@ -18,9 +18,6 @@ module Mertz
       MOST = 6
       PLACES = 4
 
-      # From here on up a technique is what the piece is about.
-      CENTRAL = 0.4
-
       ADVICE = T.let(
         YAML.load_file(File.join(DATA, "advice.yml")),
         T::Hash[String, T::Hash[String, String]]
@@ -43,9 +40,6 @@ module Mertz
 
         sig { returns(String) }
         def practice = advice.fetch("practice")
-
-        sig { returns(T::Boolean) }
-        def central? = share >= CENTRAL
 
         private
 

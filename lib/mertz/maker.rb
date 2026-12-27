@@ -247,7 +247,7 @@ module Mertz
 
     sig { params(tab: Tabs::Tab).returns(T::Boolean) }
     def reachable?(tab)
-      high = tab.steps.count { |step| (step.shape.frets.max || 0) > Guitar::Hand::NECK_JOINT }
+      high = tab.steps.count { |step| (step.shape.frets.max || 0) > Guitar::NECK_JOINT }
       high <= MOST_HIGH * tab.steps.size
     end
   end

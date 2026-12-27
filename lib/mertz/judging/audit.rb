@@ -138,7 +138,7 @@ module Mertz
       def hard_grips
         chords.select { |chord| hard?(chord) }.map do |chord|
           first = T.must(chord.first)
-          frets = Array.new(Guitar::Hand::STRINGS, "x")
+          frets = Array.new(Guitar::STRINGS, "x")
           chord.each { |note| frets[note.string] = note.fret.to_s }
           beat = (first.start - T.must(measure_starts[first.measure - 1])).fdiv(BEAT) + 1
           HardGrip.new(measure: first.measure, beat:, frets: frets.join(" "))
@@ -287,7 +287,7 @@ module Mertz
       def read_note(element, voice:, start:, length:, held:)
         fret = element.elements["notations/technical/fret"]&.text&.to_i or return
 
-        string = Guitar::Hand::STRINGS - element.elements["notations/technical/string"].text.to_i
+        string = Guitar::STRINGS - element.elements["notations/technical/string"].text.to_i
         name = [voice, string, fret]
         stop = start + length
         tied = element.get_elements("tie").any? { |tie| tie.attributes["type"] == "stop" }

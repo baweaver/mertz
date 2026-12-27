@@ -222,15 +222,15 @@
   },
   {
     "name": "schumann-ich-grolle-nicht (solo)",
-    "difficulty": 6,
-    "top_kept": 98,
-    "bass_kept": 36,
-    "notes_kept": 45,
-    "left_out": 12,
+    "difficulty": 4,
+    "top_kept": 92,
+    "bass_kept": 42,
+    "notes_kept": 50,
+    "left_out": 15,
     "octaved": 0,
     "impossible": 0,
-    "hard": 0,
-    "flagged": 14,
+    "hard": 1,
+    "flagged": 1,
     "key_found": true
   }
 ]

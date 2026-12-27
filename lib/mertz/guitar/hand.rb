@@ -13,12 +13,10 @@ module Mertz
       # Classical guitar scale length.
       SCALE_MM = 650
       MAX_FRET = 19
-      STRINGS = 6
       FINGERS = 4
 
       # Frets a hand covers without moving.
       POSITION = 4
-      BASS_STRINGS = 3
 
       # Millimeters from the first to the little finger.
       MAX_SPAN = 100
@@ -102,7 +100,6 @@ module Mertz
 
       # The frets that the weights above are counted from.
       HIGH_FRET = 7
-      NECK_JOINT = 12
       LOW_POSITION = 5
       LAST_EASY_FRET = 14
       LOW_FRET = 4

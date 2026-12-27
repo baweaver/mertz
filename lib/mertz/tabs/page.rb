@@ -246,11 +246,11 @@ module Mertz
       end
 
       sig { returns(Float) }
-      def bottom = @y - (Guitar::Hand::STRINGS - 1) * STRING_GAP
+      def bottom = @y - (Guitar::STRINGS - 1) * STRING_GAP
 
       sig { params(left: Float, right: Float).void }
       def draw_strings(left, right:)
-        Guitar::Hand::STRINGS.times do |string|
+        Guitar::STRINGS.times do |string|
           y = bottom + string * STRING_GAP
           line(from: [left, y], to: [right, y], width: STRING_LINE, color: GRAY)
         end

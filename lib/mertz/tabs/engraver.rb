@@ -413,7 +413,7 @@ module Mertz
         ties.each { |type| add(notations, "tied", attributes: {"type" => type}) }
         technical = add(notations, "technical")
         write_fingers(technical, place:, start:) unless ties.include?("stop")
-        add(technical, "string", Guitar::Hand::STRINGS - string)
+        add(technical, "string", Guitar::STRINGS - string)
         add(technical, "fret", fret)
         write_harmonic(technical, place:) if @tab.harmonic?(place, tick: start)
       end

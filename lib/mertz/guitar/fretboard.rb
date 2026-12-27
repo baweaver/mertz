@@ -31,7 +31,7 @@ module Mertz
       # Sixth string first: x32010, or x-10-12-12-12-10 above the ninth fret.
       sig { returns(String) }
       def to_s
-        frets = Array.new(Fretboard::STRINGS, MUTED)
+        frets = Array.new(STRINGS, MUTED)
         places.each { |_, string, fret| frets[string] = fret.to_s }
         frets.join(frets.any? { |fret| fret.size > 1 } ? "-" : "")
       end
@@ -90,7 +90,6 @@ module Mertz
           .freeze,
         T::Hash[T::Array[Integer], Integer]
       )
-      STRINGS = 6
       HIGHEST_VOICING_FRET = 12
 
       # How many notes make a chord sound full without being hard to hold.
@@ -115,7 +114,6 @@ module Mertz
       STRETCH_POWER = 3
 
       # Above this fret the body is in the way.
-      NECK_JOINT = 12
       ABOVE_JOINT = 0.4
       PER_FRET_ABOVE_JOINT = 0.1
 

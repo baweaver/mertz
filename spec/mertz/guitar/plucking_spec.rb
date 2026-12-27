@@ -7,7 +7,7 @@ module Mertz
       # Strings count from the first, as players say them. A list is a chord.
       def plucked(*strings, seconds: 0.25)
         moments = strings.each_with_index.map { |played, index|
-          [Array(played).map { |string| Hand::STRINGS - string }.sort, index * seconds]
+          [Array(played).map { |string| STRINGS - string }.sort, index * seconds]
         }
         Plucking.new.through(moments).zip(moments).map { |pluck, (played, _)|
           played.map { |string| pluck.finger(string) }.join

@@ -10,9 +10,7 @@ module Mertz
       class PlanDraft
         extend T::Sig
 
-        TUNINGS = T.let(%w[standard drop-d].freeze, T::Array[String])
         SHIFTS = T.let(-5..6, T::Range[Integer])
-        BASS_STRINGS = 3
 
         # What a key is worth: for the keynote or its fifth on an open bass string, for the
         # keynote on the lowest one, and against each semitone the music has to move.
@@ -109,7 +107,7 @@ module Mertz
         sig { returns([String, Integer]) }
         def best_setting
           tonic = Theory::Key.from_weights(weights).tonic_pc
-          settings = TUNINGS.product(SHIFTS.to_a)
+          settings = Guitar::USUAL_TUNINGS.product(SHIFTS.to_a)
           T.must(
             settings.max_by { |tuning, shift|
               open_basses(tuning, tonic: tonic + shift) - MOVED * shift.abs
@@ -120,7 +118,7 @@ module Mertz
         # What the open bass strings are worth in a key.
         sig { params(tuning: String, tonic: Integer).returns(Integer) }
         def open_basses(tuning, tonic:)
-          open = Guitar::Fretboard.parse_tuning(tuning).first(BASS_STRINGS).map { |pitch| pitch % OCTAVE }
+          open = Guitar::Fretboard.parse_tuning(tuning).first(Guitar::BASS_STRINGS).map { |pitch| pitch % OCTAVE }
           wanted = [tonic % OCTAVE, (tonic + FIFTH) % OCTAVE]
           OPEN_BASS * (wanted & open).size + (open.first == wanted.first ? LOW_KEYNOTE : 0)
         end

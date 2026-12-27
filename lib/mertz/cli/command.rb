@@ -48,13 +48,6 @@ module Mertz
         voices ? voices..voices : Guitar::Fretboard::FULL_CHORDS
       end
 
-      # How many notes a voicing may have.
-      sig { returns(T::Range[Integer]) }
-      def sizes
-        voices = @options.voices
-        voices ? voices..voices : Guitar::Fretboard::FULL_CHORDS
-      end
-
       sig { returns(String) }
       def midi
         path = argument(0, what: "a MIDI file")

@@ -29,7 +29,7 @@ module Mertz
 
       it "says that an arpeggio study is about arpeggios" do
         first = Insights.techniques(arpeggio(measures: 8)).first
-        expect([first.id, first.central?, first.places]).to eq([:arpeggio, true, [1..8]])
+        expect([first.id, first.places]).to eq([:arpeggio, [1..8]])
         expect(first.pattern).to start_with("p")
       end
 

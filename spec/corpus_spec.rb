@@ -118,18 +118,6 @@ RSpec.describe Corpus do
     end
   end
 
-  {
-    "schubert-heidenroeslein" => %r{4/4},
-    "scriabin-etude-op2-no1" => /three tracks/
-  }.each do |name, reason|
-    it "gives the reason #{name} can't be arranged" do
-      expect {
-        Mertz::Arranging::ArtSong::Arranger.new(piece(name).midi, title: name)
-      }
-        .to(raise_error(Mertz::Error, reason))
-    end
-  end
-
   describe "the piano pieces as solos" do
     %w[
       chopin-prelude-op28-no4

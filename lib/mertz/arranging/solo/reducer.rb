@@ -32,7 +32,6 @@ module Mertz
 
         # Keys with open strings to spare, as the pitch class of their home note.
         HOMES = T.let([4, 9, 2, 7, 0].freeze, T::Array[Integer])
-        TUNINGS = T.let(%w[standard drop-d].freeze, T::Array[String])
 
         # What counts when choosing a key: the percent of the notes that stay, the percent on open strings,
         # how hard it is, whether its home note is an open bass string, and whether it can stay in the key it
@@ -43,7 +42,6 @@ module Mertz
         HANDS = 1.0
         OPEN_HOME = 10.0
         STAYS = 15.0
-        BASS_STRINGS = 3
 
         # most is how hard it may be, for a song that was already made for a guitar.
         sig {
@@ -80,7 +78,7 @@ module Mertz
         # The tuning and the key that keep the most, with the least effort.
         sig { params(tuning: String, transpose: T.any(Integer, String)).returns([String, Integer]) }
         def setting(tuning: Converter::AUTO, transpose: Converter::AUTO)
-          tunings = tuning == Converter::AUTO ? TUNINGS : [tuning]
+          tunings = tuning == Converter::AUTO ? Guitar::USUAL_TUNINGS : [tuning]
           shifts = transpose.is_a?(Integer) ? [transpose] : HOMES.map { |home| shift_to(home) }
           settings = tunings.product(shifts)
           return T.must(settings.first) if settings.one?
@@ -132,7 +130,7 @@ module Mertz
         # Whether the home note is an open bass string.
         sig { params(tuning: String, shift: Integer).returns(T::Boolean) }
         def open_home?(tuning:, shift:)
-          basses = Guitar::Fretboard.parse_tuning(tuning).first(BASS_STRINGS)
+          basses = Guitar::Fretboard.parse_tuning(tuning).first(Guitar::BASS_STRINGS)
           basses.any? { |string| ((string - @piece.song.home - shift) % OCTAVE).zero? }
         end
       end

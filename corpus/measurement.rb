@@ -65,8 +65,12 @@ module Corpus
 
       sig { params(piece: Piece).returns(Measurement) }
       def of_solo(piece)
-        made = piece.solo
-        measure(made.tab, piece:, name: "#{piece.name} (solo)", top_kept: made.tune_kept)
+        tab = piece.solo
+        # Bars 27 to 29 also have a lower line, for a singer who doesn't reach the upper one.
+        voice = T.must(Mertz::Songs::Midi.read(piece.midi).parts.first).group_by(&:first)
+        sung = voice.map { |start, notes| [start, T.must(notes.map(&:last).max) + piece.transpose] }
+        top_kept = percent(sung) { |tick, pitch| same_name?(pitch, among: [*tab.markings.lead[tick]]) }
+        measure(tab, piece:, name: "#{piece.name} (solo)", top_kept:)
       end
 
       sig { returns(T::Array[Measurement]) }

@@ -22,6 +22,15 @@ module Mertz
         expect(tamed(*trill(60, 62))).to(eq([[0, 6, 60], [6, 12, 62], [12, 48, 60]]))
       end
 
+      it "goes on with a long one, slowly enough for a guitar, over a bass that holds" do
+        low, high = trill(47, 48, count: 96), trill(68, 69, count: 96)
+        notes = tamed(*low.zip(high).flatten(1))
+        top = notes.select { |_, _, pitch| pitch > 60 }.drop(3)
+        expect(top.map(&:first).each_cons(2).map { |one, other| other - one }.uniq).to(eq([24]))
+        expect(top.map(&:last).uniq).to(eq([69, 68]))
+        expect(notes.count { |_, _, pitch| pitch < 60 }).to(eq(2 + 3))
+      end
+
       it "does so in two octaves at once" do
         notes = trill(48, 50).zip(trill(60, 62)).flatten(1)
         expect(tamed(*notes).map(&:last).tally).to(eq({48 => 2, 50 => 1, 60 => 2, 62 => 1}))

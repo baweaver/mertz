@@ -58,6 +58,9 @@ module Mertz
       class Attempt
         extend T::Sig
 
+        # How many times its price a note may cost that rings for long.
+        LONG_MISSED = 3.0
+
         sig do
           params(piece: Piece, tuning: String, shift: Integer, down: Integer)
             .void
@@ -68,7 +71,7 @@ module Mertz
           @shift = shift
           @lowest = T.let(T.must(Guitar::Fretboard.parse_tuning(tuning).first), Integer)
           @changes = T.let(octaves(down:), T::Array[Octaves::Change])
-          @tune = T.let(moved(piece.voices.tune), Line)
+          @tune = T.let(moved(piece.voices.tune).map { |note| note.up(note.pitch < @lowest ? OCTAVE : 0) }, Line)
           @support = T.let(supported, Support)
         end
 
@@ -125,8 +128,21 @@ module Mertz
         sig { params(sung: T::Set[Strike], soft: T::Hash[Strike, Integer]).returns(Guitar::Constraints) }
         def constraints(sung, soft:)
           soft = soft.reject { |strike, _| sung.include?(strike) }
+          sung |= alone
+          soft = soft.reject { |strike, _| alone.include?(strike) }
           voices = @support.voices.select { |strike, _| soft.key?(strike) }
           Guitar::Constraints.new(held: sung, tune: sung, soft:, voices:)
+        end
+
+        # A bass where nothing else goes on. Without it there would be silence.
+        sig { returns(T::Set[Strike]) }
+        def alone
+          times = @tune.map(&:start)
+          bass = @support.bass.select { |note|
+            near = times[times.bsearch_index { |start| start > note.start - BEAT } || times.size]
+            near.nil? || near >= note.start + BEAT
+          }
+          bass.to_set { |note| [note.start, note.pitch] }
         end
 
         # The notes between that belong to a voice of their own.
@@ -142,7 +158,14 @@ module Mertz
         def octaves(down:)
           measures = @piece.measures
           found = Octaves
-            .new(@piece.voices, measures:, shift: @shift, lowest: @lowest, character: @piece.character)
+            .new(
+              @piece.voices,
+              measures:,
+              shift: @shift,
+              lowest: @lowest,
+              character: @piece.character,
+              over: @piece.song.over
+            )
             .changes
           found.map { |tick, octave| [tick, octave - down] }
         end
@@ -161,6 +184,7 @@ module Mertz
             reach: Reach.new(@tuning),
             homes:,
             figure: @piece.song.figure,
+            over: @piece.song.over,
             lines:
           )
         end
@@ -183,12 +207,16 @@ module Mertz
           )
         end
 
+        # A note that rings for long is missed for long.
+        sig { params(note: Sounding).returns(Float) }
+        def missed(note) = Math.sqrt(note.length.fdiv(BEAT)).clamp(1.0, LONG_MISSED)
+
         sig { params(most: Integer, worth: Float).returns(T::Hash[Strike, Integer]) }
         def prices(most:, worth:)
           inner = @support.inner(most:).to_h { |note, price|
-            [[note.start, note.pitch], (price * worth).round]
+            [[note.start, note.pitch], (price * worth * missed(note)).round]
           }
-          bass = @support.bass.to_h { |note| [[note.start, note.pitch], Support::BASS_PRICE] }
+          bass = @support.bass.to_h { |note| [[note.start, note.pitch], (Support::BASS_PRICE * missed(note)).round] }
           inner.merge(bass)
         end
       end

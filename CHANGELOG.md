@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- A broken chord over a slower tune is recognized for as long as it runs on, so the music no longer lurches where it used to turn from accompaniment into tune and back. It is played over the tune, lightly.
+- A long trill goes on at a pace that a guitar can play. It used to be three notes and then silence.
+- Chords that a file writes out as two halves are one chord again, and ring for as long as nothing else comes.
+- A note that rings for long costs more to leave out, and a bass stays where nothing else sounds.
+- A tune changes octave where the texture changes or after a long wait, and not in the middle of a run.
 - Notes that belong together stay in one octave. Each accompanying note asks those around it where they are, and goes there or not at all. In Chopin's "Wrong Note" étude one repeated note in ten used to come back in another octave, and now it is one in 25.
 - `--tune found` finds the tune of a figure that goes between two strands, and a tune that sings under a broken chord.
 - No main version of `--levels` is harder than ABRSM's Grade 8, unless it would lose its tune or its bass.

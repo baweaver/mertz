@@ -16,6 +16,7 @@ module Mertz
   #   Steadiness  whether notes that belong together stay in one octave
   #   Pedals      a note that comes between all the others
   #   Drones      notes that an accompaniment strikes over and over
+  #   Rolls       chords that a file writes out as two
   #   Trills      trills that a file writes out
   module Voices
   end
@@ -33,4 +34,5 @@ require_relative "voices/pedals"
 require_relative "voices/broken_chords"
 require_relative "voices/strands"
 require_relative "voices/found_tune"
+require_relative "voices/rolls"
 require_relative "voices/trills"

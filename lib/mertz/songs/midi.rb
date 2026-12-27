@@ -38,6 +38,9 @@ module Mertz
         # Notes that belong to the tune as the other half of its figure, if somebody has found them.
         const :figure, T::Set[Strike], factory: -> { Set.new }
 
+        # Notes of a broken chord that runs on over the tune.
+        const :over, T::Set[Strike], factory: -> { Set.new }
+
         # For each track, where its loudness changes.
         const :dynamics, T::Array[T::Array[Dynamics::Change]], default: []
 
@@ -46,6 +49,10 @@ module Mertz
 
         sig { returns(T::Array[[Tick, Tick, Integer]]) }
         def notes = tracks.flatten(1)
+
+        # The same song with other notes in its tracks.
+        sig { params(tracks: T::Array[T::Array[[Tick, Tick, Integer]]]).returns(Song) }
+        def with_tracks(tracks) = Song.new(tracks:, tempos:, meters:, keys:, dynamics:, words:)
 
         # The dynamics of the highest track that has any, which is where the tune usually is.
         sig { params(among: T::Array[Integer]).returns(T::Array[Dynamics::Change]) }

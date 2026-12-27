@@ -44,6 +44,12 @@ module Mertz
         # The most notes in a chord, up to each ceiling.
         MOST_NOTES = T.let({2.0 => 3, 5.0 => 4, 10.0 => 5}.freeze, T::Hash[Float, Integer])
 
+        # The most where the accompaniment only plays on the beats, so that it stays light.
+        ON_BEATS = 3
+
+        # In ticks: a bass this short only leads to the next one.
+        GRACE = 12
+
         # The fewest semitones between two notes of a chord. Low down they need more room, or
         # they turn to mud.
         CLOSEST = 3
@@ -180,6 +186,15 @@ module Mertz
           }
         end
 
+        # Off the beat only the tune stays, and a bass that the one on the beat was only leading to.
+        sig { params(tune: T::Array[Part], bass: T::Array[Part], tick: Integer).returns(T::Array[Part]) }
+        def resolved(tune, bass:, tick:)
+          before = (tick - GRACE...tick).filter_map { |at| parts[at] }.flatten.select { |note| note.role == :bass }
+          led = tune.any? &&
+            before.any? { |note| note.stop <= tick && @allowance.measure_of(note.start).on_beat?(note.start) }
+          led ? [*tune, *bass] : tune
+        end
+
         # What stays of one moment.
         sig { params(notes: T::Array[Part], tick: Integer).returns(T::Array[Part]) }
         def keep(notes, tick:)
@@ -188,7 +203,7 @@ module Mertz
           into = tick - measure.start
           tune, bass, line, inner = by_role(notes)
           tune = keep_tune(T.must(tune), level:, into:, measure:)
-          return tune if @on_beats && !measure.on_beat?(tick)
+          return resolved(tune, bass: T.must(bass), tick:) if @on_beats && !measure.on_beat?(tick)
 
           bass = keep_bass(T.must(bass), level:, into:, measure:)
           line = [] unless line_stays?(level:, into:, measure:)
@@ -264,7 +279,7 @@ module Mertz
             .returns(T::Array[Part])
         end
         def with_room(notes, around:, measure:)
-          most = @allowance.up_to(MOST_NOTES, measure:)
+          most = @on_beats ? ON_BEATS : @allowance.up_to(MOST_NOTES, measure:)
           chosen = T.let([], T::Array[Part])
           ranked(notes, around:).each do |note|
             others = around + chosen

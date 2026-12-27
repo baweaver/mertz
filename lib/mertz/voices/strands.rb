@@ -20,8 +20,11 @@ module Mertz
       # The share of the notes around that hop, from which on it is a figure of two strands.
       WOVEN = 0.5
 
-      # Semitones between two notes that one hand strikes together.
-      WIDEST = 10
+      # Semitones from a note under the tune to the one of the lower strand that it leads to.
+      STEP = 2
+
+      # In ticks: how soon the lower strand answers the upper one.
+      SOON = T.let(BEAT / 2, Integer)
 
       # Notes that are needed to tell.
       FEWEST = 6
@@ -37,23 +40,38 @@ module Mertz
       sig { returns(T::Array[Integer]) }
       def call
         top = highest
-        without_low(@places.map { |place| woven.include?(start(place)) ? top.fetch(start(place)) : place }.uniq)
+        upper = @places.map { |place| woven.include?(start(place)) ? top.fetch(start(place)) : place }.uniq
+        kept = without_low(upper)
+        (kept | (upper - kept).filter_map { |low| above(low, top) }).sort_by { |place| start(place) }
       end
 
-      # The places of the rest of such a figure. It goes where the tune goes.
+      # The places of the rest of such a figure: the lower strand, and what leads to it. It goes where the tune goes.
       sig { returns(T::Array[Integer]) }
       def figure
-        tune = call.to_set
-        low = @places.select { |place| woven.include?(start(place)) }.to_h { |place|
-          [start(place), pitch(place) - WIDEST]
-        }
-        @notes.each_index.select { |place|
-          from = low[start(place)]
-          from && pitch(place) >= from && !tune.include?(place)
-        }
+        tune = call
+        sung, ticks = tune.to_set { |place| start(place) }, woven.sort
+        low = @places.select { |place| woven.include?(start(place)) && !sung.include?(start(place)) }
+        ([*low, *low.flat_map { |place| leading_to(place, ticks:) }].uniq - tune).sort
       end
 
       private
+
+      # The notes right before one of the lower strand that are a step from it, such as the wrong notes of the étude.
+      sig { params(low: Integer, ticks: T::Array[Integer]).returns(T::Array[Integer]) }
+      def leading_to(low, ticks:)
+        before = ticks[(ticks.bsearch_index { |tick| tick >= start(low) } || 0) - 1]
+        @notes.each_index.select { |other|
+          start(other) == before && (pitch(other) - pitch(low)).abs.between?(1, STEP)
+        }
+      end
+
+      # The highest note just before one of the lower strand, which the line may have missed.
+      sig { params(low: Integer, top: T::Hash[Integer, Integer]).returns(T.nilable(Integer)) }
+      def above(low, top)
+        near = (start(low) - SOON...start(low)).filter_map { |tick| top[tick] }
+        place = near.max_by { |one| pitch(one) }
+        place if place && pitch(place) - pitch(low) >= HOP
+      end
 
       # The ticks of the tune at which it goes back and forth.
       sig { returns(T::Set[Integer]) }
@@ -110,7 +128,9 @@ module Mertz
           .each_with_index
           .reject { |place, index|
             before, after = (places[index - 1] if index.positive?), places[index + 1]
-            sides = [before, after].compact
+            sides = [before, after].compact.select { |side|
+              (start(side) - start(place)).abs <= NEAR && woven.include?(start(side))
+            }
             woven.include?(start(place)) && sides.any? && sides.all? { |side| pitch(side) - pitch(place) >= HOP }
           }
           .map(&:first)

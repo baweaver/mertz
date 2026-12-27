@@ -181,7 +181,10 @@ module Mertz
     # Whoever arranges a tune doesn't play trills that are written out.
     sig { returns(Songs::Midi::Song) }
     def song
-      @song ||= T.let(@tune ? Voices::Trills.new(@source.song).call : @source.song, T.nilable(Songs::Midi::Song))
+      @song ||= T.let(
+        @tune ? Voices::Trills.new(Voices::Rolls.new(@source.song).call).call : @source.song,
+        T.nilable(Songs::Midi::Song)
+      )
     end
 
     # A tune that was put in its octave on purpose stays there.

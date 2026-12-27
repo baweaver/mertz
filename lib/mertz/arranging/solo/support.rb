@@ -23,6 +23,9 @@ module Mertz
         # What it costs a note to go an octave further than the tune did.
         AWAY = 2.0
 
+        # The seventh fret on the first string: a figure over the tune goes no higher.
+        HIGHEST_OVER = 71
+
         # How many octaves up or down there are.
         OCTAVES = T.let((-3..3).to_a.freeze, T::Array[Integer])
 
@@ -56,14 +59,27 @@ module Mertz
             reach: Reach,
             homes: T::Array[Integer],
             figure: T::Set[Strike],
+            over: T::Set[Strike],
             lines: T::Array[T::Array[Span]]
           )
             .void
         end
-        def initialize(tune, played:, measures:, shift:, lowest:, reach:, homes:, figure: Set.new, lines: [])
+        def initialize(
+          tune,
+          played:,
+          measures:,
+          shift:,
+          lowest:,
+          reach:,
+          homes:,
+          figure: Set.new,
+          over: Set.new,
+          lines: []
+        )
           @homes = homes
           @shift = shift
           @in_figure = figure
+          @over = over
           @reach = reach
           @lines = lines
           @tune = tune
@@ -71,10 +87,8 @@ module Mertz
           @measures = measures
           @lowest = lowest
           @ceiling = T.let(BASS_BELOW + [shift, 0].max, Integer)
-          sung = tune.to_set { |note| [note.start, note.pitch] }
-          under = played.map(&:span).reject { |start, _, pitch| sung.include?([start, pitch]) }
-          @drones = T.let(Voices::Drones.in(under), T::Set[Strike])
-          @pedals = T.let(pedals_in(played, sung:), T::Hash[Integer, Sounding])
+          @drones = T.let(drones, T::Set[Strike])
+          @pedals = T.let(pedals, T::Hash[Integer, Sounding])
           @struck = T.let(played.group_by(&:start).sort.to_h, T::Hash[Integer, Line])
         end
 
@@ -122,11 +136,17 @@ module Mertz
         end
 
         # They stay where they were written, though they may be above the tune.
-        sig { params(played: Line, sung: T::Set[Strike]).returns(T::Hash[Integer, Sounding]) }
-        def pedals_in(played, sung:)
-          found = Voices::Pedals.in([*@tune, *played].map(&:span)) - sung
-          played.select { |note| found.include?([note.start, note.pitch]) }.to_h { |note| [note.start, note] }
+        sig { returns(T::Hash[Integer, Sounding]) }
+        def pedals
+          found = Voices::Pedals.in([*@tune, *@played].map(&:span)) - sung
+          @played.select { |note| found.include?([note.start, note.pitch]) }.to_h { |note| [note.start, note] }
         end
+
+        sig { returns(T::Set[Strike]) }
+        def drones = Voices::Drones.in(@played.map(&:span).reject { |start, _, pitch| sung.include?([start, pitch]) })
+
+        sig { returns(T::Set[Strike]) }
+        def sung = @tune.to_set { |note| [note.start, note.pitch] }
 
         # The lowest note at each moment, unless a lower one still sounds.
         sig { returns(Line) }
@@ -150,12 +170,28 @@ module Mertz
           @struck.filter_map do |tick, notes|
             next if @pedals.key?(tick)
 
-            low = T.must(notes.min_by(&:pitch))
-            next if low.pitch >= @ceiling || sung_at(tick).include?(low.pitch)
-            next if @played.any? { |note| note.start < tick && note.at?(tick) && note.pitch < low.pitch }
-
-            low
+            low = notes.reject { |note| running.include?([note.start, note.pitch]) }.min_by(&:pitch)
+            low if low && bass?(low)
           end
+        end
+
+        # Whether it is low enough for one, with nothing lower still sounding.
+        sig { params(low: Sounding).returns(T::Boolean) }
+        def bass?(low)
+          return false if low.pitch >= @ceiling || sung_at(low.start).include?(low.pitch)
+
+          @played.none? { |note| note.start < low.start && note.at?(low.start) && note.pitch < low.pitch }
+        end
+
+        # The notes of figures over the tune, where they are now.
+        sig { returns(T::Set[Strike]) }
+        def running
+          @running ||= T.let(
+            @played.zip(@homes).select { |note, home| over?(note, home: T.must(home)) }.to_set { |note, _|
+              [note.start, note.pitch]
+            },
+            T.nilable(T::Set[Strike])
+          )
         end
 
         # What the tune strikes at a moment. The same note can't be its own accompaniment.
@@ -163,7 +199,15 @@ module Mertz
         def sung_at(tick) = @tune.select { |note| note.start == tick }.map(&:pitch)
 
         sig { params(note: Sounding, home: Integer).returns(T::Boolean) }
-        def figure?(note, home:) = @in_figure.include?([note.start, note.pitch - @shift - OCTAVE * home])
+        def figure?(note, home:) = @in_figure.include?(written(note, home:))
+
+        # Whether it runs through a broken chord over the tune.
+        sig { params(note: Sounding, home: Integer).returns(T::Boolean) }
+        def over?(note, home:) = @over.include?(written(note, home:))
+
+        # Where it was before it moved with the tune.
+        sig { params(note: Sounding, home: Integer).returns(Strike) }
+        def written(note, home:) = [note.start, note.pitch - @shift - OCTAVE * home]
 
         # Where a note goes, or nil if there is no room for it among its neighbors.
         sig { params(note: Sounding).returns(T.nilable(Integer)) }
@@ -176,7 +220,7 @@ module Mertz
             begin
               written = @played.zip(@homes).map { |note, home| note.up(-OCTAVE * T.must(home)) }
               choices = @played.zip(@homes).map { |note, home| choices_for(note, home: T.must(home)) }
-              low = lowest_notes.to_set(&:span)
+              low = lowest_notes.select { |note| bottom?(note) }.to_set(&:span)
               keep = @played.each_index.select { |index| low.include?(@played.fetch(index).span) }.to_set
               octaves = Places.new(written, choices:, keep:).call
               @played.each_with_index.to_h { |note, index|
@@ -187,23 +231,46 @@ module Mertz
           )
         end
 
+        # Whether it is the bottom of what is around it, and not a note that comes between those of the bass.
+        sig { params(note: Sounding).returns(T::Boolean) }
+        def bottom?(note)
+          (note.start - BEAT..note.start + BEAT).none? { |tick|
+            @struck.fetch(tick, []).any? { |other| other.pitch < note.pitch - Places::CLOSE }
+          }
+        end
+
         # Octaves from where it was written, and what each costs. home is how many the tune moved there.
         sig { params(note: Sounding, home: Integer).returns(Places::Choices) }
         def choices_for(note, home:)
-          # It moves with the tune, whatever is around it.
-          return note.pitch >= @lowest ? {home => 0.0} : {} if figure?(note, home:)
+          # It moves with the tune, whatever is around it, and a note that comes between all the others stays put.
+          return note.pitch >= @lowest ? {home => 0.0} : {} if figure?(note, home:) || @pedals[note.start] == note
 
           # The tune has a place already, and no say in where the others go.
           return {} if sung_at(note.start).include?(note.pitch)
 
+          over?(note, home:) ? above_tune(note, home:) : under_tune(note, home:)
+        end
+
+        # Between the lowest string and the tune, where a hand can get to it.
+        sig { params(note: Sounding, home: Integer).returns(Places::Choices) }
+        def under_tune(note, home:)
           low = lowest_notes.include?(note)
           fitting = OCTAVES.select { |by| fits?(note.pitch + OCTAVE * by, tick: note.start) }
           fitting = fitting.min(1) if low && bare?(note)
           fitting.to_h do |by|
             pitch = note.pitch + OCTAVE * by
-            deep = low ? HEIGHT * (pitch - @lowest) + (reached?(pitch, tick: note.start) ? 0.0 : OUT_OF_REACH) : 0.0
+            deep = low ? HEIGHT * (pitch - @lowest) : 0.0
+            deep += OUT_OF_REACH unless reached?(pitch, tick: note.start)
             [home + by, AWAY * by.abs + deep]
           end
+        end
+
+        # A figure over the tune stays over it, in the frets that are easy.
+        sig { params(note: Sounding, home: Integer).returns(Places::Choices) }
+        def above_tune(note, home:)
+          floor = tune_at(note.start)&.pitch || @lowest
+          fitting = OCTAVES.select { |by| (note.pitch + OCTAVE * by).between?(floor + CLEARANCE, HIGHEST_OVER) }
+          fitting.to_h { |by| [home + by, AWAY * by.abs] }
         end
 
         # Whether there is room for it over the lowest string and under the tune.

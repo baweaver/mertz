@@ -18,6 +18,9 @@ module Mertz
       TOP = 2.0
       OCTAVE_UP = 3.0
 
+      # What is left under a broken chord is worth this much more.
+      ALONE = 8.0
+
       # In ticks: how far around a note to look for what is high.
       NEAR = T.let(4 * BAR, Integer)
 
@@ -29,18 +32,25 @@ module Mertz
       sig { params(song: Songs::Midi::Song).returns(Songs::Midi::Song) }
       def self.split(song)
         all = Songs::Midi.quantise(song.notes).first.sort
-        figures = Pedals.in(all) | BrokenChords.in(all)
+        over = BrokenChords.in(all)
+        figures = Pedals.in(all) | over
         played, spans = all.partition { |start, _, pitch| figures.include?([start, pitch]) }
-        strands = strands_in(spans, meters: song.meters)
-        divided(song, spans:, strands:, played:)
+        strands = strands_in(spans, meters: song.meters, over:)
+        divided(song, spans:, strands:, played:, over:)
       end
 
-      # The song in two parts. played is what nobody would take for a tune.
+      # The song in two parts. played is what nobody would take for a tune, and over what runs on above it.
       sig {
-        params(song: Songs::Midi::Song, spans: T::Array[Span], strands: Strands, played: T::Array[Span])
+        params(
+          song: Songs::Midi::Song,
+          spans: T::Array[Span],
+          strands: Strands,
+          played: T::Array[Span],
+          over: T::Set[Strike]
+        )
           .returns(Songs::Midi::Song)
       }
-      def self.divided(song, spans:, strands:, played:)
+      def self.divided(song, spans:, strands:, played:, over:)
         places = strands.call
         tune = places.sort.map { |place| spans.fetch(place) }
         Songs::Midi::Song.new(
@@ -50,25 +60,33 @@ module Mertz
           dynamics: [song.dynamics_of],
           words: song.words,
           keys: song.keys,
+          over:,
           figure: strands.figure.to_set { |place| spans.fetch(place).then { |start, _, pitch| [start, pitch] } }
         )
       end
 
       # The tune among the notes, and what goes with it.
-      sig { params(spans: T::Array[Span], meters: T::Array[[Integer, Integer, Integer]]).returns(Strands) }
-      def self.strands_in(spans, meters:)
+      sig {
+        params(spans: T::Array[Span], meters: T::Array[[Integer, Integer, Integer]], over: T::Set[Strike]).returns(
+          Strands
+        )
+      }
+      def self.strands_in(spans, meters:, over:)
         measures = Songs::Measure.count(meters, finish: spans.map { |_, stop, _| stop }.max || 0)
-        places = LeadVoice.new(spans, measures:, bonus: worth(spans)).places
+        places = LeadVoice.new(spans, measures:, bonus: worth(spans, over:)).places
         Strands.new(spans, places:)
       end
 
       # What each note is worth for where it lies. spans are in order of time, and then of height.
-      sig { params(spans: T::Array[Span]).returns(T::Array[Float]) }
-      def self.worth(spans)
+      # Where a broken chord runs on over them, one of them has to be the tune.
+      sig { params(spans: T::Array[Span], over: T::Set[Strike]).returns(T::Array[Float]) }
+      def self.worth(spans, over: Set.new)
+        running = over.map(&:first).uniq.sort
         around = Common::Surroundings.along(spans, at: spans.map(&:first), within: NEAR) { true }
         around.ask do |span, near, index|
           middle = [index, *near].sum(0.0) { |other| T.must(spans[other]).last } / (near.size + 1)
-          EAGER + (top?(spans, index) ? TOP : 0.0) + OCTAVE_UP * (span.last - middle) / OCTAVE
+          under = running.bsearch { |tick| tick >= span.first }&.then { |tick| tick < span.first + BEAT }
+          EAGER + (under ? ALONE : 0.0) + (top?(spans, index) ? TOP : 0.0) + OCTAVE_UP * (span.last - middle) / OCTAVE
         end
       end
 

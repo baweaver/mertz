@@ -68,7 +68,7 @@ module Mertz
           tab = Solo::Reducer.new(song, title: "x", tune: :voice, most:).call(tuning: "standard", transpose: 0)
           tab.steps.sum { |step| step.shape.pitches.size }
         }
-        expect(notes.call(5.0)).to be >= notes.call(nil)
+        expect(notes.call(Solo::Reducer::PLAYABLE)).to be >= notes.call(nil)
       end
 
       it "doesn't double a tune that is by itself" do

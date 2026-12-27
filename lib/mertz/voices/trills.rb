@@ -5,7 +5,8 @@ module Mertz
   module Voices
     # A trill that a file writes out, as many quick notes that go back and forth between two neighbors.
     # Over an accompaniment no guitar can play that, and it isn't what a trill is for: it keeps a long
-    # note alive. So it becomes the note, begun with one turn to its neighbor and back.
+    # note alive. So it becomes the note, begun with one turn to its neighbor and back. A plucked string doesn't last
+    # as long as a hammered trill, so one that goes on for more than a measure goes on, slowly enough to play.
     class Trills
       extend T::Sig
 
@@ -14,6 +15,9 @@ module Mertz
       NEIGHBOR = 2
       FEWEST = 6
       QUICK = 0.15
+
+      # In ticks: how long each stroke of a long trill lasts on a guitar.
+      SLOW = T.let(BEAT / 2, Integer)
 
       # The note, its neighbor and the note again.
       TURN = 2
@@ -28,14 +32,7 @@ module Mertz
 
       sig { returns(Songs::Midi::Song) }
       def call
-        Songs::Midi::Song.new(
-          tracks: @song.tracks.map { |track| tamed(track) },
-          tempos: @song.tempos,
-          meters: @song.meters,
-          dynamics: @song.dynamics,
-          words: @song.words,
-          keys: @song.keys
-        )
+        @song.with_tracks(@song.tracks.map { |track| tamed(track) })
       end
 
       private
@@ -46,8 +43,30 @@ module Mertz
         return track if found.empty?
 
         gone = found.flat_map { |trill| trill.drop(TURN) }.to_set
-        long = found.map { |trill| [T.must(trill[TURN]).first, T.must(trill.last)[1], T.must(trill.first).last] }
+        long = found.flat_map { |trill| goes_on(trill) }
         [*track.reject { |note| gone.include?(note) }, *long].sort
+      end
+
+      # What a trill is after its turn.
+      sig { params(trill: Track).returns(Track) }
+      def goes_on(trill)
+        start, stop, pitch = T.must(trill[TURN]).first, T.must(trill.last)[1], T.must(trill.first).last
+        return [[start, stop, pitch]] if stop - start <= BAR
+
+        # Of two trills at once, the lower one holds its note, and strikes it again now and then.
+        top = highest?(trill)
+        pace = top ? SLOW : BAR
+        ticks = [start, *((start.to_i / pace + 1) * pace...stop.to_i).step(pace)]
+        ticks.each_with_index.map { |tick, index|
+          [tick, ticks[index + 1] || stop, top && index.odd? ? T.must(trill[1]).last : pitch]
+        }
+      end
+
+      # Whether nothing is struck above it.
+      sig { params(trill: Track).returns(T::Boolean) }
+      def highest?(trill)
+        start, top = T.must(trill.first).first, T.must(trill.map(&:last).max)
+        @song.notes.none? { |from, _, pitch| from == start && pitch > top }
       end
 
       # Every trill in every voice of a track. Two of them may go on at once, as in octaves.

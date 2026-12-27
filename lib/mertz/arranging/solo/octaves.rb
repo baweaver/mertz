@@ -41,6 +41,10 @@ module Mertz
         # its few highest notes would pull all of it down.
         VOICE = 24
 
+        # The highest note there is, and what one costs that a guitar doesn't have, since it would go.
+        LAST_FRET = T.let(Guitar::HIGH_E + Guitar::Hand::MAX_FRET, Integer)
+        UNPLAYABLE = 60.0
+
         # What a semitone out of range costs, and one that is far out.
         TOO_HIGH = 6.0
         TOO_LOW = 4.0
@@ -58,6 +62,16 @@ module Mertz
         AT_REST = 30.0
         ANYWHERE = 90.0
 
+        # In ticks: a wait this long takes a note out of its line.
+        WAIT = T.let(BAR * 3 / 2, Integer)
+
+        # And where the tune waited for so long, or a figure over it starts or stops.
+        ALONE = 10.0
+
+        # How many times that in a run, which goes one way for so many notes.
+        IN_A_RUN = 10.0
+        RUN = 6
+
         # How many times that for a tune that nobody sings. Each change breaks its line.
         INSTRUMENT = 3.0
 
@@ -67,11 +81,13 @@ module Mertz
             measures: T::Array[Songs::Measure],
             shift: Integer,
             lowest: Integer,
-            character: T.nilable(Songs::Character)
+            character: T.nilable(Songs::Character),
+            over: T::Set[Strike]
           )
             .void
         }
-        def initialize(voices, measures:, shift:, lowest:, character: nil)
+        def initialize(voices, measures:, shift:, lowest:, character: nil, over: Set.new)
+          @over = T.let(over.map(&:first).uniq.sort, T::Array[Integer])
           @sung = T.let(voices.sung, Line)
           @tune = T.let(voices.tune, Line)
           sung = @tune.to_set { |note| [note.start, note.pitch] }
@@ -151,9 +167,13 @@ module Mertz
           [cost + turn * (before - to).abs + misfit, moved]
         end
 
-        # Whether a note comes between those of the tune, above it. Such a tune needs no room below.
+        # Whether something goes on above the tune: a broken chord, or a note that comes between all of its notes. Such
+        # a tune needs no room below.
         sig { params(part: T::Range[Integer]).returns(T::Boolean) }
         def pedalled?(part)
+          above = @over.bsearch { |tick| tick >= part.begin }
+          return true if above && part.cover?(above)
+
           @pedals ||= T.let(
             Voices::Pedals
               .in([*@tune, *@under].map(&:span))
@@ -177,6 +197,8 @@ module Mertz
         # What it costs that kind of tune to leave the octave that it was written in, or the guitar.
         sig { params(pitch: Integer, to: Integer).returns(Float) }
         def away(pitch, to:)
+          return UNPLAYABLE unless pitch.between?(@lowest, LAST_FRET)
+
           UP_THE_NECK * OCTAVE * to.abs + TOO_LOW * [@lowest - pitch, 0].max + TOO_HIGH * [pitch - HIGH_TOP, 0].max
         end
 
@@ -202,14 +224,49 @@ module Mertz
         sig { params(tick: Integer).returns(Float) }
         def turn_at(tick)
           note = @tune.find { |one| one.start >= tick }
+          return ALONE if note && (alone?(note) || new_texture?(tick))
+
           price = note.nil? || breaths.include?(note.start) ? AT_REST : ANYWHERE
+          price *= IN_A_RUN if running?(tick)
           @room ? INSTRUMENT * price : price
+        end
+
+        sig { params(from: Integer, to: Integer).returns(T::Boolean) }
+        def over_in?(from, to)
+          first = @over.bsearch { |at| at >= from }
+          !first.nil? && first < to
+        end
+
+        # Whether a broken chord over the tune starts there, or has just stopped.
+        sig { params(tick: Integer).returns(T::Boolean) }
+        def new_texture?(tick)
+          before, after = [tick - BAR, tick].map { |from| over_in?(from, from + BAR) }
+          before != after
+        end
+
+        # Whether it stands by itself, with a long wait before it or after it.
+        sig { params(note: Sounding).returns(T::Boolean) }
+        def alone?(note)
+          index = T.must(@tune.index(note))
+          before, after = (@tune[index - 1] if index.positive?), @tune[index + 1]
+          [before, after].any? { |other| other.nil? || (other.start - note.start).abs >= WAIT }
+        end
+
+        # Whether the tune runs up or down there without turning back.
+        sig { params(tick: Integer).returns(T::Boolean) }
+        def running?(tick)
+          at = @tune.index { |note| note.start >= tick } || @tune.size
+          around = @tune[[at - RUN / 2, 0].max, RUN].to_a.map(&:pitch)
+          moves = Common::Neighbors.in(around).map { |one, other| other <=> one }
+          around.size == RUN && moves.uniq.one? && !moves.first.to_i.zero?
         end
 
         sig { params(pitch: Integer, climax: T::Boolean).returns(Float) }
         def misfit(pitch, climax:)
           over = pitch - EASY_TOP
           under = @lowest + room_below(climax:) - pitch
+          return UNPLAYABLE unless pitch.between?(@lowest, LAST_FRET)
+
           return over * (pitch > HIGH_TOP ? TOO_HIGH : OUTSIDE) + effort(EASY_TOP, climax:) if over.positive?
           return under * (pitch < @lowest + LEAST_ROOM ? TOO_LOW : OUTSIDE) if under.positive?
 

@@ -67,15 +67,17 @@ module Mertz
 
         private
 
-        # To begin with, where the most of those around it could go too.
+        # To begin with, where the most of those around it could go too. A note that can't go there waits.
         sig { returns(T::Array[T.nilable(Integer)]) }
         def opening
           @around.ask do |_, near, index|
-            choices = @choices.fetch(index)
-            choices.keys.min_by { |octave|
-              shut = near.count { |other| !@choices.fetch(other).key?(octave) }
-              [choices.fetch(octave) + APART * shut / [near.size, 1].max, octave.abs, octave]
+            own = @choices.fetch(index)
+            all = [own, *near.map { |other| @choices.fetch(other) }]
+            best = all.flat_map(&:keys).uniq.min_by { |octave|
+              shut = all.count { |choices| !choices.key?(octave) }
+              [own.fetch(octave, 0.0) + APART * shut / all.size, octave.abs, octave]
             }
+            best if best && own.key?(best)
           end
         end
 

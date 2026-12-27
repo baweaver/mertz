@@ -37,12 +37,13 @@ module Mertz
 
       sig { returns(Float) }
       def notes
-        seen = T.let([], T::Array[Figure])
+        # Each with how it looks some strings across. One that came before is only kept once.
+        seen = T.let({}, T::Hash[Figure, T::Array[Figure]])
         # Not in the block of a sum, which may run twice for the first of them.
         new = figures.map do |figure, costs|
           whole = costs.values.sum
-          nearest = seen.map { |other| beyond(figure, other, costs:) }.min
-          seen << figure
+          nearest = seen.key?(figure) ? 0.0 : seen.each_value.map { |moved| beyond(figure, moved, costs:) }.min
+          seen[figure] ||= across(figure)
           [nearest, whole].compact.min.to_f
         end
 
@@ -85,16 +86,19 @@ module Mertz
         found
       end
 
-      # What a figure costs for somebody who knows the other one.
-      sig { params(figure: Figure, other: Figure, costs: Costs).returns(Float) }
-      def beyond(figure, other, costs:)
-        return 0.0 if figure == other
+      # The same figure as many strings across as it may go.
+      sig { params(figure: Figure).returns(T::Array[Figure]) }
+      def across(figure)
+        ACROSS.map { |strings| figure.transform_keys { |tick, string| [tick, string + strings] } }
+      end
 
+      # What a figure costs for somebody who knows another one, which is given some strings across.
+      sig { params(figure: Figure, moved: T::Array[Figure], costs: Costs).returns(Float) }
+      def beyond(figure, moved, costs:)
         nearly = NEARLY * costs.values.sum
-        ACROSS
-          .map { |strings|
-            moved = other.transform_keys { |tick, string| [tick, string + strings] }
-            nearly + frets_apart(figure, moved).map { |frets| new_in(figure, moved, frets:, costs:) }.min.to_f
+        moved
+          .map { |other|
+            nearly + frets_apart(figure, other).map { |frets| new_in(figure, other, frets:, costs:) }.min.to_f
           }
           .min
           .to_f

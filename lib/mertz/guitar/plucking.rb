@@ -73,6 +73,9 @@ module Mertz
         const :previous, T.nilable(Path)
       end
 
+      # What a path would be: what the moment costs, its grasp and where it comes from.
+      Way = T.type_alias { [Float, Grasp, T.nilable(Path)] }
+
       # One moment: which finger plays each string, and what it costs.
       class Pluck < T::Struct
         extend T::Sig
@@ -88,6 +91,7 @@ module Mertz
       sig { params(weights: T::Hash[Symbol, Float]).void }
       def initialize(weights = WEIGHTS)
         @weights = weights
+        @holding = T.let({}.compare_by_identity, T::Hash[Grasp, Float])
         @grasps = T.let({}, T::Hash[T::Array[Integer], T::Array[Grasp]])
       end
 
@@ -110,13 +114,9 @@ module Mertz
         paths = T.let([], T::Array[Path])
         moments.each_with_index do |(strings, time), index|
           options = known.key?(index) ? [known.fetch(index)] : grasps(strings)
-          following = if paths.empty?
-            options.map { |grasp| onward(nil, grasp:, time:) }
-          else
-            paths.product(options).map { |path, grasp| onward(path, grasp:, time:) }
-          end
-
-          paths = best(following)
+          froms = paths.empty? ? [nil] : paths
+          ways = froms.product(options).map { |path, grasp| [cost_of(path, grasp:, time:), grasp, path] }
+          paths = best(ways).map { |way| path_of(way, time:) }
         end
 
         plucks_of(paths.min_by(&:total))
@@ -144,9 +144,9 @@ module Mertz
 
       # Of the paths that end alike only the cheapest stays. They may differ in which fingers are tired, so another could
       # have turned out better. In 38 fingered scores that mattered in 7, for less than half a percent of the price.
-      sig { params(paths: T::Array[Path]).returns(T::Array[Path]) }
-      def best(paths)
-        paths.sort_by(&:total).uniq(&:grasp).first(BEAM)
+      sig { params(ways: T::Array[Way]).returns(T::Array[Way]) }
+      def best(ways)
+        ways.sort_by { |cost, _, path| (path&.total || 0.0) + cost }.uniq { |_, grasp, _| grasp }.first(BEAM)
       end
 
       sig { params(path: T.nilable(Path)).returns(T::Array[Pluck]) }
@@ -179,20 +179,33 @@ module Mertz
       sig { params(strings: T::Array[Integer]).returns(T::Boolean) }
       def gaps?(strings) = Common::Neighbors.in(strings).any? { |low, high| high - low > 1 }
 
-      sig { params(path: T.nilable(Path), grasp: Grasp, time: Float).returns(Path) }
-      def onward(path, grasp:, time:)
-        last = path ? path.last : {}
+      sig { params(path: T.nilable(Path), grasp: Grasp, time: Float).returns(Float).checked(:never) }
+      def cost_of(path, grasp:, time:)
         cost = holding(grasp)
-        moves = grasp.sum(0.0) { |string, finger| moving(finger, string:, time:, last:) }
-        cost += path && grasp.size > 1 && grasp == path.grasp ? weight(:block) * moves : moves
-        cost += crossing(grasp, before: path.grasp, last:, time:) if path
+        return cost unless path
+
+        latest = T.must(path.last.each_value.map(&:time).max)
+        return cost if time - latest > FORGOTTEN
+
+        moves = grasp.sum(0.0) { |string, finger| moving(finger, time:, last: path.last, latest:) }
+        cost += grasp.size > 1 && grasp == path.grasp ? weight(:block) * moves : moves
+        cost + crossing(grasp, before: path.grasp)
+      end
+
+      sig { params(way: Way, time: Float).returns(Path) }
+      def path_of(way, time:)
+        cost, grasp, previous = way
         played = grasp.to_h { |string, finger| [finger, Played.new(string:, time:)] }
-        Path.new(total: (path&.total || 0.0) + cost, cost:, grasp:, last: last.merge(played), previous: path)
+        last = (previous&.last || {}).merge(played)
+        Path.new(total: (previous&.total || 0.0) + cost, cost:, grasp:, last:, previous:)
       end
 
       # What a grasp costs by itself.
       sig { params(grasp: Grasp).returns(Float) }
-      def holding(grasp)
+      def holding(grasp) = @holding[grasp] ||= price_of(grasp)
+
+      sig { params(grasp: Grasp).returns(Float) }
+      def price_of(grasp)
         thumbs = grasp.count { |_, finger| finger == THUMB }
         cost = weight(:sweep) * [thumbs - 1, 0].max
         cost +
@@ -206,30 +219,25 @@ module Mertz
           }
       end
 
-      # What it costs a finger to be there in time.
+      # What it costs a finger to be there in time. latest is when any finger last played.
       sig do
-        params(finger: Integer, string: Integer, time: Float, last: T::Hash[Integer, Played])
+        params(finger: Integer, time: Float, last: T::Hash[Integer, Played], latest: Float)
           .returns(Float)
+          .checked(:never)
       end
-      def moving(finger, string:, time:, last:)
+      def moving(finger, time:, last:, latest:)
         played = last[finger] or return 0.0
         gap = time - played.time
         return 0.0 if gap > FORGOTTEN
 
-        latest = last.values.map(&:time).max
         again = latest == played.time ? weight(finger == THUMB ? :thumb_again : :again) : 0.0
         again + weight(:rushed) * [READY / [gap, SHORTEST].max - 1, 0].max
       end
 
       # What it costs to play above the last finger with one nearer the thumb, or the other way
       # around.
-      sig do
-        params(grasp: Grasp, before: Grasp, last: T::Hash[Integer, Played], time: Float)
-          .returns(Float)
-      end
-      def crossing(grasp, before:, last:, time:)
-        return 0.0 if time - last.values.map(&:time).max.to_f > FORGOTTEN
-
+      sig { params(grasp: Grasp, before: Grasp).returns(Float).checked(:never) }
+      def crossing(grasp, before:)
         crossed = grasp.sum { |string, finger|
           before.count { |old_string, old_finger|
             finger != old_finger && string != old_string && (string > old_string) != (finger > old_finger)

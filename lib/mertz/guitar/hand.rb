@@ -384,9 +384,9 @@ module Mertz
         return [hand, 0.0] if low >= hand && high < hand + POSITION
         return [hand, weight(:stretch)] if low >= hand && high == hand + POSITION
 
+        # They all lie on one side of the hand, so the nearest is at one end.
         lowest = [low, [1, high - POSITION + 1].max].min
-        positions = (lowest..low).sort_by { |position| [(position - hand).abs, position] }
-        landed = T.must(positions[[further, positions.size - 1].min])
+        landed = low < hand ? [low - further, lowest].max : [lowest + further, low].min
         [landed, weight(:leave_position) + weight(:per_fret_moved) * (landed - hand).abs]
       end
 

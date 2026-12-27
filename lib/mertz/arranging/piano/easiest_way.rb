@@ -40,6 +40,9 @@ module Mertz
           const :previous, T.nilable(Path)
         end
 
+        # What a path would be: its total, where it comes from, the voicing, its shape and the hand.
+        Way = T.type_alias { [Float, Path, Voicing, Guitar::Hand::Shape, T.nilable(Integer)] }
+
         sig { params(tuning: T::Array[Integer], clock: Songs::Clock, hand: Guitar::Hand).void }
         def initialize(tuning:, clock:, hand: Guitar::Hand.fitted)
           @tuning = tuning
@@ -67,18 +70,14 @@ module Mertz
         sig { params(paths: T::Array[Path], moment: Moment).returns(T::Array[Path]) }
         def advance(paths, moment:)
           now = @clock.seconds_at(moment.tick)
-          arrivals = moment.voicings.flat_map do |voicing|
-            fingerings(voicing).flat_map { |shape|
-              paths.map { |path| arrive(path, voicing:, shape:, now:) }
-            }
+          best = T.let({}, T::Hash[T::Array[T.untyped], Way])
+          moment.voicings.each do |voicing|
+            fingerings(voicing).each { |shape| keep_cheapest(best, paths:, voicing:, shape:, now:) }
           end
 
-          raise Stuck.new(moment.tick) if arrivals.empty?
+          raise Stuck.new(moment.tick) if best.empty?
 
-          # Only the cheapest way into each position matters from here on.
-          same = arrivals.group_by { |path| [T.must(path.shape).places, path.hand] }.values
-          best = same.map { |ways| T.must(ways.min_by(&:total)) }
-          Common::Sorting.stable_sort_by(best, &:total).first(BEAM)
+          Common::Sorting.stable_sort_by(best.values, &:first).first(BEAM).map { |way| path_of(way, now:) }
         end
 
         sig { params(voicing: Voicing).returns(T::Array[Guitar::Hand::Shape]) }
@@ -86,23 +85,39 @@ module Mertz
           .shapes_for(voicing.pitches.sort, tuning: @tuning)
           .first(SHAPES)
 
+        # Only the cheapest way into each position matters from here on, so nothing is built for the others.
         sig do
-          params(path: Path, voicing: Voicing, shape: Guitar::Hand::Shape, now: Float)
-            .returns(Path)
+          params(
+            best: T::Hash[T::Array[T.untyped], Way],
+            paths: T::Array[Path],
+            voicing: Voicing,
+            shape: Guitar::Hand::Shape,
+            now: Float
+          )
+            .void
             .checked(:never)
         end
-        def arrive(path, voicing:, shape:, now:)
-          fretted_at = path.fretted_at
-          gap = fretted_at ? now - fretted_at : Guitar::Solver::LONG_AGO
-          moved, hand = @hand.transition(from: path.shape, hand: path.hand, to: shape, gap:)
-          Path.new(
-            total: path.total + voicing.cost + shape.cost + moved,
-            voicing:,
-            shape:,
-            hand:,
-            fretted_at: shape.hand ? now : fretted_at,
-            previous: path
-          )
+        def keep_cheapest(best, paths:, voicing:, shape:, now:)
+          ways = T.let({}, T::Hash[T.nilable(Integer), Way])
+          paths.each do |path|
+            fretted_at = path.fretted_at
+            gap = fretted_at ? now - fretted_at : Guitar::Solver::LONG_AGO
+            moved, hand = @hand.transition(from: path.shape, hand: path.hand, to: shape, gap:)
+            total = path.total + voicing.cost + shape.cost + moved
+            known = ways[hand]
+            ways[hand] = [total, path, voicing, shape, hand] if known.nil? || total < known.first
+          end
+
+          ways.each do |hand, way|
+            known = best[[shape.places, hand]]
+            best[[shape.places, hand]] = way if known.nil? || way.first < known.first
+          end
+        end
+
+        sig { params(way: Way, now: Float).returns(Path) }
+        def path_of(way, now:)
+          total, previous, voicing, shape, hand = way
+          Path.new(total:, voicing:, shape:, hand:, fretted_at: shape.hand ? now : previous.fretted_at, previous:)
         end
       end
     end

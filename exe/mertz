@@ -5,6 +5,10 @@
 # Half again as fast, where Ruby was built with it.
 RubyVM::YJIT.enable if defined?(RubyVM::YJIT.enable)
 
+# Sorbet checks the types before a release. To check every call again costs the user a third of the time.
+require "sorbet-runtime"
+T::Configuration.default_checked_level = :never
+
 Encoding.default_external = Encoding::UTF_8
 require "mertz/cli"
 

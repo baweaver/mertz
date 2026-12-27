@@ -77,7 +77,12 @@ module Mertz
 
       # Tick => the shape that the fretting hand holds.
       sig { returns(T::Hash[Integer, Guitar::Hand::Shape]) }
-      def shapes = steps.to_h { |step| [step.tick, step.shape] }
+      def shapes
+        @shapes ||= T.let(
+          steps.to_h { |step| [step.tick, step.shape] },
+          T.nilable(T::Hash[Integer, Guitar::Hand::Shape])
+        )
+      end
 
       # The same tab with another fingering. usual is how to play figures that come back.
       sig { params(usual: T::Hash[Integer, T::Array[[Integer, Integer]]]).returns(Tab) }
@@ -160,7 +165,7 @@ module Mertz
       def string_names = tuning.map { |pitch| T.must(Theory::Semitones.note_name(pitch)[0...-1]) }
 
       sig { params(tick: Integer).returns(Songs::Measure) }
-      def measure_at(tick) = T.must(measures.find { |measure| measure.include?(tick) })
+      def measure_at(tick) = T.must(measures.bsearch { |measure| measure.stop > tick })
 
       # Such as 4/10, or 10/10 with how far beyond it goes.
       sig { returns(String) }
@@ -181,7 +186,7 @@ module Mertz
       # How hard it is, or how hard some of its measures are.
       sig { params(measures: T.nilable(T::Range[Integer])).returns(Grading::Grade) }
       def grade(measures: nil)
-        return Grading::Grade.for(steps, clock:) unless measures
+        return @grade ||= T.let(Grading::Grade.for(steps, clock:), T.nilable(Grading::Grade)) unless measures
 
         some = steps.select { |step| measures.cover?(measure_at(step.tick).number) }
         raise Error, "there are no notes in measures #{measures}" if some.empty?

@@ -36,6 +36,7 @@
 - The score for musicality hears whether music is alive. It asks how phrases differ and how much harmony and variety there is, and no longer likes music best that is smooth and always the same.
 - `--odd` says how many notes are in the octave of those around them.
 - `--levels` takes about a quarter of the time on a study that took 35 seconds. Mertz remembers how to play what is left of a tab and how hard it is, and doesn't work it out again.
+- The `mertz` command takes a third to two thirds less time. It doesn't check types while it runs, and the searches for fingerings only build what they keep.
 - The `mertz` command turns on [YJIT](https://docs.ruby-lang.org/en/master/jit/yjit_md.html), which makes it about half again as fast.
 - The arranger that only took songs in 4/4 with three tracks is gone. No command used it, and `--tune voice` makes easier tabs of any song.
 - The classes are in namespaces that say what they are for: `Theory`, `Scores`, `Songs`, `Voices`, `Guitar`, `Tabs`, `Harmonizing`, `Listening`, `Arranging`, `Grading`, `Judging` and `Teaching`. Ruby code that names them has to change: `Mertz::Chord` is `Mertz::Theory::Chord`, `Mertz::Arranging::Midi` is `Mertz::Songs::Midi`, and `Mertz::Arranging::Export` is `Mertz::Tabs::Export`. [The reference](docs/reference.md#classes) lists them. `Mertz.tab` and the `mertz` command work as before.

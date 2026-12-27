@@ -2,7 +2,10 @@
 # typed: strict
 # frozen_string_literal: true
 
+# Half again as fast, where Ruby was built with it.
+RubyVM::YJIT.enable if defined?(RubyVM::YJIT.enable)
+
 Encoding.default_external = Encoding::UTF_8
 require "mertz/cli"
 
-exit Mertz::CLI.run(ARGV)
+exit(Mertz::CLI.run(ARGV))

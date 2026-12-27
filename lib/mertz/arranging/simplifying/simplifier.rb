@@ -28,14 +28,21 @@ module Mertz
 
         # ceiling is on the scale of Grade#level, from 1 to 10. highlights are the numbers of
         # measures that may be harder. With keep_height the tune stays in the octave it is in, for
-        # when it was put there on purpose.
+        # when it was put there on purpose. notebook is for whoever simplifies the same tab again.
         sig do
-          params(tab: Tabs::Tab, ceiling: Numeric, highlights: T::Array[T::Range[Integer]], keep_height: T::Boolean)
+          params(
+            tab: Tabs::Tab,
+            ceiling: Numeric,
+            highlights: T::Array[T::Range[Integer]],
+            keep_height: T::Boolean,
+            notebook: Notebook
+          )
             .void
         end
-        def initialize(tab, ceiling:, highlights: [], keep_height: false)
+        def initialize(tab, ceiling:, highlights: [], keep_height: false, notebook: Notebook.new(tab))
           @tab = tab
-          @allowance = T.let(Allowance.new(tab, ceiling:, highlights:), Allowance)
+          @notebook = notebook
+          @allowance = T.let(Allowance.new(tab, ceiling:, highlights:, notebook:), Allowance)
           @shedding = T.let(Shedding.new(tab, allowance: @allowance, keep_height:), Shedding)
           @ceiling = T.let(ceiling.to_f, Float)
         end
@@ -60,10 +67,6 @@ module Mertz
         # How hard a tab is, apart from the passages that may be harder.
         sig { params(tab: Tabs::Tab).returns(Float) }
         def strain(tab) = @allowance.strain(tab)
-
-        # The numbers of the measures that are still too hard.
-        sig { params(tab: Tabs::Tab).returns(T::Array[Integer]) }
-        def stubborn(tab) = @allowance.too_hard(tab).map(&:number)
 
         # Whether a phrase goes higher than the ceiling allows, and could come down.
         sig { returns(T::Boolean) }
@@ -202,37 +205,7 @@ module Mertz
           spans = kept.map { |note| [note.start, note.stop, note.pitch] }
           spans = spans.uniq { |start, _, pitch| [start, pitch] }.sort
           lead = kept.select { |note| note.role == :tune }.to_h { |note| [note.start, note.pitch] }
-          converter(spans).tab(
-            tuning: @tab.result.tuning,
-            constraints: Guitar::Constraints.new(held: lead.to_set, tune: lead.to_set),
-            markings: marked(lead),
-            shed: @shedding.total - spans.size
-          )
-        end
-
-        # The markings of the tab, with what is left of the tune.
-        sig { params(lead: T::Hash[Integer, Integer]).returns(Tabs::Markings) }
-        def marked(lead)
-          before = @tab.markings
-          Tabs::Markings.new(
-            lead: before.lead.empty? ? {} : lead,
-            cues: before.cues,
-            lines: before.lines,
-            harmonics: before.harmonics
-          )
-        end
-
-        sig { params(spans: T::Array[Span]).returns(Converter) }
-        def converter(spans)
-          opening = T.must(@tab.measures.first)
-          Converter.new(
-            @tab.song(spans),
-            title: @tab.title,
-            capo: @tab.result.capo,
-            hand: Guitar::Hand.yardstick,
-            pickup: opening.number.zero? ? opening.length.fdiv(BEAT) : 0,
-            octaves: false
-          )
+          @notebook.fingered(spans, lead:, shed: @shedding.total - spans.size)
         end
       end
     end

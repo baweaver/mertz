@@ -144,7 +144,6 @@ module Mertz
           expect(simplifier.under?(easier)).to be(false)
           slower = simplifier.tempo_for(easier)
           expect(slower).to be_nil.or be_between(0.5, 0.9)
-          expect(simplifier.stubborn(easier)).to all(be_between(1, 8))
         end
 
         it "keeps the note of a voice where there is room for only one" do

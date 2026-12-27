@@ -40,8 +40,11 @@ module Mertz
 
         # ceiling is on the scale of Grade#level, from 1 to 10. highlights are the numbers of
         # measures that may be harder.
-        sig { params(tab: Tabs::Tab, ceiling: Numeric, highlights: T::Array[T::Range[Integer]]).void }
-        def initialize(tab, ceiling:, highlights:)
+        sig do
+          params(tab: Tabs::Tab, ceiling: Numeric, highlights: T::Array[T::Range[Integer]], notebook: Notebook).void
+        end
+        def initialize(tab, ceiling:, highlights:, notebook: Notebook.new(tab))
+          @notebook = notebook
           @measures = T.let(tab.measures, T::Array[Songs::Measure])
           @ceiling = T.let(ceiling.to_f, Float)
           @highlights = highlights
@@ -57,7 +60,7 @@ module Mertz
         sig { params(tab: Tabs::Tab, clock: Songs::Clock).returns(Float) }
         def strain(tab, clock: tab.clock)
           rest = tab.steps.reject { |step| highlight_at(measure_of(step.tick)) }
-          rest.empty? ? 0.0 : Grading::Grade.for(rest, clock:).strain
+          rest.empty? ? 0.0 : @notebook.strain(rest, clock:)
         end
 
         # The measures of every passage that is too hard.
@@ -79,7 +82,7 @@ module Mertz
             *@measures.map { |measure| [[measure], allowed_burst(measure)] }
           ].filter_map do |measures, most|
             inside = measures.flat_map { |measure| steps.fetch(measure, []) }
-            [measures, Grading::Grade.for(inside, clock:).strain / most] if inside.any?
+            [measures, @notebook.strain(inside, clock:) / most] if inside.any?
           end
         end
 

@@ -322,7 +322,7 @@ module Mertz
         # The same note on an open bass string, if one has it.
         sig { params(note: Part, tune: T::Array[Part]).returns(Part) }
         def on_open_string(note, tune:)
-          open = @tab.tuning.first(Guitar::Hand::BASS_STRINGS).find { |string|
+          open = @tab.tuning.first(Guitar::BASS_STRINGS).find { |string|
             ((string - note.pitch) % OCTAVE).zero? && tune.all? { |sung| sung.pitch > string }
           }
           open ? note.with(pitch: open) : note

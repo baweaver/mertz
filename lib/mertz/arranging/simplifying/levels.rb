@@ -41,6 +41,7 @@ module Mertz
           @full = full
           @keep_height = keep_height
           @most = most
+          @notebook = T.let(Notebook.new(full), Notebook)
           @highlights = T.let(
             highlights || [Climax.new(full).measures].compact,
             T::Array[T::Range[Integer]]
@@ -71,7 +72,9 @@ module Mertz
 
         # Whether the full version spends too long high up the neck.
         sig { returns(T::Boolean) }
-        def high? = Simplifier.new(@full, ceiling: T.must(CEILINGS.first), keep_height: @keep_height).high?
+        def high? = Simplifier
+          .new(@full, ceiling: T.must(CEILINGS.first), keep_height: @keep_height, notebook: @notebook)
+          .high?
 
         # From the hardest. Being playable matters more than a fuller high point.
         sig { returns(T::Array[Tabs::Tab]) }
@@ -106,7 +109,7 @@ module Mertz
 
         sig { params(ceiling: Numeric, highlights: T::Array[T::Range[Integer]]).returns(Tabs::Tab) }
         def simplified(ceiling, highlights:)
-          Simplifier.new(@full, ceiling:, highlights:, keep_height: @keep_height).call
+          Simplifier.new(@full, ceiling:, highlights:, keep_height: @keep_height, notebook: @notebook).call
         end
 
         # The fullest that is easy enough, or else the easiest that keeps the tune, or the one that

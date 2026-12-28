@@ -220,7 +220,8 @@ module Mertz
       sig { returns(String) }
       def midi
         dynamics = markings.cues.filter_map { |cue| cue.dynamic&.then { |name| [cue.tick, name] } }
-        Songs::Midi.write(spans, like: song([]).with(dynamics: [dynamics]))
+        words = markings.cues.filter_map { |cue| cue.words&.then { |said| [cue.tick, said] } }
+        Songs::Midi.write(spans, like: song([]).with(dynamics: [dynamics], words:))
       end
 
       # Other notes with the tempos, meters, pickup and key of this tab.

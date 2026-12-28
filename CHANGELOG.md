@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- MIDI files say over the notes what the tab says, such as where a section starts, as markers.
 - Arranged music rings. An accompanying note sounds on, as under the pedal of a piano, until its string, its finger or the hand is needed elsewhere, a note one or two half steps away is struck, or the measure ends. It gets no harder to play. Only broken chords and measures on one harmony do that, and short notes and walking basses stay dry.
 - What is written high above a tune stays above it, such as bells or a broken chord that go on over it or begin before it. It keeps one octave for as long as it has room there, with both notes of a pair, and goes no higher than the fifteenth fret. It only goes when the accompaniment can't do more than play on the beats.
 - A key is chosen by how high the tune lies in it too, so a bright tune stays bright, and more than a quarter of open strings count for nothing. The key that a piece was written in is tried as well. The keys that people chose for 37 piano pieces are among the first three for 29 of them now, and were for 25.

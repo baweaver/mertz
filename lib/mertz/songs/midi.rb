@@ -395,7 +395,7 @@ module Mertz
       sig { params(ticks: T::Array[Tick], grid: Integer).returns(Float) }
       def misfit(ticks, grid:) = ticks.sum { |tick| (tick - nearest_line(tick, grid:)).abs }.to_f
 
-      # A file with one track, with the tempo, meter, pickup, key and dynamics of another song.
+      # A file with one track, with the tempo, meter, pickup, key, dynamics and words of another song.
       sig { params(notes: T::Array[Span], like: Song).returns(String) }
       def write(notes, like:)
         sequence = MIDI::Sequence.new
@@ -457,7 +457,13 @@ module Mertz
         [opening, *song.meters.drop(1), [song.pickup, beats, type]].uniq(&:first).sort
       end
 
-      # Tempos, meters and keys, each with what it is sorted by.
+      # What a player is told, where it is told. Most programs show a marker over the notes.
+      sig { params(song: Song).returns(T::Array[[[Integer, Integer, Integer], MIDI::Event]]) }
+      def markers_for(song)
+        song.words.map { |tick, said| [[tick, SETTING, 3], MIDI::MetaEvent.new(MIDI::META_MARKER, said.b)] }
+      end
+
+      # Tempos, meters, keys and markers, each with what it is sorted by.
       sig { params(song: Song).returns(T::Array[[[Integer, Integer, Integer], MIDI::Event]]) }
       def settings_for(song)
         tempos = song.tempos.map { |tick, bpm|
@@ -469,7 +475,7 @@ module Mertz
           [[tick, SETTING, 1], meter]
         }
         keys = song.keys.map { |tick, sharps| [[tick.to_i, SETTING, 2], MIDI::KeySig.new(sharps, false)] }
-        tempos + meters + keys
+        tempos + meters + keys + markers_for(song)
       end
     end
   end

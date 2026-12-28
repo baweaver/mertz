@@ -94,6 +94,16 @@ module Mertz
         expect(Midi.read(Midi.write(notes, like: like.with(tracks: [notes]))).dynamics).to eq(like.dynamics)
       end
 
+      it "says over the notes what the words say" do
+        file = Midi.write([[0, 192, 60]], like: blank_song.with(words: [[96, "BELLS: let them ring"]]))
+        sequence = MIDI::Sequence.new.tap { |empty| empty.read(StringIO.new(file)) }
+        markers = sequence.tracks.flat_map(&:events).grep(MIDI::MetaEvent)
+        markers = markers.select { |event| event.meta_type == MIDI::META_MARKER }
+        expect(markers.map { |event| [event.time_from_start, event.data_as_str] }).to(
+          eq([[96, "BELLS: let them ring"]])
+        )
+      end
+
       it "lets go of a note that is struck again" do
         read = Midi.read(Midi.write([[0, 192, 60], [48, 96, 60]], like: blank_song))
         expect(read.notes).to eq([[0.0, 48.0, 60], [48.0, 96.0, 60]])

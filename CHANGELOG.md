@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- `--tune found` leaves out chords that are struck while a note of the tune is held, as under the long notes of Chopin's Prelude in E minor or above the singer in Grieg's "Solveig's Song". In 148 songs where it is known what is sung, 64 in 100 notes that it takes while somebody sings are sung, where it was 61. It misses 17 in 100 that are sung, and missed 16.
+- `--tune found` finds a tune that one hand sings while the other rocks between two chords, as in the middle of Rachmaninoff's Élégie, Op. 3 No. 1.
 - The left hand of arranged music is fingered with the whole piece in mind. A finger that holds a note stays on it while others play what comes, where it used to be asked to do both. The hand moves as little as it can, fingers do not hop to another string when a free one is near, and a place that comes again gets the same finger. A note ends early only when no hand could hold it, and the tune last of all.
 - MIDI files say over the notes what the tab says, such as where a section starts, as markers.
 - With `--levels` and `--difficulty`, an arrangement gives the left hand a rest. Where more than 4 chords in 4 seconds, 6 in 8 or 8 in 16 make the hand let go or move in a hurry, Mertz looks for a fingering that stays, and then takes notes from the chords. The tune, the bass at the start of a measure, half steps against them and the rhythm stay. That is what 95 in 100 graded pieces from Grade 6 to 8 have at most. `--levels` prefers a version that is within it. Music that is played as written is left alone.

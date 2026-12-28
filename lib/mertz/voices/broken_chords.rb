@@ -39,7 +39,7 @@ module Mertz
       sig { params(notes: T::Array[Span]).returns(T::Set[Strike]) }
       def self.in(notes)
         singing = notes.select { |note| long?(note) }
-        figures = runs_in(notes).select { |run|
+        figures = [*runs_in(notes), *rocking(notes, singing:)].select { |run|
           filled(run, under(run, singing)) >= FILLED && filled(run, held_in(run, slower(run, notes))) <= ABOVE
         }
         figures.flat_map { |run| [*run.flatten(1), *held_in(run, singing)] }.to_set { |start, _, pitch|
@@ -47,6 +47,11 @@ module Mertz
         }
       end
 
+      # Chords that a hand rocks between, over a line that sings.
+      sig { params(notes: T::Array[Span], singing: T::Array[Span]).returns(T::Array[RockingChords::Run]) }
+      def self.rocking(notes, singing:)
+        RockingChords.in(notes - singing).select { |run| RockingChords.line?(under(run, singing)) }
+      end
       # Moments that follow each other quickly, each with all of its notes, if they leap.
       sig { params(notes: T::Array[Span]).returns(T::Array[T::Array[T::Array[Span]]]) }
       def self.runs_in(notes)

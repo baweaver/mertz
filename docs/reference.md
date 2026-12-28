@@ -133,7 +133,7 @@ highlights:
 
 It also says how hard the music is as written, with every note the composer put down. Rachmaninoff's Prelude in C sharp minor is an 11 with 17% of its notes out of reach.
 
-`mertz audit tab.musicxml` lists the measures that are hard or impossible to play. `mertz check song.mid` points out notes in a MIDI file that are likely to be wrong. With `--against tab.txt` it also compares them with someone else's text tab.
+`mertz audit tab.musicxml` lists the measures that are hard or impossible to play, and the beats that the left hand can't get to in time. `mertz check song.mid` points out notes in a MIDI file that are likely to be wrong. With `--against tab.txt` it also compares them with someone else's text tab.
 
 ## Recordings
 
@@ -228,13 +228,15 @@ The harder the music, the more voices stay. From about Grade 6 a tab keeps one l
 
 `--odd` lists what sounds like a mistake in any tab, with its measure: stutters, hiccups, sudden bursts of quick notes, dead space, off notes, muddy low chords, hops in the tune, a tune that disappears, and jagged passages. What a piece does all the time is taken for its style.
 
+Music comes back, often in another octave or a fifth away. Where one measure differs from at least three others like it in one place, and at least three of those agree, `--odd` says that a note is missing, extra, changed or shifted. A composer's own variation looks the same if it changes a single note, so about 5 in 1000 measures of music as it was written are listed too. In 160 pieces, it found 6 of 10 planted mistakes where at least three other measures were alike, and nothing elsewhere. What comes back in the same way is never called an off note.
+
 With `--sections`, the recording is asked too, and there are three more answers:
 
 - **Likeness,** from 0 to 100, is how much of the recording the tab carries: its rhythm, its moments, its harmony and its flow. Luck counts for nothing, because each is compared with the wrong place in the same recording. Most tabs of a piano score 70 to 85, and of an orchestra 50 to 70, since a guitar can't play everything in either. It says how much was carried over from what Mertz heard, and not whether Mertz heard it right.
 - **Signal to noise,** in [decibels](https://en.wikipedia.org/wiki/Decibel), compares the notes that the recording has with those that it doesn't. At 10 dB there are ten good notes for each doubtful one.
 - **What is different all through,** such as a tune that lies far below the recording.
 
-`rake oddities` plants mistakes in the corpus and counts how many are found. Stutters and dead space nearly always are. Off notes are found in about one of five and hops in about one of four, because a tab alone rarely shows them.
+`rake oddities` plants mistakes in the corpus and counts how many are found. Stutters and dead space nearly always are. Off notes are found in about one of five and hops in about one of four, because a tab alone rarely shows them. A tune's missing notes are only found in measures that come back, and few in this corpus do.
 
 ## Theory
 

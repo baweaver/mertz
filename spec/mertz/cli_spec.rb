@@ -42,7 +42,7 @@ RSpec.describe Mertz::CLI do
   it "writes the files it is asked for, which audit can read" do
     make("a.mid", guitar, "-o", "b.txt", "-o", "b.musicxml") do
       expect(File.read("b.txt")).to(include("Tuning: E A D G B E"))
-      expect(run("audit", "b.musicxml")[1]).to(include("0 impossible"))
+      expect(run("audit", "b.musicxml")[1]).to(include("0 hurried moves, 0 impossible"))
     end
   end
 

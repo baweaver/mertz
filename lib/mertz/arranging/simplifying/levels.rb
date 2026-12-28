@@ -27,19 +27,23 @@ module Mertz
         APART = 0.5
 
         # highlights are measures that may be harder. Without any the high point is found. most is
-        # how hard the main version may be, and keep_height leaves the tune in its octave.
+        # how hard the main version may be, and keep_height leaves the tune in its octave. With placed somebody
+        # chose the octave of each phrase with a view to all of them, and only a beginner's version changes that.
+        # In 83 instrumental pieces the phrases that came down one by one made 1 in 5 of the changes of octave.
         sig {
           params(
             full: Tabs::Tab,
             highlights: T.nilable(T::Array[T::Range[Integer]]),
             most: Float,
-            keep_height: T::Boolean
+            keep_height: T::Boolean,
+            placed: T::Boolean
           )
             .void
         }
-        def initialize(full, highlights: nil, most: MAIN, keep_height: false)
+        def initialize(full, highlights: nil, most: MAIN, keep_height: false, placed: false)
           @full = full
           @keep_height = keep_height
+          @placed = placed
           @most = most
           @notebook = T.let(Notebook.new(full), Notebook)
           @highlights = T.let(
@@ -66,7 +70,7 @@ module Mertz
             begin
               found = main?(@full) && !high? ? @full : main_of([*(@full unless high?), *easier])
               grade = WithinGrade.new(@full, most: @most) { |ceiling, on_beats|
-                simplified(ceiling, highlights: @highlights, on_beats:)
+                simplified(ceiling, highlights: @highlights, on_beats:, beginner: false)
               }
               grade.within?(found) ? found : grade.call || found
             end,
@@ -79,7 +83,12 @@ module Mertz
         # Whether the full version spends too long high up the neck.
         sig { returns(T::Boolean) }
         def high? = Simplifier
-          .new(@full, ceiling: T.must(CEILINGS.first), keep_height: @keep_height, notebook: @notebook)
+          .new(
+            @full,
+            ceiling: T.must(CEILINGS.first),
+            keep_height: @keep_height || @placed,
+            notebook: @notebook
+          )
           .high?
 
         # From the hardest. Being playable matters more than a fuller high point.
@@ -113,11 +122,19 @@ module Mertz
           nil
         end
 
+        # A version for a beginner may bring a phrase down whose octave was chosen.
         sig {
-          params(ceiling: Numeric, highlights: T::Array[T::Range[Integer]], on_beats: T::Boolean).returns(Tabs::Tab)
+          params(
+            ceiling: Numeric,
+            highlights: T::Array[T::Range[Integer]],
+            on_beats: T::Boolean,
+            beginner: T::Boolean
+          )
+            .returns(Tabs::Tab)
         }
-        def simplified(ceiling, highlights:, on_beats: false)
-          Simplifier.new(@full, ceiling:, highlights:, keep_height: @keep_height, on_beats:, notebook: @notebook).call
+        def simplified(ceiling, highlights:, on_beats: false, beginner: ceiling.to_f < Allowance::FREE)
+          keep_height = @keep_height || (@placed && !beginner)
+          Simplifier.new(@full, ceiling:, highlights:, keep_height:, on_beats:, notebook: @notebook).call
         end
 
         # The fullest that is easy enough, or else the easiest that keeps the tune, or the one that

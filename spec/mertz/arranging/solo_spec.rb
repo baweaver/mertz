@@ -119,6 +119,48 @@ module Mertz
         expect(voices.tune.map(&:start)).to eq([0, BAR, 3 * BAR])
       end
 
+      it "keeps a tune in the left hand where it is, with the chords that repeat above it" do
+        chords = Array.new(8) { |at| [at * BEAT + 24, (at + 1) * BEAT, 67] }
+        tune = [50, 49, 50, 52, 54, 55, 57, 59, 59, 57, 55, 54, 52, 54, 55, 57].each_with_index.map { |pitch, at|
+          [at * 24, (at + 1) * 24, pitch]
+        }
+        source = blank_song.with(tracks: [chords, tune])
+        expect(Solo::Division.new(source, kind: :top).tune.map(&:pitch)).to eq(tune.map(&:last))
+        tab = Solo::Reducer.new(source, title: "x", tune: :top).call(tuning: "standard", transpose: 0)
+        expect(tab.markings.lead.values).to eq(tune.map(&:last))
+        expect(tab.steps.flat_map { |step| step.shape.pitches }).to include(67)
+      end
+
+      it "puts chords under such a tune that would lie too high over it" do
+        chords = Array.new(8) { |at| [at * BEAT + 24, (at + 1) * BEAT, 76] }
+        tune = [62, 61, 62, 64, 66, 67, 69, 71, 71, 69, 67, 66, 64, 66, 67, 69].each_with_index.map { |pitch, at|
+          [at * 24, (at + 1) * 24, pitch]
+        }
+        source = blank_song.with(tracks: [chords, tune])
+        tab = Solo::Reducer.new(source, title: "x", tune: :top).call(tuning: "standard", transpose: 0)
+        expect(tab.markings.lead.values).to eq(tune.map(&:last))
+        expect(tab.steps.map { |step| step.shape.pitches.sort }).to include([64, 71])
+      end
+
+      it "goes on with the tune under its own last note, but not with one inner note" do
+        held = [0, 2 * BAR, 72]
+        under = [67, 69, 71].each_with_index.map { |pitch, at| [BAR + at * BEAT, BAR + (at + 1) * BEAT, pitch] }
+        tune = -> (notes) {
+          Solo::Division.new(blank_song.with(tracks: [[held, *notes]]), kind: :top).tune.map(&:pitch)
+        }
+        expect(tune.call(under)).to eq([72, 67, 69, 71])
+        expect(tune.call(under.first(1))).to eq([72])
+      end
+
+      it "stays with the voice where that takes a breath, and not where it rests for longer" do
+        chords = Array.new(8) { |at| [at * BEAT, (at + 1) * BEAT, 79] }
+        tune = -> (voice) {
+          Solo::Division.new(blank_song.with(tracks: [voice, chords]), kind: :voice).tune.map(&:pitch)
+        }
+        expect(tune.call([[0, 3 * BEAT, 67], [4 * BEAT, 8 * BEAT, 69]])).to eq([67, 69])
+        expect(tune.call([[0, 2 * BEAT, 67], [4 * BEAT, 8 * BEAT, 69]])).to eq([67, 79, 79, 69])
+      end
+
       it "finds a slow tune over triplets" do
         slow = [[0, BAR, 67], [BAR, 2 * BAR, 69]]
         quick = Array.new(24) { |index| [index * 16, (index + 1) * 16, 72] }

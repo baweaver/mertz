@@ -1,0 +1,52 @@
+# typed: false
+# frozen_string_literal: true
+
+module Mertz
+  module Arranging
+    module Solo
+      RSpec.describe Octaves do
+        # Measures of a tune, each with its pitches spread out evenly, or nil for a rest. The tune breathes for a
+        # moment before each barline.
+        def changes(*measures, under: [])
+          notes = measures.each_with_index.flat_map { |pitches, bar|
+            length = BAR / [pitches.to_a.size, 1].max
+            pitches.to_a.each_with_index.map { |pitch, index|
+              start = bar * BAR + index * length
+              [start, start + length - (index == pitches.size - 1 ? 4 : 0), pitch]
+            }
+          }
+          piece = Piece.of(blank_song.with(tracks: [notes, under]), title: "x", tune: :top)
+          described_class.new(piece.voices, measures: piece.measures, shift: 0, lowest: 40).changes
+        end
+
+        it "doesn't break the line for one fast measure" do
+          slow, fast = [52, 60, 64, 60], [67, 80] * 8
+          expect(changes(slow, slow, fast, slow, slow)).to(eq([[0, 0]]))
+        end
+
+        it "puts what comes back in the octave that it had" do
+          theme, high = [[60] * 4] * 8, [[88] * 4] * 4
+          expect(changes(*theme, nil, *high, nil, *theme.first(4), nil, *high).map(&:last)).to(eq([0, -1, 0, -1]))
+        end
+
+        it "comes at a leap rather than between two notes that are a step apart" do
+          low, high = [[52, 64, 60, 76]] * 4, [[88] * 4] * 4
+          leap, step = [81, 78].map { |first| changes(*low, [first, 86, 88, 88], *high).map(&:first) }
+          expect(leap).to(include(4 * BAR))
+          expect(step).not_to(include(4 * BAR))
+        end
+
+        it "leaves room for an accompaniment that can't go any lower" do
+          tune = [[68, 71, 78, 71]] * 4
+          bass = Array.new(16) { |beat| [beat * BEAT, (beat + 1) * BEAT, 45] }
+          expect([changes(*tune), changes(*tune, under: bass)]).to(eq([[[0, -1]], [[0, 0]]]))
+        end
+
+        it "doesn't let a climax sink below what leads up to it" do
+          rise = [52, 52, 52, 70]
+          expect(changes(rise, rise, nil, [80] * 3)).to(eq([[0, 0]]))
+        end
+      end
+    end
+  end
+end

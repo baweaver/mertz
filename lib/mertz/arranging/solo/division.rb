@@ -47,6 +47,13 @@ module Mertz
         # The same for a slow tune over quick figures, which may lie lower.
         SLOW_ABOVE = 57
 
+        # In ticks: a voice that rests no longer is only breathing. The tunes of 17 songs had 108 notes of the piano
+        # there, among them those that reviewers took for mistakes in three of the songs.
+        BREATH = BEAT
+
+        # So many different notes in a measure under a held one are a line. Fewer are a chord that repeats.
+        LINE = 3
+
         # In ticks: a triplet eighth. Anything as short is part of a figure.
         QUICK = 16
 
@@ -57,6 +64,7 @@ module Mertz
           @measures = T.let(song.measures, T::Array[Songs::Measure])
           lines = snapped
           @sung = T.let(FIRST_PART.include?(kind) ? T.must(lines.shift).sort_by(&:start) : [], Line)
+          @parts = T.let(lines, T::Array[Line])
           @played = T.let(lines.flatten.sort_by { |note| [note.start, -note.pitch] }, Line)
         end
 
@@ -80,6 +88,30 @@ module Mertz
           [*cut, *line.last(1)].select { |note| note.length.positive? }
         end
 
+        # What goes on above the tune, and stays there.
+        sig { returns(T::Set[Strike]) }
+        def over
+          line = tune
+          @song.over |
+            still.select { |tick, pitch|
+              after = line.bsearch_index { |note| note.start > tick } || line.size
+              after.positive? && pitch > line.fetch(after - 1).pitch
+            }
+        end
+
+        # What the other hands play where one hand has the tune under a top that only repeats.
+        sig { returns(T::Set[Strike]) }
+        def still
+          @still ||= T.let(
+            if @kind == :top
+              Voices::StillTop.new(@parts.map { |part| part.map(&:span) }, measures: @measures).others
+            else
+              Set.new
+            end,
+            T.nilable(T::Set[Strike])
+          )
+        end
+
         private
 
         # Every track that has notes.
@@ -93,15 +125,47 @@ module Mertz
         # The top of the accompaniment wherever nobody sings.
         sig { returns(Line) }
         def interludes
-          free = played.reject { |note| sung.any? { |other| other.at?(note.start) } }
+          free = played.reject { |note|
+            still.include?([note.start, note.pitch]) || singing.any? { |other| other.at?(note.start) }
+          }
+          tops = free.group_by(&:start).values.map { |struck| T.must(struck.max_by(&:pitch)) }
           line = T.let([], Line)
-          free.group_by(&:start).each_value do |struck|
-            top = T.must(struck.max_by(&:pitch))
-            line << until_voice(top) if tune?(top, after: line.last)
-          end
-
-          line
+          tops.each { |top| line << until_voice(top) if tune?(top, after: line.last) }
+          @kind == :top ? [*line, *going_on(tops - line, line:)] : line
         end
+
+        # The part that is sung, with each note until the next one if the singer only takes a breath between them. What
+        # an accompaniment strikes meanwhile isn't an interlude.
+        sig { returns(Line) }
+        def singing
+          @singing ||= T.let(
+            [
+              *Common::Neighbors.in(sung).map { |note, following|
+                breath = following.start - note.stop
+                breath.between?(1, BREATH) ? Sounding.new(start: note.start, stop: following.start, pitch: note.pitch) : note
+              },
+              *sung.last(1)
+            ],
+            T.nilable(Line)
+          )
+        end
+
+        # Where the tune goes on under its own last note, which is held for longer than a measure in the same hand.
+        # An inner note or two there are a chord.
+        sig { params(under: Line, line: Line).returns(Line) }
+        def going_on(under, line:)
+          measures = under.group_by { |note| Songs::Measure.at(@measures, tick: note.start).start }
+          measures.flat_map do |start, notes|
+            length = Songs::Measure.at(@measures, tick: start).length
+            held = line.reverse_each.find { |note| note.start <= start && note.length > length }
+            goes_on = held ? notes.select { |note| held.at?(note.start) && note.start > held.start } & hand_of(held) : []
+            goes_on.uniq(&:pitch).size >= LINE ? goes_on : []
+          end
+        end
+
+        # The part that has a note.
+        sig { params(note: Sounding).returns(Line) }
+        def hand_of(note) = @parts.find { |part| part.include?(note) } || []
 
         # Whether a note goes on with the tune, or lies under one that still sounds.
         sig { params(top: Sounding, after: T.nilable(Sounding)).returns(T::Boolean) }

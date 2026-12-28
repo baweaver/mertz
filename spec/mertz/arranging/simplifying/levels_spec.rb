@@ -22,15 +22,24 @@ module Mertz
           expect(grades).to eq(grades.sort.reverse)
         end
 
-        it "brings a tune down that stays too high, however easy it is" do
+        # A slow tune at frets 14 to 17.
+        let(:high) do
           notes = Array.new(16) { |beat| [beat * BEAT, (beat + 1) * BEAT, 78 + beat % 4] }
           lead = notes.to_h { |start, _, pitch| [start, pitch] }
           song = blank_song.with(tracks: [notes], tempos: [[0.0, 40.0]])
           converter = Converter.new(song, title: "x", octaves: false)
-          high = converter.tab(tuning: "standard", markings: Tabs::Markings.new(lead:))
+          converter.tab(tuning: "standard", markings: Tabs::Markings.new(lead:))
+        end
+
+        it "brings a tune down that stays too high, however easy it is" do
           levels = Levels.new(high).call
           expect(levels[:main].markings.lead.values.max).to eq(81 - 12)
           expect(levels[:full]).to be(high)
+        end
+
+        it "leaves a tune in the octaves that were chosen for it" do
+          tops = [true, false].map { |placed| Levels.new(high, most: 9.0, placed:).main.markings.lead.values.max }
+          expect(tops).to eq([81, 69])
         end
 
         it "gives one version of what is easy already" do

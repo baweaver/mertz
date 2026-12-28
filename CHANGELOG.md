@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- `--tune top`: the tune can be in the left hand. Where what lies on top only repeats a chord, a figure or a held note while a lower part moves like a tune, that part is the tune, and the rest stays above it. It also goes on under its own last note where that is held.
+- `--tune voice`: the tune stays with the voice while that takes a breath. It used to go to the piano for a beat.
 - A song that was read with `--sections` or `--piano` keeps its tempo to the end. The last measure used to be played faster, sometimes four times as fast.
 - `--sections` hears the notes that a recording starts with, and reads one that is cut off in the middle.
 - `--sections` and `--piano` refuse `--bpm` and `--meter`, and `--piano` refuses `--beside`. They used to ignore them.
@@ -105,6 +107,7 @@
 - `--beside other.mp3` confirms flourishes with a second recording of the song. Without one, only those that come back are believed.
 - `--odd` lists places in a tab that sound like mistakes, such as stutters, dead space, off notes and jagged passages. With `--sections` it also says how much of the recording the tab carries, and its signal-to-noise ratio.
 - A tune that is wider than a voice changes octave where it breathes. Its few highest notes used to pull all of it down.
+- An arranged tune changes octave far less often: a fast measure no longer outvotes the line, measures that come back lie where they lay before, and a climax doesn't sink below what leads up to it. Only a beginner's version still brings single phrases down.
 - A score with thousands of accents, such as a concerto with its orchestra, no longer stops with a stack error.
 - `rake oddities` plants mistakes in the corpus and counts those that are found.
 

@@ -43,24 +43,48 @@ module Mertz
 
         # The highest note there is, and what one costs that a guitar doesn't have, since it would go.
         LAST_FRET = T.let(Guitar::HIGH_E + Guitar::Hand::MAX_FRET, Integer)
-        UNPLAYABLE = 60.0
+        UNPLAYABLE = 180.0
+
+        # In ticks: a note counts for as long as it lasts, up to this. Counted one by one, the many notes of a fast
+        # measure outvote what it costs to break the line there.
+        COUNTED = BEAT
 
         # What a semitone out of range costs, and one that is far out.
-        TOO_HIGH = 6.0
+        TOO_HIGH = 12.0
         TOO_LOW = 4.0
         OUTSIDE = 1.0
 
         # What it costs a note of the tune if all of its accompaniment came to lie above it. That would have
         # to go, or bury the tune. Without this one high passage pulls everything around it down.
-        BURIED = 18.0
+        BURIED = 6.0
 
         # What it costs that note if all of its accompaniment had to stay where it is, because it can't go
         # any lower. Then the tune comes nearer to it.
-        SQUEEZED = 10.0
+        SQUEEZED = 3.0
 
-        # What it costs to change octave where a phrase starts, and elsewhere.
-        AT_REST = 30.0
-        ANYWHERE = 90.0
+        # What it costs to change octave where a phrase starts, and elsewhere. A phrase that goes on from the last one
+        # by a step or on the same note, without a rest, is elsewhere: there everybody hears it. In
+        # 80 pieces that were reviewed 51 changes tore such a step apart, and 4 do now.
+        AT_REST = 90.0
+        ANYWHERE = 270.0
+
+        # How many times that where a phrase would then lie lower than the one before it, though it was written higher,
+        # or the other way around. A climax must not sink.
+        TURNED = 2.0
+
+        # What it costs a quarter note to lie in another octave than most of the measures with the same tune. In those
+        # pieces 4 of 100 such measures did, and 1 does now.
+        AGAIN = 16.0
+
+        # How often it looks again after it knows where those lie. After that hardly anything changes.
+        ROUNDS = 2
+
+        # With fewer notes a measure isn't the same as another, but only as empty.
+        FEWEST = 2
+
+        # In semitones, and in ticks.
+        STEP = 2
+        REST = T.let(BEAT / 4, Integer)
 
         # In ticks: a wait this long takes a note out of its line.
         WAIT = T.let(BAR * 3 / 2, Integer)
@@ -71,9 +95,6 @@ module Mertz
         # How many times that in a run, which goes one way for so many notes.
         IN_A_RUN = 10.0
         RUN = 6
-
-        # How many times that for a tune that nobody sings. Each change breaks its line.
-        INSTRUMENT = 3.0
 
         sig {
           params(
@@ -97,11 +118,12 @@ module Mertz
           @measures = measures
           @shift = shift
           @lowest = lowest
+          @usual = T.let({}, T::Hash[Integer, Integer])
         end
 
         sig { returns(T::Array[Change]) }
         def changes
-          return cheapest if @room || @sung.empty? || wider_than_a_voice?
+          return settled if @room || @sung.empty? || wider_than_a_voice?
 
           octave = octave_for(@tune)
           low = T.must(@tune.map(&:pitch).min) + @shift + OCTAVE * octave
@@ -114,6 +136,49 @@ module Mertz
         def wider_than_a_voice?
           low, high = @sung.map(&:pitch).minmax
           T.must(high) - T.must(low) > VOICE
+        end
+
+        # The cheapest way, and then again with what comes back in the octave that most of it is in.
+        sig { returns(T::Array[Change]) }
+        def settled
+          ROUNDS.times.reduce(cheapest) do |found, _|
+            @usual = usual_in(found)
+            cheapest
+          end
+        end
+
+        # For each note of a measure that comes back, the octave that it mostly has. Of two that are as common the
+        # first one counts.
+        sig { params(found: T::Array[Change]).returns(T::Hash[Integer, Integer]) }
+        def usual_in(found)
+          returning.each_with_object({}) do |ticks, usual|
+            octaves = ticks.map { |tick| T.must(found.reverse_each.find { |start, _| start <= tick }).last }
+            most = T.must(octaves.uniq.max_by { |octave| [octaves.count(octave), -T.must(octaves.index(octave))] })
+            ticks.each { |tick| usual[tick] = most }
+          end
+        end
+
+        # Notes that are the same one in measures with the same tune, as the ticks where they start.
+        sig { returns(T::Array[T::Array[Integer]]) }
+        def returning
+          @returning ||= T.let(
+            begin
+              tunes = @measures.group_by { |measure|
+                tune_in(measure.start...measure.stop).map { |note| [note.start - measure.start, note.pitch] }
+              }
+              tunes = tunes.select { |tune, measures| tune.size >= FEWEST && measures.size > 1 }
+              tunes.flat_map { |tune, measures|
+                tune.map { |into, _| measures.map { |measure| measure.start + into } }
+              }
+            end,
+            T.nilable(T::Array[T::Array[Integer]])
+          )
+        end
+
+        sig { params(part: T::Range[Integer]).returns(Line) }
+        def tune_in(part)
+          @tune_in ||= T.let({}, T.nilable(T::Hash[T::Range[Integer], Line]))
+          @tune_in[part] ||= @tune.select { |note| part.cover?(note.start) }
         end
 
         # The cheapest way through the parts.
@@ -153,18 +218,49 @@ module Mertz
             .returns(Path)
         end
         def extended(paths, to:, part:, turn:)
-          before, (cost, changes) = T.must(
-            paths.min_by { |octave, (cost, _)| cost + turn * (octave - to).abs }
-          )
-          below = under(part)
-          misfit = @tune.select { |note| part.cover?(note.start) }.sum(0.0) { |note|
-            pitch = note.pitch + @shift + OCTAVE * to
-            next away(pitch, to:) if pedalled?(part)
-
-            misfit(pitch, climax: @climax.cover?(note.start)) + buried(note.pitch, by: OCTAVE * to, below:)
+          toll = -> (from) {
+            from == to ? 0.0 : turn * (from - to).abs * (turned?(part.begin, by: to - from) ? TURNED : 1.0)
           }
+          before, (cost, changes) = T.must(paths.min_by { |octave, (cost, _)| cost + toll.call(octave) })
           moved = before == to ? changes : [*changes, [part.begin, to]]
-          [cost + turn * (before - to).abs + misfit, moved]
+          [cost + toll.call(before) + tune_in(part).sum(0.0) { |note| cost_of(note, to:, part:) }, moved]
+        end
+
+        # What it costs a note of the tune to lie in an octave.
+        sig { params(note: Sounding, to: Integer, part: T::Range[Integer]).returns(Float) }
+        def cost_of(note, to:, part:)
+          pitch = note.pitch + @shift + OCTAVE * to
+          return UNPLAYABLE unless pitch.between?(@lowest, LAST_FRET)
+
+          again = @usual.fetch(note.start, to) == to ? 0.0 : AGAIN
+          place = if pedalled?(part)
+            away(pitch, to:)
+          else
+            misfit(pitch, climax: @climax.cover?(note.start)) + buried(note.pitch, by: OCTAVE * to, below: under(part))
+          end
+
+          (again + place) * [note.length, COUNTED].min / COUNTED
+        end
+
+        # Whether the phrases before and after a tick would change which of them is higher.
+        sig { params(tick: Integer, by: Integer).returns(T::Boolean) }
+        def turned?(tick, by:)
+          before, after = tops_around(tick)
+          return false if before.nil? || after.nil?
+
+          (after - before) * (after - before + OCTAVE * by) < 0
+        end
+
+        # The highest notes of the phrase that ends at a tick, and of the one that goes on there or after a rest.
+        sig { params(tick: Integer).returns(T::Array[T.nilable(Integer)]) }
+        def tops_around(tick)
+          @tops ||= T.let({}, T.nilable(T::Hash[Integer, T::Array[T.nilable(Integer)]]))
+          @tops[tick] ||= begin
+            first = @tune.map(&:start).find { |start| start >= tick } || tick
+            ends = [0, *breaths.sort, T.must(@measures.last).stop]
+            before, after = ends.reverse.find { |at| at < tick }, ends.find { |at| at > first }
+            [before.to_i...tick, tick...after].map { |part| tune_in(part).map(&:pitch).max }
+          end
         end
 
         # Whether something goes on above the tune: a broken chord, or a note that comes between all of its notes. Such
@@ -194,12 +290,10 @@ module Mertz
           after.positive? && T.must(@tune[after - 1]).pitch <= pitch
         end
 
-        # What it costs that kind of tune to leave the octave that it was written in, or the guitar.
+        # What it costs that kind of tune to leave the octave that it was written in.
         sig { params(pitch: Integer, to: Integer).returns(Float) }
         def away(pitch, to:)
-          return UNPLAYABLE unless pitch.between?(@lowest, LAST_FRET)
-
-          UP_THE_NECK * OCTAVE * to.abs + TOO_LOW * [@lowest - pitch, 0].max + TOO_HIGH * [pitch - HIGH_TOP, 0].max
+          UP_THE_NECK * OCTAVE * to.abs + TOO_HIGH * [pitch - HIGH_TOP, 0].max
         end
 
         # The pitches of what accompanies a part, as they are written.
@@ -212,7 +306,7 @@ module Mertz
         # What it costs that notes which were under the tune would be over it.
         sig { params(pitch: Integer, by: Integer, below: T::Array[Integer]).returns(Float) }
         def buried(pitch, by:, below:)
-          return 0.0 if by >= 0 || below.empty? || @room.nil?
+          return 0.0 if by >= 0 || below.empty?
 
           # It moves with the tune, unless that is below the guitar. Then it has to stay.
           left = below.select { |other| other + @shift + by < @lowest }
@@ -226,9 +320,8 @@ module Mertz
           note = @tune.find { |one| one.start >= tick }
           return ALONE if note && (alone?(note) || new_texture?(tick))
 
-          price = note.nil? || breaths.include?(note.start) ? AT_REST : ANYWHERE
-          price *= IN_A_RUN if running?(tick)
-          @room ? INSTRUMENT * price : price
+          price = note.nil? || (breaths.include?(note.start) && !joined?(note)) ? AT_REST : ANYWHERE
+          running?(tick) ? IN_A_RUN * price : price
         end
 
         sig { params(from: Integer, to: Integer).returns(T::Boolean) }
@@ -252,6 +345,14 @@ module Mertz
           [before, after].any? { |other| other.nil? || (other.start - note.start).abs >= WAIT }
         end
 
+        # Whether it goes on from the note before it by a step, or repeats it, without a rest.
+        sig { params(note: Sounding).returns(T::Boolean) }
+        def joined?(note)
+          index = T.must(@tune.index(note))
+          before = @tune[index - 1] if index.positive?
+          !before.nil? && (note.pitch - before.pitch).abs <= STEP && note.start - before.stop < REST
+        end
+
         # Whether the tune runs up or down there without turning back.
         sig { params(tick: Integer).returns(T::Boolean) }
         def running?(tick)
@@ -265,8 +366,6 @@ module Mertz
         def misfit(pitch, climax:)
           over = pitch - EASY_TOP
           under = @lowest + room_below(climax:) - pitch
-          return UNPLAYABLE unless pitch.between?(@lowest, LAST_FRET)
-
           return over * (pitch > HIGH_TOP ? TOO_HIGH : OUTSIDE) + effort(EASY_TOP, climax:) if over.positive?
           return under * (pitch < @lowest + LEAST_ROOM ? TOO_LOW : OUTSIDE) if under.positive?
 

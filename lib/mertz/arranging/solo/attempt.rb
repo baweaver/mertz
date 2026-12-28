@@ -166,7 +166,7 @@ module Mertz
               shift: @shift,
               lowest: @lowest,
               character: @piece.character,
-              over: @piece.song.over
+              over: @piece.voices.over
             )
             .changes
           found.map { |tick, octave| [tick, octave - down] }
@@ -176,7 +176,6 @@ module Mertz
         def supported
           played = moved(@piece.played)
           homes = @piece.played.map { |note| octave_at(note.start) }
-          lines = @piece.lines.map { |line| line.map { |start, stop, pitch| [start, stop, pitch + @shift] } }
           Support.new(
             @tune,
             played:,
@@ -186,8 +185,9 @@ module Mertz
             reach: Reach.new(@tuning),
             homes:,
             figure: @piece.song.figure,
-            over: @piece.song.over,
-            lines:
+            over: @piece.voices.over,
+            still: @piece.voices.still,
+            lines: @piece.lines.map { |line| line.map { |start, stop, pitch| [start, stop, pitch + @shift] } }
           )
         end
 

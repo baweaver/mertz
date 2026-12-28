@@ -107,7 +107,13 @@ module Mertz
     def levels
       full = made
       tabs = Arranging::Simplifying::Levels
-        .new(full, highlights: @wanted, most: Grading::Demand.new(song).ceiling, keep_height: keep_height?)
+        .new(
+          full,
+          highlights: @wanted,
+          most: Grading::Demand.new(song).ceiling,
+          keep_height: keep_height?,
+          placed: !@tune.nil?
+        )
         .call
       tabs.to_h { |name, tab| [name, @finish.call(moved_like(full, tab), easy: name == :easy)] }
     end
@@ -239,7 +245,7 @@ module Mertz
         tab,
         ceiling:,
         highlights:,
-        keep_height: keep_height?
+        keep_height: keep_height? || (!@tune.nil? && ceiling >= Arranging::Simplifying::Allowance::FREE)
       )
       easier = simplifier.call
       @found.easy_enough = simplifier.strain(easier).round <= ceiling

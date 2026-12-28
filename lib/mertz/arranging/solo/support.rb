@@ -61,6 +61,7 @@ module Mertz
             homes: T::Array[Integer],
             figure: T::Set[Strike],
             over: T::Set[Strike],
+            still: T::Set[Strike],
             lines: T::Array[T::Array[Span]]
           )
             .void
@@ -75,12 +76,14 @@ module Mertz
           homes:,
           figure: Set.new,
           over: Set.new,
+          still: Set.new,
           lines: []
         )
           @homes = homes
           @shift = shift
           @in_figure = figure
           @over = over
+          @still = still
           @reach = reach
           @lines = lines
           @tune = tune
@@ -266,11 +269,14 @@ module Mertz
           end
         end
 
-        # A figure over the tune stays over it, in the frets that are easy.
+        # A figure over the tune stays over it, in the frets that are easy. If those are all too low, one that only repeats goes
+        # under it.
         sig { params(note: Sounding, home: Integer).returns(Places::Choices) }
         def above_tune(note, home:)
           floor = tune_at(note.start)&.pitch || @lowest
           fitting = OCTAVES.select { |by| (note.pitch + OCTAVE * by).between?(floor + CLEARANCE, HIGHEST_OVER) }
+          return under_tune(note, home:) if fitting.empty? && @still.include?(written(note, home:))
+
           fitting.to_h { |by| [home + by, AWAY * by.abs] }
         end
 

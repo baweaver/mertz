@@ -51,7 +51,25 @@ module Mertz
           barres: grade.barres.round(2),
           highest: @tab.steps.flat_map { |step| step.shape.frets }.max || 0,
           musicality: musicality,
-          bars: bars
+          bars: bars,
+          **haste
+        }
+      end
+
+      # What a left hand may not get through in time, however easy the rest is: how many moves come too soon, and
+      # the passage with the most new grips in a row, both by the second. It is nil if no chord needs one in a hurry.
+      sig { returns(Data) }
+      def haste
+        passage = Guitar::Grips.new(@tab.steps, clock: @tab.clock).busiest
+        {
+          hurried: Guitar::Haste.in(@tab.steps, clock: @tab.clock).size,
+          busiest: passage &&
+            {
+              measures: [passage.start, passage.stop].map { |tick| @tab.measure_at(tick).number },
+              grips: passage.grips.fdiv(passage.seconds).round(2),
+              moves: passage.moves.fdiv(passage.seconds).round(2),
+              over: passage.over?
+            }
         }
       end
 

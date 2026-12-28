@@ -3,6 +3,10 @@
 ## Unreleased
 
 - MIDI files say over the notes what the tab says, such as where a section starts, as markers.
+- With `--levels` and `--difficulty`, an arrangement gives the left hand a rest. Where more than 4 chords in 4 seconds, 6 in 8 or 8 in 16 make the hand let go or move in a hurry, Mertz looks for a fingering that stays, and then takes notes from the chords. The tune, the bass at the start of a measure, half steps against them and the rhythm stay. That is what 95 in 100 graded pieces from Grade 6 to 8 have at most. `--levels` prefers a version that is within it. Music that is played as written is left alone.
+- `Maker.new(source, hardest: 7.5)` keeps the main version of the levels below another grade than 8.5, if the piece can bear it.
+- Where more than 1 move in 20 comes too soon for the left hand, the main version of `--levels` leaves out what there is no time for, however easy the rest is.
+- `--json` and the data of a tab have the busiest passage for the left hand, with its measures, the new grips and changes of position a second and whether that is too much, and how many moves come too soon. A line says so when it is too much.
 - Arranged music rings. An accompanying note sounds on, as under the pedal of a piano, until its string, its finger or the hand is needed elsewhere, a note one or two half steps away is struck, or the measure ends. It gets no harder to play. Only broken chords and measures on one harmony do that, and short notes and walking basses stay dry.
 - What is written high above a tune stays above it, such as bells or a broken chord that go on over it or begin before it. It keeps one octave for as long as it has room there, with both notes of a pair, and goes no higher than the fifteenth fret. It only goes when the accompaniment can't do more than play on the beats.
 - A key is chosen by how high the tune lies in it too, so a bright tune stays bright, and more than a quarter of open strings count for nothing. The key that a piece was written in is tried as well. The keys that people chose for 37 piano pieces are among the first three for 29 of them now, and were for 25.

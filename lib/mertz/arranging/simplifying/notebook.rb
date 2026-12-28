@@ -12,17 +12,26 @@ module Mertz
         sig { params(tab: Tabs::Tab).void }
         def initialize(tab)
           @tab = tab
-          @fingered = T.let({}, T::Hash[[T::Array[Span], T::Hash[Integer, Integer]], Tabs::Tab])
+          @fingered = T.let({}, T::Hash[T::Array[T.untyped], Tabs::Tab])
           @strains = T.let({}, T::Hash[T::Array[T.untyped], Float])
         end
 
         # A tab with only these notes. lead is the tune, tick => pitch, and shed how many notes are gone. The same notes always
-        # give the same tab.
-        sig { params(spans: T::Array[Span], lead: T::Hash[Integer, Integer], shed: Integer).returns(Tabs::Tab) }
-        def fingered(spans, lead:, shed:)
-          @fingered[[spans, lead]] ||= converter(spans).tab(
+        # give the same tab. calm is what new grips cost, and soft are notes that may go, as Constraints has them.
+        sig {
+          params(
+            spans: T::Array[Span],
+            lead: T::Hash[Integer, Integer],
+            shed: Integer,
+            calm: T::Hash[Integer, Float],
+            soft: T::Hash[Strike, Integer]
+          )
+            .returns(Tabs::Tab)
+        }
+        def fingered(spans, lead:, shed:, calm: {}, soft: {})
+          @fingered[[spans, lead, calm, soft]] ||= converter(spans).tab(
             tuning: @tab.result.tuning,
-            constraints: Guitar::Constraints.new(held: lead.to_set, tune: lead.to_set),
+            constraints: Guitar::Constraints.new(held: lead.to_set, tune: lead.to_set, calm:, soft:),
             markings: marked(lead),
             shed:
           )

@@ -38,6 +38,9 @@ module Mertz
       # Tick => [[string, fret], ...], chosen by hand.
       const :exact, T::Hash[Integer, T::Array[[Integer, Integer]]], default: {}
 
+      # Tick => what a new grip costs there, where the hand has too many of them.
+      const :calm, T::Hash[Integer, Float], default: {}
+
       # Measure number => hand position, or WRITTEN.
       const :pins, T::Hash[Integer, T.any(Integer, Symbol)], default: {}
 
@@ -120,6 +123,8 @@ module Mertz
 
       # A path through the piece so far, linked back to where it came from.
       class Path < T::Struct
+        extend T::Sig
+
         prop :total, Float
         const :step, T.nilable(Step)
         const :octaved, Integer, default: 0
@@ -134,8 +139,26 @@ module Mertz
         const :tune_until, Integer, default: 0
         const :previous, T.nilable(Path)
 
+        # What the fingers are on, if anybody asks for that.
+        const :held, Grips::Held, default: {}
+
         # Voice => whether its last note was played.
         prop :singing, T::Hash[Integer, T::Boolean], default: {}
+
+        # String => when it stops, once a step is struck.
+        sig { params(step: Step).returns(T::Hash[Integer, Integer]) }
+        def ringing_after(step)
+          struck = step.shape.places.to_h { |pitch, string, _| [string, step.ends.fetch(pitch)] }
+          ringing.select { |_, stop| stop > step.tick }.merge(struck)
+        end
+
+        # What the fingers are on then, with the hand in this position.
+        sig { params(step: Step, hand: T.nilable(Integer), now: Float).returns(Grips::Held) }
+        def held_after(step, hand:, now:)
+          shape = step.shape
+          moved = !self.hand.nil? && self.hand() != hand
+          Grips.after(held, shape:, now:, anew: Grips.new?(held, shape:, now:, moved:))
+        end
       end
 
       # What a path looks like from the next moment.
@@ -186,6 +209,7 @@ module Mertz
         @constraints = constraints
         @hand = hand
         @octaves = octaves
+        @anew = T.let({}, T::Hash[T::Array[T.untyped], T::Boolean])
         @lowest = T.let(T.must(@tuning.first) + capo, Integer)
         @highest = T.let(T.must(@tuning.last) + Hand::MAX_FRET, Integer)
       end
@@ -488,7 +512,7 @@ module Mertz
         best = T.let({}, T::Hash[T.nilable(Integer), [Float, Float, Approach]])
         approaches.each do |approach|
           broken = stutter(approach.path, voices)
-          landings(option.shape, approach:).each do |hand, cost|
+          landings(option.shape, approach:, tick:).each do |hand, cost|
             total = approach.path.total + own_cost + cost + broken
             known = best[hand]
             best[hand] = [total, own_cost + cost + broken, approach] if known.nil? || total < known.first
@@ -519,23 +543,41 @@ module Mertz
 
       # Where the hand could end up, and what getting there costs.
       sig do
-        params(shape: Hand::Shape, approach: Approach)
+        params(shape: Hand::Shape, approach: Approach, tick: Integer)
           .returns(T::Array[[T.nilable(Integer), Float]])
           .checked(:never)
       end
-      def landings(shape, approach:)
+      def landings(shape, approach:, tick:)
         before = approach.path.hand
         cuts_tune = shape.strings.include?(approach.tune_string)
         silenced = cuts_tune ? @hand.weights.fetch(:silence_tune) : 0
+        price = @constraints.calm[tick]
         found = T.let([], T::Array[[T.nilable(Integer), Float]])
         (0..FURTHEST).each do |further|
           cost, hand = enter(shape, approach:, further:)
+          if price && new_grip?(shape, approach:, now: @clock.seconds_at(tick), moved: !before.nil? && hand != before)
+            cost += price
+          end
+
           found << [hand, cost + silenced]
           # The hand did not move.
           break if hand == before || shape.hand.nil?
         end
 
         found
+      end
+
+      # Whether the hand has to give up its grip in a hurry, for a chord.
+      sig {
+        params(shape: Hand::Shape, approach: Approach, now: Float, moved: T::Boolean)
+          .returns(T::Boolean)
+          .checked(:never)
+      }
+      def new_grip?(shape, approach:, now:, moved:)
+        return false if shape.frets.size < 2 || approach.gap >= Grips::QUICK
+
+        key = [approach.path.held.reject { |_, at| now - at > Grips::HOLD }.keys, shape.places, moved]
+        @anew.fetch(key) { @anew[key] = Grips.new?(approach.path.held, shape:, now:, moved:) }
       end
 
       sig do
@@ -559,7 +601,6 @@ module Mertz
       sig { params(path: Path, tick: Integer).returns(Path) }
       def with_ringing(path, tick:)
         previous, step = T.must(path.previous), T.must(path.step)
-        struck = step.shape.places.to_h { |pitch, string, _| [string, step.ends.fetch(pitch)] }
         sung = step.shape.places.find { |pitch, _, _| @constraints.tune.include?([tick, pitch]) }
         Path.new(
           total: path.total,
@@ -567,8 +608,9 @@ module Mertz
           octaved: path.octaved,
           hand: path.hand,
           previous:,
-          ringing: previous.ringing.select { |_, stop| stop > tick }.merge(struck),
+          ringing: previous.ringing_after(step),
           fretted_at: step.shape.hand ? tick : previous.fretted_at,
+          held: @constraints.calm.empty? ? {} : previous.held_after(step, hand: path.hand, now: @clock.seconds_at(tick)),
           tune_string: sung&.fetch(1) || previous.tune_string,
           tune_until: sung ? step.ends.fetch(sung[0]) : previous.tune_until,
           singing: previous.singing.merge(voices_at(tick, ends: step.ends))

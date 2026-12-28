@@ -42,6 +42,42 @@ module Mertz
           expect(tops).to eq([81, 69])
         end
 
+        it "has no passage in the main version where the hand never rests" do
+          chords = [[46, 58, 62, 70], [51, 63, 67, 75], [49, 61, 65, 73]]
+          notes = Array.new(32) { |at| chords[at % 3].map { |pitch| [at * EIGHTH, (at + 1) * EIGHTH, pitch] } }
+          lead = notes.to_h { |struck| [struck.first.first, struck.last.last] }
+          converter = Converter.new(
+            blank_song.with(tracks: [notes.flatten(1)], tempos: [[0.0, 100.0]]),
+            title: "x",
+            octaves: false
+          )
+          busy = converter.tab(tuning: "standard", markings: Tabs::Markings.new(lead:))
+          main = Levels.new(busy, most: 9.0, placed: true).main
+          expect([busy, main].map { |tab| Guitar::Grips.new(tab.steps, clock: tab.clock).over.any? }).to(
+            eq([true, false])
+          )
+          expect(main.markings.lead).to eq(lead)
+        end
+
+        it "leaves out of the main version what the hand has no time for, however easy the rest is" do
+          notes = (0...16).flat_map { |at|
+            [
+              [at * BEAT, at * BEAT + 12, 76],
+              [at * BEAT, at * BEAT + 12, 60],
+              [at * BEAT + 12, (at + 1) * BEAT, 72],
+              [at * BEAT + 12, (at + 1) * BEAT, 57]
+            ]
+          }
+          lead = notes.select { |_, _, pitch| pitch >= 72 }.to_h { |start, _, pitch| [start, pitch] }
+          song = blank_song.with(tracks: [notes], tempos: [[0.0, 120.0]])
+          full = Converter
+            .new(song, title: "x", octaves: false)
+            .tab(tuning: "standard", markings: Tabs::Markings.new(lead:))
+          main = Levels.new(full, most: 9.0, placed: true).main
+          expect([full, main].map { |tab| Guitar::Haste.in(tab.steps, clock: tab.clock).any? }).to(eq([true, false]))
+          expect(main.markings.lead).to eq(lead)
+        end
+
         it "gives one version of what is easy already" do
           easy = tab_of([[0, 48, 45], [48, 96, 60], [96, 144, 57]])
           expect(Levels.new(easy).call.keys).to eq([:main])

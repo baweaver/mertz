@@ -25,7 +25,8 @@ module Mertz
     # A tune is arranged without the plan. Every other setting that is given takes the place of what the plan
     # says, and the rest of it stays. bpm is one tempo for the whole piece, and difficulty the hardest the tab may be, from
     # 1 to 10. tune is where the tune is, to keep it whole over a ringing bass. highlights are measures that may be
-    # harder. Without them Mertz looks for the high point itself.
+    # harder. Without them Mertz looks for the high point itself. hardest is the ABRSM grade that the main one of the levels
+    # stays below, such as 7.5 for Grade 7.
     #
     # Raises if the music has no such measures, or the pickup is too long for it.
     sig do
@@ -40,6 +41,7 @@ module Mertz
         difficulty: T.nilable(Integer),
         highlights: T.nilable(T::Array[T::Range[Integer]]),
         tune: T.nilable(Symbol),
+        hardest: Float,
         tremolo: T.nilable(String),
         harmonics: T::Boolean
       )
@@ -56,6 +58,7 @@ module Mertz
       difficulty: nil,
       highlights: nil,
       tune: nil,
+      hardest: Arranging::Simplifying::WithinGrade::HARDEST,
       tremolo: nil,
       harmonics: false
     )
@@ -63,6 +66,7 @@ module Mertz
       @tuning = tuning
       @transpose = transpose
       @capo = capo
+      @hardest = hardest
       @tune = T.let(tune || source.tune || usual_tune(tremolo, plan:), T.nilable(Symbol))
       plan = overruled(plan, tune:, pickup:, bpm:)
       # Whether the music was changed for the guitar, and not only fingered.
@@ -113,6 +117,7 @@ module Mertz
           full,
           highlights: @wanted,
           most: Grading::Demand.new(song).ceiling,
+          hardest: @hardest,
           keep_height: keep_height?,
           placed: !@tune.nil?
         )

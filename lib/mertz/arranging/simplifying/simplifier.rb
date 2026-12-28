@@ -66,12 +66,12 @@ module Mertz
         sig { returns(Tabs::Tab) }
         def call
           @shedding.restore
-          return @tab if fine?(@tab)
+          return settled(@tab) if fine?(@tab)
 
-          best = even(shed(down: 0), down: 0)
+          best = settled(even(shed(down: 0), down: 0))
           return best if @allowance.under?(best) || !@shedding.room_below?
 
-          lower = even(shed(down: OCTAVE), down: OCTAVE)
+          lower = settled(even(shed(down: OCTAVE), down: OCTAVE))
           strain(lower) < strain(best) ? lower : best
         end
 
@@ -134,6 +134,10 @@ module Mertz
         # Without what is left of figures that mostly went, so that nothing limps.
         sig { params(tab: Tabs::Tab, down: Integer).returns(Tabs::Tab) }
         def even(tab, down:) = @shedding.even(tab.steps.to_set(&:tick)) ? solve(down:) : tab
+
+        # With no more new grips in a row than a hand can take. It goes by the fingering, so nothing may be solved after it.
+        sig { params(tab: Tabs::Tab).returns(Tabs::Tab) }
+        def settled(tab) = Settling.new(tab, notebook: @notebook).call
 
         # Takes weight off the chords that the hand has to jump to, until none is too heavy.
         sig { params(tab: Tabs::Tab, down: Integer).returns(Tabs::Tab) }

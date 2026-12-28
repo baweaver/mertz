@@ -162,6 +162,22 @@ RSpec.describe Mertz::CLI do
     end
   end
 
+  it "says how busy the left hand gets" do
+    chords = [[46, 58, 62], [51, 63, 67]]
+    song = midi_of(Array.new(64) { |at| chords[at % 2].map { |pitch| [at * 12, at * 12 + 12, pitch] } }.flatten(1))
+    make("a.mid", song, "-o", "a.txt", "--json") do |_, printed|
+      data = JSON.parse(printed)
+      expect(data["busiest"]).to(include("measures", "grips", "moves", "over" => true))
+      expect(data).to(include("difficulty", "abrsm", "hurried"))
+      expect(run("a.mid", "-o", "a.txt")[1]).to(
+        match(/The left hand needs a rest in measures 1-\d: \d\.\d+ new grips a second/)
+      )
+      expect(JSON.parse(run("a.mid", "-o", "a.txt", "--levels", "--json")[1])["tabs"]).to(
+        all(include("busiest", "hurried"))
+      )
+    end
+  end
+
   it "says which version it is" do
     asked = -> { Mertz::CLI.run(%w[--version]) }
     printed = output("mertz #{Mertz::VERSION}\n").to_stdout

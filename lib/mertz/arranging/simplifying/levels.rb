@@ -23,6 +23,14 @@ module Mertz
         TUNE_KEPT = 0.9
         EASY_TUNE_KEPT = 0.85
 
+        # The least of its notes that a version may have that is taken because the left hand gets a rest in it. One with
+        # less isn't the same piece any more.
+        NOTES_KEPT = 0.8
+
+        # The share of the moments that a hand may get to too late. Of 137 graded pieces from Grade 6 to 8, 95 in 100 have
+        # no more. A single one isn't worth what the whole piece would lose for it.
+        MOST_HURRIED = 0.05
+
         # Two versions that are closer in difficulty aren't worth having both.
         APART = 0.5
 
@@ -30,21 +38,31 @@ module Mertz
         # how hard the main version may be, and keep_height leaves the tune in its octave. With placed somebody
         # chose the octave of each phrase with a view to all of them, and only a beginner's version changes that.
         # In 83 instrumental pieces the phrases that came down one by one made 1 in 5 of the changes of octave.
+        # hardest is the ABRSM grade that the main version stays below, if the piece can bear it.
         sig {
           params(
             full: Tabs::Tab,
             highlights: T.nilable(T::Array[T::Range[Integer]]),
             most: Float,
+            hardest: Float,
             keep_height: T::Boolean,
             placed: T::Boolean
           )
             .void
         }
-        def initialize(full, highlights: nil, most: MAIN, keep_height: false, placed: false)
+        def initialize(
+          full,
+          highlights: nil,
+          most: MAIN,
+          hardest: WithinGrade::HARDEST,
+          keep_height: false,
+          placed: false
+        )
           @full = full
           @keep_height = keep_height
           @placed = placed
           @most = most
+          @hardest = hardest
           @notebook = T.let(Notebook.new(full), Notebook)
           @highlights = T.let(
             highlights || [Climax.new(full).measures].compact,
@@ -63,22 +81,44 @@ module Mertz
           }.compact
         end
 
-        # The fullest that is easy enough, or as near as it gets, and no harder than Grade 8 if the piece can bear it.
+        # The fullest that is easy enough, or as near as it gets, and within the grade if the piece can bear it.
         sig { returns(Tabs::Tab) }
         def main
           @main ||= T.let(
             begin
-              found = main?(@full) && !high? ? @full : main_of([*(@full unless high?), *easier])
-              grade = WithinGrade.new(@full, most: @most) { |ceiling, on_beats, least|
+              found = main?(@full) && !high? && !hurried? ? @full : main_of(
+                [*(@full unless high? || hurried?), *easier]
+              )
+              grade = WithinGrade.new(@full, most: @most, hardest: @hardest) { |ceiling, on_beats, least|
                 simplified(ceiling, highlights: @highlights, on_beats:, least:, beginner: false)
               }
-              grade.within?(found) ? found : grade.call || found
+              rested(grade.within?(found) ? found : grade.call || found)
             end,
             T.nilable(Tabs::Tab)
           )
         end
 
         private
+
+        # A version whose left hand never has to take too many new grips in a row. If it can't be had from this one, one
+        # that has less in it is better. The versions of Simplifier are like that already, so this is about the full one.
+        sig { params(tab: Tabs::Tab).returns(Tabs::Tab) }
+        def rested(tab)
+          settled = Settling.new(tab, notebook: @notebook).call
+          return settled unless Settling.needed?(settled)
+
+          least = NOTES_KEPT * settled.spans.size
+          easier.find { |other| main?(other) && other.spans.size >= least && !Settling.needed?(other) } || settled
+        end
+
+        # Whether too many moves in the full version come too soon, in music with a tune that is known. However easy the
+        # rest is, a hand doesn't get there, and in the other versions what it has no time for is gone.
+        sig { returns(T::Boolean) }
+        def hurried?
+          return false if @full.markings.lead.empty?
+
+          Guitar::Haste.in(@full.steps, clock: @full.clock).size > MOST_HURRIED * @full.steps.size
+        end
 
         # Whether the full version spends too long high up the neck.
         sig { returns(T::Boolean) }

@@ -36,6 +36,24 @@ module Mertz
           expect(found).to(equal(even))
         end
 
+        it "stays below another grade if it is asked to" do
+          fuller, less = version(1, measures: 12), version(0, measures: 12)
+          low = (Grading::Abrsm.estimate(fuller) + Grading::Abrsm.estimate(less)) / 2 + described_class::FINISH
+          found = [{}, {hardest: low}].map { |how|
+            described_class.new(fuller, most: 3.0, **how) { |_, on_beats| on_beats ? less : fuller }.call
+          }
+          expect(found).to(match([equal(fuller), equal(less)]))
+        end
+
+        it "takes the rhythm from a passage before it takes the rest from the hand" do
+          whole, thin, even = version(2, measures: 12), version(1, measures: 12), version(0, measures: 12)
+          make = -> (_, on_beats, least) { on_beats ? even : least.zero? ? whole : thin }
+          grade = described_class.new(whole, most: 9.0, &make)
+          allow(grade).to(receive_messages(same_piece?: true, holes?: false))
+          allow(Settling).to(receive(:needed?)) { |tab| !tab.equal?(even) }
+          expect(grade.call).to(equal(even))
+        end
+
         it "leaves a little for what the finish adds" do
           grade = described_class.new(full, most: 9.0) { full }
           allow(Grading::Abrsm).to(receive(:estimate).and_return(8.4, 8.48))
@@ -48,6 +66,13 @@ module Mertz
           tab = described_class.new(whole, most: 9.0, &make)
           allow(tab).to(receive_messages(same_piece?: true, holes?: false))
           expect(tab.call).to(equal(thin))
+        end
+
+        it "would rather have less than a passage that no hand gets through" do
+          fuller, calm = version(1, measures: 12), version(0, measures: 12)
+          allow(Settling).to(receive(:needed?)) { |tab| tab.equal?(fuller) }
+          found = described_class.new(fuller, most: 3.0) { |_, on_beats, _| on_beats ? calm : fuller }.call
+          expect(found).to(equal(calm))
         end
 
         it "would rather be too hard than another piece" do

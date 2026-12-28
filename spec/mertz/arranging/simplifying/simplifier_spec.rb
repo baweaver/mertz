@@ -70,6 +70,15 @@ module Mertz
           expect(easy.markings.lead.size).to eq(lead.size)
         end
 
+        it "gives the hand a rest after everything else, since any new fingering could take it away" do
+          given = T.let([], T::Array[Tabs::Tab])
+          rested = tab(bpm: 60.0)
+          allow(Settling).to receive(:new) { |one, **| given << one and instance_double(Settling, call: rested) }
+          allow_any_instance_of(Shedding).to receive(:even).and_return(true)
+          expect(Simplifier.new(tab, ceiling: 3).call).to equal(rested)
+          expect(given).not_to be_empty
+        end
+
         it "leaves a measure its bass that hardly moves, though its neighbors are too hard" do
           still = (4 * BEAT * 2)...(4 * BEAT * 3)
           full = tab

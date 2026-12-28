@@ -4,7 +4,7 @@
 module Mertz
   module Arranging
     module Simplifying
-      # A version of a hard tab that is no harder than ABRSM's Grade 8, if the piece can bear it.
+      # A version of a hard tab that is no harder than ABRSM's Grade 8, or a lower one that a caller asks for, if the piece can bear it.
       #
       # What makes a grade is how much there is to learn, and there are two ways to have less of it. One takes notes
       # from the hardest measures, and then from the chords of all of them: what is doubled first, and in the end all but
@@ -15,7 +15,7 @@ module Mertz
       class WithinGrade
         extend T::Sig
 
-        # From here on a tab would be rounded to more than Grade 8.
+        # From here on a tab would be rounded to more than Grade 8. A caller may set it lower, such as 7.5 for Grade 7.
         HARDEST = T.let(Grading::Abrsm::GRADES.end + 0.5, Float)
 
         # What stays free for the finish: notes that ring on made one piece harder by 0.04.
@@ -41,17 +41,20 @@ module Mertz
         BASS_BELOW = T.let(Guitar::OPEN_G, Integer)
 
         # most is what the hands may have to do, and simplify makes a version for a ceiling, with
-        # an accompaniment on the beats or wherever it was, and with what every measure sheds at least.
+        # an accompaniment on the beats or wherever it was, and with what every measure sheds at least. The version stays
+        # below the grade hardest.
         sig {
           params(
             full: Tabs::Tab,
             most: Float,
+            hardest: Float,
             simplify: T.proc.params(ceiling: Float, on_beats: T::Boolean, least: Integer).returns(Tabs::Tab)
           )
             .void
         }
-        def initialize(full, most:, &simplify)
+        def initialize(full, most:, hardest: HARDEST, &simplify)
           @full = full
+          @hardest = hardest
           @top = T.let(most - Allowance::HALF_LEVEL, Float)
           @simplify = simplify
           @grades = T.let({}.compare_by_identity, T::Hash[Tabs::Tab, Float])
@@ -61,17 +64,19 @@ module Mertz
         sig { returns(T.nilable(Tabs::Tab)) }
         def call
           loose = same_pieces(versions)
-          whole = whole_in(loose) || thinned || whole_in(same_pieces(versions(least: Shedding::INNER)))
+          whole = whole_in(loose) || thinned
           return whole if whole
 
-          same = [*loose, *same_pieces(versions(on_beats: true))]
-          within = same.select { |tab| within?(tab) }
-          within = (within - loose).then { |others| others.any? ? others : within }
-          within.max_by { |tab| notes_in(tab) } || same.min_by { |tab| grade_of(tab) }
+          thinnest = same_pieces(versions(least: Shedding::INNER))
+          whole_in(thinnest) ||
+            best_of(
+              [*loose, *thinnest.select { |tab| within?(tab) }],
+              on_beats: same_pieces(versions(on_beats: true))
+            )
         end
 
         sig { params(tab: Tabs::Tab).returns(T::Boolean) }
-        def within?(tab) = grade_of(tab) < HARDEST - FINISH
+        def within?(tab) = grade_of(tab) < @hardest - FINISH
 
         private
 
@@ -79,15 +84,36 @@ module Mertz
         sig { returns(T.nilable(Tabs::Tab)) }
         def thinned
           tabs = THINNER.lazy.map { |least| @simplify.call(@top, false, least) }
-          tabs.find { |tab| within?(tab) && same_piece?(tab) && !holes?(tab) }
+          tabs.find { |tab| same_piece?(tab) && whole?(tab) }
         end
 
-        # The first that is within the grade and has its rhythm.
         sig { params(tabs: T::Array[Tabs::Tab]).returns(T.nilable(Tabs::Tab)) }
-        def whole_in(tabs) = tabs.find { |tab| within?(tab) && !holes?(tab) }
+        def whole_in(tabs) = tabs.find { |tab| whole?(tab) }
+
+        # Whether it is within the grade, has its rhythm, and gives the left hand a rest.
+        sig { params(tab: Tabs::Tab).returns(T::Boolean) }
+        def whole?(tab) = within?(tab) && !holes?(tab) && !Settling.needed?(tab)
+
+        # Where none is whole. A rest for the hand comes before the rhythm.
+        sig { params(running: T::Array[Tabs::Tab], on_beats: T::Array[Tabs::Tab]).returns(T.nilable(Tabs::Tab)) }
+        def best_of(running, on_beats:)
+          same = [*running, *on_beats]
+          within = same.select { |tab| within?(tab) }
+          within = rather(within) { |tab| !Settling.needed?(tab) }
+          within = rather(within) { |tab| on_beats.include?(tab) || !holes?(tab) }
+          within.max_by { |tab| notes_in(tab) } || same.min_by { |tab| grade_of(tab) }
+        end
 
         sig { params(tabs: T::Array[Tabs::Tab]).returns(T::Array[Tabs::Tab]) }
         def same_pieces(tabs) = tabs.select { |tab| same_piece?(tab) }
+
+        # Those that pass a test, or all of them if none does.
+        sig {
+          params(tabs: T::Array[Tabs::Tab], test: T.proc.params(tab: Tabs::Tab).returns(T::Boolean)).returns(
+            T::Array[Tabs::Tab]
+          )
+        }
+        def rather(tabs, &test) = tabs.select(&test).then { |passing| passing.empty? ? tabs : passing }
 
         # As much as the hands can do, and the most of that which is within the grade.
         sig { params(on_beats: T::Boolean, least: Integer).returns(T::Array[Tabs::Tab]) }

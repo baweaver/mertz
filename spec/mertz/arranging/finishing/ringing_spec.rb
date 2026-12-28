@@ -36,6 +36,12 @@ module Mertz
           expect(ends_of([4, 1], [3, 4], [2, 2], [3, 0], lengths: whole).first).to(eq(BEAT))
         end
 
+        it "stays dry where the bass walks" do
+          expect(ends_of([0, 5], [0, 3], [0, 1], [1, 3], lengths: whole)).to(
+            eq([1, 2, 3, 4].map { |beat| beat * BEAT })
+          )
+        end
+
         it "doesn't ring into a silence that is written" do
           expect(ends_of([1, 3], [2, 2], [3, 0], [4, 1])).to(eq([1, 3, 5, 7].map { |half| half * BEAT / 2 }))
         end

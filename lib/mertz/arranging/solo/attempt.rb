@@ -106,6 +106,17 @@ module Mertz
         sig { returns(Integer) }
         def lowest_sung = @tune.map(&:pitch).min || 0
 
+        sig { returns(Integer) }
+        def highest_sung = @tune.map(&:pitch).max || 0
+
+        # The mean pitch of the tune, where a note counts for as long as it lasts.
+        sig { returns(Float) }
+        def height
+          return 0.0 if @tune.empty?
+
+          @tune.sum { |note| note.pitch * note.length }.fdiv(@tune.sum(&:length))
+        end
+
         # most is how many notes go between at once, and worth is from 1 down.
         sig { params(most: Integer, worth: Float).returns(Tabs::Tab) }
         def tab(most:, worth:)

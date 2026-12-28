@@ -54,6 +54,9 @@ module Mertz
         TOO_LOW = 4.0
         OUTSIDE = 1.0
 
+        # The same for one that is a little too low. A tune that came down for one high passage goes up again after it.
+        SUNK = 3.0
+
         # What it costs a note of the tune if all of its accompaniment came to lie above it. That would have
         # to go, or bury the tune. Without this one high passage pulls everything around it down.
         BURIED = 6.0
@@ -367,7 +370,7 @@ module Mertz
           over = pitch - EASY_TOP
           under = @lowest + room_below(climax:) - pitch
           return over * (pitch > HIGH_TOP ? TOO_HIGH : OUTSIDE) + effort(EASY_TOP, climax:) if over.positive?
-          return under * (pitch < @lowest + LEAST_ROOM ? TOO_LOW : OUTSIDE) if under.positive?
+          return under * (pitch < @lowest + LEAST_ROOM ? TOO_LOW : SUNK) if under.positive?
 
           effort(pitch, climax:)
         end

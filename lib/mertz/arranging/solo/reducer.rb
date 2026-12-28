@@ -50,6 +50,14 @@ module Mertz
         OPEN_BASS = 0.2
         TOO_LOW = 0.3
 
+        # Where the top line of 325 guitar pieces lies in the middle, as a mean pitch, and what each semitone below that
+        # costs. A key that suits the basses can push the tune down among them.
+        MIDDLE = 62
+        SUNK = 3.0
+
+        # What it costs that a tune goes past the fifteenth fret, where no hand likes to be.
+        PAST_FIFTEENTH = 10.0
+
         # most is how hard it may be, for a song that was already made for a guitar.
         sig {
           params(song: Songs::Midi::Song, title: String, tune: Symbol, most: T.nilable(Float)).void
@@ -117,7 +125,8 @@ module Mertz
 
         sig { params(tuning: String, shift: Integer).returns(Float) }
         def worth(tuning:, shift:)
-          tab = Attempt.new(@piece, tuning:, shift:).tab(most: 3, worth: 0.5)
+          attempt = Attempt.new(@piece, tuning:, shift:)
+          tab = attempt.tab(most: 3, worth: 0.5)
           kept = notes_in(tab)
           open = tab.steps.sum { |step| step.shape.pitches.size - step.shape.frets.size }
           likes = [
@@ -125,6 +134,8 @@ module Mertz
             OPEN * 100 * open / kept,
             -HANDS * tab.grade.strain,
             bass_worth(tab, tuning:, shift:),
+            -SUNK * [MIDDLE - attempt.height, 0].max,
+            attempt.highest_sung > Octaves::HIGH_TOP ? -PAST_FIFTEENTH : 0.0,
             open_home?(tuning:, shift:) ? OPEN_HOME : 0.0,
             shift.zero? ? STAYS : 0.0
           ]

@@ -220,7 +220,9 @@ module Mertz
           inner = @support.inner(most:).to_h { |note, role|
             [[note.start, note.pitch], (Support::PRICES.fetch(role) * worth * missed(note)).round]
           }
-          bass = @support.bass.to_h { |note| [[note.start, note.pitch], (Support::BASS_PRICE * missed(note)).round] }
+          bass = @support.bass.to_h { |note|
+            [[note.start, note.pitch], (@support.bass_price(note) * missed(note)).round]
+          }
           inner.merge(bass)
         end
       end

@@ -63,6 +63,66 @@ module Mertz
         expect(tab.steps.map { |step| step.shape.pitches }.uniq).to eq([[53, 74]])
       end
 
+      # What lies under a tune in standard tuning, from the pitches at each beat.
+      def support_of(tune, under, measures: under.map(&:first).max / BAR + 1)
+        lines = [tune, under].map { |notes|
+          notes.map { |start, stop, pitch| Solo::Sounding.new(start:, stop:, pitch:) }
+        }
+        played = lines.last.sort_by { |note| [note.start, -note.pitch] }
+        Solo::Support.new(
+          lines.first,
+          played:,
+          measures: Songs::Measure.count([[0, 4, 4]], finish: measures * BAR),
+          shift: 0,
+          lowest: 40,
+          reach: Solo::Reach.new("standard"),
+          homes: [0] * played.size
+        )
+      end
+
+      it "puts no inner note under the bass that sounds" do
+        # C3 rings under A3. B4 only fits between them as B2, and A4 as A2, where it doubles the tune.
+        inner = [71, 69].map { |pitch|
+          support = support_of([[0, BAR, 57]], [[0, BAR, 48], [BEAT, 2 * BEAT, pitch]])
+          support.inner(most: 3).map { |note, _| note.pitch }
+        }
+        expect(inner).to eq([[], [45]])
+      end
+
+      it "starts a measure on the bass as it was written, though those around it have to go up" do
+        # A2, and then D2, which this guitar has not got.
+        under = (0...4).flat_map { |bar|
+          [[0, 45], [1, 38], [2, 38], [3, 38]].map { |beat, pitch|
+            [bar * BAR + beat * BEAT, bar * BAR + (beat + 1) * BEAT, pitch]
+          }
+        }
+        bass = support_of([[0, 4 * BAR, 67]], under).bass
+        expect(bass.select { |note| (note.start % BAR).zero? }.map(&:pitch).uniq).to eq([45])
+      end
+
+      it "lifts the bass of a measure that is out of reach, though those around it stay" do
+        tune = [67, 71, 67].each_with_index.map { |pitch, bar| [bar * BAR, (bar + 1) * BAR, pitch] }
+        under = Array.new(12) { |beat| [beat * BEAT, (beat + 1) * BEAT, beat == 4 ? 43 : 45] }
+        under[3], under[5] = [3 * BEAT, 4 * BEAT, 50], [5 * BEAT, 6 * BEAT, 50]
+        expect(Solo::Reach.new("standard").both?(43, 71)).to be(false)
+        expect(support_of(tune, under).bass.find { |note| note.start == BAR }.pitch).to eq(55)
+      end
+
+      it "gives the bass of a measure up last, and not for a voice" do
+        support = support_of([[0, 2 * BAR, 72]], [[0, BEAT, 45], [BEAT, 2 * BEAT, 45]])
+        first, second = support.bass
+        expect(support.bass_price(first)).to be > support.bass_price(second)
+        expect(support.voices.keys).not_to include([0, first.pitch])
+      end
+
+      it "tunes the sixth string to D for a tune in D with low basses on it" do
+        tune = [74, 78, 81, 78].each_with_index.map { |pitch, bar| [bar * BAR, (bar + 1) * BAR, pitch] }
+        bass = [38, 43, 45, 38].each_with_index.map { |pitch, bar| [bar * BAR, (bar + 1) * BAR, pitch] }
+        source = blank_song.with(tracks: [tune, bass], keys: [[0.0, 2]])
+        reducer = Solo::Reducer.new(source, title: "x", tune: :top)
+        expect(reducer.setting(transpose: 0).first).to eq("drop-d")
+      end
+
       it "is as full as it may be hard, for a song that was made for a guitar" do
         notes = -> (most) {
           tab = Solo::Reducer.new(song, title: "x", tune: :voice, most:).call(tuning: "standard", transpose: 0)

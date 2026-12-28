@@ -65,6 +65,8 @@ module Mertz
       @capo = capo
       @tune = T.let(tune || source.tune || usual_tune(tremolo, plan:), T.nilable(Symbol))
       plan = overruled(plan, tune:, pickup:, bpm:)
+      # Whether the music was changed for the guitar, and not only fingered.
+      @arranged = T.let(false, T::Boolean)
       @finish = T.let(Arranging::Finishing::Finish.new(tremolo:, harmonics:), Arranging::Finishing::Finish)
       @difficulty = T.let(difficulty || plan&.difficulty, T.nilable(Integer))
       @wanted = T.let(highlights || plan&.passages, T.nilable(T::Array[T::Range[Integer]]))
@@ -100,7 +102,7 @@ module Mertz
 
     # Made the first time, and then remembered.
     sig { returns(Tabs::Tab) }
-    def tab = @tab ||= T.let(@finish.call(eased(made)), T.nilable(Tabs::Tab))
+    def tab = @tab ||= T.let(finished(eased(made)), T.nilable(Tabs::Tab))
 
     # Name => tab, for players of different levels.
     sig { returns(T::Hash[Symbol, Tabs::Tab]) }
@@ -115,7 +117,7 @@ module Mertz
           placed: !@tune.nil?
         )
         .call
-      tabs.to_h { |name, tab| [name, @finish.call(moved_like(full, tab), easy: name == :easy)] }
+      tabs.to_h { |name, tab| [name, finished(moved_like(full, tab), easy: name == :easy)] }
     end
 
     # Measures => tab, for the longest parts that are easy enough. They come from the full
@@ -128,7 +130,7 @@ module Mertz
         parts = Teaching::Segments.new(Arranging::Simplifying::Levels.new(full, highlights: []).main).call
       end
 
-      parts.transform_values { |tab| @finish.call(moved_like(full, tab)) }
+      parts.transform_values { |tab| finished(moved_like(full, tab)) }
     end
 
     # The music for two guitars. Each part is under the ceiling, or thinned like the main
@@ -139,11 +141,14 @@ module Mertz
       transpose = @transpose || Arranging::Converter::AUTO
       reducer.duet(tuning: @tuning, transpose:).map do |tab|
         easier = @difficulty ? eased(tab) : Arranging::Simplifying::Levels.new(tab, highlights: @wanted).main
-        @finish.call(moved_like(tab, easier))
+        finished(moved_like(tab, easier), arranged: true)
       end
     end
 
     private
+
+    sig { params(tab: Tabs::Tab, easy: T::Boolean, arranged: T::Boolean).returns(Tabs::Tab) }
+    def finished(tab, easy: false, arranged: @arranged) = @finish.call(tab, easy:, arranged:)
 
     # The tuning and the semitones that somebody asked for, if they did.
     sig { returns({tuning: T.nilable(String), transpose: T.nilable(Integer)}) }
@@ -207,6 +212,7 @@ module Mertz
     def made
       plan = @plan
       refuse_capo if plan || (@tune && @tune != :found)
+      @arranged = !plan.nil?
       return follow(plan) if plan
 
       written = as_written
@@ -215,7 +221,9 @@ module Mertz
       return written if @tune == :found ? for_guitar?(written) : @tune.nil? && fits?(written)
 
       refuse_capo
-      @tune ? solo : arranged || written
+      found = @tune ? solo : arranged
+      @arranged = !found.nil?
+      found || written
     end
 
     # The tune over a ringing bass, in the best key unless one was asked for.

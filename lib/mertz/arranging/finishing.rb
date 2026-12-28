@@ -7,6 +7,7 @@ module Mertz
     #
     #   Finish     all of them, as they were asked for
     #   Steady     the same fingering for the same figure
+    #   Ringing    an accompaniment that sounds on while its strings are free
     #   Tremolo    long notes, plucked over and over
     #   Harmonics  slow, high notes that ring like a bell
     module Finishing
@@ -15,6 +16,7 @@ module Mertz
 end
 
 require_relative "finishing/steady"
+require_relative "finishing/ringing"
 require_relative "finishing/tremolo"
 require_relative "finishing/harmonics"
 require_relative "finishing/finish"

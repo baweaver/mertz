@@ -35,11 +35,13 @@ module Mertz
         # Frets on the first string that need no shift from the lowest positions.
         LOW_FRETS = 5
 
-        # G3. Anything lower at the bottom of a chord is a bass.
+        # G3. Anything lower at the bottom of a chord is a bass, and so is whatever a measure begins with there.
         BASS_BELOW = 55
 
         # Semitones that make a chord what it is, counted from the bass: thirds and sevenths.
         TELLING = T.let([3, 4, 10, 11].freeze, T::Array[Integer])
+
+        THIRDS = T.let([3, 4].freeze, T::Array[Integer])
 
         # The most notes in a chord, up to each ceiling.
         MOST_NOTES = T.let({2.0 => 3, 5.0 => 4, 10.0 => 5}.freeze, T::Hash[Float, Integer])
@@ -50,11 +52,12 @@ module Mertz
         # In ticks: a bass this short only leads to the next one.
         GRACE = 12
 
-        # The fewest semitones between two notes of a chord. Low down they need more room, or
-        # they turn to mud.
+        # The fewest semitones between two notes of a chord. Low down they need more room, or they turn to mud, though
+        # over a bass from D3 up a third is clear.
         CLOSEST = 3
         CLOSEST_LOW = 5
         LOW = 53
+        LOW_BASS = 50
 
         # Semitones between the tune and what lies under it.
         CLEARANCE = 2
@@ -166,7 +169,7 @@ module Mertz
         def accompanied?(tick) = keep(parts.fetch(tick), tick:).then { |notes| bare(notes).size < notes.size }
 
         # The tune down by some semitones, with nothing above it: what would bury it comes down
-        # by octaves too, or goes.
+        # by octaves too, or goes. So does what would end up under the bass.
         sig { params(notes: T::Array[Part], down: Integer).returns(T::Array[Part]) }
         def beneath(notes, down:)
           tune, others = notes.partition { |note| %i[tune figure].include?(note.role) }
@@ -178,7 +181,8 @@ module Mertz
             over = [note.pitch - ceiling, 0].max
             note.with(pitch: note.pitch - over.fdiv(OCTAVE).ceil * OCTAVE)
           }
-          [*tune, *others.select { |note| note.pitch >= T.must(@tab.tuning.first) }]
+          floor = others.find { |note| note.role == :bass }&.pitch || T.must(@tab.tuning.first)
+          [*tune, *others.select { |note| note.pitch >= floor }]
         end
 
         # Tick => what is struck there.
@@ -194,8 +198,9 @@ module Mertz
         def parts_of(step)
           tune = @lead[step.tick]
           low = step.ends.keys.min
+          first = @tab.measure_at(step.tick).start == step.tick
           step.ends.map do |pitch, stop|
-            bass = pitch == low && pitch < BASS_BELOW
+            bass = pitch == low && (pitch < BASS_BELOW || first)
             role = pitch == tune ? :tune : bass ? :bass : :inner
             role = :figure if role != :tune && @tab.markings.figure.include?([step.tick, pitch])
             role = :line if role == :inner && @lines.include?([step.tick, pitch])
@@ -310,14 +315,28 @@ module Mertz
             .returns(T::Array[Part])
         end
         def keep_inner(notes, around:, level:, on_beat:)
-          return [] if level >= INNER || (level >= INNER_OFF_BEAT && !on_beat)
+          bass = around.map(&:pitch).min
+          third = on_beat ? held_third(notes, bass: around.find { |note| note.role == :bass }&.pitch, level:) : []
+          return third if level >= INNER || (level >= INNER_OFF_BEAT && !on_beat)
 
+          notes = new_names(notes, around:) | third if level >= DOUBLINGS
+          level >= CROWDED ? most_telling(notes, bass:) : notes
+        end
+
+        # Without what the chord has already, and what comes back over and over.
+        sig { params(notes: T::Array[Part], around: T::Array[Part]).returns(T::Array[Part]) }
+        def new_names(notes, around:)
           names = around.map { |note| note.pitch % OCTAVE }
-          if level >= DOUBLINGS
-            notes = notes.reject { |note| names.include?(note.pitch % OCTAVE) || drones?(note) }
-          end
+          notes.reject { |note| names.include?(note.pitch % OCTAVE) || drones?(note) }
+        end
 
-          level >= CROWDED ? most_telling(notes, bass: around.map(&:pitch).min) : notes
+        # The third of a chord that lasts, without which nobody can tell whether it is major or minor. It goes with the
+        # last of the inner notes, and the last chord keeps it.
+        sig { params(notes: T::Array[Part], bass: T.nilable(Integer), level: Integer).returns(T::Array[Part]) }
+        def held_third(notes, bass:, level:)
+          finish = T.must(@tab.steps.last).tick
+          lasting = notes.select { |note| note.start == finish || (level < INNER && note.stop - note.start >= BEAT) }
+          lasting.select { |note| bass && THIRDS.include?((note.pitch - bass) % OCTAVE) }.max_by(1, &:pitch)
         end
 
         sig { params(note: Part).returns(T::Boolean) }
@@ -352,8 +371,9 @@ module Mertz
 
         sig { params(one: Part, other: Part).returns(T::Boolean) }
         def apart?(one, other)
-          low, high = [one.pitch, other.pitch].minmax
-          T.must(high) - T.must(low) >= (T.must(low) < LOW ? CLOSEST_LOW : CLOSEST)
+          low = one.pitch < other.pitch ? one : other
+          muddy = low.pitch < (low.role == :bass ? LOW_BASS : LOW)
+          (one.pitch - other.pitch).abs >= (muddy ? CLOSEST_LOW : CLOSEST)
         end
 
         sig { params(note: Part, bass: T.nilable(Integer)).returns(T::Boolean) }

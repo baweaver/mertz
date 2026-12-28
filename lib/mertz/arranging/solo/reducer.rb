@@ -43,6 +43,13 @@ module Mertz
         OPEN_HOME = 10.0
         STAYS = 15.0
 
+        # The same for the basses that measures begin with: the percent of them on open strings, and of those that the
+        # key puts below the lowest string, so that they have to go up. With both, the key that people chose for 37
+        # piano pieces is among the first three 70 times in 100, where it was 62, and the tuning is theirs 72 times,
+        # where it was 62.
+        OPEN_BASS = 0.2
+        TOO_LOW = 0.3
+
         # most is how hard it may be, for a song that was already made for a guitar.
         sig {
           params(song: Songs::Midi::Song, title: String, tune: Symbol, most: T.nilable(Float)).void
@@ -113,18 +120,53 @@ module Mertz
           tab = Attempt.new(@piece, tuning:, shift:).tab(most: 3, worth: 0.5)
           kept = notes_in(tab)
           open = tab.steps.sum { |step| step.shape.pitches.size - step.shape.frets.size }
-          KEPT *
-            100 *
-            kept /
-            tab.note_count +
-            OPEN *
-            100 *
-            open /
-            kept -
-            HANDS *
-            tab.grade.strain +
-            (open_home?(tuning:, shift:) ? OPEN_HOME : 0.0) +
-            (shift.zero? ? STAYS : 0.0)
+          likes = [
+            KEPT * 100 * kept / tab.note_count,
+            OPEN * 100 * open / kept,
+            -HANDS * tab.grade.strain,
+            bass_worth(tab, tuning:, shift:),
+            open_home?(tuning:, shift:) ? OPEN_HOME : 0.0,
+            shift.zero? ? STAYS : 0.0
+          ]
+          likes.sum
+        end
+
+        sig { params(tab: Tabs::Tab, tuning: String, shift: Integer).returns(Float) }
+        def bass_worth(tab, tuning:, shift:)
+          return 0.0 if basses.empty?
+
+          lowest = T.must(Guitar::Fretboard.parse_tuning(tuning).first)
+          steps = tab.steps.to_h { |step| [step.tick, step] }
+          open = basses.count { |start, pitch| open_bass?(steps[start], pitch: pitch + shift) }
+          low = basses.count { |_, pitch| pitch + shift < lowest }
+          100 * (OPEN_BASS * open - TOO_LOW * low) / basses.size
+        end
+
+        # Whether a note is the lowest there, in any octave, and costs no finger.
+        sig { params(step: T.nilable(Guitar::Step), pitch: Integer).returns(T::Boolean) }
+        def open_bass?(step, pitch:)
+          low, _, fret = step&.shape&.places&.min
+          !low.nil? && fret == 0 && ((low - pitch) % OCTAVE).zero?
+        end
+
+        # Where measures begin => the bass there, as it was written.
+        sig { returns(T::Hash[Integer, Integer]) }
+        def basses
+          @basses ||= T.let(
+            begin
+              starts = @piece.measures.to_set(&:start)
+              struck = @piece.played.select { |note| starts.include?(note.start) && note.pitch < Support::BASS_BELOW }
+              struck.group_by(&:start).transform_values { |notes| bass_of(notes.map(&:pitch)) }
+            end,
+            T.nilable(T::Hash[Integer, Integer])
+          )
+        end
+
+        # The lowest of some pitches, or the upper one of two if it is struck in octaves.
+        sig { params(pitches: T::Array[Integer]).returns(Integer) }
+        def bass_of(pitches)
+          low = T.must(pitches.min)
+          T.must(pitches.select { |pitch| ((pitch - low) % OCTAVE).zero? }.max)
         end
 
         # Whether the home note is an open bass string.

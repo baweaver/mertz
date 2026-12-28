@@ -24,8 +24,21 @@ module Mertz
         T::Hash[Integer, T::Array[Float]]
       )
 
+      # The same for every number of frets.
+      LEAST_FOR = T.let(
+        (0..T.must(LEAST.keys.last)).map { |frets| T.must(LEAST.find { |most, _| frets <= most }).last }.freeze,
+        T::Array[T::Array[Float]]
+      )
+
       # Seconds from one chord to the next, for both hands. In those pieces 95 in 100 have as much.
       CHORDS = 0.15
+
+      # What a move from one shape to another asks for: the places where a finger lands, and how many of them have to wait
+      # for the last moment.
+      class Move < T::Struct
+        const :landing, T::Array[Place]
+        prop :fingers, T.nilable(Integer)
+      end
 
       # frets is how far the hand shifts.
       sig {
@@ -34,10 +47,10 @@ module Mertz
           .checked(:never)
       }
       def self.too_fast?(from:, to:, frets:, seconds:)
-        landing = landing(from, to)
+        landing = moves(from, to).landing
         return false if landing.empty? || seconds >= least(landing.size, frets:)
 
-        fingers = moving(from, to, landing:)
+        fingers = moves(from, to).fingers ||= moving(from, to, landing:)
         fingers.positive? && seconds < least(fingers, frets: fingers == landing.size ? frets : 0)
       end
 
@@ -66,6 +79,14 @@ module Mertz
           seconds = clock.seconds_at(step.tick) - clock.seconds_at(before.tick)
           step.tick if too_fast?(from: before.shape, to: step.shape, frets:, seconds:)
         end
+      end
+
+      # The solver asks about the same two shapes thousands of times, and that was half of its work.
+      sig { params(from: Hand::Shape, to: Hand::Shape).returns(Move).checked(:never) }
+      def self.moves(from, to)
+        @moves ||= T.let({}.compare_by_identity, T.nilable(T::Hash[Hand::Shape, T::Hash[Hand::Shape, Move]]))
+        known = @moves[from] ||= {}.compare_by_identity
+        known[to] ||= Move.new(landing: landing(from, to))
       end
 
       # What wasn't held before.
@@ -99,11 +120,11 @@ module Mertz
 
       sig { params(fingers: Integer, frets: Integer).returns(Float).checked(:never) }
       def self.least(fingers, frets:)
-        times = T.must(LEAST.find { |most, _| frets <= most }).last
+        times = LEAST_FOR.fetch(frets)
         T.must(times[[fingers, times.size].min - 1])
       end
 
-      private_class_method :chords_in, :moves_in, :landing, :moving, :spread, :least
+      private_class_method :chords_in, :moves_in, :moves, :landing, :moving, :spread, :least
     end
   end
 end

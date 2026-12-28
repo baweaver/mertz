@@ -73,7 +73,8 @@ module Mertz
         sig { params(phrase: Phrase).returns(T::Array[Integer]) }
         def sung_in(phrase)
           first, last = T.must(phrase.first).start, T.must(phrase.last).stop
-          @lead.filter_map { |tick, pitch| pitch if tick >= first && tick < last }
+          @sung ||= T.let({}, T.nilable(T::Hash[[Integer, Integer], T::Array[Integer]]))
+          @sung[[first, last]] ||= @lead.filter_map { |tick, pitch| pitch if tick >= first && tick < last }
         end
 
         sig { params(sung: T::Array[Integer]).returns(T::Boolean) }

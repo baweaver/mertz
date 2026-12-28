@@ -108,18 +108,14 @@ module Mertz
         end
 
         # What a hard piece may have more than CEILINGS allow. The high point isn't held to a ceiling, and
-        # so the whole can come out a little over it. Then the next one is tried.
+        # so the whole can come out a little over it. Then a lower one is tried.
         sig { params(highlights: T::Array[T::Range[Integer]]).returns(T.nilable(Tabs::Tab)) }
         def first_under(highlights)
-          ceiling = @most - Allowance::HALF_LEVEL
-          while ceiling > T.must(CEILINGS[1])
-            tab = simplified(ceiling, highlights:)
-            return tab if main?(tab)
-
-            ceiling -= FINE
-          end
-
-          nil
+          top = @most - Allowance::HALF_LEVEL
+          steps = ((top - T.must(CEILINGS[1])) / FINE).ceil
+          tabs = T.let({}, T::Hash[Integer, Tabs::Tab])
+          found = (0...steps).bsearch { |step| main?(tabs[step] ||= simplified(top - FINE * step, highlights:)) }
+          tabs[found] if found
         end
 
         # A version for a beginner may bring a phrase down whose octave was chosen.

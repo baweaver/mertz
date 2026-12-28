@@ -8,6 +8,7 @@ module Mertz
     #   Arranger    all of it
     #   Plan        what a person wants: sections, tempos and highlights
     #   PlanDraft   a plan to start from
+    #   Hands       which tracks are the right hand and which the left
     #   TwoHands    what each hand of the pianist plays
     #   Voicer      ways to play a moment on the guitar
     #   EasiestWay  the easiest of those for the whole piece
@@ -17,6 +18,7 @@ module Mertz
 end
 
 require_relative "piano/plan"
+require_relative "piano/hands"
 require_relative "piano/two_hands"
 require_relative "piano/plan_draft"
 require_relative "piano/voicer"

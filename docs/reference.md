@@ -6,7 +6,8 @@
 
 1. It reads the song. A MusicXML score also gives the pickup, the meter and the staves. A recording gives only pitches and times, so the beat is a guess.
 2. It fingers the music as written, trying the usual tunings. Guitar music that is stored at its written pitch, [an octave above where it sounds](https://en.wikipedia.org/wiki/Transposing_instrument#Transposition_at_the_octave), comes down an octave.
-3. If more than 1% of the notes don't fit, or more than 3% of the music lies above the twelfth fret, it arranges the music by a plan. Music on a single track stays as it is, because its hands can't be told apart.
+3. If more than 1% of the notes don't fit, or more than 3% of the music lies above the twelfth fret, it arranges the music. It does the same if more than 5% had to change octave and that tore the tune apart. Music on a single track stays as it is, because its hands can't be told apart.
+4. It arranges by a [plan](#plans) first. A plan is easy to play and to change, but it has one octave for each section and takes the top note on the beat for the tune. If less than 85% of the top line, or of what the singer sings, is there and stays in its octave, Mertz looks for the tune and puts it [over a bass](#a-tune-over-a-bass) instead, as with `--tune found`. It keeps the plan if that carries more, or if the other tab is too high or too fast for the left hand and the plan isn't.
 
 Give `--tuning`, `--transpose`, `--pickup`, `--key` or `--bpm` to overrule it, also where a [plan](#plans) says something else. `--bpm` is one tempo for the whole piece. `--capo` is only for music that is played as written.
 
@@ -29,7 +30,7 @@ The text tab says how many notes of the original an arrangement keeps, and how m
 
 ## Plans
 
-When Mertz arranges a song, it writes `SONG-plan.yml` with the choices that no rule makes well. Edit it and run the same command again. Delete it to start over. It is [YAML](https://yaml.org), and the top of the file explains each setting. This one is for a piano piece with four tracks, and yours has other numbers:
+When Mertz arranges a song by a plan, it writes `SONG-plan.yml` with the choices that no rule makes well. Edit it and run the same command again. Delete it to start over. It is [YAML](https://yaml.org), and the top of the file explains each setting. This one is for a piano piece with four tracks, and yours has other numbers:
 
 ```yaml
 tuning: drop-d
@@ -42,7 +43,7 @@ sections:
   - {from: 14.1, texture: arpeggio, octave: 0, notes: 4, bpm: 138}
 ```
 
-The first run writes the options that you gave it into the plan, such as `--difficulty 4`, and later runs keep to them. An option that you give later goes before the plan and doesn't change it. `--transpose auto` leaves the key to the plan. `--tune` and `--duet` arrange without one. With `--measures 9-24` the plan is called `SONG-measures-9-24-plan.yml`, so that it isn't used for the whole song. `--plan FILE` takes another.
+The first run writes the options that you gave it into the plan, such as `--difficulty 4`, and later runs keep to them. An option that you give later goes before the plan and doesn't change it. `--transpose auto` leaves the key to the plan. `--tune` and `--duet` arrange without one, and so does Mertz where a plan would lose the tune. It says so then. With `--measures 9-24` the plan is called `SONG-measures-9-24-plan.yml`, so that it isn't used for the whole song. `--plan FILE` takes another.
 
 It keeps the whole tune, lets low bells ring on open strings while the hand moves, and thins the chords to what lies near the hand. It takes the top note for the tune, so a tune in the left hand gets lost. Dynamics come from the score: loud passages get full chords, with the bells struck in octaves, and quiet ones stay thin. Tempos come from the score too. Add `bpm_at_end` to a section that speeds up or slows down. Better octaves are up to you.
 

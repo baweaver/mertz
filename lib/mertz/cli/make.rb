@@ -10,6 +10,9 @@ module Mertz
       # Half as fast, twice as fast, and what triplets can make of a beat.
       TEMPO_CONFUSIONS = T.let([1 / 2r, 2r, 2 / 3r].freeze, T::Array[Rational])
 
+      # For music whose tune a plan would lose.
+      FOUND_TUNE = "Arranged for guitar, around the tune that it found. To change how, try --tune top, --transpose or --tuning."
+
       # What a file name shouldn't have in it.
       AWKWARD = T.let(%r{[/\\:*?"<>|\x00-\x1f]+}, Regexp)
 
@@ -370,16 +373,21 @@ module Mertz
           Grading::Spikes.of(tab).to_s_or_nil,
           high_hint(tab),
           busy_hint(tab),
-          ("As written it would be #{maker.natural}." if maker.natural && (maker.draft || shed.positive?)),
+          ("As written it would be #{maker.natural}." if maker.natural && (arranged?(maker) || shed.positive?)),
           tempo_hint(source.guessed_bpm)
         ].compact
       end
 
-      # Which plan the tab goes by.
+      # Whether it changed the music without being asked how.
+      sig { params(maker: Maker).returns(T::Boolean) }
+      def arranged?(maker) = maker.found_tune? || !maker.draft.nil?
+
+      # Which plan the tab goes by, or what else it was arranged by.
       sig { params(source: Source, maker: Maker).returns(T::Array[T.nilable(String)]) }
       def plan_hints(source, maker:)
         path = plan_path(source)
         return ["Followed #{path}.", ceiling_hint(source)] if maker.follows_plan?
+        return [FOUND_TUNE] if maker.found_tune?
         return [] unless maker.draft
 
         ["Arranged for guitar.#{" To change how, edit #{path} and run this again." if path}"]

@@ -67,11 +67,17 @@ module Mertz
         # What each fret costs that a tune goes past the fifteenth, where no hand likes to be.
         PAST_FIFTEENTH = 1.0
 
-        # most is how hard it may be, for a song that was already made for a guitar.
-        sig {
-          params(song: Songs::Midi::Song, title: String, tune: Symbol, most: T.nilable(Float)).void
-        }
-        def initialize(song, title:, tune: :top, most: nil)
+        # In a hurry it only tries so many keys and tunings, those that look best before anything is fingered. In 38
+        # of 40 pieces the best one was among them, and in the others one that was nearly as good.
+        LIKELIEST = 6
+
+        # most is how hard it may be, for a song that was already made for a guitar. quick finds the key in a third of
+        # the time.
+        sig do
+          params(song: Songs::Midi::Song, title: String, tune: Symbol, most: T.nilable(Float), quick: T::Boolean).void
+        end
+        def initialize(song, title:, tune: :top, most: nil, quick: false)
+          @quick = quick
           @fullness = T.let(most ? WHOLE : FULLNESS, T::Array[[Integer, Float]])
           @most = T.let(most || PLAYABLE, Float)
           @piece = T.let(Piece.of(song, title:, tune:), Piece)
@@ -107,6 +113,7 @@ module Mertz
           settings = tunings.product(shifts)
           return T.must(settings.first) if settings.one?
 
+          settings = settings.max_by(LIKELIEST) { |name, shift| promise(tuning: name, shift:) } if @quick
           T.must(settings.max_by { |name, shift| worth(tuning: name, shift:) })
         end
 
@@ -136,7 +143,7 @@ module Mertz
         sig { params(tuning: String, shift: Integer).returns(Float) }
         def worth(tuning:, shift:)
           attempt = Attempt.new(@piece, tuning:, shift:)
-          tab = attempt.tab(most: 3, worth: 0.5)
+          tab = attempt.tab(most: 3, worth: 0.5, beam: @quick ? Converter::TRIAL_BEAM : Guitar::Solver::BEAM)
           kept = notes_in(tab)
           open = tab.steps.sum { |step| step.shape.pitches.size - step.shape.frets.size }
           likes = [
@@ -145,10 +152,26 @@ module Mertz
             -HANDS * tab.grade.strain,
             bass_worth(tab, tuning:, shift:),
             tune_worth(attempt),
-            open_home?(tuning:, shift:) ? OPEN_HOME : 0.0,
-            shift.zero? ? STAYS : 0.0
+            key_worth(tuning:, shift:)
           ]
           likes.sum
+        end
+
+        # What can be said for a key and a tuning before anything is fingered.
+        sig { params(tuning: String, shift: Integer).returns(Float) }
+        def promise(tuning:, shift:)
+          low = basses.empty? ? 0.0 : 100.0 * low_basses(tuning:, shift:) / basses.size
+          tune_worth(Attempt.new(@piece, tuning:, shift:)) + key_worth(tuning:, shift:) - TOO_LOW * low
+        end
+
+        sig { params(tuning: String, shift: Integer).returns(Float) }
+        def key_worth(tuning:, shift:) = (open_home?(tuning:, shift:) ? OPEN_HOME : 0.0) + (shift.zero? ? STAYS : 0.0)
+
+        # How many basses have to go up, because they are below the lowest string.
+        sig { params(tuning: String, shift: Integer).returns(Integer) }
+        def low_basses(tuning:, shift:)
+          lowest = T.must(Guitar::Fretboard.parse_tuning(tuning).first)
+          basses.count { |_, pitch| pitch + shift < lowest }
         end
 
         # What a share of open strings is worth, in percent.
@@ -170,10 +193,9 @@ module Mertz
         def bass_worth(tab, tuning:, shift:)
           return 0.0 if basses.empty?
 
-          lowest = T.must(Guitar::Fretboard.parse_tuning(tuning).first)
           steps = tab.steps.to_h { |step| [step.tick, step] }
           open = basses.count { |start, pitch| open_bass?(steps[start], pitch: pitch + shift) }
-          low = basses.count { |_, pitch| pitch + shift < lowest }
+          low = low_basses(tuning:, shift:)
           100 * (OPEN_BASS * open - TOO_LOW * low) / basses.size
         end
 

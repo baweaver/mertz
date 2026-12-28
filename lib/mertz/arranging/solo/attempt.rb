@@ -124,9 +124,10 @@ module Mertz
         sig { returns(Float) }
         def height = Octaves.height_of(@tune)
 
-        # most is how many notes go between at once, and worth is from 1 down. without are ticks where none do.
-        sig { params(most: Integer, worth: Float, without: T::Set[Integer]).returns(Tabs::Tab) }
-        def tab(most:, worth:, without: Set.new)
+        # most is how many notes go between at once, and worth is from 1 down. without are ticks where none do, and
+        # beam is how many ways to finger it to keep in mind.
+        sig { params(most: Integer, worth: Float, without: T::Set[Integer], beam: Integer).returns(Tabs::Tab) }
+        def tab(most:, worth:, without: Set.new, beam: Guitar::Solver::BEAM)
           lead = @tune.to_h { |note| [note.start, note.pitch] }
           inner = @support.inner(most:).map(&:first).reject { |note| without.include?(note.start) }
           Converter
@@ -138,7 +139,8 @@ module Mertz
             .tab(
               tuning: @tuning,
               constraints: constraints(lead.to_a.to_set, soft: prices(most:, worth:)),
-              markings: markings(lead:, most:)
+              markings: markings(lead:, most:),
+              beam:
             )
             .transposed(by: @shift)
         end

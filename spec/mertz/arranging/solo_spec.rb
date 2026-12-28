@@ -40,6 +40,13 @@ module Mertz
         expect(tab.steps.flat_map { |step| step.shape.frets }.max).to be <= 15
       end
 
+      it "finds the same key in a hurry" do
+        path = File.expand_path("../../../corpus/schumann-foreign-lands-op15-no1.mid", __dir__)
+        found = Voices::FoundTune.split(Source.open(path).song)
+        slow, quick = [false, true].map { |quick| Solo::Reducer.new(found, title: "x", tune: :line, quick:).setting }
+        expect(quick).to eq(slow)
+      end
+
       it "keeps the shape of a bass line that goes below the lowest string" do
         # G F E D C B, which a guitar has no room for in the octave it is written in.
         falling = [43, 41, 40, 38, 36, 35]

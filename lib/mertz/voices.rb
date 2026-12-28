@@ -20,6 +20,7 @@ module Mertz
   #   Drones      notes that an accompaniment strikes over and over
   #   Rolls       chords that a file writes out as two
   #   Trills      trills that a file writes out
+  #   TopLine     how much of the top line of the right hand a tab carries
   module Voices
   end
 end
@@ -40,3 +41,4 @@ require_relative "voices/strands"
 require_relative "voices/found_tune"
 require_relative "voices/rolls"
 require_relative "voices/trills"
+require_relative "voices/top_line"

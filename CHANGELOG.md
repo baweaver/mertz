@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- `mertz song.mid` keeps the tune of piano music whole more often. Where a plan would lose notes of it, tear it between octaves or find no way to play it, Mertz looks for the tune and puts it over a bass, and says so. Of 80 pieces it does so for 25. They take about ten seconds longer, and have no plan to edit.
 - A text tab of arranged music says how many notes of the original it keeps, and how many are in another octave. It said that none were left out. The PDF counts those that were left out in the same way.
 - A dynamic after the last note of a score no longer ends in an error.
 - The left hand of arranged music is fingered with the whole piece in mind. A finger that holds a note stays on it while others play what comes, where it used to be asked to do both. The hand moves as little as it can, fingers do not hop to another string when a free one is near, and a place that comes again gets the same finger. A note ends early only when no hand could hold it, and the tune last of all.

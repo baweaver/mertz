@@ -192,7 +192,7 @@ RSpec.describe Corpus do
     arranged = Corpus::PIECES.map(&:name).select { |name|
       maker = Mertz::Maker.new(Mertz::Source.open(path(name)))
       maker.tab
-      maker.draft
+      maker.draft || maker.found_tune?
     }
     expect(arranged).to(
       contain_exactly(

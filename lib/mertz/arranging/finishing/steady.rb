@@ -18,7 +18,15 @@ module Mertz
           return tab if usual.empty?
 
           steadier = tab.fingered(usual:)
-          steadier.grade.strain <= WORTH * tab.grade.strain ? steadier : tab
+          as_easy?(steadier, than: tab) ? steadier : tab
+        end
+
+        # Whether it is hardly harder, with no passage where the hand never rests, unless there was one before.
+        sig { params(steadier: Tabs::Tab, than: Tabs::Tab).returns(T::Boolean) }
+        def self.as_easy?(steadier, than:)
+          return false if Simplifying::Settling.needed?(steadier) && !Simplifying::Settling.needed?(than)
+
+          steadier.grade.strain <= WORTH * than.grade.strain
         end
 
         # Tick => [[string, fret], ...], wherever measures with the same notes are fingered in

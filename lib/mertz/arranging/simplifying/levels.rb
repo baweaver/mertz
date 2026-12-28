@@ -23,6 +23,10 @@ module Mertz
         TUNE_KEPT = 0.9
         EASY_TUNE_KEPT = 0.85
 
+        # The least of its notes that a version may have that is taken because the left hand gets a rest in it. One with
+        # less isn't the same piece any more.
+        NOTES_KEPT = 0.8
+
         # Two versions that are closer in difficulty aren't worth having both.
         APART = 0.5
 
@@ -72,13 +76,24 @@ module Mertz
               grade = WithinGrade.new(@full, most: @most) { |ceiling, on_beats|
                 simplified(ceiling, highlights: @highlights, on_beats:, beginner: false)
               }
-              grade.within?(found) ? found : grade.call || found
+              rested(grade.within?(found) ? found : grade.call || found)
             end,
             T.nilable(Tabs::Tab)
           )
         end
 
         private
+
+        # A version whose left hand never has to take too many new grips in a row. If it can't be had from this one, one
+        # that has less in it is better. The versions of Simplifier are like that already, so this is about the full one.
+        sig { params(tab: Tabs::Tab).returns(Tabs::Tab) }
+        def rested(tab)
+          settled = Settling.new(tab, notebook: @notebook).call
+          return settled unless Settling.needed?(settled)
+
+          least = NOTES_KEPT * settled.spans.size
+          easier.find { |other| main?(other) && other.spans.size >= least && !Settling.needed?(other) } || settled
+        end
 
         # Whether the full version spends too long high up the neck.
         sig { returns(T::Boolean) }

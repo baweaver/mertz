@@ -56,7 +56,7 @@ module Mertz
         sig { returns(Tabs::Tab) }
         def call
           @shedding.restore
-          return @tab if fine?(@tab)
+          return settled(@tab) if fine?(@tab)
 
           best = shed(down: 0)
           return best if @allowance.under?(best) || !@shedding.room_below?
@@ -96,8 +96,8 @@ module Mertz
           loop do
             tab = lighten(solve(down:), down:)
             best = tab if best.nil? || strain(tab) < strain(best)
-            return calm(refill(give_back(tab, down:), down:), down:) if @allowance.under?(tab)
-            return calm(relieved(best, last: tab, down:), down:) unless ease(tab)
+            return settled(calm(refill(give_back(tab, down:), down:), down:)) if @allowance.under?(tab)
+            return settled(calm(relieved(best, last: tab, down:), down:)) unless ease(tab)
           end
         end
 
@@ -120,6 +120,10 @@ module Mertz
 
           tab
         end
+
+        # With no more new grips in a row than a hand can take.
+        sig { params(tab: Tabs::Tab).returns(Tabs::Tab) }
+        def settled(tab) = Settling.new(tab, notebook: @notebook).call
 
         # Takes weight off the chords that the hand has to jump to, until none is too heavy.
         sig { params(tab: Tabs::Tab, down: Integer).returns(Tabs::Tab) }

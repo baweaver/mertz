@@ -9,6 +9,7 @@ module Mertz
   #   Solver        the cheapest fingering for a whole piece
   #   ChordChanges  what a change from one grip to the next costs
   #   Haste         whether the left hand gets there in time
+  #   Grips         how many new grips it has to take in a row
   #   Patterns      arpeggios and scales, which a hand plays without thinking of each note
   #   Plucking      which finger of the other hand plays each note
   module Guitar
@@ -35,6 +36,7 @@ end
 
 require_relative "guitar/fretboard"
 require_relative "guitar/hand"
+require_relative "guitar/grips"
 require_relative "guitar/solver"
 require_relative "guitar/haste"
 require_relative "guitar/patterns"

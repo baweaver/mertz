@@ -14,6 +14,15 @@ module Mertz
         expect(data[:steps].first[:notes].first).to include(string: 1, fret: 0, stop: 96, pluck: "p")
       end
 
+      it "says where the left hand has the most to do" do
+        far = [[46, 58, 62], [54, 66, 70]]
+        notes = Array.new(48) { |at| far[at % 2].map { |pitch| [at * BEAT / 8, (at + 1) * BEAT / 8, pitch] } }
+        effort = described_class.new(tab_of(notes.flatten(1), octaves: false)).effort
+        expect(effort[:busiest]).to(match(measures: [1, 2], grips: be > 1.0, moves: be >= 0, over: true))
+        expect(effort[:hurried]).to(be_positive)
+        expect(described_class.new(tab_of([[0, 96, 45]])).effort).to(include(busiest: nil, hurried: 0))
+      end
+
       it "doesn't round a grade up to the next one" do
         allow(Grading::Abrsm).to receive(:estimate).and_return(8.48)
         data = described_class.new(tab_of([[0, 96, 45]])).to_h

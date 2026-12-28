@@ -36,6 +36,13 @@ module Mertz
           expect(found).to(equal(even))
         end
 
+        it "would rather have less than a passage that no hand gets through" do
+          fuller, calm = version(1, measures: 12), version(0, measures: 12)
+          allow(Settling).to(receive(:needed?)) { |tab| tab.equal?(fuller) }
+          found = described_class.new(fuller, most: 3.0) { |_, on_beats| on_beats ? calm : fuller }.call
+          expect(found).to(equal(calm))
+        end
+
         it "would rather be too hard than another piece" do
           bare = tab_of((0...160).map { |beat| [beat * BEAT, beat * BEAT + BEAT, 67 + beat % 5] })
           found = described_class.new(full, most: 5.0) { |ceiling, _| ceiling > 4.4 ? full : bare }.call

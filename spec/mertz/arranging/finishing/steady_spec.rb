@@ -28,6 +28,11 @@ module Mertz
           expect(places(steady, 1)).to eq(places(steady, 0))
           expect(steady.spans).to eq(tab.spans)
         end
+
+        it "leaves the fingering that gives the hand a rest" do
+          allow(Simplifying::Settling).to receive(:needed?) { |one| !one.equal?(tab) }
+          expect(Steady.of(tab)).to equal(tab)
+        end
       end
     end
   end

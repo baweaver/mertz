@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- With `--levels` and `--difficulty`, an arrangement gives the left hand a rest. Where more than 4 chords in 4 seconds, 6 in 8 or 8 in 16 make the hand let go or move in a hurry, Mertz looks for a fingering that stays, and then takes notes from the chords. The tune, the bass at the start of a measure, half steps against them and the rhythm stay. That is what 95 in 100 graded pieces from Grade 6 to 8 have at most. `--levels` prefers a version that is within it. Music that is played as written is left alone.
+- `--json` and the data of a tab have the busiest passage for the left hand, with its measures, the new grips and changes of position a second and whether that is too much, and how many moves come too soon. A line says so when it is too much.
 - Arranged music rings. An accompanying note sounds on, as under the pedal of a piano, until its string, its finger or the hand is needed elsewhere, a note one or two half steps away is struck, or the measure ends. It gets no harder to play. Only broken chords and measures on one harmony do that, and short notes and walking basses stay dry.
 - What is written above a tune stays above it, up to the twelfth fret, such as bells that go on over it or begin before it.
 - A tune no longer goes down an octave to suit the basses of a key, and one that came down for a high passage goes up again after it.

@@ -56,8 +56,8 @@ module Mertz
           }
           same = [*loose, *on_beats]
           within = same.select { |tab| within?(tab) }
-          whole = within.reject { |tab| T.must(loose).include?(tab) && holes?(tab) }
-          within = whole if whole.any?
+          within = rather(within) { |tab| !Settling.needed?(tab) }
+          within = rather(within) { |tab| !T.must(loose).include?(tab) || !holes?(tab) }
           within.max_by { |tab| notes_in(tab) } || same.min_by { |tab| grade_of(tab) }
         end
 
@@ -65,6 +65,14 @@ module Mertz
         def within?(tab) = grade_of(tab) < HARDEST
 
         private
+
+        # Those that pass a test, or all of them if none does.
+        sig {
+          params(tabs: T::Array[Tabs::Tab], test: T.proc.params(tab: Tabs::Tab).returns(T::Boolean)).returns(
+            T::Array[Tabs::Tab]
+          )
+        }
+        def rather(tabs, &test) = tabs.select(&test).then { |passing| passing.empty? ? tabs : passing }
 
         # As much as the hands can do, and the most of that which is within the grade.
         sig { params(on_beats: T::Boolean).returns(T::Array[Tabs::Tab]) }

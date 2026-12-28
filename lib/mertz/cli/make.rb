@@ -57,11 +57,17 @@ module Mertz
         insights = insights_for({"" => tab})
         odd = @options.odd ? odd_places(tab, source:) : []
         said += insights + odd
-        data = {title: source.title, difficulty: tab.difficulty, tab: tab.text, **listed(insights:, odd:)}
+        data = {title: source.title, **numbers(tab), tab: tab.text, **listed(insights:, odd:)}
         return Answer.new(lines: said, data:) unless @options.files.include?(STANDARD)
 
         $stderr.puts(said)
         Answer.new(lines: [tab.text], data:)
+      end
+
+      # How hard a tab is, and where the left hand has the most to do.
+      sig { params(tab: Tabs::Tab).returns(T::Hash[Symbol, T.untyped]) }
+      def numbers(tab)
+        {difficulty: tab.difficulty, abrsm: Grading::Abrsm.estimate(tab).round(1), **Tabs::Data.new(tab).haste}
       end
 
       # Lines for a program, without those that only make room, and without names that have nothing.
@@ -166,7 +172,7 @@ module Mertz
         lines << "As written it would be #{maker.natural}." if maker.natural
         insights = insights_for(named)
         data = named.map { |suffix, tab|
-          {name: suffix.delete_prefix("-"), difficulty: tab.difficulty, abrsm: Grading::Abrsm.estimate(tab).round(1)}
+          {name: suffix.delete_prefix("-"), **numbers(tab)}
         }
         Answer.new(lines: lines + insights, data: {title: source.title, tabs: data, **listed(insights:)})
       end
@@ -363,6 +369,7 @@ module Mertz
           highlight_hint(maker.highlights),
           Grading::Spikes.of(tab).to_s_or_nil,
           high_hint(tab),
+          busy_hint(tab),
           ("As written it would be #{maker.natural}." if maker.natural && (maker.draft || shed.positive?)),
           tempo_hint(source.guessed_bpm)
         ].compact
@@ -413,6 +420,16 @@ module Mertz
 
         "#{as_easy} at full speed. At #{(share * 100).round}% of the tempo " \
           "it is as easy as you asked."
+      end
+
+      # No hand gets through that at full speed.
+      sig { params(tab: Tabs::Tab).returns(T.nilable(String)) }
+      def busy_hint(tab)
+        busiest = Tabs::Data.new(tab).haste[:busiest]
+        return unless busiest&.fetch(:over)
+
+        measures = busiest[:measures].uniq.join("-")
+        "The left hand needs a rest in measures #{measures}: #{busiest[:grips]} new grips a second, one after another."
       end
 
       # The rhythm depends on the tempo, and these are the ones that are easy to confuse.

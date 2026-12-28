@@ -120,13 +120,9 @@ module Mertz
         sig { returns(Integer) }
         def highest_sung = @tune.map(&:pitch).max || 0
 
-        # The mean pitch of the tune, where a note counts for as long as it lasts.
+        # The mean pitch of the tune.
         sig { returns(Float) }
-        def height
-          return 0.0 if @tune.empty?
-
-          @tune.sum { |note| note.pitch * note.length }.fdiv(@tune.sum(&:length))
-        end
+        def height = Octaves.height_of(@tune)
 
         # most is how many notes go between at once, and worth is from 1 down. without are ticks where none do.
         sig { params(most: Integer, worth: Float, without: T::Set[Integer]).returns(Tabs::Tab) }

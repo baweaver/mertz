@@ -31,6 +31,11 @@ module Mertz
         UP_THE_NECK = 0.8
         CLIMAX_ROOM = 6
 
+        # A tune that is written high is bright, and should stay so. The tunes of 37 piano pieces lay at this pitch on
+        # average, and of each semitone above it the people who arranged them for guitar kept so much.
+        USUAL_HEIGHT = 69
+        STAYS_BRIGHT = 0.3
+
         # With fewer there is no room for a bass at all.
         LEAST_ROOM = 6
 
@@ -99,6 +104,18 @@ module Mertz
         IN_A_RUN = 10.0
         RUN = 6
 
+        # The mean pitch of a line, where a note counts for as long as it lasts.
+        sig { params(line: Line).returns(Float) }
+        def self.height_of(line)
+          return 0.0 if line.empty?
+
+          line.sum { |note| note.pitch * note.length }.fdiv(line.sum(&:length))
+        end
+
+        # How many semitones higher than usual a tune should lie, from how high it was written.
+        sig { params(line: Line).returns(Float) }
+        def self.lift(line) = STAYS_BRIGHT * [height_of(line) - USUAL_HEIGHT, 0].max
+
         sig {
           params(
             voices: Division,
@@ -116,7 +133,7 @@ module Mertz
           @tune = T.let(voices.tune, Line)
           sung = @tune.to_set { |note| [note.start, note.pitch] }
           @under = T.let(voices.played.reject { |note| sung.include?([note.start, note.pitch]) }, Line)
-          @room = T.let(character&.room, T.nilable(Integer))
+          @room = T.let(character&.room&.then { |room| room + Octaves.lift(@tune).round }, T.nilable(Integer))
           @climax = T.let(character&.climax || (0...0), T::Range[Integer])
           @measures = measures
           @shift = shift

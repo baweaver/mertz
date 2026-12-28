@@ -146,6 +146,33 @@ module Mertz
         expect(tab.steps.first.shape.pitches).to eq([44, 56])
       end
 
+      it "tries the key that a song was written in, and doesn't choose a low one for its open strings" do
+        # In B flat, as high as people like it. Six half steps down there are more open strings.
+        reducer = Solo::Reducer.new(
+          blank_song.with(tracks: [[[0, BAR, 70]]], keys: [[0.0, -2]]),
+          title: "x",
+          tune: :line
+        )
+        tried = []
+        allow(reducer).to(
+          receive(:worth) { |tuning:, shift:|
+            tried << shift
+            tuning == "standard" ? -shift.abs : -99
+          }
+        )
+        expect(reducer.setting).to eq(["standard", 0])
+        worth = -> (pitch) {
+          line = [Solo::Sounding.new(start: 0, stop: BAR, pitch:)]
+          attempt = Solo::Attempt.allocate
+          attempt.instance_variable_set(:@tune, line)
+          reducer.send(:tune_worth, attempt)
+        }
+        expect(reducer.send(:open_worth, 20.0)).to be < reducer.send(:open_worth, 26.0)
+        expect(reducer.send(:open_worth, 26.0)).to eq(reducer.send(:open_worth, 40.0))
+        expect(worth.call(70)).to be > worth.call(64)
+        expect(worth.call(78)).to be > worth.call(83)
+      end
+
       it "is as full as it may be hard, for a song that was made for a guitar" do
         notes = -> (most) {
           tab = Solo::Reducer.new(song, title: "x", tune: :voice, most:).call(tuning: "standard", transpose: 0)

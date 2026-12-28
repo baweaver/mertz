@@ -30,7 +30,7 @@ module Mertz
         # What a point of difficulty is worth, in percent of the notes.
         EASE = 2.5
 
-        # Keys with open strings to spare, as the pitch class of their home note.
+        # Keys with open strings to spare, as the pitch class of their home note. The key it was written in is tried too.
         HOMES = T.let([4, 9, 2, 7, 0].freeze, T::Array[Integer])
 
         # What counts when choosing a key: the percent of the notes that stay, the percent on open strings,
@@ -39,6 +39,15 @@ module Mertz
         # twelve keys 65 times in 100 by this. By the notes that stay and the ease of it alone it was 27.
         KEPT = 0.5
         OPEN = 1.0
+
+        # Open strings beyond this share add nothing. A key with more of them holds the hand down by the nut, and the tune
+        # with it. Half of those people have between 21 and 27 in 100.
+        ENOUGH_OPEN = 25.0
+
+        # What each semitone counts that the tune lies higher, wherever the key and its octave put it together. With this
+        # and ENOUGH_OPEN the key that people chose is among the first three for 29 of the 37 pieces, and was for 25.
+        HIGHER = 0.5
+
         HANDS = 1.0
         OPEN_HOME = 10.0
         STAYS = 15.0
@@ -55,8 +64,8 @@ module Mertz
         MIDDLE = 61
         SUNK = 4.5
 
-        # What it costs that a tune goes past the fifteenth fret, where no hand likes to be.
-        PAST_FIFTEENTH = 5.0
+        # What each fret costs that a tune goes past the fifteenth, where no hand likes to be.
+        PAST_FIFTEENTH = 1.0
 
         # most is how hard it may be, for a song that was already made for a guitar.
         sig {
@@ -94,7 +103,7 @@ module Mertz
         sig { params(tuning: String, transpose: T.any(Integer, String)).returns([String, Integer]) }
         def setting(tuning: Converter::AUTO, transpose: Converter::AUTO)
           tunings = tuning == Converter::AUTO ? Guitar::USUAL_TUNINGS : [tuning]
-          shifts = transpose.is_a?(Integer) ? [transpose] : HOMES.map { |home| shift_to(home) }
+          shifts = transpose.is_a?(Integer) ? [transpose] : HOMES.map { |home| shift_to(home) } | [0]
           settings = tunings.product(shifts)
           return T.must(settings.first) if settings.one?
 
@@ -132,16 +141,30 @@ module Mertz
           open = tab.steps.sum { |step| step.shape.pitches.size - step.shape.frets.size }
           likes = [
             KEPT * 100 * kept / tab.note_count,
-            OPEN * 100 * open / kept,
+            open_worth(100.0 * open / kept),
             -HANDS * tab.grade.strain,
             bass_worth(tab, tuning:, shift:),
-            -SUNK * [MIDDLE - attempt.height, 0].max,
-            attempt.highest_sung > Octaves::HIGH_TOP ? -PAST_FIFTEENTH : 0.0,
+            tune_worth(attempt),
             open_home?(tuning:, shift:) ? OPEN_HOME : 0.0,
             shift.zero? ? STAYS : 0.0
           ]
           likes.sum
         end
+
+        # What a share of open strings is worth, in percent.
+        sig { params(share: Float).returns(Float) }
+        def open_worth(share) = OPEN * [share, ENOUGH_OPEN].min
+
+        # What it's worth where the tune lies.
+        sig { params(attempt: Attempt).returns(Float) }
+        def tune_worth(attempt)
+          sunk = [middle - attempt.height, 0].max
+          HIGHER * attempt.height - SUNK * sunk - PAST_FIFTEENTH * [attempt.highest_sung - Octaves::HIGH_TOP, 0].max
+        end
+
+        # Where the tune belongs, as a mean pitch. A bright one belongs higher.
+        sig { returns(Float) }
+        def middle = MIDDLE + Octaves.lift(@piece.voices.tune)
 
         sig { params(tab: Tabs::Tab, tuning: String, shift: Integer).returns(Float) }
         def bass_worth(tab, tuning:, shift:)

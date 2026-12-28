@@ -19,6 +19,11 @@ module Mertz
           described_class.new(piece.voices, measures: piece.measures, shift: 0, lowest: 40).changes
         end
 
+        it "lifts a tune that was written high" do
+          line = -> (pitch) { [Sounding.new(start: 0, stop: BAR, pitch:)] }
+          expect([60, 69, 79].map { |pitch| described_class.lift(line.call(pitch)) }).to(eq([0, 0, 3]))
+        end
+
         it "doesn't break the line for one fast measure" do
           slow, fast = [52, 60, 64, 60], [67, 80] * 8
           expect(changes(slow, slow, fast, slow, slow)).to(eq([[0, 0]]))

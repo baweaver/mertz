@@ -197,13 +197,9 @@ module Mertz
         dropped = T.let([], T::Array[Strike])
         paths = T.let([Path.new(total: 0.0)], T::Array[Path])
         chords_in(fitted).each do |tick, chord|
-          playable = @hand.playable(chord.keys, tuning: @tuning, capo: @capo, max_span: @max_span)
-          unless @constraints.exact.key?(tick)
-            dropped.concat(playable.dropped.map { |pitch| [tick, pitch] })
-            chord = playable.pitches.to_h { |pitch| [pitch, chord.fetch(pitch)] }
-          end
-
-          options = options_for(tick, chord:, shapes: playable.shapes)
+          chord, shapes, gone = playable_at(tick, chord:)
+          dropped.concat(gone.map { |pitch| [tick, pitch] })
+          options = options_for(tick, chord:, shapes:)
           paths = advance(paths, tick:, chord:, options:) if chord.any?
         end
 
@@ -211,6 +207,27 @@ module Mertz
       end
 
       private
+
+      # What a hand can play of a chord, in which shapes, and what it had to leave out. There are no shapes yet for one that
+      # may be thinned.
+      sig do
+        params(tick: Integer, chord: T::Hash[Integer, Integer])
+          .returns([T::Hash[Integer, Integer], T::Array[Hand::Shape], T::Array[Integer]])
+      end
+      def playable_at(tick, chord:)
+        playable = @hand.playable(chord.keys, tuning: @tuning, capo: @capo, max_span: @max_span)
+        return [chord, playable.shapes, []] if @constraints.exact.key?(tick)
+        return [chord, [], []] if thins?(tick, chord:, playable:)
+
+        [playable.pitches.to_h { |pitch| [pitch, chord.fetch(pitch)] }, playable.shapes, playable.dropped]
+      end
+
+      # Whether no hand can play all of it, and it can do without some that may go. Their prices say which, so that a note
+      # that has to stay never goes for one of those.
+      sig { params(tick: Integer, chord: T::Hash[Integer, Integer], playable: Hand::Playable).returns(T::Boolean) }
+      def thins?(tick, chord:, playable:)
+        playable.dropped.any? && thinned(tick, chord:, spare: spare_notes(tick, chord:)).any?
+      end
 
       # Moves a note outside the instrument by whole octaves.
       sig { params(pitch: Integer).returns(Integer) }

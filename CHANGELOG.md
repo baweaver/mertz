@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- A note of the tune never goes because a hand can't reach it together with two others.
 - Arranged music rings. An accompanying note sounds on, as under the pedal of a piano, until its string, its finger or the hand is needed elsewhere, a note one or two half steps away is struck, or the measure ends. It gets no harder to play. Only broken chords and measures on one harmony do that, and short notes and walking basses stay dry.
 - What is written above a tune stays above it, up to the twelfth fret, such as bells that go on over it or begin before it.
 - A tune no longer goes down an octave to suit the basses of a key, and one that came down for a high passage goes up again after it.

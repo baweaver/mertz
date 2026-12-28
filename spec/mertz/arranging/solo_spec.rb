@@ -132,6 +132,20 @@ module Mertz
         expect(reducer.setting(transpose: 0).first).to eq("drop-d")
       end
 
+      it "keeps the tune where no hand can play all of a chord" do
+        # G#2, G#3 and E5: the one in the middle is the tune.
+        notes = [[0, BAR, 44], [0, BAR, 56], [0, BAR, 76]]
+        tab = Converter.new(blank_song.with(tracks: [notes]), title: "x", octaves: false).tab(
+          tuning: "standard",
+          constraints: Guitar::Constraints.new(
+            held: Set[[0, 56]],
+            tune: Set[[0, 56]],
+            soft: {[0, 44] => 50, [0, 76] => 20}
+          )
+        )
+        expect(tab.steps.first.shape.pitches).to eq([44, 56])
+      end
+
       it "is as full as it may be hard, for a song that was made for a guitar" do
         notes = -> (most) {
           tab = Solo::Reducer.new(song, title: "x", tune: :voice, most:).call(tuning: "standard", transpose: 0)

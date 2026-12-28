@@ -63,6 +63,15 @@ module Mertz
         expect(tab.steps.map { |step| step.shape.pitches }.uniq).to eq([[53, 74]])
       end
 
+      it "keeps bells above a tune that somebody gave it" do
+        tune = Array.new(4) { |bar| [bar * BAR, (bar + 1) * BAR, 60] }
+        bells = Array.new(16) { |beat| [beat * BEAT, (beat + 1) * BEAT, beat.even? ? 76 : 72] }
+        source = blank_song.with(tracks: [tune, bells])
+        tab = Solo::Reducer.new(source, title: "x", tune: :line).call(tuning: "standard", transpose: 0)
+        high = tab.steps.count { |step| step.shape.pitches.max > 65 }
+        expect(high).to be >= 12
+      end
+
       # What lies under a tune in standard tuning, from the pitches at each beat.
       def support_of(tune, under, measures: under.map(&:first).max / BAR + 1)
         lines = [tune, under].map { |notes|

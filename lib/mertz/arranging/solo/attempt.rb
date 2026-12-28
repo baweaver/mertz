@@ -177,7 +177,7 @@ module Mertz
               shift: @shift,
               lowest: @lowest,
               character: @piece.character,
-              over: @piece.voices.over
+              over: @piece.voices.over - @piece.voices.bells
             )
             .changes
           found.map { |tick, octave| [tick, octave - down] }

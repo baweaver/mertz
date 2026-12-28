@@ -50,13 +50,13 @@ module Mertz
         OPEN_BASS = 0.2
         TOO_LOW = 0.3
 
-        # Where the top line of 325 guitar pieces lies in the middle, as a mean pitch, and what each semitone below that
-        # costs. A key that suits the basses can push the tune down among them.
-        MIDDLE = 62
-        SUNK = 3.0
+        # Where the top line of 325 guitar pieces lies in the middle, or a little lower, as a mean pitch, and what each
+        # semitone below that costs. A key that suits the basses can push the tune down among them.
+        MIDDLE = 61
+        SUNK = 4.5
 
         # What it costs that a tune goes past the fifteenth fret, where no hand likes to be.
-        PAST_FIFTEENTH = 10.0
+        PAST_FIFTEENTH = 5.0
 
         # most is how hard it may be, for a song that was already made for a guitar.
         sig {

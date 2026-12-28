@@ -3,6 +3,7 @@
 ## Unreleased
 
 - Arranged music rings. An accompanying note sounds on, as under the pedal of a piano, until its string, its finger or the hand is needed elsewhere, a note one or two half steps away is struck, or the measure ends. It gets no harder to play. Only broken chords and measures on one harmony do that, and short notes and walking basses stay dry.
+- What is written above a tune stays above it, up to the twelfth fret, such as bells that go on over it or begin before it.
 - A tune no longer goes down an octave to suit the basses of a key, and one that came down for a high passage goes up again after it.
 - Arranged music has its bass more often where a measure begins, as low as it was written if a hand gets to it. No note of the accompaniment goes under it any more and turns the chord over. A song in D gets the sixth string in D when that brings back its low notes, since a key and tuning are now chosen by the basses too. When a piece is made easier, a chord that lasts keeps its third longer, and the last chord keeps it for good.
 - A song that was read with `--sections` or `--piano` keeps its tempo to the end. The last measure used to be played faster, sometimes four times as fast.

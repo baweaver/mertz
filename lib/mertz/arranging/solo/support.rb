@@ -26,8 +26,8 @@ module Mertz
         # What it costs a note to go an octave further than the tune did.
         AWAY = 2.0
 
-        # The seventh fret on the first string: a figure over the tune goes no higher.
-        HIGHEST_OVER = 71
+        # The twelfth fret on the first string: a figure over the tune goes no higher.
+        HIGHEST_OVER = 76
 
         # How many octaves up or down there are.
         OCTAVES = T.let((-3..3).to_a.freeze, T::Array[Integer])

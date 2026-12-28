@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- A dynamic after the last note of a score no longer ends in an error.
 - The left hand of arranged music is fingered with the whole piece in mind. A finger that holds a note stays on it while others play what comes, where it used to be asked to do both. The hand moves as little as it can, fingers do not hop to another string when a free one is near, and a place that comes again gets the same finger. A note ends early only when no hand could hold it, and the tune last of all.
 - MIDI files say over the notes what the tab says, such as where a section starts, as markers.
 - With `--levels` and `--difficulty`, an arrangement gives the left hand a rest. Where more than 4 chords in 4 seconds, 6 in 8 or 8 in 16 make the hand let go or move in a hurry, Mertz looks for a fingering that stays, and then takes notes from the chords. The tune, the bass at the start of a measure, half steps against them and the rhythm stay. That is what 95 in 100 graded pieces from Grade 6 to 8 have at most. `--levels` prefers a version that is within it. Music that is played as written is left alone.

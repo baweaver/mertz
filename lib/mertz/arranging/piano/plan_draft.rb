@@ -182,9 +182,12 @@ module Mertz
           Songs::Dynamics::LOUD.include?(name)
         end
 
+        # Some scores have a dynamic after the last note.
         sig { returns(T::Array[T::Hash[String, String]]) }
         def cues
-          dynamics.map { |tick, name| {"at" => score.place_of(tick), "dynamic" => name} }
+          dynamics.select { |tick, _| tick < score.finish }.map { |tick, name|
+            {"at" => score.place_of(tick), "dynamic" => name}
+          }
         end
 
         sig { returns(TwoHands) }

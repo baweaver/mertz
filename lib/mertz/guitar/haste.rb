@@ -33,6 +33,10 @@ module Mertz
       # Seconds from one chord to the next, for both hands. In those pieces 95 in 100 have as much.
       CHORDS = 0.15
 
+      # The digits of a second that count. A quarter of a beat at a tempo of 100 is just enough time, and adding up the
+      # seconds before it may not make it a trillionth less.
+      DIGITS = 3
+
       # What a move from one shape to another asks for: the places where a finger lands, and how many of them have to wait
       # for the last moment.
       class Move < T::Struct
@@ -63,7 +67,7 @@ module Mertz
         Common::Neighbors.in(steps).filter_map do |before, step|
           next if [before, step].any? { |one| one.shape.places.one? }
 
-          step.tick if clock.seconds_at(step.tick) - clock.seconds_at(before.tick) < CHORDS
+          step.tick if seconds(before, step, clock:) < CHORDS
         end
       end
 
@@ -74,11 +78,15 @@ module Mertz
         Common::Neighbors.in(fretted).filter_map do |before, step|
           hand ||= before.shape.hand
           landed, = Hand.yardstick.move(hand, shape: step.shape)
-          frets = (landed.to_i - hand.to_i).abs
-          hand = landed
-          seconds = clock.seconds_at(step.tick) - clock.seconds_at(before.tick)
-          step.tick if too_fast?(from: before.shape, to: step.shape, frets:, seconds:)
+          frets, hand = (landed.to_i - hand.to_i).abs, landed
+          gap = seconds(before, step, clock:)
+          step.tick if too_fast?(from: before.shape, to: step.shape, frets:, seconds: gap)
         end
+      end
+
+      sig { params(before: Step, step: Step, clock: Songs::Clock).returns(Float) }
+      def self.seconds(before, step, clock:)
+        (clock.seconds_at(step.tick) - clock.seconds_at(before.tick)).round(DIGITS).to_f
       end
 
       # The solver asks about the same two shapes thousands of times, and that was half of its work.
@@ -129,7 +137,7 @@ module Mertz
         T.must(times[[fingers, times.size].min - 1])
       end
 
-      private_class_method :chords_in, :moves_in, :moves, :landing, :moving, :spread, :least
+      private_class_method :chords_in, :moves_in, :seconds, :moves, :landing, :moving, :spread, :least
     end
   end
 end

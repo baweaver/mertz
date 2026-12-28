@@ -18,6 +18,7 @@
 - Arranged music has its bass more often where a measure begins, as low as it was written if a hand gets to it. No note of the accompaniment goes under it any more and turns the chord over. A song in D gets the sixth string in D when that brings back its low notes, since a key and tuning are now chosen by the basses too. When a piece is made easier, a chord that lasts keeps its third longer, and the last chord keeps it for good.
 - An accompaniment walks evenly. A figure keeps its order from low to high, stays where it was written if it can, and never lies under its bass. A chord thins out to one note before its moment goes. Where a figure can't be whole, it gives up the same places in the beat for a few measures at a time.
 - A song that was read with `--sections` or `--piano` keeps its tempo to the end. The last measure used to be played faster, sometimes four times as fast.
+- `mertz audit` lists the moves that there is no time for, and counts as many as the tab's own `-o song.json`. A tempo that changes inside a measure counts from there, and no longer from the end of the measure.
 - `--sections` hears the notes that a recording starts with, and reads one that is cut off in the middle.
 - `--sections` and `--piano` refuse `--bpm` and `--meter`, and `--piano` refuses `--beside`. They used to ignore them.
 - `--piano` writes how loud the recording is as dynamics, as `--sections` does, and no longer needs the model for other recordings.

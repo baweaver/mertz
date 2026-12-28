@@ -217,3 +217,4 @@ end
 require_relative "piano/files"
 require_relative "piano/spectrum"
 require_relative "piano/intervals"
+require_relative "piano/missed"

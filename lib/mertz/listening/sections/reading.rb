@@ -9,7 +9,7 @@ module Mertz
       class Reading
         extend T::Sig
 
-        # The most notes to pass on at once besides the tune. The lowest is always one of them.
+        # The most notes to pass on at once besides the tune, unless all of them are certain. The lowest is always one.
         MOST = 4
 
         # In ticks: how close the notes of a flourish may be, and the grid their goal is on.
@@ -53,8 +53,7 @@ module Mertz
 
           @parts = T.let(Timing::Meters.new(@ear, pulse:).parts, T::Array[Timing::Part])
           @grid = T.let(Timing::Grid.new(pulse.times, parts:), Timing::Grid)
-          again = certain ? Strikes::CERTAINLY_AGAIN : Strikes::AGAIN
-          @strikes = T.let(Strikes.new(@ear, grid:, beside:, again:), Strikes)
+          @strikes = T.let(Strikes.new(@ear, grid:, beside:, certain:), Strikes)
         end
 
         # Whether every note was heard as it was played.
@@ -90,7 +89,7 @@ module Mertz
         sig { returns(Songs::Midi::Song) }
         def song
           @song ||= T.let(
-            Melody.in(notes, grid:).then { |tune|
+            Melody.in(notes, grid:, second: (@strikes.second if @certain)).then { |tune|
               Songs::Midi::Song.new(
                 tracks: [tune_spans(tune), other_spans(tune)],
                 tempos: grid.tempos,
@@ -148,12 +147,15 @@ module Mertz
         sig { params(tune: T::Array[Struck]).returns(T::Array[Span]) }
         def other_spans(tune)
           moments = (notes - tune).group_by(&:at).values
-          kept = moments.flat_map { |together|
-            low = T.must(together.min_by(&:pitch))
-            [low, *(together - [low]).max_by(MOST - 1) { |note| note.onset + note.loudness }]
-          }
+          kept = @certain ? moments.flatten(1) : moments.flat_map { |together| surest(together) }
           low = (@strikes.runs - high_runs(tune)).flat_map { |run| spans_of(run) }
           [*kept.map { |note| span(note) }, *low].sort
+        end
+
+        sig { params(together: T::Array[Struck]).returns(T::Array[Struck]) }
+        def surest(together)
+          low = T.must(together.min_by(&:pitch))
+          [low, *(together - [low]).max_by(MOST - 1) { |note| note.onset + note.loudness }]
         end
 
         sig { params(note: Struck).returns(Span) }

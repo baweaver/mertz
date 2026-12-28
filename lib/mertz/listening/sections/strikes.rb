@@ -75,14 +75,15 @@ module Mertz
         TOGETHER = 0.05
         NEAR_RUN = 0.12
 
-        # beside hears another recording of the same song, and again is how soon a note that still sounds may be struck
-        # again, in seconds.
-        sig { params(ear: Ear, grid: Timing::Grid, beside: T.nilable(Ear), again: Float).void }
-        def initialize(ear, grid:, beside: nil, again: AGAIN)
+        # beside hears another recording of the same song. certain says that every note was played, so that none is left
+        # out.
+        sig { params(ear: Ear, grid: Timing::Grid, beside: T.nilable(Ear), certain: T::Boolean).void }
+        def initialize(ear, grid:, beside: nil, certain: false)
           @ear = ear
           @grid = grid
           @beside = beside
-          @again = again
+          @certain = certain
+          @again = T.let(certain ? CERTAINLY_AGAIN : AGAIN, Float)
         end
 
         # The notes on the steps, without those in runs and without quick repeats.
@@ -113,6 +114,18 @@ module Mertz
             },
             T.nilable(T::Array[Run])
           )
+        end
+
+        # The other recording, if it is of the same music.
+        sig { returns(T.nilable(Checking::Second)) }
+        def second
+          other = @beside or return
+
+          @second ||= T.let(
+            Checking::Second.new(other, starts: found.map { |note| [@grid.time_of(note.at), note.pitch] }),
+            T.nilable(Checking::Second)
+          )
+          @second if @second.sure?
         end
 
         private
@@ -150,6 +163,8 @@ module Mertz
         # The step it was meant for, or halfway between two if it is clearly there.
         sig { params(row: Integer, pitch: Integer).returns(T.nilable(Float)) }
         def place_of(row, pitch:)
+          return certain_place(row, pitch:) if @certain
+
           step = @grid.step_at(row * Ear::STEP)
           before = step.floor
           part = step - before
@@ -158,6 +173,20 @@ module Mertz
 
           clear = @ear.onset(pitch, row:) >= BETWEEN && @grid.length_at(step) > Timing::MeterJudge::SIXTEENTH
           before + 0.5 if clear
+        end
+
+        # Nothing that was played is left out, and what is quicker than the pulse goes where it was meant to.
+        sig { params(row: Integer, pitch: Integer).returns(Float) }
+        def certain_place(row, pitch:)
+          @ornaments ||= T.let(
+            Ornaments.new(
+              Ear::PITCHES.flat_map { |one| @ear.starts(one).map { |at| [at * Ear::STEP, one] } },
+              grid: @grid
+            ),
+            T.nilable(Ornaments)
+          )
+          time = row * Ear::STEP
+          @ornaments.places.fetch([time, pitch]) { @grid.step_at(time).round.to_f }
         end
 
         sig { params(notes: T::Array[Struck]).returns(T::Array[Struck]) }
@@ -228,10 +257,7 @@ module Mertz
 
         sig { params(run: Run).returns(T::Boolean) }
         def confirmed?(run)
-          other = @beside or return false
-
-          @second ||= T.let(Checking::Second.new(other, notes: found, grid: @grid), T.nilable(Checking::Second))
-          @second.run?(run)
+          !@certain && (second&.run?(run) || false)
         end
 
         # The longest win where two overlap.

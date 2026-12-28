@@ -4,111 +4,167 @@
 module Mertz
   module Listening
     module Checking
-      # The way through a recording that follows the harmony of a tab, which may run at another
-      # speed and be in another key.
+      # The same place in two recordings of a song, which may be in other keys, at other speeds, and each have passages
+      # that the other one hasn't.
+      #
+      # Source
+      # - S. Ewert, M. Müller and P. Grosche, "High Resolution Audio Synchronization Using Chroma Onset
+      #   Features", 2009. https://doi.org/10.1109/ICASSP.2009.4959972
+      #
+      # Method
+      # Both recordings are cut into slices of a tenth of a second, and each slice has the names of the notes that start
+      # in it. The way through both on which the most names start together is the best. A slice that only one of
+      # them has costs a little.
+      #
+      # Why it was chosen
+      # The way used to follow which notes sound, in slices of 0.4 seconds. Where the harmony stays, that says nothing
+      # about the place. In 24 songs with piano that a computer played twice, with other instruments and in part at another
+      # speed and in another key, 37 of 100 notes were found within 0.3 seconds. By what starts it is 99.
       class Alignment
         extend T::Sig
 
-        # Seconds in a slice, and the most a chord counts after it was struck.
-        SLICE = 0.4
-        RINGING = 1.5
+        # Seconds in a slice.
+        SLICE = 0.1
 
-        # What a slice costs even if it fits, and staying in one of the two while the other goes on.
-        PRICE = 1.02
-        WAITING = 1.3
+        # What a start counts for in the slices next to its own, and how many slices on each side say how many starts
+        # a name has by chance.
+        BESIDE = 0.7
+        AROUND = 25
 
-        Names = T.type_alias { T::Array[T::Array[Float]] }
+        # What it costs to stay in one recording while the other goes on. Half as much or half again finds as many notes.
+        WAITING = 0.1
 
-        sig { params(moments: Judging::Oddities::Moments, ear: Sections::Ear).void }
-        def initialize(moments, ear:)
-          @rows = T.let((SLICE / Sections::Ear::STEP).round, Integer)
-          theirs = (0...ear.size).step(@rows).map { |row| ear.names(row...row + @rows) }
-          mine = names_in(moments)
-          @path = T.let(path(mine, theirs: turned(theirs, to: mine)), T::Array[Integer])
+        # The keys to try, by which notes they have altogether. In the right one the way is worth at least this many
+        # times as much as in the next. In the 24 pairs it was 1.8 to 2.4 times, and never as much for two different songs.
+        KEYS = 3
+        SURE = 1.4
+
+        # A note as its seconds and its pitch.
+        Start = T.type_alias { [Float, Integer] }
+
+        # How much of each name there is in each slice.
+        Lines = T.type_alias { T::Array[T::Array[Float]] }
+
+        # What the best way is worth, how many semitones it goes up, and its slices.
+        Way = T.type_alias { [Float, Integer, T::Array[Integer]] }
+
+        sig { params(starts: T::Array[Start], ear: Sections::Ear).void }
+        def initialize(starts, ear:)
+          @names = T.let(names_of(starts), T::Array[T::Array[Integer]])
+          heard = ear.starting_names(SLICE)
+          @lines = T.let(heard.map { |line| standing_out(line) }, Lines)
+          ways = keys_for(starts, heard:).map { |up| way(up) }.sort_by { |worth, up, _| [-worth, up] }
+          best = T.must(ways.first)
+          @worth = T.let(best.first, Float)
+          @up = T.let(best[1], Integer)
+          @path = T.let(best.last, T::Array[Integer])
+          @next = T.let(T.must(ways[1]).first, Float)
         end
 
-        # Seconds in the recording for seconds in the tab.
+        # Semitones from the first recording up to the other, whichever way is shorter.
+        sig { returns(Integer) }
+        def up = @up > OCTAVE / 2 ? @up - OCTAVE : @up
+
+        # Whether they are the same music at all.
+        sig { returns(T::Boolean) }
+        def sure? = @worth > SURE * @next
+
+        # Seconds in the other recording for seconds in the first.
         sig { params(seconds: Float).returns(Float) }
         def time_of(seconds)
-          slice = (seconds / SLICE).floor
-          part = seconds / SLICE - slice
-          (T.must(@path[slice.clamp(0, @path.size - 1)]) + part) * @rows * Sections::Ear::STEP
+          slice = (seconds / SLICE).floor.clamp(0, @path.size - 1)
+          (@path.fetch(slice) - slice) * SLICE + seconds
         end
 
         private
 
-        sig { params(moments: Judging::Oddities::Moments).returns(Names) }
-        def names_in(moments)
-          last = T.must(moments.last).seconds
-          slices = Array.new((last / SLICE).ceil + 1) { Array.new(OCTAVE, 0.0) }
-          moments.zip(moments.drop(1)).each do |moment, following|
-            stop = [moment.seconds + RINGING, last].min
-            stop = [stop, following.seconds].max if following
-            (moment.seconds / SLICE).floor.upto((stop / SLICE).floor) { |at|
-              moment.notes.each { |note|
-                slices[at]&.then { |slice| slice[note.pitch % OCTAVE] += 1 }
-              }
-            }
+        sig { params(starts: T::Array[Start]).returns(T::Array[T::Array[Integer]]) }
+        def names_of(starts)
+          last = starts.map(&:first).max || 0.0
+          names = Array.new((last / SLICE).round + 1) { T.let([], T::Array[Integer]) }
+          starts.each { |seconds, pitch| names.fetch((seconds / SLICE).round) << pitch % OCTAVE }
+          names.map(&:uniq)
+        end
+
+        # What is more than chance around it.
+        sig { params(line: T::Array[Float]).returns(T::Array[Float]) }
+        def standing_out(line)
+          sums = line.each_with_object([0.0]) { |value, all| all << all.fetch(-1) + value }
+          line.each_with_index.map do |value, at|
+            first, last = [at - AROUND, 0].max, [at + AROUND + 1, line.size].min
+            beside = [at.zero? ? 0.0 : line.fetch(at - 1), line[at + 1] || 0.0].max
+            [value, BESIDE * beside].max - (sums.fetch(last) - sums.fetch(first)) / (last - first)
           end
-
-          slices.map { |slice| unit(slice) }
         end
 
-        sig { params(names: T::Array[Float]).returns(T::Array[Float]) }
-        def unit(names)
-          length = Math.sqrt(names.sum { |name| name * name })
-          length.zero? ? names : names.map { |name| name / length }
-        end
-
-        sig { params(one: T::Array[Float], other: T::Array[Float]).returns(Float) }
-        def alike(one, other) = one.zip(other).sum(0.0) { |a, b| a * T.must(b) }
-
-        # In the key of the tab.
-        sig { params(theirs: Names, to: Names).returns(Names) }
-        def turned(theirs, to:)
-          mine, others = [to, theirs].map { |slices| slices.transpose.map { |name| name.sum(0.0) } }
-          key = T.must((0...OCTAVE).max_by { |by| alike(T.must(mine), T.must(others).rotate(by)) })
-          theirs.map { |slice| slice.rotate(key) }
-        end
-
-        # The cheapest way through both, as a slice of the recording for each of the tab's.
-        sig { params(mine: Names, theirs: Names).returns(T::Array[Integer]) }
-        def path(mine, theirs:)
-          table = T.let([], T::Array[T::Array[[Float, Integer, Integer]]])
-          mine.each_with_index do |slice, row|
-            line = T.let([], T::Array[[Float, Integer, Integer]])
-            table << line
-            theirs.each_with_index do |other, column|
-              line << best(table, row:, column:, cost: PRICE - alike(slice, other))
-            end
-          end
-
-          followed(table)
-        end
-
-        # What it costs to get to a place, and where from.
-        sig do
-          params(table: T::Array[T::Array[[Float, Integer, Integer]]], row: Integer, column: Integer, cost: Float)
-            .returns([Float, Integer, Integer])
-        end
-        def best(table, row:, column:, cost:)
-          ways = [[1, 0, WAITING], [0, 1, WAITING], [1, 1, 1]].filter_map { |down, along, times|
-            from, at = row - down.to_i, column - along.to_i
-            [T.must(T.must(table[from])[at]).first + cost * times, from, at] if from >= 0 && at >= 0
+        sig { params(starts: T::Array[Start], heard: Lines).returns(T::Array[Integer]) }
+        def keys_for(starts, heard:)
+          mine = starts.map { |_, pitch| pitch % OCTAVE }.tally
+          theirs = heard.map { |line| line.sum(0.0) }
+          (0...OCTAVE).max_by(KEYS) { |up|
+            [mine.sum(0.0) { |name, count| count * theirs.fetch((name + up) % OCTAVE) }, -up]
           }
-          ways.min || [cost, -1, -1]
         end
 
-        sig { params(table: T::Array[T::Array[[Float, Integer, Integer]]]).returns(T::Array[Integer]) }
-        def followed(table)
-          row, column = table.size - 1, T.must(table.last).size - 1
-          found = Array.new(table.size, 0)
-          while row >= 0
-            found[row] = column
-            _, row, column = T.must(T.must(table[row])[column])
+        # The best way in a key. steps has a byte for each pair of slices, which says where the way came from.
+        sig { params(up: Integer).returns(Way) }
+        def way(up)
+          size = @lines.fetch(0).size
+          before = Array.new(size + 1, 0.0)
+          steps = @names.map do |names|
+            bytes = "\0".b * (size + 1)
+            before = onward(before, lines: names.map { |name| @lines.fetch((name + up) % OCTAVE) }, steps: bytes)
+            bytes
           end
 
-          found
+          last = (0..size).max_by { |at| before.fetch(at) }.to_i
+          [before.fetch(last), up, followed(steps, last:)]
+        end
+
+        # What the ways are worth after one more slice of the first recording.
+        sig { params(before: T::Array[Float], lines: Lines, steps: String).returns(T::Array[Float]) }
+        def onward(before, lines:, steps:)
+          left = 0.0
+          found = together(lines, size: before.size - 1).each_with_index.map do |worth, at|
+            both, stay = before.fetch(at) + worth, before.fetch(at + 1) - WAITING
+            left -= WAITING
+            if both >= stay && both >= left
+              left = both
+            else
+              steps.setbyte(at + 1, stay >= left ? 1 : 2)
+              left = [stay, left].max
+            end
+
+            left
+          end
+
+          found.unshift(0.0)
+        end
+
+        # What starts in each slice of the other recording. A chord counts for more than one note, but not as much as
+        # its notes one by one.
+        sig { params(lines: Lines, size: Integer).returns(T::Array[Float]) }
+        def together(lines, size:)
+          return Array.new(size, 0.0) if lines.empty?
+          return lines.fetch(0) if lines.one?
+
+          many = Math.sqrt(lines.size)
+          lines.transpose.map { |values| values.sum(0.0) / many }
+        end
+
+        # The slice of the other recording for each of the first.
+        sig { params(steps: T::Array[String], last: Integer).returns(T::Array[Integer]) }
+        def followed(steps, last:)
+          row, column = steps.size - 1, last
+          path = Array.new(steps.size, 0)
+          while row >= 0 && column.positive?
+            step = steps.fetch(row).getbyte(column)
+            path[row] = column - 1 unless step == 2
+            row -= 1 unless step == 2
+            column -= 1 unless step == 1
+          end
+
+          path
         end
       end
     end

@@ -91,6 +91,12 @@ module Mertz
         end
       end
 
+      it "halves its samples" do
+        half = Recording.new(title: "a", samples: [0.1, 0.3, 0.5, 0.7], rate: 44_100).halved
+        expect(half.samples).to(match([be_within(0.001).of(0.2), be_within(0.001).of(0.6)]))
+        expect(half.rate).to(eq(22_050))
+      end
+
       it "explains a file that isn't there" do
         expect { Recording.load("nothing here.mp3") }.to raise_error(Error, /no such file/)
       end

@@ -19,7 +19,6 @@ module Mertz
       ["--segments", "--difficulty", "1"],
       ["--piano", "--bpm", "60"],
       ["--sections", "--meter", "3/4"],
-      ["--piano", "--beside", "b.mp3"],
       ["--plan", "--tune", "top"],
       ["--plan", "--duet"],
       ["--piano", "--capo", "2"],

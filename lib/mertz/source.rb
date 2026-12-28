@@ -87,8 +87,7 @@ module Mertz
         piano: false,
         install: false
       )
-        check_name(name)
-        check_beside(beside, piano:) if beside
+        [name, beside].compact.each { |one| check_name(one) }
         check_tempo(bpm)
 
         kind = kind_of(name)
@@ -97,8 +96,8 @@ module Mertz
         check_free(bpm:, meter:) if sections || piano
         return from_midi(name, sections:) if kind == :midi
 
-        [name, beside].compact.each { |one| Listening::Setup.new(install:).prepare(one, piano:) }
-        return of_piano(name) if piano
+        prepare([name, beside].compact, piano:, install:)
+        return of_piano(name, beside:) if piano
 
         sections ? by_section(name, beside:) : recording(name, bpm:, meter: meter || COMMON_TIME)
       end
@@ -124,6 +123,12 @@ module Mertz
 
       private
 
+      # A piano needs no other model by itself, but two recordings are compared by it.
+      sig { params(names: T::Array[String], piano: T::Boolean, install: T::Boolean).void }
+      def prepare(names, piano:, install:)
+        names.each { |one| Listening::Setup.new(install:).prepare(one, piano: piano && names.one?) }
+      end
+
       sig { params(name: String).void }
       def check_name(name)
         return if File.file?(name)
@@ -131,13 +136,6 @@ module Mertz
         return unless [*MIDI, *SCORES].include?(File.extname(name).downcase)
 
         raise Error, "Mertz gets only recordings from the web. Download #{name} and give it the file."
-      end
-
-      sig { params(beside: String, piano: T::Boolean).void }
-      def check_beside(beside, piano:)
-        raise Error, "--piano has no use for --beside" if piano
-
-        check_name(beside)
       end
 
       sig { params(bpm: T.nilable(Float)).void }
@@ -197,17 +195,28 @@ module Mertz
         adapted(reading, title: recording.title)
       end
 
-      # A recording of a piano and nothing else.
-      sig { params(name: String).returns(Source) }
-      def of_piano(name)
+      # A recording of a piano and nothing else. Another arrangement of the song says what is missing, and which of the
+      # notes are the tune.
+      sig { params(name: String, beside: T.nilable(String)).returns(Source) }
+      def of_piano(name, beside:)
         Listening::Piano::Files.new.prepare
         recording = Listening::Recording.load(name, rate: Listening::Piano::RATE)
         notes = Listening::Piano.new.call(recording.samples)
         raise Error, "#{name}: no piano heard" if notes.empty?
 
         loudness = Listening::Sections::Loudness.of(recording)
-        adapted(Listening::Sections::Performance.of(notes, loudness:), title: recording.title)
+        other = ear_of(Listening::Recording.load(beside)) if beside
+        if other
+          half = recording.halved
+          notes += Listening::Piano::Missed.new(ear_of(half), recording: half, beside: other).among(notes)
+        end
+
+        reading = Listening::Sections::Performance.of(notes, loudness:, beside: other)
+        adapted(reading, title: recording.title)
       end
+
+      sig { params(recording: Listening::Recording).returns(Listening::Sections::Ear) }
+      def ear_of(recording) = Listening::Sections::Ear.new(Listening::Recognizer.new.frames(recording))
 
       sig { params(reading: Listening::Sections::Reading, title: String).returns(Source) }
       def adapted(reading, title:)

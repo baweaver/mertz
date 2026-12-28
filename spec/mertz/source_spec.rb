@@ -46,11 +46,10 @@ module Mertz
         end
       end
 
-      it "asks for a second recording that is there, and for none with a piano" do
+      it "asks for a second recording that is there" do
         expect { Source.open("a.mp3", sections: true, beside: "nosuch-file") }.to(
           raise_error(Error, /nosuch-file is not a file/)
         )
-        expect { Source.open("a.mp3", piano: true, beside: "a.mp3") }.to(raise_error(Error, /no use for --beside/))
       end
 
       it "says so if it hears no notes" do
@@ -86,6 +85,27 @@ module Mertz
         names = Listening::Sections::Loudness::NAMES
         expect(changes.map { |_, name| names.index(name) }.each_cons(2).map { |one, other| other <=> one }).to(eq([1]))
         expect(source.reading.grid.time_at(changes.last.first)).to(be_within(2.0).of(10.0))
+      end
+
+      # Only the models and the files are left out.
+      it "hears another recording beside a piano with the model for all others" do
+        random = Random.new(1)
+        tune = Array.new(60) { |at| [60 + random.rand(12), at * 0.3, at * 0.3 + 0.28] }
+        notes = tune.map { |pitch, start, stop|
+          Listening::Piano::Note.new(pitch:, start:, stop:, velocity: 80, begins: true, ends: true)
+        }
+        recording = Listening::Recording.new(title: "a", samples: Array.new(19 * 1_000, 0.1), rate: 1_000)
+        setup = double(prepare: nil)
+        recognizer = instance_double(Listening::Recognizer, frames: Listening.frames_of(tune, length: 19.0))
+        allow(Listening::Setup).to(receive(:new).and_return(setup))
+        allow(Listening::Piano::Files).to(receive(:new).and_return(double(prepare: nil)))
+        allow(Listening::Recording).to(receive(:load).and_return(recording))
+        allow(Listening::Piano).to(receive(:new).and_return(double(call: notes)))
+        allow(Listening::Recognizer).to(receive(:new).and_return(recognizer))
+        allow(Listening::Sections::Performance).to(receive(:of).and_call_original)
+        expect(Source.open("a.mp3", piano: true, beside: "a.mp3").song.notes.size).to(be >= 60)
+        expect(Listening::Sections::Performance).to(have_received(:of).with(notes, hash_including(beside: be_truthy)))
+        expect(setup).to(have_received(:prepare).with("a.mp3", piano: false).twice)
       end
     end
 

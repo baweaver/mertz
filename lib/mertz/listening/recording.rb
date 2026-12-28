@@ -34,6 +34,13 @@ module Mertz
       # Samples a second.
       const :rate, Integer, default: RATE
 
+      # The same with half as many samples a second.
+      sig { returns(Recording) }
+      def halved
+        pairs = samples.each_slice(2).map { |pair| pair.sum(0.0) / pair.size }
+        Recording.new(title:, samples: pairs, rate: rate / 2)
+      end
+
       class << self
         extend T::Sig
 

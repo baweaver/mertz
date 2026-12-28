@@ -28,9 +28,12 @@ module Mertz
         sig { params(song: Songs::Midi::Song).returns(Reading) }
         def self.read(song) = Reading.new(frames(played(song)), certain: true)
 
-        # The same for what was heard in a recording of a piano.
-        sig { params(notes: T::Array[Piano::Note], loudness: T.nilable(Loudness)).returns(Reading) }
-        def self.of(notes, loudness: nil)
+        # The same for what was heard in a recording of a piano. beside hears another arrangement of the song, which may
+        # hold the tune where a piano lets it fade.
+        sig do
+          params(notes: T::Array[Piano::Note], loudness: T.nilable(Loudness), beside: T.nilable(Ear)).returns(Reading)
+        end
+        def self.of(notes, loudness: nil, beside: nil)
           softest, loudest = notes.map(&:velocity).minmax
           range = [loudest.to_i - softest.to_i, 1].max
           keys = notes.map do |note|
@@ -38,7 +41,7 @@ module Mertz
             [note.start, note.stop, within(note.pitch) - Recognizer::LOWEST_PITCH, strength]
           end
 
-          Reading.new(frames(keys), loudness:, certain: true)
+          Reading.new(frames(keys), loudness:, beside:, certain: true)
         end
 
         sig { params(notes: T::Array[Played]).returns(T::Array[Frame]) }
@@ -65,7 +68,7 @@ module Mertz
           end
         end
 
-        # A piano is wider than what the ear listens to, so its lowest and highest notes move by octaves.
+        # A file may have notes that no piano has. They move by octaves.
         sig { params(pitch: Integer).returns(Integer) }
         def self.within(pitch)
           lowest, highest = Ear::PITCHES.minmax

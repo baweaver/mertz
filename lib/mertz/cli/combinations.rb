@@ -81,7 +81,6 @@ module Mertz
           %w[segments highlight],
           # These find the tempo and the meter of each section.
           *LISTENING.product(%w[bpm meter]),
-          %w[piano beside],
           %w[plan tune],
           %w[plan duet],
           # Only music that is played as it is written can have a capo, and with one there are no harmonics.

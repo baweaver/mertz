@@ -157,6 +157,12 @@ If there is a piano and nothing else, `--piano` hears it much better than `--sec
 mertz recording.mp3 --piano --odd
 ```
 
+With `--beside other.mp3`, another arrangement of the song says which notes are the tune: a piano lets every note fade, but strings and winds hold theirs. It can be in another key and at another speed. It also confirms the few notes that the piano model missed.
+
+```sh
+mertz piano.mp3 --piano --beside original.mp3
+```
+
 A MIDI file that somebody played in at a keyboard has no beats either, though it has every note. `mertz played.mid --sections` finds its beats, its barlines and its tune the same way.
 
 Since each section gets a tempo and a meter of its own, neither option can be combined with `--bpm` or `--meter`.

@@ -12,7 +12,7 @@ module Mertz
       class Ear
         extend T::Sig
 
-        PITCHES = NoteFinder::PITCHES
+        PITCHES = T.let(Recognizer::LOWEST_PITCH..108, T::Range[Integer])
         STEP = BeatFinder::STEP
 
         # A clear start and how loud it has to be.
@@ -127,6 +127,22 @@ module Mertz
         sig { params(row: Integer, least: Float).returns(Float) }
         def starting(row, least:)
           @onsets.sum(0.0) { |line| T.must(line[row]).then { |value| value > least ? value : 0.0 } }
+        end
+
+        # How strongly each note name starts in slices of so many seconds, one line for each name.
+        sig { params(slice: Float).returns(T::Array[T::Array[Float]]) }
+        def starting_names(slice)
+          slices = (0...size).group_by { |row| (row * STEP / slice).round }.values
+          lines = Array.new(OCTAVE) { Array.new(slices.size, 0.0) }
+          PITCHES.each do |pitch|
+            line = lines.fetch(pitch % OCTAVE)
+            slices.each_with_index do |rows, at|
+              loudest = (row_of(@onsets, pitch)[rows.fetch(0)..rows.fetch(-1)] || []).max || 0.0
+              line[at] = loudest if loudest >= NOISE && loudest > line.fetch(at)
+            end
+          end
+
+          lines
         end
 
         # How much each note name sounds, adding up to a length of 1. After the last frame nothing does.

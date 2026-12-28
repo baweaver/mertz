@@ -5,38 +5,64 @@ module Mertz
   module Listening
     module Checking
       # Another recording of the same song, at its own speed and in its own key, which can confirm
-      # what was heard in the first.
+      # what was heard in the first, and say what it holds.
       class Second
         extend T::Sig
 
         # Frames in which a run may be early or late, how far on it is looked for at a time, and
         # how long it may take.
-        LOOSE = 25
+        LOOSE = 15
         STRIDE = 5
         EARLY = 8
         LONGEST = 45
 
-        # Frames on each side of a note when finding the key, and how clear a note is for that.
-        NEAR = 35
-        CLEAR = 0.5
+        # Another arrangement often has the tune one or two octaves lower than a piano does. The nearest is most likely.
+        LOWER = T.let({0 => 1.0, OCTAVE => 0.9, 2 * OCTAVE => 0.8}.freeze, T::Hash[Integer, Float])
 
-        # notes are those of the first recording, and grid says when they are.
-        sig { params(ear: Sections::Ear, notes: T::Array[Sections::Struck], grid: Timing::Grid).void }
-        def initialize(ear, notes:, grid:)
-          @path = T.let(Alignment.new(moments(notes, grid:), ear:), Alignment)
-          starts = Sections::Ear::PITCHES.flat_map { |pitch| ear.starts(pitch).map { |row| [pitch % OCTAVE, row] } }
-          @starts = T.let(
-            starts.group_by(&:first).transform_values { |same| same.map(&:last).sort },
-            T::Hash[Integer, T::Array[Integer]]
-          )
-          @shift = T.let(shift_for(notes.select { |note| note.onset > CLEAR }, grid:), Integer)
+        # How clearly a note has to start here.
+        CLEAR = 0.3
+
+        # Seconds that a note is listened to. A piano note says little about how long it is meant to be.
+        LISTENED = 0.4
+
+        # starts are the notes of the first recording, as seconds and pitches.
+        sig { params(ear: Sections::Ear, starts: T::Array[Alignment::Start]).void }
+        def initialize(ear, starts:)
+          @ear = ear
+          @path = T.let(Alignment.new(starts, ear:), Alignment)
         end
+
+        # Whether it is the same music at all. If not, it has nothing to say.
+        sig { returns(T::Boolean) }
+        def sure? = @path.sure?
 
         # Whether the same notes follow each other as quickly in the same place.
         sig { params(run: Sections::Run).returns(T::Boolean) }
         def run?(run)
-          middle = (@path.time_of(run.fetch(0).first) / Sections::Ear::STEP).round
+          middle = @ear.row_at(@path.time_of(run.fetch(0).first))
           (-LOOSE..LOOSE).step(STRIDE).any? { |by| follows?(run, from: middle + by) }
+        end
+
+        # How much of a note sounds here on average, from a second of the first recording on.
+        sig { params(pitch: Integer, from: Float).returns(Float) }
+        def held(pitch, from:)
+          first = @path.time_of(from)
+          rows = @ear.row_at(first)..@ear.row_at(first + LISTENED)
+          LOWER
+            .map { |by, much|
+              one = pitch + @path.up - by
+              Sections::Ear::PITCHES.cover?(one) ? much * @ear.sound(one, rows:) : 0.0
+            }
+            .max
+            .to_f
+        end
+
+        # Whether a note starts here too, at a second of the first recording, there or an octave away.
+        sig { params(pitch: Integer, at: Float).returns(T::Boolean) }
+        def starts?(pitch, at:)
+          row = @ear.row_at(@path.time_of(at))
+          places = [0, OCTAVE, -OCTAVE].map { |by| pitch + @path.up + by }
+          places.any? { |one| Sections::Ear::PITCHES.cover?(one) && @ear.struck(one, row:) > CLEAR }
         end
 
         private
@@ -52,32 +78,21 @@ module Mertz
         end
 
         # The next time that a note starts, in any octave.
-        sig { params(pitch: Integer, row: Integer, shift: Integer).returns(T.nilable(Integer)) }
-        def after(pitch, row:, shift: @shift)
-          @starts.fetch((pitch + shift) % OCTAVE, []).bsearch { |start| start >= row }
+        sig { params(pitch: Integer, row: Integer).returns(T.nilable(Integer)) }
+        def after(pitch, row:)
+          starts.fetch((pitch + @path.up) % OCTAVE, []).bsearch { |start| start >= row }
         end
 
-        # Semitones from the first recording to this one.
-        sig { params(notes: T::Array[Sections::Struck], grid: Timing::Grid).returns(Integer) }
-        def shift_for(notes, grid:)
-          rows = notes.map { |note| [note.pitch, (@path.time_of(grid.time_of(note.at)) / Sections::Ear::STEP).round] }
-          found = (0...OCTAVE).max_by { |shift|
-            rows.count { |pitch, row|
-              start = after(pitch, row: row - NEAR, shift:)
-              start && start <= row + NEAR
-            }
-          }
-          T.must(found)
-        end
-
-        # What an alignment looks at, which is only when notes sound.
-        sig { params(notes: T::Array[Sections::Struck], grid: Timing::Grid).returns(Judging::Oddities::Moments) }
-        def moments(notes, grid:)
-          measure = T.must(Songs::Measure.count([], finish: 1).first)
-          notes.group_by(&:at).sort.map do |at, together|
-            struck = together.map { |note| Judging::Oddities::Note.new(pitch: note.pitch, stop: 1, tune: false) }
-            Judging::Oddities::Moment.new(tick: 0, seconds: grid.time_of(at), measure:, notes: struck)
-          end
+        # Where each note name starts.
+        sig { returns(T::Hash[Integer, T::Array[Integer]]) }
+        def starts
+          @starts ||= T.let(
+            Sections::Ear::PITCHES
+              .flat_map { |pitch| @ear.starts(pitch).map { |row| [pitch % OCTAVE, row] } }
+              .group_by(&:first)
+              .transform_values { |same| same.map(&:last).sort },
+            T.nilable(T::Hash[Integer, T::Array[Integer]])
+          )
         end
       end
     end

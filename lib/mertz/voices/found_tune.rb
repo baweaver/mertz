@@ -81,14 +81,15 @@ module Mertz
 
       # What each note is worth for where it lies. spans are in order of time.
       # Where a broken chord runs on over them, one of them has to be the tune.
-      sig { params(spans: T::Array[Span], over: T::Set[Strike]).returns(T::Array[Float]) }
-      def self.worth(spans, over: Set.new)
+      # octave_up is what an octave above the middle is worth.
+      sig { params(spans: T::Array[Span], over: T::Set[Strike], octave_up: Float).returns(T::Array[Float]) }
+      def self.worth(spans, over: Set.new, octave_up: OCTAVE_UP)
         running = over.map(&:first).uniq.sort
         around = Common::Surroundings.along(spans, at: spans.map(&:first), within: NEAR) { true }
         around.ask do |span, near, index|
           middle = [index, *near].sum(0.0) { |other| T.must(spans[other]).last } / (near.size + 1)
           under = running.bsearch { |tick| tick >= span.first }&.then { |tick| tick < span.first + BEAT }
-          EAGER + (under ? ALONE : 0.0) + (top?(spans, index) ? TOP : 0.0) + OCTAVE_UP * (span.last - middle) / OCTAVE
+          EAGER + (under ? ALONE : 0.0) + (top?(spans, index) ? TOP : 0.0) + octave_up * (span.last - middle) / OCTAVE
         end
       end
 

@@ -189,10 +189,13 @@ module Mertz
       sig { params(on: Switches).void }
       def recording_options(on)
         kinds_of_recording(on)
-        on.on("--beside RECORDING", "another recording of the same song, to confirm flourishes") { |name|
-          @options.sections = true
-          @options.beside = name
-        }
+        on
+          .on("--beside RECORDING", "another recording of the same song, to find the tune and confirm flourishes") { |
+              name
+            |
+            @options.sections = true
+            @options.beside = name
+          }
       end
 
       # More than one tab at once.

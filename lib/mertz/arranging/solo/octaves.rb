@@ -333,9 +333,12 @@ module Mertz
           !first.nil? && first < to
         end
 
-        # Whether a broken chord over the tune starts there, or has just stopped.
+        # Whether a measure begins there with a broken chord over the tune, and the one before had none, or the other way
+        # around. Within a measure the tune goes on.
         sig { params(tick: Integer).returns(T::Boolean) }
         def new_texture?(tick)
+          return false unless Songs::Measure.at(@measures, tick:).start == tick
+
           before, after = [tick - BAR, tick].map { |from| over_in?(from, from + BAR) }
           before != after
         end

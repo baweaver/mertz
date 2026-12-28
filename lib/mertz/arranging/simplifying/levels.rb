@@ -69,8 +69,8 @@ module Mertz
           @main ||= T.let(
             begin
               found = main?(@full) && !high? ? @full : main_of([*(@full unless high?), *easier])
-              grade = WithinGrade.new(@full, most: @most) { |ceiling, on_beats|
-                simplified(ceiling, highlights: @highlights, on_beats:, beginner: false)
+              grade = WithinGrade.new(@full, most: @most) { |ceiling, on_beats, least|
+                simplified(ceiling, highlights: @highlights, on_beats:, least:, beginner: false)
               }
               grade.within?(found) ? found : grade.call || found
             end,
@@ -124,13 +124,14 @@ module Mertz
             ceiling: Numeric,
             highlights: T::Array[T::Range[Integer]],
             on_beats: T::Boolean,
+            least: Integer,
             beginner: T::Boolean
           )
             .returns(Tabs::Tab)
         }
-        def simplified(ceiling, highlights:, on_beats: false, beginner: ceiling.to_f < Allowance::FREE)
+        def simplified(ceiling, highlights:, on_beats: false, least: 0, beginner: ceiling.to_f < Allowance::FREE)
           keep_height = @keep_height || (@placed && !beginner)
-          Simplifier.new(@full, ceiling:, highlights:, keep_height:, on_beats:, notebook: @notebook).call
+          Simplifier.new(@full, ceiling:, highlights:, keep_height:, on_beats:, least:, notebook: @notebook).call
         end
 
         # The fullest that is easy enough, or else the easiest that keeps the tune, or the one that

@@ -32,7 +32,8 @@ module Mertz
         # ceiling is on the scale of Grade#level, from 1 to 10. highlights are the numbers of
         # measures that may be harder. With keep_height the tune stays in the octave it is in, for
         # when it was put there on purpose. With
-        # on_beats what accompanies the tune only plays on the beats. notebook is for whoever simplifies the same tab again.
+        # on_beats what accompanies the tune only plays on the beats. least is what every measure sheds, as a step of
+        # Shedding. notebook is for whoever simplifies the same tab again.
         sig do
           params(
             tab: Tabs::Tab,
@@ -40,15 +41,24 @@ module Mertz
             highlights: T::Array[T::Range[Integer]],
             keep_height: T::Boolean,
             on_beats: T::Boolean,
+            least: Integer,
             notebook: Notebook
           )
             .void
         end
-        def initialize(tab, ceiling:, highlights: [], keep_height: false, on_beats: false, notebook: Notebook.new(tab))
+        def initialize(
+          tab,
+          ceiling:,
+          highlights: [],
+          keep_height: false,
+          on_beats: false,
+          least: 0,
+          notebook: Notebook.new(tab)
+        )
           @tab = tab
           @notebook = notebook
           @allowance = T.let(Allowance.new(tab, ceiling:, highlights:, notebook:), Allowance)
-          @shedding = T.let(Shedding.new(tab, allowance: @allowance, keep_height:, on_beats:), Shedding)
+          @shedding = T.let(Shedding.new(tab, allowance: @allowance, keep_height:, on_beats:, least:), Shedding)
           @ceiling = T.let(ceiling.to_f, Float)
         end
 
@@ -58,10 +68,10 @@ module Mertz
           @shedding.restore
           return @tab if fine?(@tab)
 
-          best = shed(down: 0)
+          best = even(shed(down: 0), down: 0)
           return best if @allowance.under?(best) || !@shedding.room_below?
 
-          lower = shed(down: OCTAVE)
+          lower = even(shed(down: OCTAVE), down: OCTAVE)
           strain(lower) < strain(best) ? lower : best
         end
 
@@ -120,6 +130,10 @@ module Mertz
 
           tab
         end
+
+        # Without what is left of figures that mostly went, so that nothing limps.
+        sig { params(tab: Tabs::Tab, down: Integer).returns(Tabs::Tab) }
+        def even(tab, down:) = @shedding.even(tab.steps.to_set(&:tick)) ? solve(down:) : tab
 
         # Takes weight off the chords that the hand has to jump to, until none is too heavy.
         sig { params(tab: Tabs::Tab, down: Integer).returns(Tabs::Tab) }

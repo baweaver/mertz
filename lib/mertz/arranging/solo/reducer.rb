@@ -108,15 +108,16 @@ module Mertz
 
         sig { params(attempt: Attempt).returns(Tabs::Tab) }
         def fullest(attempt)
-          tabs = T.let([], T::Array[Tabs::Tab])
+          tabs = T.let([], T::Array[[Tabs::Tab, Integer, Float]])
           @fullness.each do |most, worth|
             tab = attempt.tab(most:, worth:)
-            return tab if tab.grade.strain <= @most
+            return attempt.even(tab, most:, worth:) if tab.grade.strain <= @most
 
-            tabs << tab
+            tabs << [tab, most, worth]
           end
 
-          T.must(tabs.min_by { |tab| tab.grade.strain })
+          tab, most, worth = T.must(tabs.min_by { |tab, _, _| tab.grade.strain })
+          attempt.even(tab, most:, worth:)
         end
 
         # The shortest way from the song's home note to another.

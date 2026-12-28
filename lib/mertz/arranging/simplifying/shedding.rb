@@ -17,6 +17,9 @@ module Mertz
           const :role, Symbol
         end
 
+        # The tune, the other half of its figure, and what goes on over it, which is heard as well as it is.
+        TUNE = T.let(%i[tune figure over].freeze, T::Array[Symbol])
+
         # What each step sheds, and all of those before it. A voice between the tune and the bass thins out
         # with the bass.
         DOUBLINGS = 1
@@ -81,9 +84,14 @@ module Mertz
         SILENT = 2
 
         # With keep_height the tune stays in the octave it is in. With on_beats what
-        # accompanies it only plays on the beats, all through the piece.
-        sig { params(tab: Tabs::Tab, allowance: Allowance, keep_height: T::Boolean, on_beats: T::Boolean).void }
-        def initialize(tab, allowance:, keep_height:, on_beats: false)
+        # accompanies it only plays on the beats, all through the piece. least is what every measure sheds, however
+        # easy it is.
+        sig {
+          params(tab: Tabs::Tab, allowance: Allowance, keep_height: T::Boolean, on_beats: T::Boolean, least: Integer)
+            .void
+        }
+        def initialize(tab, allowance:, keep_height:, on_beats: false, least: 0)
+          @least = least
           @on_beats = on_beats
           @tab = tab
           @allowance = allowance
@@ -95,6 +103,8 @@ module Mertz
           @levels = T.let({}, T::Hash[Songs::Measure, Integer])
           @landings = T.let(Set.new, T::Set[Integer])
           @calmed = T.let({}, T::Hash[Integer, Integer])
+          @stray = T.let(Set.new, T::Set[Integer])
+          @gait = T.let(gait, Voices::Gait)
         end
 
         # Everything that stays, with the tune down by some semitones where the music isn't a highlight.
@@ -115,10 +125,11 @@ module Mertz
           @levels.clear
           @landings.clear
           @calmed.clear
+          @stray.clear
         end
 
         sig { params(measure: Songs::Measure).returns(Integer) }
-        def level_of(measure) = @levels.fetch(measure, 0)
+        def level_of(measure) = [@levels.fetch(measure, 0), @least].max
 
         # Whether less is struck in a measure than it has beats.
         sig { params(measure: Songs::Measure).returns(T::Boolean) }
@@ -131,6 +142,15 @@ module Mertz
         sig { params(ticks: T::Array[Integer]).returns(T::Boolean) }
         def calm(ticks)
           ticks.count { |tick| calmed?(tick) }.positive?
+        end
+
+        # Takes out what is left of figures that are mostly gone. left are the moments that something stayed of. False
+        # if they are even already, or nobody knows what the tune is.
+        sig { params(left: T::Set[Integer]).returns(T::Boolean) }
+        def even(left)
+          return false if @tab.markings.lead.empty?
+
+          !@stray.merge(found = @gait.stray(left)).nil? && found.any?
         end
 
         # Whether no chord is crowded as it is, and no phrase is too high.
@@ -152,6 +172,9 @@ module Mertz
 
         private
 
+        sig { returns(Voices::Gait) }
+        def gait = Voices::Gait.new(@tab.steps.map(&:tick), tune: @lead.keys.to_set, measures: @tab.measures)
+
         sig { params(tick: Integer).returns(T::Boolean) }
         def calmed?(tick)
           before = parts.keys.select { |other| other < tick && @calmed[other] != SILENT }.max
@@ -172,7 +195,7 @@ module Mertz
         # by octaves too, or goes. So does what would end up under the bass.
         sig { params(notes: T::Array[Part], down: Integer).returns(T::Array[Part]) }
         def beneath(notes, down:)
-          tune, others = notes.partition { |note| %i[tune figure].include?(note.role) }
+          tune, others = notes.partition { |note| TUNE.include?(note.role) }
           return notes if tune.empty?
 
           tune = tune.map { |note| note.with(pitch: note.pitch - down) }
@@ -196,16 +219,22 @@ module Mertz
 
         sig { params(step: Guitar::Step).returns(T::Array[Part]) }
         def parts_of(step)
-          tune = @lead[step.tick]
           low = step.ends.keys.min
           first = @tab.measure_at(step.tick).start == step.tick
           step.ends.map do |pitch, stop|
             bass = pitch == low && (pitch < BASS_BELOW || first)
-            role = pitch == tune ? :tune : bass ? :bass : :inner
-            role = :figure if role != :tune && @tab.markings.figure.include?([step.tick, pitch])
-            role = :line if role == :inner && @lines.include?([step.tick, pitch])
-            Part.new(start: step.tick, stop:, pitch:, role:)
+            Part.new(start: step.tick, stop:, pitch:, role: role_of([step.tick, pitch], bass:))
           end
+        end
+
+        # bass says whether it is at the bottom, and low.
+        sig { params(strike: Strike, bass: T::Boolean).returns(Symbol) }
+        def role_of(strike, bass:)
+          return :tune if @lead[strike.first] == strike.last
+
+          marked = {over: @tab.markings.over, figure: @tab.markings.figure}
+          role, = marked.find { |_, strikes| strikes.include?(strike) }
+          role || (bass ? :bass : @lines.include?(strike) ? :line : :inner)
         end
 
         # When nobody says where the tune is: the highest note on each beat.
@@ -218,10 +247,12 @@ module Mertz
           end
         end
 
-        # The tune with its figure, the bass, the voices between them, and the rest.
+        # The tune with its figure, the bass, the voices between them, and the rest. Where all that accompanies a tune only
+        # plays on the beats, what is over it does too.
         sig { params(notes: T::Array[Part]).returns(T::Array[T::Array[Part]]) }
         def by_role(notes)
-          [%i[tune figure], %i[bass], %i[line], %i[inner]].map { |roles|
+          top = @on_beats ? TUNE - [:over] : TUNE
+          [top, %i[bass], [:line, *(TUNE - top)], %i[inner]].map { |roles|
             notes.select { |note| roles.include?(note.role) }
           }
         end
@@ -240,8 +271,48 @@ module Mertz
         def keep(notes, tick:)
           return [] if @calmed[tick] == SILENT
 
-          kept = kept_at(notes, tick:)
+          kept = under_tune(kept_at(notes, tick:).then { |some| some.empty? ? pulse(notes, tick:) : some }, tick:)
+          return kept.select { |note| TUNE.include?(note.role) } if @stray.include?(tick)
+
           @calmed[tick] == BARE ? bare(kept) : kept
+        end
+
+        # A chord thins out to one note before its moment goes, since a running accompaniment is known by its rhythm. Under
+        # a note that the tune only holds it always stays: it is all that moves. An accompaniment on the beats has a
+        # rhythm of its own.
+        sig { params(notes: T::Array[Part], tick: Integer).returns(T::Array[Part]) }
+        def pulse(notes, tick:)
+          return [] if @on_beats
+
+          stays = @gait.held?(tick) || level_of(@allowance.measure_of(tick)) < BASS_OFF_BEAT
+          stays && notes.none? { |note| TUNE.include?(note.role) } ? notes.max_by(1, &:pitch) : []
+        end
+
+        # Where a phrase came down, what lay under its tune comes down too, or goes if it would lie under the bass.
+        sig { params(notes: T::Array[Part], tick: Integer).returns(T::Array[Part]) }
+        def under_tune(notes, tick:)
+          return notes unless comes_down?(@height.phrase_of(@allowance.measure_of(tick)))
+
+          top = sounding(tick, roles: TUNE)&.then { |note| note.pitch - OCTAVE } or return notes
+          ground = sounding(tick, roles: %i[bass])&.pitch || T.must(@tab.tuning.first) - 1
+          notes.filter_map do |note|
+            next note if TUNE.include?(note.role) || note.pitch < top
+
+            low = note.with(pitch: note.pitch - OCTAVE)
+            low if low.pitch > ground
+          end
+        end
+
+        # The last note with one of these roles that was struck by then, in its measure or the one before.
+        sig { params(tick: Integer, roles: T::Array[Symbol]).returns(T.nilable(Part)) }
+        def sounding(tick, roles:)
+          @struck ||= T.let(
+            [TUNE, %i[bass]].to_h { |some| [some, parts.values.flatten.select { |note| some.include?(note.role) }] },
+            T.nilable(T::Hash[T::Array[Symbol], T::Array[Part]])
+          )
+          line = @struck.fetch(roles)
+          index = line.bsearch_index { |note| note.start > tick } || line.size
+          line[index - 1] if index.positive? && tick - line.fetch(index - 1).start < BAR
         end
 
         # The tune and what costs no finger.
@@ -276,7 +347,7 @@ module Mertz
         def light(notes, measure:)
           most = @allowance.up_to(Allowance::LANDING, measure:)
           open, fretted = notes.partition { |note| @tab.tuning.include?(note.pitch) }
-          order = %i[tune bass figure line inner]
+          order = %i[tune bass figure over line inner]
           open + fretted.sort_by { |note| T.must(order.index(note.role)) }.first(most)
         end
 
@@ -294,10 +365,13 @@ module Mertz
         # so that its shape stays and the tune only changes octave where it breathes.
         sig { params(notes: T::Array[Part], phrase: T::Array[Songs::Measure]).returns(T::Array[Part]) }
         def lowered(notes, phrase:)
-          return notes if @keep_height || !@height.comes_down?(phrase, limit: frets_for(phrase))
+          return notes unless comes_down?(phrase)
 
           notes.map { |note| note.with(pitch: note.pitch - OCTAVE) }
         end
+
+        sig { params(phrase: T::Array[Songs::Measure]).returns(T::Boolean) }
+        def comes_down?(phrase) = !@keep_height && @height.comes_down?(phrase, limit: frets_for(phrase))
 
         # How high a phrase may go.
         sig { params(phrase: T::Array[Songs::Measure]).returns(Integer) }

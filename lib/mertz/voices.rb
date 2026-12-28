@@ -15,6 +15,7 @@ module Mertz
   #   Phrases     the phrases of a tab, as measures
   #   Flow        whether every voice of a tab sings on
   #   Steadiness  whether notes that belong together stay in one octave
+  #   Gait        whether an accompaniment that lost notes still walks evenly
   #   Pedals      a note that comes between all the others
   #   Drones      notes that an accompaniment strikes over and over
   #   Rolls       chords that a file writes out as two
@@ -30,6 +31,7 @@ require_relative "voices/refrain"
 require_relative "voices/inner_lines"
 require_relative "voices/flow"
 require_relative "voices/steadiness"
+require_relative "voices/gait"
 require_relative "voices/drones"
 require_relative "voices/pedals"
 require_relative "voices/broken_chords"

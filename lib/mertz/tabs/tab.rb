@@ -25,6 +25,9 @@ module Mertz
 
       # Notes that belong to the figure of the tune, and go when it goes.
       const :figure, T::Set[Strike], factory: -> { Set.new }
+
+      # What goes on high over the tune.
+      const :over, T::Set[Strike], factory: -> { Set.new }
       const :harmonics, T::Set[Strike], factory: -> { Set.new }
 
       # The fingers that play tremolo.
@@ -33,7 +36,7 @@ module Mertz
       # The same with some of it replaced.
       sig { params(lead: T::Hash[Integer, Integer], harmonics: T::Set[Strike], tremolo: String).returns(Markings) }
       def but(lead: self.lead(), harmonics: self.harmonics(), tremolo: self.tremolo())
-        Markings.new(lead:, cues:, lines:, figure:, harmonics:, tremolo:)
+        Markings.new(lead:, cues:, lines:, figure:, over:, harmonics:, tremolo:)
       end
     end
 

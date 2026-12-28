@@ -2,12 +2,14 @@
 
 ## Unreleased
 
-- A long, busy piece is arranged at least twice as fast.
-- A note of the tune never goes because a hand can't reach it together with two others.
 - Arranged music rings. An accompanying note sounds on, as under the pedal of a piano, until its string, its finger or the hand is needed elsewhere, a note one or two half steps away is struck, or the measure ends. It gets no harder to play. Only broken chords and measures on one harmony do that, and short notes and walking basses stay dry.
-- What is written above a tune stays above it, up to the twelfth fret, such as bells that go on over it or begin before it.
+- What is written high above a tune stays above it, such as bells or a broken chord that go on over it or begin before it. It keeps one octave for as long as it has room there, with both notes of a pair, and goes no higher than the fifteenth fret. It only goes when the accompaniment can't do more than play on the beats.
+- A piece that is past Grade 8 loses notes from its chords before it loses the running notes between the beats.
+- A note of the tune never goes because a hand can't reach it together with two others.
+- A long, busy piece is arranged at least twice as fast.
 - A tune no longer goes down an octave to suit the basses of a key, and one that came down for a high passage goes up again after it.
 - Arranged music has its bass more often where a measure begins, as low as it was written if a hand gets to it. No note of the accompaniment goes under it any more and turns the chord over. A song in D gets the sixth string in D when that brings back its low notes, since a key and tuning are now chosen by the basses too. When a piece is made easier, a chord that lasts keeps its third longer, and the last chord keeps it for good.
+- An accompaniment walks evenly. A figure keeps its order from low to high, stays where it was written if it can, and never lies under its bass. A chord thins out to one note before its moment goes. Where a figure can't be whole, it gives up the same places in the beat for a few measures at a time.
 - A song that was read with `--sections` or `--piano` keeps its tempo to the end. The last measure used to be played faster, sometimes four times as fast.
 - `--sections` hears the notes that a recording starts with, and reads one that is cut off in the middle.
 - `--sections` and `--piano` refuse `--bpm` and `--meter`, and `--piano` refuses `--beside`. They used to ignore them.

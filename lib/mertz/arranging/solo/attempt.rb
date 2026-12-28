@@ -82,6 +82,17 @@ module Mertz
         sig { returns(T::Array[Songs::Measure]) }
         def measures = @piece.measures
 
+        # The same without what is left of figures that mostly went, so that nothing limps. The bass stays. A
+        # tune that has a figure of its own is left alone.
+        sig { params(tab: Tabs::Tab, most: Integer, worth: Float).returns(Tabs::Tab) }
+        def even(tab, most:, worth:)
+          gait = Voices::Gait.new([*@tune, *@piece.played].map(&:start), tune: @tune.to_set(&:start), measures:)
+          return tab if @support.figure.any?
+
+          stray = gait.stray(tab.steps.to_set(&:tick))
+          stray.empty? ? tab : tab(most:, worth:, without: stray)
+        end
+
         # One guitar of a duet. The notes all stay, and extra are there if the hand has room.
         sig { params(notes: Line, lead: Line, extra: Line, name: String).returns(Tabs::Tab) }
         def part(notes, lead:, extra:, name:)
@@ -117,25 +128,37 @@ module Mertz
           @tune.sum { |note| note.pitch * note.length }.fdiv(@tune.sum(&:length))
         end
 
-        # most is how many notes go between at once, and worth is from 1 down.
-        sig { params(most: Integer, worth: Float).returns(Tabs::Tab) }
-        def tab(most:, worth:)
+        # most is how many notes go between at once, and worth is from 1 down. without are ticks where none do.
+        sig { params(most: Integer, worth: Float, without: T::Set[Integer]).returns(Tabs::Tab) }
+        def tab(most:, worth:, without: Set.new)
           lead = @tune.to_h { |note| [note.start, note.pitch] }
+          inner = @support.inner(most:).map(&:first).reject { |note| without.include?(note.start) }
           Converter
             .new(
-              song_with([*@tune, *@support.bass, *@support.inner(most:).map(&:first)]),
+              song_with([*@tune, *@support.bass, *inner]),
               title: @piece.title,
               octaves: false
             )
             .tab(
               tuning: @tuning,
               constraints: constraints(lead.to_a.to_set, soft: prices(most:, worth:)),
-              markings: Tabs::Markings.new(lead:, cues: @piece.song.cues, lines: lines(most:), figure: @support.figure)
+              markings: markings(lead:, most:)
             )
             .transposed(by: @shift)
         end
 
         private
+
+        sig { params(lead: T::Hash[Integer, Integer], most: Integer).returns(Tabs::Markings) }
+        def markings(lead:, most:)
+          Tabs::Markings.new(
+            lead:,
+            cues: @piece.song.cues,
+            lines: lines(most:),
+            figure: @support.figure,
+            over: @support.bells
+          )
+        end
 
         # What has to stay, and what may go at a price.
         sig { params(sung: T::Set[Strike], soft: T::Hash[Strike, Integer]).returns(Guitar::Constraints) }
@@ -177,7 +200,7 @@ module Mertz
               shift: @shift,
               lowest: @lowest,
               character: @piece.character,
-              over: @piece.voices.over - @piece.voices.bells
+              over: @piece.voices.over
             )
             .changes
           found.map { |tick, octave| [tick, octave - down] }
@@ -185,21 +208,29 @@ module Mertz
 
         sig { returns(Support) }
         def supported
-          played = moved(@piece.played)
-          homes = @piece.played.map { |note| octave_at(note.start) }
+          reach = Reach.new(@tuning)
           Support.new(
             @tune,
-            played:,
+            played: moved(@piece.played),
             measures: @piece.measures,
             shift: @shift,
             lowest: @lowest,
-            reach: Reach.new(@tuning),
-            homes:,
+            reach:,
+            homes: @piece.played.map { |note| octave_at(note.start) },
             figure: @piece.song.figure,
             over: @piece.voices.over,
+            bells: bells(reach:),
             still: @piece.voices.still,
             lines: @piece.lines.map { |line| line.map { |start, stop, pitch| [start, stop, pitch + @shift] } }
           )
+        end
+
+        # Bells as they were written => how many octaves up each goes, or nil if it has no room.
+        sig { params(reach: Reach).returns(T::Hash[Strike, T.nilable(Integer)]) }
+        def bells(reach:)
+          notes = @piece.played.select { |note| @piece.voices.bells.include?([note.start, note.pitch]) }
+          octaves = Bells.new(notes.map { |note| note.up(@shift) }, tune: @tune, measures:, reach:).octaves
+          octaves.transform_keys { |start, pitch| [start, pitch - @shift] }
         end
 
         sig { params(line: Line).returns(Line) }

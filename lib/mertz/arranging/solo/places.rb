@@ -24,6 +24,11 @@ module Mertz
         # In ticks: notes this near to each other are one figure, and should go up where it went up.
         FIGURE = BEAT
 
+        # In ticks and semitones: the next note of a figure belongs to it, though it leaps. Without that a broken
+        # chord fell apart into those of its notes that lay close, and half as many figures again went in zigzag.
+        NEXT = T.let(BEAT / 2, Integer)
+        LEAP = OCTAVE
+
         # What it costs a note to be in another octave than all those around it, and to be left out.
         APART = 60.0
         OUT = 30.0
@@ -45,7 +50,8 @@ module Mertz
           @choices = choices
           @around = T.let(
             Common::Surroundings.along(notes, at: notes.map(&:start), within: NEAR) { |one, other|
-              (one.pitch - other.pitch).abs <= CLOSE
+              near = (one.start - other.start).abs.between?(1, NEXT) ? LEAP : CLOSE
+              (one.pitch - other.pitch).abs <= near
             },
             Common::Surroundings[Sounding]
           )

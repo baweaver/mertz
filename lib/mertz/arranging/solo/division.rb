@@ -54,12 +54,6 @@ module Mertz
         # So many different notes in a measure under a held one are a line. Fewer are a chord that repeats.
         LINE = 3
 
-        # So many notes in a measure that lie at least so many semitones over a tune that somebody gave us go on above it,
-        # as bells do. Before the tune comes in they are the ones from C5 up.
-        BELLS = 3
-        ABOVE = 3
-        HIGH = 72
-
         # In ticks: a triplet eighth. Anything as short is part of a figure.
         QUICK = 16
 
@@ -99,18 +93,19 @@ module Mertz
         def over
           line = tune
           @song.over |
-            bells |
             still.select { |tick, pitch|
               after = line.bsearch_index { |note| note.start > tick } || line.size
               after.positive? && pitch > line.fetch(after - 1).pitch
             }
         end
 
-        # Where nobody has to look for the tune, what is written above it. The tune needs its room
-        # below like any other.
+        # Where nobody has to look for the tune, what goes on high above it.
         sig { returns(T::Set[Strike]) }
         def bells
-          @bells ||= T.let(@kind == :line ? found_bells : Set.new, T.nilable(T::Set[Strike]))
+          @bells ||= T.let(
+            @kind == :line ? Bells.in(@played, tune:, measures: @measures) : Set.new,
+            T.nilable(T::Set[Strike])
+          )
         end
 
         # What the other hands play where one hand has the tune under a top that only repeats.
@@ -127,17 +122,6 @@ module Mertz
         end
 
         private
-
-        sig { returns(T::Set[Strike]) }
-        def found_bells
-          line = tune
-          above = @played.select { |note|
-            after = line.bsearch_index { |sung| sung.start > note.start } || line.size
-            note.pitch >= (after.positive? ? line.fetch(after - 1).pitch + ABOVE : HIGH)
-          }
-          measures = above.group_by { |note| @measures.bsearch { |measure| measure.stop > note.start } }
-          measures.values.select { |notes| notes.size >= BELLS }.flatten.to_set { |note| [note.start, note.pitch] }
-        end
 
         # Every track that has notes.
         sig { returns(T::Array[Line]) }

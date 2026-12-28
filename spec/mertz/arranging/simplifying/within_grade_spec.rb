@@ -36,6 +36,20 @@ module Mertz
           expect(found).to(equal(even))
         end
 
+        it "leaves a little for what the finish adds" do
+          grade = described_class.new(full, most: 9.0) { full }
+          allow(Grading::Abrsm).to(receive(:estimate).and_return(8.4, 8.48))
+          expect([grade.within?(version(0, measures: 2)), grade.within?(version(1, measures: 2))]).to(eq([true, false]))
+        end
+
+        it "thins out every chord before it takes the running notes away" do
+          whole, thin, even = version(2), version(1, measures: 12), version(0, measures: 12)
+          make = -> (_, on_beats, least) { on_beats ? even : least == Shedding::DOUBLINGS ? thin : whole }
+          tab = described_class.new(whole, most: 9.0, &make)
+          allow(tab).to(receive_messages(same_piece?: true, holes?: false))
+          expect(tab.call).to(equal(thin))
+        end
+
         it "would rather be too hard than another piece" do
           bare = tab_of((0...160).map { |beat| [beat * BEAT, beat * BEAT + BEAT, 67 + beat % 5] })
           found = described_class.new(full, most: 5.0) { |ceiling, _| ceiling > 4.4 ? full : bare }.call

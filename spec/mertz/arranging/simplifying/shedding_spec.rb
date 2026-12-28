@@ -66,6 +66,76 @@ module Mertz
           expect(left_of([45, 48, 64], level: 0)[0]).to(eq([45, 64]))
         end
 
+        # Chords between the notes of a tune, which holds its last one.
+        def pulsing
+          chords = (0...8).flat_map { |at| [55, 59].map { |pitch| [at * BEAT + 24, at * BEAT + 48, pitch] } }
+          sung = [*0..3].map { |beat| [beat * BEAT, (beat + 1) * BEAT, 64] } +
+            [[BAR, 2 * BAR, 67], [2 * BAR, 3 * BAR, 64]]
+          song = blank_song.with(tracks: [(chords + sung).sort])
+          lead = sung.to_h { |start, _, pitch| [start, pitch] }
+          tab = Converter
+            .new(song, title: "x", octaves: false)
+            .tab(tuning: "standard", markings: Tabs::Markings.new(lead:))
+          described_class.new(tab, allowance: Allowance.new(tab, ceiling: 10, highlights: []), keep_height: true)
+        end
+
+        def between(level, tick:)
+          shedding = pulsing
+          shedding.instance_variable_get(:@tab).measures.each { |measure| shedding.levels[measure] = level }
+          shedding.call(down: 0).select { |note| note.start == tick }.map(&:pitch)
+        end
+
+        it "thins a chord out to one note before its moment goes" do
+          expect(between(described_class::INNER, tick: 24)).to(eq([59]))
+          expect(between(described_class::BASS_OFF_BEAT, tick: 24)).to(be_empty)
+        end
+
+        it "keeps what moves under a note that the tune holds" do
+          expect(between(described_class::LAST, tick: BAR + 72)).to(eq([59]))
+        end
+
+        it "brings what accompanies a phrase down with it, but not under the bass" do
+          notes = (0...8).flat_map { |beat|
+            [[45, 0], [81, 0], [76, 24]].map { |pitch, at| [beat * BEAT + at, beat * BEAT + 48, pitch] }
+          }
+          lead = (0...8).to_h { |beat| [beat * BEAT, 81] }
+          tab = Converter.new(blank_song.with(tracks: [notes.sort]), title: "x", octaves: false)
+          tab = tab.tab(tuning: "standard", markings: Tabs::Markings.new(lead:))
+          shedding = described_class.new(
+            tab,
+            allowance: Allowance.new(tab, ceiling: 4, highlights: []),
+            keep_height: false
+          )
+          expect(shedding.call(down: 0).map(&:pitch).uniq).to(contain_exactly(45, 69, 64))
+        end
+
+        # A bell between the beats over a held tune, at a step of shedding.
+        def bells(**options)
+          notes = [[0, BAR, 60], *Array.new(4) { |beat| [beat * BEAT + 24, beat * BEAT + 48, 72] }]
+          over = notes.drop(1).to_set { |start, _, pitch| [start, pitch] }
+          tab = Converter
+            .new(blank_song.with(tracks: [notes]), title: "x", octaves: false)
+            .tab(tuning: "standard", markings: Tabs::Markings.new(lead: {0 => 60}, over:))
+          allowance = Allowance.new(tab, ceiling: 10, highlights: [])
+          described_class.new(tab, allowance:, keep_height: true, **options).call(down: 0).count { |note|
+            note.pitch == 72
+          }
+        end
+
+        it "keeps what goes on over the tune, unless everything only plays on the beats" do
+          expect(bells(least: described_class::BASS_AFTER_FIRST)).to(eq(4))
+          expect(bells(on_beats: true)).to(eq(0))
+        end
+
+        it "takes out what is left of a figure" do
+          shedding = pulsing
+          whole = shedding.call(down: 0).to_set(&:start)
+          expect(shedding.even(whole)).to(be(false))
+
+          expect(shedding.even(whole - [24, 72])).to(be(true))
+          expect(whole - shedding.call(down: 0).map(&:start)).to(eq(Set[120, 168]))
+        end
+
         it "sheds the inner notes of that measure and then its bass, and never the tune" do
           first = tab.measures.first
           shedding.levels[first] = described_class::INNER

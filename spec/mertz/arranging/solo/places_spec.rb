@@ -25,6 +25,13 @@ module Mertz
           expect(found.compact).to(eq([0] * 15))
         end
 
+        it "keeps the next note of a figure with it, though it leaps" do
+          # C, G and E an octave higher, over and over. The highest could stay, and the others have to go up.
+          leaping = (0...12).map { |at| Sounding.new(start: at * 24, stop: at * 24 + 24, pitch: [36, 43, 52][at % 3]) }
+          choices = leaping.map { |note| note.pitch == 52 ? {0 => 0.0, 1 => 2.0} : {1 => 2.0} }
+          expect(described_class.new(leaping, choices:).call).to(eq([1] * 12))
+        end
+
         it "keeps such a note if it is told to" do
           found = places(keep: Set[6]) { |_, index| index == 6 ? {-1 => 2.0} : {0 => 0.0} }
           expect(found[6]).to(eq(-1))

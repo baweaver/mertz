@@ -29,6 +29,21 @@ module Mertz
           expect(changes(*theme, nil, *high, nil, *theme.first(4), nil, *high).map(&:last)).to(eq([0, -1, 0, -1]))
         end
 
+        it "doesn't change in the middle of a measure because a figure over it stops there" do
+          tune = (0...12).map { |at| [at * BEAT, (at + 1) * BEAT, [64, 67][at % 2]] }
+          over = (0..5 * BEAT).step(BEAT).map { |at| [at + 24, at + 48, 88] }
+          piece = Piece.of(blank_song.with(tracks: [tune, over]), title: "x", tune: :line)
+          octaves = described_class.new(
+            piece.voices,
+            measures: piece.measures,
+            shift: 0,
+            lowest: 40,
+            over: over.to_set { |start, _, pitch| [start, pitch] }
+          )
+          textures = piece.voices.tune.map(&:start).select { |tick| octaves.send(:new_texture?, tick) }
+          expect(textures).to(eq([0, 2 * BAR]))
+        end
+
         it "comes at a leap rather than between two notes that are a step apart" do
           low, high = [[52, 64, 60, 76]] * 4, [[88] * 4] * 4
           leap, step = [81, 78].map { |first| changes(*low, [first, 86, 88, 88], *high).map(&:first) }

@@ -95,12 +95,14 @@ RSpec.describe Corpus do
       end
     end
 
-    it "is no worse than before on a song as a solo" do
-      row = described_class.of_solo(piece(Corpus::SOLO))
-      expect(row.worse_than(baseline(row.name))).to(
-        be_empty,
-        "If this is intended, run rake corpus:accept"
-      )
+    Corpus::SOLOS.each_key do |name|
+      it "is no worse than before on #{name} as a solo" do
+        row = described_class.of_solo(piece(name))
+        expect(row.worse_than(baseline(row.name))).to(
+          be_empty,
+          "If this is intended, run rake corpus:accept"
+        )
+      end
     end
 
     it "notices a worse result" do

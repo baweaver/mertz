@@ -33,6 +33,12 @@ module Mertz
       # Seconds from one chord to the next, for both hands. In those pieces 95 in 100 have as much.
       CHORDS = 0.15
 
+      # Frets between one chord and the next, from the nearest finger to the nearest, that are too many for a sixteenth and for an
+      # eighth note. With more than UNHURRIED_JUMP seconds there is time for any of them.
+      SIXTEENTH = T.let(BEAT / 4, Integer)
+      JUMP_IN_SIXTEENTH = 3
+      JUMP_IN_EIGHTH = 4
+
       # What a move from one shape to another asks for: the places where a finger lands, and how many of them have to wait
       # for the last moment.
       class Move < T::Struct
@@ -52,6 +58,20 @@ module Mertz
 
         fingers = moves(from, to).fingers ||= moving(from, to, landing:)
         fingers.positive? && seconds < least(fingers, frets: fingers == landing.size ? frets : 0)
+      end
+
+      # The frets that lie between two chords, or less than nothing if they overlap.
+      sig { params(from: T::Array[Integer], to: T::Array[Integer]).returns(Integer).checked(:never) }
+      def self.gap(from:, to:)
+        [T.must(to.min) - T.must(from.max), T.must(from.min) - T.must(to.max)].max
+      end
+
+      # Whether no hand jumps over so many frets in that time.
+      sig { params(frets: Integer, ticks: Integer, seconds: Float).returns(T::Boolean).checked(:never) }
+      def self.too_far?(frets, ticks:, seconds:)
+        return false if ticks > EIGHTH || seconds > Hand::UNHURRIED_JUMP
+
+        frets > (ticks <= SIXTEENTH ? JUMP_IN_SIXTEENTH : JUMP_IN_EIGHTH)
       end
 
       # Ticks of the moments that the hands can't get to in time.

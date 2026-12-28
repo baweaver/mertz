@@ -12,7 +12,7 @@ Greensleaves, the Horetzky and the Sanz are stored an octave above where a guita
 
 [`scores/`](scores) has the engraved piano scores, from the same Mutopia pages and also marked Public Domain. Their measure counts and barlines are checked against the tabs by a test. Each score was typeset from the same source as its MIDI file, so it can't prove the MIDI right. The Satie and the Schumann play straight through, without the printed repeats, and the Satie therefore goes from its first ending into its second.
 
-`rake corpus:export` writes a text tab, a PDF and an MP3 of every piece to `tmp/exports`. *Ich grolle nicht* is exported as a solo that keeps the tune, as `--tune voice` makes it. The others are the plain reduction.
+`rake corpus:export` writes a text tab, a PDF and an MP3 of every piece to `tmp/exports`. *Ich grolle nicht* is exported as a solo that keeps the tune, as `--tune voice` makes it. The others are the plain reduction. `rake corpus` also measures Scriabin's étude as a solo, as `--tune found` makes it, because its left hand is always on the move.
 
 ## Graded pieces
 

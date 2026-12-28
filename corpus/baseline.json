@@ -232,5 +232,18 @@
     "hard": 0,
     "flagged": 2,
     "key_found": true
+  },
+  {
+    "name": "scriabin-etude-op2-no1 (solo)",
+    "difficulty": 6,
+    "top_kept": 81,
+    "bass_kept": 76,
+    "notes_kept": 70,
+    "left_out": 0,
+    "octaved": 0,
+    "impossible": 1,
+    "hard": 4,
+    "flagged": 14,
+    "key_found": false
   }
 ]

@@ -49,6 +49,37 @@ module Mertz
         expect(low.uniq.size).to(eq(1))
       end
 
+      # A line of eighth notes that the solver plays without a jump, at a tempo of 100.
+      def line(pitches)
+        notes = pitches.each_with_index.map { |pitch, at| [at * EIGHTH, (at + 1) * EIGHTH, pitch] }
+        song = blank_song.with(tracks: [notes], tempos: [[0.0, 100.0]])
+        Arranging::Converter.new(song, title: "x", octaves: false).tab(tuning: "standard", transpose: 0)
+      end
+
+      def jumps(tab)
+        Common::Neighbors.in(tab.steps.select { |step| step.shape.hand }).count { |one, other|
+          frets = Haste.gap(from: one.shape.frets, to: other.shape.frets)
+          Haste.too_far?(frets, ticks: other.tick - one.tick, seconds: 0.3)
+        }
+      end
+
+      it "makes no jump that is too far, where there was none" do
+        [[77, 72, 65, 59, 67, 64], [74, 69, 65, 57, 52, 52], [76, 71, 65, 72, 65, 71]].each do |pitches|
+          tab = line(pitches)
+          expect([tab, described_class.of(tab)].map { |one| jumps(one) }).to(eq([0, 0]))
+        end
+      end
+
+      it "ends a note when its string is struck again" do
+        # What rings on the third string has to stop for the next one there.
+        tab = fingered([0, [[3, 2, BEAT]]], [BEAT, [[3, 4, BEAT]]])
+        ringing = tab.steps.map { |step|
+          Step.new(tick: step.tick, ends: step.ends.transform_values { BAR }, shape: step.shape, cost: 0.0)
+        }
+        ends = described_class.of(tab.replaced(ringing), stay: true).steps.map { |step| step.ends.values }
+        expect(ends).to(eq([[BEAT], [BAR]]))
+      end
+
       it "changes no note" do
         moments = [0, [[1, 3, BEAT], [3, 0, BEAT]]], [BEAT, [[0, 3, BEAT], [4, 0, BEAT]]]
         expect(fingered(*moments).steps.map { |step| step.shape.pitches.sort }).to(eq([[48, 55], [43, 59]]))

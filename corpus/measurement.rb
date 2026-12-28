@@ -47,11 +47,11 @@ module Corpus
     class << self
       extend T::Sig
 
-      # Every piece as a tab, and one song as a solo.
+      # Every piece as a tab, and some as solos.
       sig { returns(T::Array[Measurement]) }
       def all
-        solo = T.must(PIECES.find { |piece| piece.name == SOLO })
-        PIECES.map { |piece| of_tab(piece) } << of_solo(solo)
+        solos = PIECES.select { |piece| SOLOS.key?(piece.name) }
+        PIECES.map { |piece| of_tab(piece) } + solos.map { |piece| of_solo(piece) }
       end
 
       sig { params(piece: Piece).returns(Measurement) }
@@ -66,10 +66,7 @@ module Corpus
       sig { params(piece: Piece).returns(Measurement) }
       def of_solo(piece)
         tab = piece.solo
-        # Bars 27 to 29 also have a lower line, for a singer who doesn't reach the upper one.
-        voice = T.must(Mertz::Songs::Midi.read(piece.midi).parts.first).group_by(&:first)
-        sung = voice.map { |start, notes| [start, T.must(notes.map(&:last).max) + piece.transpose] }
-        top_kept = percent(sung) { |tick, pitch| same_name?(pitch, among: [*tab.markings.lead[tick]]) }
+        top_kept = percent(sung(piece)) { |tick, pitch| same_name?(pitch, among: [*tab.markings.lead[tick]]) }
         measure(tab, piece:, name: "#{piece.name} (solo)", top_kept:)
       end
 
@@ -82,6 +79,16 @@ module Corpus
       end
 
       private
+
+      # The tune of a solo, transposed: the highest note at each moment, of the voice if there is one.
+      sig { params(piece: Piece).returns(T::Array[[Integer, Integer]]) }
+      def sung(piece)
+        return moments(piece).map { |tick, pitches| [tick, T.must(pitches.max)] } if SOLOS[piece.name] != :voice
+
+        # Bars 27 to 29 also have a lower line, for a singer who doesn't reach the upper one.
+        voice = T.must(Mertz::Songs::Midi.read(piece.midi).parts.first).group_by(&:first)
+        voice.map { |start, notes| [start, T.must(notes.map(&:last).max) + piece.transpose] }
+      end
 
       sig do
         params(

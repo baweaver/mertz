@@ -66,11 +66,6 @@ module Mertz
       MUCH_TRAVEL = 5
       BUSY = 14
 
-      # Jumps from fret to fret that can't be made in the time.
-      SIXTEENTH = T.let(BEAT / 4, Integer)
-      JUMP_IN_SIXTEENTH = 3
-      JUMP_IN_EIGHTH = 4
-
       # What Hand#grip calls a barre.
       HARD = 6
 
@@ -198,20 +193,11 @@ module Mertz
       sig { params(from: T::Array[Note], to: T::Array[Note]).returns(T.nilable(String)) }
       def jump(from, to:)
         start, stop = [from, to].map { |chord| T.must(chord.first).start }
-        gap = T.must(stop) - T.must(start)
-        return if gap > EIGHTH || seconds(T.must(start), T.must(stop)) > Guitar::Hand::UNHURRIED_JUMP
+        ticks = T.must(stop) - T.must(start)
+        frets = Guitar::Haste.gap(from: from.map(&:fret), to: to.map(&:fret))
+        return unless Guitar::Haste.too_far?(frets, ticks:, seconds: seconds(T.must(start), T.must(stop)))
 
-        before = from.map(&:fret)
-        after = to.map(&:fret)
-        frets = [
-          0,
-          T.must(after.min) - T.must(before.max),
-          T.must(before.min) - T.must(after.max)
-        ].max
-        quick = gap <= SIXTEENTH
-        if frets > (quick ? JUMP_IN_SIXTEENTH : JUMP_IN_EIGHTH)
-          "#{frets}-fret jump in #{quick ? "a 16th" : "an 8th"}"
-        end
+        "#{frets}-fret jump in #{ticks <= Guitar::Haste::SIXTEENTH ? "a 16th" : "an 8th"}"
       end
 
       sig { params(start: Integer, stop: Integer).returns(Float) }
@@ -289,7 +275,8 @@ module Mertz
 
         string = Guitar::STRINGS - element.elements["notations/technical/string"].text.to_i
         name = [voice, string, fret]
-        stop = start + length
+        # A string can go on for longer than its note is written, or not as long.
+        stop = start + length + element.attributes["release"].to_i
         tied = element.get_elements("tie").any? { |tie| tie.attributes["type"] == "stop" }
         before = held[name] if tied
         if before

@@ -23,6 +23,8 @@ Give `--tuning`, `--transpose`, `--pickup`, `--key` or `--bpm` to overrule it, a
 | `.mid` | The notes as the tab plays them |
 | `.wav`, `.mp3` | The tab played on a [synthesized string](https://en.wikipedia.org/wiki/Karplus%E2%80%93Strong_string_synthesis), dry and without a player's touch. MP3 needs [LAME](https://lame.sourceforge.io) or [FFmpeg](https://ffmpeg.org) |
 
+The text tab says how many notes of the original an arrangement keeps, and how many of those are in another octave.
+
 `-o -` prints the text tab instead, and `mertz -` reads a song from standard input.
 
 ## Plans

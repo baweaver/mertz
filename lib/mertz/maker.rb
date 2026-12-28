@@ -135,7 +135,7 @@ module Mertz
         parts = Teaching::Segments.new(Arranging::Simplifying::Levels.new(full, highlights: []).main).call
       end
 
-      parts.transform_values { |tab| finished(moved_like(full, tab)) }
+      parts.to_h { |numbers, tab| [numbers, finished(moved_like(full, tab), source: @source.excerpt(numbers))] }
     end
 
     # The music for two guitars. Each part is under the ceiling, or thinned like the main
@@ -152,8 +152,12 @@ module Mertz
 
     private
 
-    sig { params(tab: Tabs::Tab, easy: T::Boolean, arranged: T::Boolean).returns(Tabs::Tab) }
-    def finished(tab, easy: false, arranged: @arranged) = @finish.call(tab, easy:, arranged:)
+    # With what is left of the source in it, unless it is played as it is written.
+    sig { params(tab: Tabs::Tab, easy: T::Boolean, arranged: T::Boolean, source: Source).returns(Tabs::Tab) }
+    def finished(tab, easy: false, arranged: @arranged, source: @source)
+      tab = tab.compared(source.song) if arranged || tab.shed.positive?
+      @finish.call(tab, easy:, arranged:)
+    end
 
     # The tuning and the semitones that somebody asked for, if they did.
     sig { returns({tuning: T.nilable(String), transpose: T.nilable(Integer)}) }

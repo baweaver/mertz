@@ -4,7 +4,8 @@
 module Mertz
   module Arranging
     module Finishing
-      # The last touches to a tab: a steady fingering, an accompaniment that rings, and tremolo and harmonics if they are wanted.
+      # The last touches to a tab: a steady fingering, an accompaniment that rings, fingers that stay on what they
+      # hold, and tremolo and harmonics if they are wanted.
       class Finish < T::Struct
         extend T::Sig
 
@@ -17,6 +18,7 @@ module Mertz
         def call(tab, easy: false, arranged: false)
           tab = Steady.of(tab)
           tab = Ringing.of(tab) if arranged
+          tab = Guitar::Fingering.of(tab) if arranged
           pattern = tremolo
           tab = Tremolo.new(tab, pattern:).call if pattern && !easy
           harmonics ? Harmonics.new(tab).call : tab

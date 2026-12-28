@@ -1,0 +1,77 @@
+# typed: false
+# frozen_string_literal: true
+
+module Mertz
+  module Guitar
+    RSpec.describe Fingering do
+      # Moments as [tick, [[string, fret, length], ...]], one quarter note to a second. Returns the tab with new fingers.
+      def fingered(*moments, tune: {})
+        tuning = Fretboard.parse_tuning("standard")
+        notes = moments.flat_map { |tick, places|
+          places.map { |string, fret, length| [tick, tick + length, tuning[string] + fret] }
+        }
+        exact = moments.to_h { |tick, places| [tick, places.map { |string, fret, _| [string, fret] }] }
+        song = blank_song.with(tracks: [notes], tempos: [[0.0, 60.0]])
+        converter = Arranging::Converter.new(song, title: "x", octaves: false)
+        tab = converter.tab(tuning: "standard", constraints: Constraints.new(exact:))
+        described_class.of(tab.replaced(tab.steps, lead: tune), stay: true)
+      end
+
+      def fingers(tab) = tab.steps.map { |step| step.shape.fingers.values }
+
+      it "doesn't take a finger from a note that still sounds" do
+        tab = fingered([0, [[0, 3, BAR]]], [BEAT, [[3, 2, BEAT]]], [2 * BEAT, [[4, 3, BEAT]]])
+        expect(fingers(tab).flatten.uniq.size).to(eq(3))
+        expect(tab.steps.first.ends.values).to(eq([BAR]))
+      end
+
+      it "lets go of a note only when no hand can hold it" do
+        tab = fingered([0, [[0, 1, BAR]]], [BEAT, [[3, 9, BEAT]]])
+        expect(tab.steps.first.ends.values).to(eq([BEAT]))
+      end
+
+      it "keeps the tune rather than what lies under it" do
+        far = [[0, [[5, 9, BAR], [1, 9, BAR]]], [BEAT, [[1, 6, BEAT], [2, 6, BEAT], [3, 6, BEAT]]]]
+        tab = fingered(*far, tune: {0 => HIGH_E + 9})
+        expect(tab.steps.first.ends[HIGH_E + 9]).to(eq(BAR))
+      end
+
+      it "gives neighbors a finger each instead of one that hops" do
+        line = [[4, 5], [3, 5], [4, 6], [3, 7]].each_with_index.map { |(string, fret), at|
+          [at * EIGHTH, [[string, fret, EIGHTH]]]
+        }
+        Common::Neighbors.in(fingers(fingered(*line)).flatten).each { |one, other| expect(one).not_to(eq(other)) }
+      end
+
+      it "plays the same place with the same finger again" do
+        again = [0, 1, 2, 3].map { |beat| [beat * BEAT, [[1, 3, BEAT], [4, 1 + (beat % 2) * 2, BEAT]]] }
+        low = fingered(*again).steps.map { |step| step.shape.fingers[1] }
+        expect(low.uniq.size).to(eq(1))
+      end
+
+      it "changes no note" do
+        moments = [0, [[1, 3, BEAT], [3, 0, BEAT]]], [BEAT, [[0, 3, BEAT], [4, 0, BEAT]]]
+        expect(fingered(*moments).steps.map { |step| step.shape.pitches.sort }).to(eq([[48, 55], [43, 59]]))
+      end
+    end
+
+    RSpec.describe Grasp do
+      def on(*places)
+        places.map { |finger, string, fret| Held.new(finger:, string:, fret:, pitch: 0, stop: 0, worth: 0.0) }
+      end
+
+      it "knows what one hand holds" do
+        expect(described_class.holds?(on([1, 3, 2], [3, 1, 3]))).to(be(true))
+        expect(described_class.holds?(on([3, 3, 2], [1, 1, 3]))).to(be(false))
+        expect(described_class.holds?(on([1, 0, 1], [2, 1, 6]))).to(be(false))
+        expect(described_class.holds?(on([2, 0, 3], [2, 1, 3]))).to(be(false))
+      end
+
+      it "lets only the first finger lie across strings, and not over an open one" do
+        expect(described_class.holds?(on([1, 2, 5], [1, 4, 5]))).to(be(true))
+        expect(described_class.holds?(on([1, 2, 5], [1, 4, 5]), open: [3])).to(be(false))
+        expect(described_class.holds?(on([1, 2, 5], [1, 4, 5]), open: [1])).to(be(true))
+      end
+    end
+  end
+end

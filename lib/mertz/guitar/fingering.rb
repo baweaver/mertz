@@ -1,0 +1,293 @@
+# typed: strict
+# frozen_string_literal: true
+
+module Mertz
+  module Guitar
+    # Gives every fretted note a finger, with the whole piece in mind.
+    #
+    # Solver fingers each chord by itself, so that a finger could be asked to press a new note while the last one that
+    # it pressed was still written to sound. Here a finger that holds a note stays on it, and the others play what
+    # comes. The hand moves as little as it can, no finger hops to another string when a free one is nearer, and a place
+    # that is played again gets the same finger. A note is let go early only if no hand could hold it, and the tune last
+    # of all.
+    class Fingering
+      extend T::Sig
+
+      # How many ways to keep at each moment, and how many to try for each chord.
+      BEAM = 40
+      SHAPES = 6
+      WAYS = 14
+
+      # What it costs to move the hand, for the move and for each fret.
+      MOVE = 1.0
+      PER_FRET = 0.6
+
+      # A finger that jumps to another string, or slides along one, within so many seconds.
+      JUMP = 2.5
+      SLIDE = 1.0
+      SOON = 0.6
+
+      # Another finger on a place than the last time.
+      SWAP = 2.0
+      REMEMBERED = 2.0
+
+      # Letting go of a note, and each second that is lost of it.
+      LET_GO = 1.0
+      TUNE = 12.0
+      BASS = 5.0
+      OTHER = 3.0
+
+      # Seconds in which a move costs twice as much, and the most that hurry makes of it.
+      QUICK = 0.25
+      MOST_HURRY = 3.0
+
+      # A move for which there is less time than people get for it, as Haste counts it.
+      RUSHED = 15.0
+
+      # The places that the solver chose are kept if others are hardly better.
+      ELSEWHERE = 1.0
+
+      # What a finger did last: where it was, and when it was put there.
+      Spot = T.type_alias { [Integer, Integer, Integer] }
+
+      class Path < T::Struct
+        const :total, Float, default: 0.0
+        const :holding, T::Array[Held], default: []
+        const :spots, T::Hash[Integer, Spot], default: {}
+        const :seat, T.nilable(Integer)
+        const :at, Integer, default: 0
+        const :previous, T.nilable(Path)
+        const :shape, T.nilable(Hand::Shape)
+
+        # The last chord with a finger in it, and the fret where the solver would have the hand then.
+        const :grip, T.nilable(Hand::Shape)
+        const :hand, T.nilable(Integer)
+
+        # Notes that end now, though they were written longer.
+        const :cut, T::Array[Held], default: []
+      end
+
+      sig { params(tab: Tabs::Tab, stay: T::Boolean).returns(Tabs::Tab) }
+      def self.of(tab, stay: false) = new(tab, stay:).call
+
+      # stay keeps every note on the string that it is on.
+      sig { params(tab: Tabs::Tab, stay: T::Boolean).void }
+      def initialize(tab, stay: false)
+        @tab = tab
+        @stay = stay
+        @tuning = T.let(tab.tuning, T::Array[Integer])
+        @ways = T.let({}, T::Hash[T::Array[Place], T::Array[T::Array[[Place, Integer]]]])
+      end
+
+      sig { returns(Tabs::Tab) }
+      def call
+        paths = @tab.steps.reduce([Path.new]) { |found, step| advance(found, step:) }
+        @tab.replaced(written(T.must(paths.min_by(&:total))))
+      end
+
+      private
+
+      sig { params(paths: T::Array[Path], step: Step).returns(T::Array[Path]) }
+      def advance(paths, step:)
+        options = shapes_for(step).flat_map { |shape, price|
+          ways(shape.places).map { |way| [shape, price, held(way, step:)] }
+        }
+        found = paths.flat_map { |path|
+          options.map { |shape, price, fingers| go(path, step:, shape:, price:, fingers:) }
+        }
+        found.sort_by(&:total).uniq { |path| hand_of(path) }.first(BEAM)
+      end
+
+      # Two paths that agree in this go on alike.
+      sig { params(path: Path).returns(T::Array[T.untyped]).checked(:never) }
+      def hand_of(path)
+        holding = path.holding.map { |one| [one.finger, one.string, one.fret] }
+        [holding, path.seat, path.spots.transform_values { |spot| spot.first(2) }]
+      end
+
+      # The places to try for a chord, with what each costs more than the one that the solver chose.
+      sig { params(step: Step).returns(T::Array[[Hand::Shape, Float]]) }
+      def shapes_for(step)
+        own = [step.shape, 0.0]
+        fixed = @stay ||
+          @tab.result.capo.positive? ||
+          step.shape.pitches.any? { |pitch| @tab.markings.harmonics.include?([step.tick, pitch]) }
+        return [own] if fixed
+
+        others = Hand.fitted.shapes_for(step.shape.pitches.sort, tuning: @tuning).first(SHAPES)
+        base = T.must([step.shape.cost, *others.map(&:cost)].min)
+        others = others.reject { |shape| shape.places.sort == step.shape.places.sort }
+        [own, *others.map { |shape| [shape, ELSEWHERE + shape.cost - base] }]
+      end
+
+      # The easiest ways to finger a chord by itself.
+      sig { params(places: T::Array[Place]).returns(T::Array[T::Array[[Place, Integer]]]) }
+      def ways(places)
+        @ways[places] ||= begin
+          fretted, open = places.partition { |place| place.last.positive? }
+          strings = open.map { |place| place[1] }
+          found = Grasp.ways(fretted).map { |way| [way, way.map { |place, finger| finger_on(place, finger:) }] }
+          fit = found.select { |_, fingers| Grasp.holds?(fingers, open: strings) }
+          # What no hand can hold with ease, the easiest way will have to do.
+          fit = found if fit.empty?
+          fit.sort_by { |_, fingers| Grasp.cost(fingers) }.first(WAYS).map(&:first)
+        end
+      end
+
+      sig { params(place: Place, finger: Integer, stop: Integer, worth: Float).returns(Held) }
+      def finger_on(place, finger:, stop: 0, worth: OTHER)
+        Held.new(finger:, pitch: place[0], string: place[1], fret: place[2], stop:, worth:)
+      end
+
+      sig { params(way: T::Array[[Place, Integer]], step: Step).returns(T::Array[Held]) }
+      def held(way, step:)
+        tune = @tab.markings.lead[step.tick]
+        way.map { |place, finger|
+          worth = if place[0] == tune
+            TUNE
+          else
+            place[1] < BASS_STRINGS ? BASS : OTHER
+          end
+
+          finger_on(place, finger:, stop: step.ends.fetch(place[0]), worth:)
+        }
+      end
+
+      # One more step along a path.
+      sig {
+        params(path: Path, step: Step, shape: Hand::Shape, price: Float, fingers: T::Array[Held])
+          .returns(Path)
+          .checked(:never)
+      }
+      def go(path, step:, shape:, price:, fingers:)
+        tick = step.tick
+        kept, cut = keep(sounding(path, shape:, tick:), fingers:, open: open_strings(shape))
+        holding = kept + fingers
+        seat = holding.empty? ? path.seat : Grasp.seat(holding)
+        hand, rush = rushed(path, shape:, tick:)
+        total = path.total + price + rush + lost(cut, tick:) + moved(path, seat:, tick:)
+        total += Grasp.cost(holding) + fingers.sum(0.0) { |one| hop(path, one:, tick:) }
+        after = {previous: path, shape: printed(shape, fingers:), total:, holding:, cut:, seat:, hand:}
+        Path.new(**after, **touched(path, tick:, shape:, fingers:))
+      end
+
+      # Where the fingers were last, and when, and the last chord that had one in it.
+      sig {
+        params(path: Path, tick: Integer, shape: Hand::Shape, fingers: T::Array[Held])
+          .returns(T::Hash[Symbol, T.untyped])
+          .checked(:never)
+      }
+      def touched(path, tick:, shape:, fingers:)
+        return {spots: path.spots, at: path.at, grip: path.grip} if fingers.empty?
+
+        now = fingers.to_h { |one| [one.finger, [one.string, one.fret, tick]] }
+        {spots: path.spots.merge(now), at: tick, grip: shape}
+      end
+
+      # What still sounds when a chord is struck: all that is written to, on strings that it leaves alone.
+      sig { params(path: Path, shape: Hand::Shape, tick: Integer).returns(T::Array[Held]).checked(:never) }
+      def sounding(path, shape:, tick:)
+        path.holding.select { |one| one.stop > tick && !shape.strings.include?(one.string) }
+      end
+
+      sig { params(shape: Hand::Shape).returns(T::Array[Integer]).checked(:never) }
+      def open_strings(shape) = shape.places.filter_map { |place| place[1] if place[2].zero? }
+
+      # What the hand goes on holding, and what it has to let go. The notes that are worth the least go first.
+      sig {
+        params(still: T::Array[Held], fingers: T::Array[Held], open: T::Array[Integer])
+          .returns([T::Array[Held], T::Array[Held]])
+          .checked(:never)
+      }
+      def keep(still, fingers:, open:)
+        kept = T.let([], T::Array[Held])
+        still.sort_by { |one| [-one.worth, -one.stop] }.each do |one|
+          kept << one if Grasp.holds?([*kept, one, *fingers], open:)
+        end
+
+        [kept, still - kept]
+      end
+
+      sig { params(cut: T::Array[Held], tick: Integer).returns(Float).checked(:never) }
+      def lost(cut, tick:)
+        cut.sum(0.0) { |one| LET_GO + one.worth * [seconds(tick, one.stop), 1.0].min }
+      end
+
+      sig { params(path: Path, seat: T.nilable(Integer), tick: Integer).returns(Float).checked(:never) }
+      def moved(path, seat:, tick:)
+        before = path.seat
+        return 0.0 if before.nil? || seat.nil? || before == seat
+
+        (MOVE + PER_FRET * (seat - before).abs) *
+          [1 + QUICK / [seconds(path.at, tick), QUICK / MOST_HURRY].max, MOST_HURRY].min
+      end
+
+      # Where the hand is after a chord, and what it costs if that comes too soon.
+      sig {
+        params(path: Path, shape: Hand::Shape, tick: Integer).returns([T.nilable(Integer), Float]).checked(:never)
+      }
+      def rushed(path, shape:, tick:)
+        from = path.grip
+        return [path.hand, 0.0] unless shape.hand
+        return [shape.hand, 0.0] unless from
+
+        landed, = Hand.yardstick.move(path.hand, shape:)
+        frets = (landed.to_i - path.hand.to_i).abs
+        soon = Haste.too_fast?(from:, to: shape, frets:, seconds: seconds(path.at, tick))
+        [landed, soon ? RUSHED : 0.0]
+      end
+
+      # What it costs that this finger was somewhere else just now, or that another one played this place.
+      sig { params(path: Path, one: Held, tick: Integer).returns(Float).checked(:never) }
+      def hop(path, one:, tick:)
+        other = path.spots.find { |finger, spot| finger != one.finger && there?(spot, one:) }
+        swap = other && seconds(other.last[2], tick) < REMEMBERED ? SWAP : 0.0
+        spot = path.spots[one.finger]
+        return swap if spot.nil? || there?(spot, one:) || seconds(spot[2], tick) >= SOON
+
+        swap + (spot[0] == one.string ? SLIDE : JUMP)
+      end
+
+      sig { params(spot: Spot, one: Held).returns(T::Boolean).checked(:never) }
+      def there?(spot, one:) = spot[0] == one.string && spot[1] == one.fret
+
+      sig { params(from: Integer, to: Integer).returns(Float).checked(:never) }
+      def seconds(from, to) = @tab.clock.seconds_at(to) - @tab.clock.seconds_at(from)
+
+      sig { params(shape: Hand::Shape, fingers: T::Array[Held]).returns(Hand::Shape).checked(:never) }
+      def printed(shape, fingers:)
+        first = fingers.count { |one| one.finger == 1 }
+        barre = first > 1 ? STRINGS - T.must(fingers.select { |one| one.finger == 1 }.map(&:string).min) : 0
+        Hand::Shape.new(
+          places: shape.places,
+          cost: shape.cost,
+          fingers: fingers.to_h { |one| [one.string, one.finger] },
+          barre:
+        )
+      end
+
+      # The steps again, with these fingers, and with the notes that had to end earlier.
+      sig { params(path: Path).returns(T::Array[Step]) }
+      def written(path)
+        way = T.let([], T::Array[Path])
+        while (before = path.previous)
+          way.unshift(path)
+          path = before
+        end
+
+        ends = @tab.steps.map { |step| step.ends.dup }
+        way.each_with_index { |one, at| one.cut.each { |note| shorten(ends, before: at, note:) } }
+        @tab.steps.zip(way, ends).map { |step, one, until_when|
+          Step.new(tick: step.tick, ends: T.must(until_when), shape: T.must(T.must(one).shape), cost: step.cost)
+        }
+      end
+
+      # Ends the last stroke of a pitch where the hand lets go of it.
+      sig { params(ends: T::Array[T::Hash[Integer, Integer]], before: Integer, note: Held).void }
+      def shorten(ends, before:, note:)
+        at = (before - 1).downto(0).find { |index| T.must(ends[index]).key?(note.pitch) } or return
+        T.must(ends[at])[note.pitch] = T.must(@tab.steps[before]).tick
+      end
+    end
+  end
+end

@@ -114,7 +114,12 @@ module Mertz
       # In millimeters: from the lowest fret of the two to the highest.
       sig { params(from: Hand::Shape, to: Hand::Shape).returns(Float).checked(:never) }
       def self.spread(from, to)
-        low, high = [*from.frets, *to.frets].minmax
+        spread_of([*from.frets, *to.frets])
+      end
+
+      sig { params(frets: T::Array[Integer]).returns(Float).checked(:never) }
+      def self.spread_of(frets)
+        low, high = frets.minmax
         low && high ? Hand::FRET_MM.fetch(high) - Hand::FRET_MM.fetch(low) : 0.0
       end
 

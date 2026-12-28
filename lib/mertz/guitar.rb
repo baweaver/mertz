@@ -8,6 +8,7 @@ module Mertz
   #   Hand          what the left hand can hold, and what it costs to get there
   #   Solver        the cheapest fingering for a whole piece
   #   ChordChanges  what a change from one grip to the next costs
+  #   Fingering     a finger for every note, so that what is held can sound on
   #   Haste         whether the left hand gets there in time
   #   Grips         how many new grips it has to take in a row
   #   Patterns      arpeggios and scales, which a hand plays without thinking of each note
@@ -42,3 +43,5 @@ require_relative "guitar/haste"
 require_relative "guitar/patterns"
 require_relative "guitar/plucking"
 require_relative "guitar/chord_changes"
+require_relative "guitar/grasp"
+require_relative "guitar/fingering"

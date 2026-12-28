@@ -25,7 +25,8 @@ module Corpus
         burst: %i[burst hiccup stutter jagged],
         dead_space: %i[dead_space jagged],
         stranger: %i[stranger],
-        hop: %i[hop jagged]
+        hop: %i[hop jagged],
+        slip: %i[missing extra changed shifted]
       }.freeze,
       T::Hash[Symbol, T::Array[Symbol]]
     )
@@ -71,27 +72,30 @@ module Corpus
 
     sig { params(kind: Symbol, at: Integer).returns(T.nilable([Moments, Integer])) }
     def plant(kind, at:)
-      here, following = T.must(@moments[at]), T.must(@moments[at + 1])
       case kind
       when :stutter
-        quick(at, notes: [here.notes]) if following.tick - here.tick >= ROOM
+        quick(at, notes: [T.must(@moments[at]).notes])
       when :burst
         others = [7, 3].map { |by| T.must(@moments[(at + by) % @moments.size]).notes }
-        quick(at, notes: others) if following.tick - here.tick >= ROOM
+        quick(at, notes: others)
       when :dead_space
         emptied(at)
       when :stranger
         moved(at, by: @random.rand(2) * 2 - 1, tune: false)
       when :hop
         moved(at, by: (@random.rand(2) * 2 - 1) * OCTAVE, tune: true)
+      else
+        without(at)
       end
     end
 
     OCTAVE = Mertz::OCTAVE
 
-    sig { params(at: Integer, notes: T::Array[T::Array[Oddities::Note]]).returns([Moments, Integer]) }
+    sig { params(at: Integer, notes: T::Array[T::Array[Oddities::Note]]).returns(T.nilable([Moments, Integer])) }
     def quick(at, notes:)
       here, following = T.must(@moments[at]), T.must(@moments[at + 1])
+      return if following.tick - here.tick < ROOM
+
       pace = (following.seconds - here.seconds) / (following.tick - here.tick)
       extra = notes.each.with_index(1).map { |together, index|
         by = QUICK * index
@@ -115,6 +119,17 @@ module Corpus
       here = T.must(@moments[at])
       gone = @moments.select { |one| one.tick > here.tick && one.measure.number == here.measure.number }
       [@moments - T.must(gone[0...-1]), here.tick] if gone.size > 3
+    end
+
+    # The tune without one of its notes, of which only a measure that comes back can tell.
+    sig { params(at: Integer).returns(T.nilable([Moments, Integer])) }
+    def without(at)
+      here = T.must(@moments[at])
+      notes = here.notes.reject(&:tune)
+      return if notes.size == here.notes.size
+
+      left = notes.empty? ? [] : [moment(here, notes:)]
+      [T.must(@moments[0...at]) + left + T.must(@moments[at + 1..]), here.tick]
     end
 
     sig { params(at: Integer, by: Integer, tune: T::Boolean).returns(T.nilable([Moments, Integer])) }

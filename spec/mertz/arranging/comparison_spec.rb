@@ -1,0 +1,39 @@
+# typed: false
+# frozen_string_literal: true
+
+module Mertz
+  module Arranging
+    RSpec.describe Comparison do
+      let(:pitches) { [64, 65, 67, 69, 67, 65, 64, 62] }
+      let(:comparison) { described_class.new(blank_song.with(tracks: [line(pitches), line([40] * 8)])) }
+      let(:torn) { tab(64, 53, 67, 57, 67, 65, 64, 62) }
+
+      def line(pitches, length: BEAT) = pitches.each_with_index.map { |pitch, at|
+        [at * length, (at + 1) * length, pitch]
+      }
+
+      def tab(*pitches) = tab_of(line(pitches), octaves: false)
+
+      it "wants most of the tune in its octave" do
+        expect([tab(*pitches), torn, tab(*pitches.first(6))].map { |one| comparison.carried?(one) }).to(
+          eq([true, false, false])
+        )
+      end
+
+      it "takes a found tune if it has more of it" do
+        expect(comparison.better?(tab(*pitches), planned: torn)).to be(true)
+        expect(comparison.better?(torn, planned: tab(*pitches))).to be(false)
+      end
+
+      it "keeps what the plan made if the other is too high" do
+        high = tab(*pitches.map { |pitch| pitch + 12 })
+        expect([described_class.reachable?(high), comparison.better?(high, planned: torn)]).to eq([false, false])
+      end
+
+      it "keeps what the plan made if the hand is late in the other" do
+        allow(Guitar::Haste).to receive(:in) { |steps, **| steps.size == 8 ? [1, 2] : [] }
+        expect(comparison.better?(tab(*pitches), planned: tab(*pitches.first(4)))).to be(false)
+      end
+    end
+  end
+end

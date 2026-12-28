@@ -123,18 +123,23 @@ module Mertz
       # What differs from the MIDI.
       sig { returns(T::Array[String]) }
       def changes
-        result = @tab.result
-        lines = [
-          "Changed from the MIDI: #{result.dropped.size} notes left out as unplayable, " \
-            "#{result.moved} moved an octave to fit the guitar, " \
-            "#{result.octaved.values.sum} to stay in position"
-        ]
+        result, kept = @tab.result, @tab.kept
+        lines = [kept ? "Kept from the original: #{kept}" : fitted]
         lines << "Left out to make it easier: #{@tab.shed} notes" if @tab.shed.positive?
         lines << "Left out (bar:note): #{names_left_out}" if result.dropped.any?
         bars = numbers(result.octaved.keys).join(", ")
         lines << "Octaved to stay in position, bars: #{bars}" if result.octaved.any?
         lines << "Notes corrected from the MIDI: #{@tab.corrected}" if @tab.corrected.positive?
         lines
+      end
+
+      # What it took to play the music as it is written.
+      sig { returns(String) }
+      def fitted
+        result = @tab.result
+        "Changed from the MIDI: #{result.dropped.size} notes left out as unplayable, " \
+          "#{result.moved} moved an octave to fit the guitar, " \
+          "#{result.octaved.values.sum} to stay in position"
       end
 
       # The measures with the most expensive single moment.

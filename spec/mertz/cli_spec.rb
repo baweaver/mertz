@@ -57,6 +57,17 @@ RSpec.describe Mertz::CLI do
     end
   end
 
+  it "says so if it looked for the tune, and writes no plan" do
+    tune = [79, 76, 77, 74, 75, 77].cycle.first(24).each_with_index.map { |pitch, at| [at * 24, at * 24 + 24, pitch] }
+    broken = [58, 63, 67, 70].cycle.first(48).each_with_index.map { |pitch, at| [at * 12, at * 12 + 12, pitch] }
+    low = Array.new(6) { |half| [half * 96, half * 96 + 96, 27] }
+    make("a.mid", midi_file(tune, broken + low), "-o", "a.txt") do |status, printed|
+      expect([status, File.exist?("a-plan.yml")]).to(eq([0, false]))
+      expect(printed).to(include("around the tune that it found", "As written it would be"))
+      expect(File.read("a.txt")).to(match(/Kept from the original: \d+ of \d+ notes/))
+    end
+  end
+
   it "says what it heard in a recording, and what to try" do
     # Only the hearing is left out.
     frames = Mertz::Listening.frames_of([[45, 0.5, 1.4], [60, 1.0, 1.9], [64, 1.5, 2.4]])

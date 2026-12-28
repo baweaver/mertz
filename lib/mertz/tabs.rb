@@ -5,6 +5,7 @@ module Mertz
   # A finished tab, and every form it takes.
   #
   #   Tab        the notes, fingers and markings
+  #   Kept       how much of the song an arrangement has
   #   Text, Page, Engraver, Data, Synth
   #              a tab as text, PDF, MusicXML, JSON and sound
   #   Export     writes a tab to a file of any of those kinds
@@ -15,6 +16,7 @@ module Mertz
   end
 end
 
+require_relative "tabs/kept"
 require_relative "tabs/tab"
 require_relative "tabs/note_value"
 require_relative "tabs/engraver"

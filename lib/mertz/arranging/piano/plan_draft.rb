@@ -57,9 +57,9 @@ module Mertz
           @difficulty = difficulty
           @song = song
           @title = title
-          right, left = hands
-          @right = T.let(right, T::Array[Integer])
-          @left = T.let(left, T::Array[Integer])
+          hands = Hands.new(song)
+          @right = T.let(hands.right, T::Array[Integer])
+          @left = T.let(hands.left, T::Array[Integer])
           tuning, transpose = best_setting(
             tunings: tuning ? [tuning] : Guitar::USUAL_TUNINGS,
             shifts: transpose ? [transpose] : SHIFTS.to_a
@@ -87,25 +87,6 @@ module Mertz
         end
 
         private
-
-        # The tracks of the right hand and the left. Scores list one hand after the other,
-        # with as many voices each, and the right hand lies higher.
-        sig { returns([T::Array[Integer], T::Array[Integer]]) }
-        def hands
-          used = @song.tracks.each_index.reject { |track| T.must(@song.tracks[track]).empty? }
-          raise Error, "a plan needs a score with each hand on its own track" if used.size < 2
-
-          half = (used.size + 1) / 2
-          one, other = used.first(half), used.drop(half)
-          height(one) >= height(other) ? [one, other] : [other, one]
-        end
-
-        # How high some tracks lie, on average.
-        sig { params(tracks: T::Array[Integer]).returns(Float) }
-        def height(tracks)
-          pitches = tracks.flat_map { |track| T.must(@song.tracks[track]).map(&:last) }
-          pitches.sum.fdiv(pitches.size)
-        end
 
         # The tuning and key that suit the bass best, without moving the music far.
         sig { params(tunings: T::Array[String], shifts: T::Array[Integer]).returns([String, Integer]) }
@@ -182,9 +163,12 @@ module Mertz
           Songs::Dynamics::LOUD.include?(name)
         end
 
+        # Some scores have a dynamic after the last note.
         sig { returns(T::Array[T::Hash[String, String]]) }
         def cues
-          dynamics.map { |tick, name| {"at" => score.place_of(tick), "dynamic" => name} }
+          dynamics.select { |tick, _| tick < score.finish }.map { |tick, name|
+            {"at" => score.place_of(tick), "dynamic" => name}
+          }
         end
 
         sig { returns(TwoHands) }

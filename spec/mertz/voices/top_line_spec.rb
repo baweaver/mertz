@@ -1,0 +1,33 @@
+# typed: false
+# frozen_string_literal: true
+
+module Mertz
+  module Voices
+    RSpec.describe TopLine do
+      let(:pitches) { [64, 65, 67, 69, 67, 65, 64, 62] }
+      let(:tune) { line_of(pitches) }
+      let(:chord) { [[0, 2 * BAR, 52]] }
+
+      def line_of(pitches) = pitches.each_with_index.map { |pitch, at| [at * BEAT, at * BEAT + BEAT, pitch] }
+
+      # What a tab with these notes has of the tune.
+      def carried(notes)
+        song = blank_song.with(tracks: [(tune + chord).sort, []])
+        described_class.new(song, tracks: [0]).carried(tab_of(notes, octaves: false))
+      end
+
+      it "is whole where the line is, or where all of it went to another octave" do
+        expect([carried(tune), carried(line_of(pitches.map { |pitch| pitch - 12 }))]).to eq([1.0, 1.0])
+      end
+
+      it "misses what isn't there" do
+        expect(carried(tune.drop(2))).to eq(0.75)
+      end
+
+      it "counts every place where the line goes on in another octave" do
+        expect(carried(line_of([64, 65, 67, 57, 67, 65, 64, 62]))).to eq(0.75)
+        expect(carried(line_of([64, 65, 67, 69, 55, 53, 52, 50]))).to eq(0.875)
+      end
+    end
+  end
+end

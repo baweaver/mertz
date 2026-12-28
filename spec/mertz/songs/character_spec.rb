@@ -47,6 +47,13 @@ module Mertz
         expect(climax).to(eq(9 * 192...13 * 192))
       end
 
+      it "finds the same measures after a pickup" do
+        played = song(third: 3, step: 48, quiet: 9..12)
+        tracks = played.tracks.map { |track| track.map { |start, stop, pitch| [start + 24, stop + 24, pitch] } }
+        late = played.with(tracks:).with_pickup(0.5)
+        expect(described_class.new(late).climax).to(eq(9 * 192 + 24...13 * 192 + 24))
+      end
+
       it "lets a tune lie lower in a somber piece than in a bright one" do
         rooms = %i[bright mellow somber].map { |name| described_class::ROOMS.fetch(name) }
         expect(rooms).to(eq(rooms.sort.reverse))

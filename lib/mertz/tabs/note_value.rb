@@ -59,7 +59,7 @@ module Mertz
           params(
             start: Integer,
             stop: Integer,
-            grids: T::Hash[Integer, Integer]
+            grids: Songs::Grids
           )
             .returns(T::Array[NoteValue])
         end
@@ -87,15 +87,16 @@ module Mertz
           params(
             start: Integer,
             stop: Integer,
-            grids: T::Hash[Integer, Integer]
+            grids: Songs::Grids
           )
             .returns(NoteValue)
         end
         def first_value(start, stop, grids:)
-          edge = [stop, (start / BEAT + 1) * BEAT].min
-          whole_beat = (start % BEAT).zero? && edge - start == BEAT
+          beat = grids.beat_at(start)
+          edge = [stop, grids.start_of(beat + 1)].min
+          whole_beat = edge - start == BEAT
           values = TRIPLETS
-          if !triplet_beat?(start / BEAT, grids:) || whole_beat
+          if !grids.triplets?(beat) || whole_beat
             values = BINARY
             edge = [stop, next_triplet_beat(start, stop, grids:)].min
           end
@@ -104,23 +105,18 @@ module Mertz
             leftover(edge - start, like: T.must(values.last))
         end
 
-        sig { params(beat: Integer, grids: T::Hash[Integer, Integer]).returns(T::Boolean) }
-        def triplet_beat?(beat, grids:) = grids[beat] == Songs::Midi::TRIPLET_GRID
-
         # Where the next beat on the triplet grid begins.
         sig do
           params(
             start: Integer,
             stop: Integer,
-            grids: T::Hash[Integer, Integer]
+            grids: Songs::Grids
           )
             .returns(Integer)
         end
         def next_triplet_beat(start, stop, grids:)
-          beat = (start / BEAT + 1..stop / BEAT).find { |following|
-            triplet_beat?(following, grids:)
-          }
-          beat ? beat * BEAT : stop
+          beat = (grids.beat_at(start) + 1..grids.beat_at(stop)).find { |following| grids.triplets?(following) }
+          beat ? grids.start_of(beat) : stop
         end
 
         # Shorter than any symbol, so it borrows the shortest one.

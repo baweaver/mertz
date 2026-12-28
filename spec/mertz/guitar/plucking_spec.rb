@@ -41,6 +41,12 @@ module Mertz
         expect(fast).to be > 2 * slow
       end
 
+      it "takes the first of several fingerings that cost the same" do
+        ways = Array.new(100) { |at| [(at % 2).to_f, {0 => at}, nil] }
+        free = ways.select { |cost, _, _| cost.zero? }
+        expect(Plucking.new.send(:best, ways)).to eq(free.first(Plucking::BEAM))
+      end
+
       it "is printed in MusicXML with the fretting fingers" do
         tab = tab_of([[0, 48, 45], [48, 96, 57], [96, 144, 60], [144, 192, 64]])
         xml = tab.musicxml

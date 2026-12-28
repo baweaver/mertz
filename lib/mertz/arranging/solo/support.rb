@@ -36,15 +36,16 @@ module Mertz
         # In ticks: after a longer wait a voice starts anew.
         REST = 96
 
-        # What it costs the solver to leave a note out: a pedal that comes between the notes of the tune, a bass, a
-        # note of an inner voice, one that is new to the chord, one that drones, and one that is in it already.
-        PEDAL_PRICE = 16
+        # What a note between the tune and the bass is => what it costs the solver to leave it out: a pedal that
+        # comes between the notes of the tune, a note of the tune's figure, one of an inner voice, one that is new
+        # to the chord, one that drones, and one that is in it already.
+        PRICES = T.let(
+          {pedal: 16, figure: 14, line: 12, new: 9, drone: 4, doubled: 1}.freeze,
+          T::Hash[Symbol, Integer]
+        )
+
+        # The same for a bass.
         BASS_PRICE = 14
-        FIGURE_PRICE = 14
-        LINE_PRICE = 12
-        NEW_PRICE = 9
-        DRONE_PRICE = 4
-        DOUBLED_PRICE = 1
 
         # The same for an inner note in a duet, where the other guitar fills in too.
         DUET_PRICE = 4
@@ -98,12 +99,12 @@ module Mertz
           @bass ||= T.let(ringing([*walking, *lonely(walking)].sort_by(&:start)), T.nilable(Line))
         end
 
-        # The most that should stay under each note of the tune, and what each is worth.
-        sig { params(most: Integer).returns(T::Array[[Sounding, Integer]]) }
+        # The most that should stay under each note of the tune, and what each is, by the names in PRICES.
+        sig { params(most: Integer).returns(T::Array[[Sounding, Symbol]]) }
         def inner(most:)
           @struck.flat_map do |tick, notes|
             pedal = @pedals[tick]
-            pedal ? [[pedal, PEDAL_PRICE]] : between(notes, tick:).first(most)
+            pedal ? [[pedal, :pedal]] : between(notes, tick:).first(most)
           end
         end
 
@@ -336,7 +337,7 @@ module Mertz
         def tune_at(tick) = @tune.reverse_each.find { |note| note.at?(tick) }
 
         # What fits under the tune at one moment, new names first, and high before low.
-        sig { params(notes: Line, tick: Integer).returns(T::Array[[Sounding, Integer]]) }
+        sig { params(notes: Line, tick: Integer).returns(T::Array[[Sounding, Symbol]]) }
         def between(notes, tick:)
           top, low = tune_at(tick)&.pitch, bass_at(tick)&.pitch
           fitting = left_over(notes, tick:, low:).filter_map { |note|
@@ -344,7 +345,7 @@ module Mertz
             Sounding.new(start: tick, stop: note.stop, pitch:) if pitch && clear?(pitch, over: low)
           }
           names = [top, low].compact.map { |pitch| pitch % OCTAVE }
-          priced(
+          with_roles(
             fitting.uniq { |note| note.pitch % OCTAVE },
             names:,
             line: singing.fetch(tick, []),
@@ -369,17 +370,17 @@ module Mertz
         # come back over and over. The dearest come first, and of those the highest.
         sig do
           params(notes: Line, names: T::Array[Integer], line: T::Array[Integer], drones: T::Array[Integer])
-            .returns(T::Array[[Sounding, Integer]])
+            .returns(T::Array[[Sounding, Symbol]])
         end
-        def priced(notes, names:, line:, drones:)
-          kinds = {DRONE_PRICE => drones, LINE_PRICE => line, DOUBLED_PRICE => names}
+        def with_roles(notes, names:, line:, drones:)
+          kinds = {drone: drones, line: line, doubled: names}
           found = notes.map { |note|
-            next [note, FIGURE_PRICE] if figure.include?([note.start, note.pitch])
+            next [note, :figure] if figure.include?([note.start, note.pitch])
 
-            price, = kinds.find { |_, list| list.include?(note.pitch % OCTAVE) }
-            [note, price || NEW_PRICE]
+            role, = kinds.find { |_, list| list.include?(note.pitch % OCTAVE) }
+            [note, role || :new]
           }
-          found.sort_by { |note, price| [-price, -note.pitch] }
+          found.sort_by { |note, role| [-PRICES.fetch(role), -note.pitch] }
         end
 
         # Whether a note is far enough above the bass to be told from it.

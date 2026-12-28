@@ -29,6 +29,19 @@
 - From Ruby, Mertz no longer runs `gem install` when it reads a recording. It says what to add to a Gemfile. The command still installs it.
 - `Mertz.tab` takes the options of `Maker` and a `Pathname`. `Maker` takes a `bpm`, and remembers its tab.
 - The gem has every page of the documentation that its README links to.
+- Everything in Mertz knows the pickup. After a pickup of an eighth, `--tune found` and `--tune slow` look for the tune on the beats and no longer between them, and MusicXML writes triplets without ties.
+- In 6/8, `--duet`, `--tune slow` and plans count two beats in a measure, not three.
+- Two hands that play different rhythms at once share one grid, so no note is written at a time that is in neither of them.
+- When a bass of a piano score is also in the chord above it, the tab has it once. It used to be on two strings, or missing because no hand could play it twice.
+- MIDI files have the pickup, the key and the dynamics of the tab. A program that reads one, Mertz included, counts the pickup as measure 1.
+- MusicXML files say how much longer a note rings than it is written, in the `release` of the note, and give tempos to two decimals. A dynamic is no longer lost in the lower voices when the next measure is shorter.
+- `--duet` says so if there is only a tune and nothing for a second guitar. It used to crash.
+- A capo or a pickup that can't be is refused with a sentence.
+- `mertz fill --chords` writes three chords in a measure of 4/4 as triplets. They used to come early and short. It refuses a number of chords that it can't write, such as five.
+- With `--tremolo`, a note ends when the thumb plucks its string again.
+- An excerpt in a meter such as 5/8 keeps every note where it is.
+- When two ways to pluck cost the same, Mertz always takes the first, so a tab has the same letters on every computer.
+- Ruby code gives the pickup to the song, with `Song#with_pickup`. `Arranging::Converter` and `Source.new` no longer take it.
 - The sound of a string has more of its own note than of any overtone. In 17 of 44 notes it had less, and some of those sounded an octave too high in MP3 and WAV files.
 - A tune in tremolo rings on through the strokes of the thumb.
 - Notes that the hand of a broken chord holds on its way belong to it, and no longer interrupt the tune under it.

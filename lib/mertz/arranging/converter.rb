@@ -29,9 +29,8 @@ module Mertz
 
       # music is the contents of a MIDI file, or a song that has been read already.
       # pins plays a measure in a hand position, or keeps its notes in their own
-      # octave: { 2 => 1, 5 => Constraints::WRITTEN }. pickup is in quarter notes, and
-      # max_span is the widest reach of the hand in millimeters. octaves allows notes to
-      # change octave when that keeps the hand in place.
+      # octave: { 2 => 1, 5 => Constraints::WRITTEN }. max_span is the widest reach of the
+      # hand in millimeters. octaves allows notes to change octave when that keeps the hand in place.
       sig do
         params(
           music: T.any(String, Songs::Midi::Song),
@@ -39,7 +38,6 @@ module Mertz
           tuning: String,
           transpose: T.any(Integer, String),
           capo: Integer,
-          pickup: Numeric,
           pins: T::Hash[Integer, T.any(Integer, Symbol)],
           fixes: T::Array[Fix],
           hand: Guitar::Hand,
@@ -54,7 +52,6 @@ module Mertz
         tuning: AUTO,
         transpose: 0,
         capo: 0,
-        pickup: 0,
         pins: {},
         fixes: [],
         hand: Guitar::Hand.fitted,
@@ -62,7 +59,7 @@ module Mertz
         octaves: true
       )
         song = music.is_a?(Songs::Midi::Song) ? music : Songs::Midi.read(music)
-        converter = new(song, title:, capo:, pickup:, fixes:, hand:, max_span:, octaves:)
+        converter = new(song, title:, capo:, fixes:, hand:, max_span:, octaves:)
         tuning, shift = converter.best_setting(tuning:, transpose:)
         converter.tab(
           tuning:,
@@ -79,7 +76,6 @@ module Mertz
           song: Songs::Midi::Song,
           title: String,
           capo: Integer,
-          pickup: Numeric,
           fixes: T::Array[Fix],
           hand: Guitar::Hand,
           max_span: Integer,
@@ -91,21 +87,24 @@ module Mertz
         song,
         title:,
         capo: 0,
-        pickup: 0,
         fixes: [],
         hand: Guitar::Hand.fitted,
         max_span: Guitar::Hand::MAX_SPAN,
         octaves: true
       )
+        unless (0...Guitar::Hand::MAX_FRET).cover?(capo)
+          raise Error, "a capo goes on a fret up to #{Guitar::Hand::MAX_FRET - 1}, or 0 for none"
+        end
+
         @song = song
         @title = title
         @capo = capo
         @hand = hand
         @max_span = max_span
         @octaves = octaves
-        notes, grids = Songs::Midi.quantise(song.notes)
-        @grids = T.let(grids, T::Hash[Integer, Integer])
-        @measures = T.let(count_measures(notes, pickup:), T::Array[Songs::Measure])
+        notes, grids = song.quantised
+        @grids = T.let(grids, Songs::Grids)
+        @measures = T.let(song.measures(finish: T.must(notes.map { |_, stop, _| stop }.max)), T::Array[Songs::Measure])
         @notes = T.let(corrected(notes, fixes:), T::Array[Span])
         @corrected = T.let(notes.zip(@notes).count { |before, after| before != after }, Integer)
         @clock = T.let(Songs::Clock.new(song.tempos), Songs::Clock)
@@ -173,12 +172,6 @@ module Mertz
       # The dynamics and words that came with the song.
       sig { returns(Tabs::Markings) }
       def printed = Tabs::Markings.new(cues: @song.cues)
-
-      sig { params(notes: T::Array[Span], pickup: Numeric).returns(T::Array[Songs::Measure]) }
-      def count_measures(notes, pickup:)
-        finish = T.must(notes.map { |_, stop, _| stop }.max)
-        Songs::Measure.count(@song.meters, finish:, pickup: (pickup.to_f * BEAT).round)
-      end
 
       sig do
         params(tuning: String, transpose: Integer, beam: Integer, constraints: Guitar::Constraints)

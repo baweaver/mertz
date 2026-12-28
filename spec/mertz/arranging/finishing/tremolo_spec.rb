@@ -53,6 +53,21 @@ module Mertz
           expect(Tremolo.new(alone).call).to be(alone)
         end
 
+        # The thumb takes up a string of the chord that started before the long note.
+        it "ends a note where its string is plucked again" do
+          early = [[0, 108, 45], [0, 108, 52], [0, 12, 72], [12, 108, 76]]
+          tab = tab_of(early, octaves: false)
+          rolled = Tremolo.new(tab.replaced(tab.steps, lead: {0 => 72, 12 => 76})).call
+          strings = rolled.steps.flat_map { |step|
+            step.shape.places.map { |pitch, string, _| [string, step.tick, step.ends.fetch(pitch)] }
+          }
+          strings.group_by(&:first).each_value do |played|
+            played.sort.each_cons(2) { |one, other| expect(one.last).to be <= other[1] }
+          end
+
+          expect(rolled.steps.first.ends.values.sort).to eq([12, 12, 36])
+        end
+
         it "is harder than the tune by itself" do
           expect(Tremolo.new(sung).call.grade.strain).to be > sung.grade.strain
         end

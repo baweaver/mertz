@@ -78,7 +78,7 @@ module Mertz
           track.map { |start, stop, pitch| [start.to_i, stop.to_i, pitch] }
         }
         others = others.flatten(1).sort
-        measures = Songs::Measure.count(@song.meters, finish: @song.notes.map { |_, stop, _| stop.ceil }.max || 0)
+        measures = @song.measures
         lines = InnerLines.new(others, count: INNER, measures:)
         inner = lines.call.each_with_index.to_h { |line, index| [:"inner_#{index + 1}", line.sort] }
         {tune: T.must(tune).sort, **inner, bass: lines.bass}

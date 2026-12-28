@@ -20,6 +20,7 @@ Measured on 17 recordings that `rake corpus:export` synthesizes. Expect less fro
 ## Fingering
 
 - **Low positions:** on 35 tabs of Mertz's music, which its prices were learned from, Mertz picks the same string as the person 92.9% of the time. Always taking the lowest fret scores 95.6%. Up the neck, where that rule is always wrong, Mertz is right 54% of the time.
+- **Held notes:** a note may ring longer than its finger can stay. At 577 of 4254 moments in the corpus, a finger is needed on another string while the tab still has it holding a note. Let go of the old note there.
 - **Barres:** it doesn't know a barre above the lowest fret, such as `x35555`.
 
 ## Musicality

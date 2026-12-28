@@ -54,6 +54,7 @@ module Mertz
         def initialize(song, kind:)
           @song = song
           @kind = kind
+          @measures = T.let(song.measures, T::Array[Songs::Measure])
           lines = snapped
           @sung = T.let(FIRST_PART.include?(kind) ? T.must(lines.shift).sort_by(&:start) : [], Line)
           @played = T.let(lines.flatten.sort_by { |note| [note.start, -note.pitch] }, Line)
@@ -81,15 +82,11 @@ module Mertz
 
         private
 
-        # Every track on one grid, so that two rhythms at once stay together.
+        # Every track that has notes.
         sig { returns(T::Array[Line]) }
         def snapped
-          all = Songs::Midi.quantise(@song.notes).first.group_by(&:last)
-          @song.tracks.reject(&:empty?).map do |track|
-            spans = track.map { |start, _, pitch|
-              all.fetch(pitch).min_by { |from, _, _| (from - start).abs }
-            }
-            spans.compact.uniq.map { |start, stop, pitch| Sounding.new(start:, stop:, pitch:) }
+          @song.snapped.reject(&:empty?).map do |track|
+            track.map { |start, stop, pitch| Sounding.new(start:, stop:, pitch:) }
           end
         end
 
@@ -129,7 +126,8 @@ module Mertz
         # Short, or on the second or third note of a triplet.
         sig { params(note: Sounding).returns(T::Boolean) }
         def quick?(note)
-          into = note.start % BEAT
+          # A dotted beat isn't in triplets, so its quarter notes count.
+          into = Songs::Measure.at(@measures, tick: note.start).into_beat(note.start) % BEAT
           note.length <= QUICK || (into.positive? && (into % QUICK).zero?)
         end
       end

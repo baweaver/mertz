@@ -44,7 +44,10 @@ module Corpus
     def midi = File.binread(File.join(FOLDER, file))
 
     sig { returns(Mertz::Tabs::Tab) }
-    def tab = Mertz::Arranging::Converter.call(midi, title: full_title, transpose:, pickup:)
+    def tab
+      song = Mertz::Songs::Midi.read(midi).with_pickup(pickup)
+      Mertz::Arranging::Converter.call(song, title: full_title, transpose:)
+    end
 
     # As a solo that carries the tune, for a song.
     sig { returns(Mertz::Tabs::Tab) }

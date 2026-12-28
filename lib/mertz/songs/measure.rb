@@ -78,7 +78,11 @@ module Mertz
 
       # Whether a tick is on one of its beats.
       sig { params(tick: Integer).returns(T::Boolean) }
-      def on_beat?(tick) = ((tick - start) % beat).zero?
+      def on_beat?(tick) = into_beat(tick).zero?
+
+      # How many ticks ago the beat started that a tick is in.
+      sig { params(tick: Integer).returns(Integer) }
+      def into_beat(tick) = (tick - start) % beat
     end
   end
 end

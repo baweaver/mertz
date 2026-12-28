@@ -16,11 +16,11 @@ module Mertz
 
         sig { params(song: Songs::Midi::Song, plan: Plan, title: String).void }
         def initialize(song, plan:, title:)
-          @song = song
+          @song = T.let(song.with_pickup(plan.pickup), Songs::Midi::Song)
           @plan = plan
           @title = T.let(plan.title || title, String)
           @score = T.let(
-            TwoHands.new(song, right: plan.right, left: plan.left, pickup: plan.pickup),
+            TwoHands.new(@song, right: plan.right, left: plan.left),
             TwoHands
           )
           @tuning = T.let(Guitar::Fretboard.parse_tuning(plan.tuning), T::Array[Integer])
@@ -33,9 +33,8 @@ module Mertz
           clock = Songs::Clock.new(tempos)
           shapes = shapes_for(moments, clock:)
           notes = sounding(moments, shapes:)
-          song = Songs::Midi::Song.new(tracks: [notes], tempos:, meters: @song.meters, keys: [key])
           Converter
-            .new(song, title: @title, pickup: @plan.pickup, octaves: false)
+            .new(song_of(notes), title: @title, octaves: false)
             .tab(
               tuning: @plan.tuning,
               constraints: constraints(moments, shapes:, notes:),
@@ -45,6 +44,19 @@ module Mertz
         end
 
         private
+
+        # The chosen notes at the tempo of the plan.
+        sig { params(notes: T::Array[Span]).returns(Songs::Midi::Song) }
+        def song_of(notes)
+          Songs::Midi::Song.new(
+            tracks: [notes],
+            tempos:,
+            meters: @song.meters,
+            pickup: @song.pickup,
+            origin: @song.origin,
+            keys: [key]
+          )
+        end
 
         sig { params(moments: T::Array[Moment], clock: Songs::Clock).returns(T::Array[Guitar::Hand::Shape]) }
         def shapes_for(moments, clock:)
@@ -77,7 +89,7 @@ module Mertz
             above: @score.right.fetch(tick, []),
             below: @score.left.fetch(tick, []),
             section:,
-            on_beat: @score.into_beat(tick).zero?,
+            on_beat: @score.on_beat?(tick),
             bell: bells.include?(tick)
           )
         end
@@ -182,7 +194,7 @@ module Mertz
         def note_stops(moment, following:)
           return following unless moment.section.texture == "arpeggio"
 
-          [moment.tick - @score.into_beat(moment.tick) + BEAT, following].max
+          [@score.beat_after(moment.tick), following].max
         end
 
         # Holds the solver to the voicings and shapes that were chosen.

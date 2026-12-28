@@ -22,8 +22,10 @@ module TabHelpers
     }
   end
 
-  def tab_of(notes, title: "study", tuning: "standard", **options)
-    Mertz::Arranging::Converter.call(midi_of(notes), title: title, tuning: tuning, **options)
+  # pickup is in quarter notes.
+  def tab_of(notes, title: "study", tuning: "standard", pickup: 0, **options)
+    song = Mertz::Songs::Midi.read(midi_of(notes)).with_pickup(pickup)
+    Mertz::Arranging::Converter.call(song, title: title, tuning: tuning, **options)
   end
 
   def midi_of(notes) = Mertz::Songs::Midi.write(notes, like: blank_song)

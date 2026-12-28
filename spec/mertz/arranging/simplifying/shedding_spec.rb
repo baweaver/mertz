@@ -21,6 +21,19 @@ module Mertz
           expect(shedding.call(down: 0).size).to(eq(shedding.total))
         end
 
+        it "takes the highest note of each beat for the tune, counted from the barline" do
+          pitches = [64, 67, 60, 69, 62, 71, 64]
+          notes = pitches.each_with_index.map { |pitch, at| [at * EIGHTH, at * EIGHTH + EIGHTH, pitch] }
+          late = blank_song.with(tracks: [notes]).with_pickup(0.5)
+          tab = Converter.new(late, title: "x", octaves: false).tab(tuning: "standard")
+          shedding = described_class.new(
+            tab,
+            allowance: Allowance.new(tab, ceiling: 10, highlights: []),
+            keep_height: true
+          )
+          expect(shedding.send(:tops).values).to(eq([64, 67, 69, 71]))
+        end
+
         it "sheds the inner notes of that measure and then its bass, and never the tune" do
           first = tab.measures.first
           shedding.levels[first] = described_class::INNER

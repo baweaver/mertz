@@ -59,15 +59,13 @@ module Mertz
       tremolo: nil,
       harmonics: false
     )
-      @source = T.let(at_tempo(source, bpm:), Source)
+      @source = T.let(at_tempo(pickup ? source.with_pickup(pickup) : source, bpm:), Source)
       @tuning = tuning
       @transpose = transpose
       @capo = capo
       @tune = T.let(tune || source.tune || usual_tune(tremolo, plan:), T.nilable(Symbol))
       plan = overruled(plan, tune:, pickup:, bpm:)
       @finish = T.let(Arranging::Finishing::Finish.new(tremolo:, harmonics:), Arranging::Finishing::Finish)
-      # A plan has the pickup that was asked for by now.
-      @pickup = T.let(plan&.pickup || pickup || source.pickup, Float)
       @difficulty = T.let(difficulty || plan&.difficulty, T.nilable(Integer))
       @wanted = T.let(highlights || plan&.passages, T.nilable(T::Array[T::Range[Integer]]))
       @plan = T.let(plan, T.nilable(Arranging::Piano::Plan))
@@ -178,16 +176,7 @@ module Mertz
 
     sig { void }
     def check_places
-      _, beats, beat_type = @source.song.meters.first || Songs::Midi::DEFAULT_METER
-      longest = BAR.fdiv(BEAT) * beats / beat_type
-      if @pickup.negative? || @pickup > longest
-        raise(
-          Error,
-          "A pickup is no longer than a measure, which has #{longest.to_s.delete_suffix(".0")} quarter notes here"
-        )
-      end
-
-      last = @source.measures(pickup: @pickup).fetch(-1).number
+      last = @source.with_pickup(@plan&.pickup || @source.pickup).song.measures.fetch(-1).number
       missing = @wanted&.find { |numbers| numbers.begin > last } or return
       raise Error, "There are no measures #{Arranging::Piano::Plan.place_of(missing)}. The last one is #{last}."
     end
@@ -235,10 +224,10 @@ module Mertz
       # What was heard in a recording is made for a guitar before it gets here.
       most = Grading::Demand.new(song).ceiling if @source.heard && tune == :line
       unless tune == :found
-        return Arranging::Solo::Reducer.new(song, title: @source.title, tune:, pickup: @pickup, most:)
+        return Arranging::Solo::Reducer.new(song, title: @source.title, tune:, most:)
       end
 
-      Arranging::Solo::Reducer.new(Voices::FoundTune.split(song), title: @source.title, tune: :line, pickup: @pickup)
+      Arranging::Solo::Reducer.new(Voices::FoundTune.split(song), title: @source.title, tune: :line)
     end
 
     # Leaves notes out until the tab is under the ceiling, if there is one.
@@ -284,7 +273,7 @@ module Mertz
     sig { returns(T.nilable(Tabs::Tab)) }
     def arranged
       text = Arranging::Piano::PlanDraft
-        .new(song, title: @source.title, pickup: @pickup, difficulty: @difficulty, **asked)
+        .new(song, title: @source.title, difficulty: @difficulty, **asked)
         .to_s
       tab = follow(Arranging::Piano::Plan.parse(text))
       @found.draft = text
@@ -304,7 +293,6 @@ module Mertz
         tuning: @tuning,
         transpose: own_key? ? usual_shift : T.must(@transpose),
         capo: @capo,
-        pickup: @pickup,
         octaves: !@source.heard
       )
     end

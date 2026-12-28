@@ -53,7 +53,7 @@ module Mertz
       end
 
       it "counts measures from a pickup" do
-        found = doubts([[0, 48, 60], [48, 96, 60], [48, 96, 61]], pickup: 1)
+        found = doubts([[0, 48, 60], [192, 240, 60], [192, 240, 61]], pickup: 1)
         expect(found.map(&:first)).to eq([1, 1])
       end
     end

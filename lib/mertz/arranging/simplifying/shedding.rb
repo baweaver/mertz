@@ -206,7 +206,7 @@ module Mertz
         # When nobody says where the tune is: the highest note on each beat.
         sig { returns(T::Hash[Integer, Integer]) }
         def tops
-          beats = @tab.steps.group_by { |step| step.tick / BEAT }
+          beats = @tab.steps.group_by { |step| step.tick - @tab.measure_at(step.tick).into_beat(step.tick) }
           beats.values.to_h do |steps|
             step = T.must(steps.max_by { |candidate| T.must(candidate.ends.keys.max) })
             [step.tick, T.must(step.ends.keys.max)]

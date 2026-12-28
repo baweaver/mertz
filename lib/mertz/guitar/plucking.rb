@@ -146,7 +146,10 @@ module Mertz
       # have turned out better. In 38 fingered scores that mattered in 7, for less than half a percent of the price.
       sig { params(ways: T::Array[Way]).returns(T::Array[Way]) }
       def best(ways)
-        ways.sort_by { |cost, _, path| (path&.total || 0.0) + cost }.uniq { |_, grasp, _| grasp }.first(BEAM)
+        Common::Sorting
+          .stable_sort_by(ways) { |cost, _, path| (path&.total || 0.0) + cost }
+          .uniq { |_, grasp, _| grasp }
+          .first(BEAM)
       end
 
       sig { params(path: T.nilable(Path)).returns(T::Array[Pluck]) }

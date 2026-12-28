@@ -6,6 +6,7 @@ module Mertz
   #
   #   Midi       reads and writes MIDI, and has the Song that everything else works on
   #   Measure    where the measures are
+  #   Grids      where the beats are, and whether they are in triplets
   #   Tempos     how fast it goes, and where that changes
   #   Clock      ticks as seconds
   #   Dynamics   how loud it is
@@ -20,5 +21,6 @@ require_relative "songs/clock"
 require_relative "songs/measure"
 require_relative "songs/dynamics"
 require_relative "songs/midi"
+require_relative "songs/grids"
 require_relative "songs/character"
 require_relative "songs/from_score"

@@ -100,8 +100,8 @@ module Mertz
         # The same with another pickup. That moves every barline, so each place gets the name that it has then.
         sig { params(pickup: Float, song: Songs::Midi::Song).returns(Plan) }
         def with_pickup(pickup, song:)
-          before = TwoHands.new(song, right:, left:, pickup: self.pickup())
-          after = TwoHands.new(song, right:, left:, pickup:)
+          before = TwoHands.new(song.with_pickup(self.pickup()), right:, left:)
+          after = TwoHands.new(song.with_pickup(pickup), right:, left:)
           renamed = T.let(
             -> (place) { after.place_of(before.tick_at(place)) },
             T.proc.params(place: String).returns(String)

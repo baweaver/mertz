@@ -10,7 +10,6 @@ module Mertz
 
         const :song, Songs::Midi::Song
         const :title, String
-        const :pickup, Float
         const :voices, Division
         const :measures, T::Array[Songs::Measure]
 
@@ -23,17 +22,16 @@ module Mertz
         # Only an instrument's tune has a choice of where to lie.
         const :character, T.nilable(Songs::Character)
 
-        sig { params(song: Songs::Midi::Song, title: String, tune: Symbol, pickup: Float).returns(Piece) }
-        def self.of(song, title:, tune:, pickup:)
+        sig { params(song: Songs::Midi::Song, title: String, tune: Symbol).returns(Piece) }
+        def self.of(song, title:, tune:)
           voices = Division.new(song, kind: tune)
           finish = [*voices.sung, *voices.played].map(&:stop).max || 0
-          measures = Songs::Measure.count(song.meters, finish:, pickup: (pickup * BEAT).round)
+          measures = song.measures(finish:)
           played = Sustained.new(voices.played, tune: voices.tune, measures:).call
           new(
             song:,
             played:,
             title:,
-            pickup:,
             voices:,
             measures:,
             lines: lines_of(song, played:, tune: voices.tune, measures:),
@@ -81,6 +79,9 @@ module Mertz
         sig { returns(Support) }
         attr_reader :support
 
+        sig { returns(T::Array[Songs::Measure]) }
+        def measures = @piece.measures
+
         # One guitar of a duet. The notes all stay, and extra are there if the hand has room.
         sig { params(notes: Line, lead: Line, extra: Line, name: String).returns(Tabs::Tab) }
         def part(notes, lead:, extra:, name:)
@@ -89,7 +90,7 @@ module Mertz
           soft = soft.reject { |strike, _| kept.include?(strike) }
           sung = lead.to_h { |note| [note.start, note.pitch] }
           Converter
-            .new(song_with([*notes, *extra]), title: "#{@piece.title}, #{name}", pickup: @piece.pickup, octaves: false)
+            .new(song_with([*notes, *extra]), title: "#{@piece.title}, #{name}", octaves: false)
             .tab(
               tuning: @tuning,
               constraints: Guitar::Constraints.new(held: kept, tune: sung.to_a.to_set, soft:),
@@ -113,7 +114,6 @@ module Mertz
             .new(
               song_with([*@tune, *@support.bass, *@support.inner(most:).map(&:first)]),
               title: @piece.title,
-              pickup: @piece.pickup,
               octaves: false
             )
             .tab(
@@ -150,8 +150,8 @@ module Mertz
         # The notes between that belong to a voice of their own.
         sig { params(most: Integer).returns(T::Set[Strike]) }
         def lines(most:)
-          found = @support.inner(most:).filter_map { |note, price|
-            [note.start, note.pitch] if price == Support::LINE_PRICE
+          found = @support.inner(most:).filter_map { |note, role|
+            [note.start, note.pitch] if role == :line
           }
           found.to_set
         end
@@ -205,6 +205,8 @@ module Mertz
             tracks: [notes.map(&:span).uniq { |start, _, pitch| [start, pitch] }.sort],
             tempos: @piece.song.tempos,
             meters: @piece.song.meters,
+            pickup: @piece.song.pickup,
+            origin: @piece.song.origin,
             keys: [[0.0, key]]
           )
         end
@@ -215,8 +217,8 @@ module Mertz
 
         sig { params(most: Integer, worth: Float).returns(T::Hash[Strike, Integer]) }
         def prices(most:, worth:)
-          inner = @support.inner(most:).to_h { |note, price|
-            [[note.start, note.pitch], (price * worth * missed(note)).round]
+          inner = @support.inner(most:).to_h { |note, role|
+            [[note.start, note.pitch], (Support::PRICES.fetch(role) * worth * missed(note)).round]
           }
           bass = @support.bass.to_h { |note| [[note.start, note.pitch], (Support::BASS_PRICE * missed(note)).round] }
           inner.merge(bass)

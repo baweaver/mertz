@@ -120,6 +120,16 @@ module Mertz
       end
     end
 
+    it "takes the pickup of a score along, also where only some measures are wanted" do
+      path = fixture("minuet.musicxml")
+      source = Source.open(path)
+      late = Source.new(title: "x", song: source.song.with_pickup(1))
+      expect([late, late.excerpt(0..2), late.excerpt(1..2)].map(&:pickup)).to eq([1.0, 1.0, 0.0])
+      expect(Maker.new(source, pickup: 1.0).tab.measures.first.length).to eq(BEAT)
+      sung = Songs::FromScore.from(score("G4:1", "C4:1 D4:1 E4:1", beats: 3))
+      expect(sung.pickup).to eq(BEAT)
+    end
+
     it "says what it can take" do
       expect { Source.open("nothing") }.to raise_error(Error, /not a file or a web address/)
     end

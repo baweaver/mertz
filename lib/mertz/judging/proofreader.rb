@@ -52,7 +52,8 @@ module Mertz
       sig { returns(T::Array[Span]) }
       attr_reader :notes
 
-      # theirs is a tab of the same piece, from Tabs::Reader. pickup is in quarter notes.
+      # theirs is a tab of the same piece, from Tabs::Reader. pickup is in quarter notes, for a song that
+      # doesn't say.
       sig do
         params(
           song: Songs::Midi::Song,
@@ -62,12 +63,10 @@ module Mertz
           .void
       end
       def initialize(song, pickup: 0, theirs: nil)
-        @notes = T.let(Songs::Midi.quantise(song.notes).first, T::Array[Span])
+        song = song.with_pickup(pickup) if pickup.positive?
+        @notes = T.let(song.quantised.first, T::Array[Span])
         finish = T.must(@notes.map { |_, stop, _| stop }.max)
-        @measures = T.let(
-          Songs::Measure.count(song.meters, finish:, pickup: (pickup.to_f * BEAT).round),
-          T::Array[Songs::Measure]
-        )
+        @measures = T.let(song.measures(finish:), T::Array[Songs::Measure])
         @members = T.let(members, T::Array[T::Array[Integer]])
         @theirs = theirs
       end

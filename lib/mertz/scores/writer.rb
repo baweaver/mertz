@@ -29,7 +29,21 @@ module Mertz
           1 / 2r => ["eighth", 0],
           3 / 8r => ["16th", 1],
           1 / 4r => ["16th", 0],
-          1 / 8r => ["32nd", 0]
+          1 / 8r => ["32nd", 0],
+          1 / 16r => ["64th", 0]
+        }.freeze,
+        T::Hash[Rational, [String, Integer]]
+      )
+
+      # The same for notes of which three take the time of two.
+      TRIPLETS = T.let(
+        {
+          8 / 3r => ["whole", 0],
+          4 / 3r => ["half", 0],
+          2 / 3r => ["quarter", 0],
+          1 / 3r => ["eighth", 0],
+          1 / 6r => ["16th", 0],
+          1 / 12r => ["32nd", 0]
         }.freeze,
         T::Hash[Rational, [String, Integer]]
       )
@@ -150,14 +164,18 @@ module Mertz
         end
       end
 
-      # Splits a length into note values that notation has symbols for.
+      # Splits a length into note values that notation has symbols for. Thirds of a beat are triplets throughout.
       sig { params(duration: Rational).returns(T::Array[Rational]) }
       def note_values(duration)
         pieces = T.let([], T::Array[Rational])
-        while (piece = LENGTHS.keys.find { |length| length <= duration })
+        left = duration
+        values = (duration.denominator % Tabs::NoteValue::NOTES_IN_TRIPLET).zero? ? TRIPLETS : LENGTHS
+        while (piece = values.keys.find { |length| length <= left })
           pieces << piece
-          duration -= piece
+          left -= piece
         end
+
+        raise Error, "there is no way to write a note of #{duration} quarter notes" if left.positive?
 
         pieces
       end
@@ -174,7 +192,7 @@ module Mertz
           .void
       end
       def write_note(measure, note:, length:, ties:, with_previous:)
-        type, dots = LENGTHS.fetch(length)
+        type, dots = LENGTHS[length] || TRIPLETS.fetch(length)
         element = measure.add_element("note")
         element.add_element("chord") if with_previous
         write_pitch(element, pitch: note.pitch)
@@ -183,12 +201,20 @@ module Mertz
         MusicXml.add(element, name: "voice", value: @voice)
         MusicXml.add(element, name: "type", value: type)
         dots.times { element.add_element("dot") }
+        write_triplet(element) if TRIPLETS.key?(length)
         MusicXml.add(element, name: "notehead", value: "normal").add_attribute("parentheses", "yes")
         if @part.elements["measure/attributes/staves"]
           MusicXml.add(element, name: "staff", value: "1")
         end
 
         write_ties(element, ties:) if ties.any?
+      end
+
+      sig { params(element: REXML::Element).void }
+      def write_triplet(element)
+        triplet = element.add_element("time-modification")
+        MusicXml.add(triplet, name: "actual-notes", value: Tabs::NoteValue::NOTES_IN_TRIPLET)
+        MusicXml.add(triplet, name: "normal-notes", value: Tabs::NoteValue::NOTES_REPLACED)
       end
 
       # A tie is written twice, for playback and for the page.

@@ -31,11 +31,11 @@ module Mertz
       # between all the others isn't the tune, and neither is a broken chord over something slower.
       sig { params(song: Songs::Midi::Song).returns(Songs::Midi::Song) }
       def self.split(song)
-        all = Songs::Midi.quantise(song.notes).first.sort
+        all = song.quantised.first.sort
         over = BrokenChords.in(all)
         figures = Pedals.in(all) | over
         played, spans = all.partition { |start, _, pitch| figures.include?([start, pitch]) }
-        strands = strands_in(spans, meters: song.meters, over:)
+        strands = strands_in(spans, song:, over:)
         divided(song, spans:, strands:, played:, over:)
       end
 
@@ -57,6 +57,8 @@ module Mertz
           tracks: [tune, [*(spans - tune), *played].sort],
           tempos: song.tempos,
           meters: song.meters,
+          pickup: song.pickup,
+          origin: song.origin,
           dynamics: [song.dynamics_of],
           words: song.words,
           keys: song.keys,
@@ -67,12 +69,12 @@ module Mertz
 
       # The tune among the notes, and what goes with it.
       sig {
-        params(spans: T::Array[Span], meters: T::Array[[Integer, Integer, Integer]], over: T::Set[Strike]).returns(
+        params(spans: T::Array[Span], song: Songs::Midi::Song, over: T::Set[Strike]).returns(
           Strands
         )
       }
-      def self.strands_in(spans, meters:, over:)
-        measures = Songs::Measure.count(meters, finish: spans.map { |_, stop, _| stop }.max || 0)
+      def self.strands_in(spans, song:, over:)
+        measures = song.measures(finish: spans.map { |_, stop, _| stop }.max || 0)
         places = LeadVoice.new(spans, measures:, bonus: worth(spans, over:)).places
         Strands.new(spans, places:)
       end

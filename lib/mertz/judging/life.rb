@@ -73,7 +73,8 @@ module Mertz
 
       sig { returns(Float) }
       def harmony
-        beats = @moments.group_by { |one| one.tick / BEAT }.values
+        # Quarter notes from the barline, also where a beat is a dotted one. What this counts for was found with those.
+        beats = @moments.group_by { |one| [one.measure.start, (one.tick - one.measure.start) / BEAT] }.values
         average(
           beats.map { |inside|
             inside.flat_map { |one| one.notes.map { |note| note.pitch % OCTAVE } }.uniq.size.to_f

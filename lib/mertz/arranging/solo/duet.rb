@@ -24,6 +24,10 @@ module Mertz
           inner = @attempt.support.inner(most: MOST).map(&:first).group_by(&:start)
           first = inner.values.flat_map { |notes| on_beat?(notes) ? notes.first(FOR_FIRST) : [] }
           second = inner.values.flatten - first
+          if @attempt.support.bass.empty? && second.empty?
+            raise Error, "there is only a tune, and nothing for a second guitar to play"
+          end
+
           [
             @attempt.part(@attempt.tune, lead: @attempt.tune, extra: first, name: "guitar 1"),
             @attempt.part(@attempt.support.bass, lead: [], extra: second, name: "guitar 2")
@@ -33,7 +37,10 @@ module Mertz
         private
 
         sig { params(notes: Line).returns(T::Boolean) }
-        def on_beat?(notes) = (T.must(notes.first).start % BEAT).zero?
+        def on_beat?(notes)
+          tick = T.must(notes.first).start
+          Songs::Measure.at(@attempt.measures, tick:).on_beat?(tick)
+        end
       end
     end
   end

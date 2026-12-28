@@ -81,7 +81,7 @@ module Mertz
       sig { returns(T::Hash[Integer, T::Array[Integer]]) }
       def written
         @written ||= T.let(
-          Songs::Midi.quantise(@song.notes).first.group_by(&:first).transform_values { |notes| notes.map(&:last) },
+          @song.quantised.first.group_by(&:first).transform_values { |notes| notes.map(&:last) },
           T.nilable(T::Hash[Integer, T::Array[Integer]])
         )
       end

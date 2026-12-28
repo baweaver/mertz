@@ -45,12 +45,12 @@ module Mertz
 
         # most is how hard it may be, for a song that was already made for a guitar.
         sig {
-          params(song: Songs::Midi::Song, title: String, tune: Symbol, pickup: Float, most: T.nilable(Float)).void
+          params(song: Songs::Midi::Song, title: String, tune: Symbol, most: T.nilable(Float)).void
         }
-        def initialize(song, title:, tune: :top, pickup: 0.0, most: nil)
+        def initialize(song, title:, tune: :top, most: nil)
           @fullness = T.let(most ? WHOLE : FULLNESS, T::Array[[Integer, Float]])
           @most = T.let(most || PLAYABLE, Float)
-          @piece = T.let(Piece.of(song, title:, tune:, pickup:), Piece)
+          @piece = T.let(Piece.of(song, title:, tune:), Piece)
           # A line that nobody sings stays high, though it is easier an octave lower.
           @high = T.let(tune == :line, T::Boolean)
         end

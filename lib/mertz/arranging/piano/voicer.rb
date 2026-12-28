@@ -144,11 +144,11 @@ module Mertz
           Moment.new(tick:, section:, tune:, bell:, voicings:)
         end
 
-        # The chord over its bell, or without it.
+        # The chord over its bell, or without it. The chord may have that note already.
         sig { params(voicing: Voicing, bell: Integer).returns(T::Array[Voicing]) }
         def with_bell(voicing, bell:)
           [
-            Voicing.new(pitches: [bell, *voicing.pitches], cost: voicing.cost),
+            Voicing.new(pitches: [bell, *voicing.pitches].uniq, cost: voicing.cost),
             Voicing.new(pitches: voicing.pitches, cost: voicing.cost + WITHOUT_BASS)
           ]
         end

@@ -22,6 +22,11 @@ module Mertz
         expect(described_class.new(song, tab_of(tune, bass)).score).to(eq(1.0))
       end
 
+      it "counts measures from the pickup" do
+        expect(song).to(receive(:measures).and_call_original)
+        described_class.new(song, tab_of(tune, bass)).score
+      end
+
       it "drops with every note that leaves a hole in a voice" do
         flow = described_class.new(song, tab_of(tune, bass.values_at(0, 2, 3)))
         expect(flow.steps[:bass]).to(eq(%i[lost lost sung]))

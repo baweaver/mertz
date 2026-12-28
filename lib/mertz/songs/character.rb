@@ -76,13 +76,7 @@ module Mertz
       sig { params(tab: Tabs::Tab).returns(Character) }
       def self.of(tab)
         spans = tab.steps.flat_map { |step| step.ends.map { |pitch, stop| [step.tick, stop, pitch] } }
-        song = Midi::Song.new(
-          tracks: [spans],
-          tempos: tab.clock.tempos.map { |tick, bpm| [tick.to_f, bpm] },
-          meters: tab.measures.map { |measure| [measure.start, *measure.meter] },
-          keys: [[0.0, tab.key]]
-        )
-        new(song, written: false)
+        new(tab.song(spans), written: false)
       end
 
       # From below 0, calm, to above it.
@@ -121,7 +115,7 @@ module Mertz
       # The ticks of the few measures that everything leads to: the loudest, highest and fullest.
       sig { returns(T::Range[Integer]) }
       def climax
-        measures = Measure.count(@song.meters, finish: @notes.map { |_, stop, _| stop }.max || 0)
+        measures = @song.measures(finish: @notes.map { |_, stop, _| stop }.max || 0)
         return (0...0) if measures.size < BEFORE + 2 * CLIMAX
 
         weights = weights_of(measures)

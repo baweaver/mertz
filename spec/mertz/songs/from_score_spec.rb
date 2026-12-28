@@ -23,7 +23,7 @@ module Mertz
           File.write(path, score)
           source = Source.open(path)
           measures = Arranging::Converter
-            .new(source.song, title: "x", pickup: source.pickup)
+            .new(source.song, title: "x")
             .tab(tuning: "standard")
             .measures
           expect(measures.map { |measure| measure.start / BEAT }).to eq([0, 3, 5, 6])

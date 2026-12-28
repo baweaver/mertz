@@ -87,7 +87,7 @@ module Mertz
     end
 
     it "turns down a pickup that is longer than a measure" do
-      expect { Maker.new(source, pickup: 99.0) }.to raise_error(Error, /which has 4 quarter notes/)
+      expect { Maker.new(source, pickup: 99.0) }.to raise_error(Error, /from 0 to 4 quarter notes/)
     end
 
     it "has no capo for what it arranges, and no trouble without one" do

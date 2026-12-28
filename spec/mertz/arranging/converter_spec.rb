@@ -55,6 +55,13 @@ module Mertz
         expect(printed_measures(tab)).to eq([[0, true], [1, false]])
       end
 
+      it "says when a capo or a pickup can't be" do
+        notes = [[0, 48, 64]]
+        [-2, 19, 25].each { |capo| expect { tab_of(notes, capo:) }.to raise_error(Error, /capo/) }
+        [-1, 100].each { |pickup| expect { tab_of(notes, pickup:) }.to raise_error(Error, /from 0 to 4 quarter/) }
+        expect(tab_of(notes, capo: 7).result.capo).to eq(7)
+      end
+
       it "refuses a tuning it can't read" do
         expect { tab_of([[0, 48, 60]], tuning: "banjo") }.to raise_error(Error)
       end

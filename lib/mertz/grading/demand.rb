@@ -51,8 +51,7 @@ module Mertz
 
       sig { params(song: Songs::Midi::Song).void }
       def initialize(song)
-        finish = song.notes.map { |_, stop, _| stop.ceil }.max || 0
-        @measures = T.let(Songs::Measure.count(song.meters, finish:), T::Array[Songs::Measure])
+        @measures = T.let(song.measures, T::Array[Songs::Measure])
         @tracks = T.let(
           song.tracks.map { |track| track.map { |start, _, pitch| [start.round, pitch] }.sort },
           T::Array[T::Array[Note]]

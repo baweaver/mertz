@@ -49,10 +49,25 @@ module Mertz
 
           others = @steps.reject { |step| rolled.any? { |note, _| step.tick.between?(note.start, note.stop - 1) } }
           steps = [*others, *rolled.values.flatten].sort_by(&:tick)
-          @tab.replaced(steps, lead: lead(rolled), grids: grids(rolled.keys), tremolo: @pattern)
+          @tab.replaced(cut(steps), lead: lead(rolled), grids: grids(rolled.keys), tremolo: @pattern)
         end
 
         private
+
+        # Each note ends where its string is plucked again, which may be by a stroke that wasn't there before.
+        sig { params(steps: T::Array[Guitar::Step]).returns(T::Array[Guitar::Step]) }
+        def cut(steps)
+          following = T.let({}, T::Hash[Integer, Integer])
+          later_first = steps.reverse.map do |step|
+            ends = step.shape.places.to_h { |pitch, string, _|
+              [pitch, [step.ends.fetch(pitch), following.fetch(string, step.ends.fetch(pitch))].min]
+            }
+            step.shape.strings.each { |string| following[string] = step.tick }
+            Guitar::Step.new(tick: step.tick, ends:, shape: step.shape, cost: step.cost)
+          end
+
+          later_first.reverse
+        end
 
         # The notes of the tune that have room for a group of strokes.
         sig { returns(T::Array[Held]) }
@@ -87,12 +102,12 @@ module Mertz
           return false unless SPEEDS.cover?(speed(note.start, length: note.stroke))
           return false if note.stop - note.start < STROKES * note.stroke || note.start % note.stroke != 0
 
-          triplets = beats(note).any? { |beat| @tab.grids[beat] == Songs::Midi::TRIPLET_GRID }
-          !triplets || [note.start, note.stop].all? { |tick| (tick % BEAT).zero? }
+          triplets = beats(note).any? { |beat| @tab.grids.triplets?(beat) }
+          !triplets || [note.start, note.stop].all? { |tick| @tab.grids.on_beat?(tick) }
         end
 
         sig { params(note: Held).returns(T::Range[Integer]) }
-        def beats(note) = note.start / BEAT..(note.stop - 1) / BEAT
+        def beats(note) = @tab.grids.beat_at(note.start)..@tab.grids.beat_at(note.stop - 1)
 
         # The steps that take the place of a long note and what goes with it. Empty if the thumb
         # has nothing to play.
@@ -155,7 +170,7 @@ module Mertz
           end
         end
 
-        sig { params(notes: T::Array[Held]).returns(T::Hash[Integer, Integer]) }
+        sig { params(notes: T::Array[Held]).returns(Songs::Grids) }
         def grids(notes)
           @tab
             .grids

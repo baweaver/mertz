@@ -21,6 +21,17 @@ module Mertz
         expect(split([*chords, *tune].sort)).to(eq([tune, chords.sort]))
         expect(split(chords, tune)).to(eq([tune, chords.sort]))
       end
+
+      it "finds the same tune after a pickup of an eighth" do
+        song = Songs::Midi.read(File.binread(File.expand_path("../../../corpus/chopin-prelude-op28-no4.mid", __dir__)))
+        song = song.with(meters: song.meters.first(1))
+        tracks = song.tracks.map { |track| track.map { |start, stop, pitch| [start + 24, stop + 24, pitch] } }
+        late = described_class.split(song.with(tracks:).with_pickup(0.5)).tracks.first
+        tune = described_class.split(song).tracks.first
+        expect(late.map { |start, _, pitch| [start - 24, pitch] }).to(
+          eq(tune.map { |start, _, pitch| [start, pitch] })
+        )
+      end
     end
   end
 end

@@ -84,6 +84,35 @@ module Mertz
         expect(part.words).to eq([[0, "dolce"]])
       end
 
+      # In 5/8 a measure may begin in the middle of a quarter note.
+      it "is written with its pickup, key and dynamics" do
+        notes = [[0, 48, 60], [48, 192, 62], [192, 336, 64]]
+        like = song.with(meters: [[0, 3, 4]], keys: [[0.0, -3]], dynamics: [[[0, "p"], [192, "ff"]]])
+        read = Midi.read(Midi.write(notes, like: like.with(tracks: [notes]).with_pickup(1)))
+        expect(read.meters).to eq([[0, 1, 4], [48, 3, 4]])
+        expect(read.keys).to eq([[0.0, -3]])
+        expect(Midi.read(Midi.write(notes, like: like.with(tracks: [notes]))).dynamics).to eq(like.dynamics)
+      end
+
+      it "lets go of a note that is struck again" do
+        read = Midi.read(Midi.write([[0, 192, 60], [48, 96, 60]], like: blank_song))
+        expect(read.notes).to eq([[0.0, 48.0, 60], [48.0, 96.0, 60]])
+      end
+
+      it "knows where the beats are after a pickup, and in an excerpt" do
+        late = song.with_pickup(0.5)
+        expect(late.measures.first(2).map { |measure| [measure.number, measure.start] }).to eq([[0, 0], [1, 24]])
+        expect([late.first_beat, late.excerpt(from: 0, to: 216).pickup]).to eq([24, 24])
+        after = late.excerpt(from: 24, to: 216)
+        expect([after.first_beat, after.pickup]).to eq([0, 0])
+        expect(song.excerpt(from: 120, to: 240).first_beat).to eq(24)
+      end
+
+      it "keeps its pickup in another key, at another tempo or with other notes" do
+        late = song.with_pickup(0.5)
+        expect([late.in_key(2), late.at_tempo(50.0), late.with_tracks([])].map(&:pickup)).to eq([24] * 3)
+      end
+
       it "says when there are no such measures" do
         source = Source.new(title: "x", song:)
         expect { source.excerpt(9..12) }.to raise_error(Error, /no measures 9-12/)

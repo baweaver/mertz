@@ -35,6 +35,24 @@ module Mertz
         expect(alive[:variety]).to(be > 0.5)
       end
 
+      # Two notes a beat, which are never the same as those of the next one.
+      it "counts the notes of a beat from the barline" do
+        harmony = -> (pickup) {
+          counted = Songs::Measure.count([[0, 4, 4]], finish: 12 * BAR + pickup, pickup:)
+          moments = (0...96).filter_map { |at|
+            tick = pickup + at * EIGHTH
+            next if at % 32 > 27
+
+            note = Oddities::Note.new(pitch: 60 + at / 2 % 5, stop: tick + EIGHTH, tune: true)
+            measure = Songs::Measure.at(counted, tick:)
+            Oddities::Moment.new(tick:, seconds: tick / 48.0, measure:, notes: [note])
+          }
+          tune = moments.map { |one| [one.tick, one.notes.first.stop, one.notes.first.pitch] }
+          described_class.new(moments, tune:).answers.fetch(:harmony)
+        }
+        expect([harmony.call(0), harmony.call(24)]).to(eq([1.0, 1.0]))
+      end
+
       it "has nothing to say about a piece without phrases" do
         expect(described_class.new([], tune: []).answers).to(eq({}))
       end

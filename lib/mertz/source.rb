@@ -22,9 +22,6 @@ module Mertz
     const :title, String
     const :song, Songs::Midi::Song
 
-    # Quarter notes before the first full measure.
-    const :pickup, Float, default: 0.0
-
     # Whether somebody played it, so that every note is in the octave it was meant in.
     const :heard, T::Boolean, default: false
 
@@ -37,30 +34,31 @@ module Mertz
     # The tempo that was found in a recording, which is a guess.
     const :guessed_bpm, T.nilable(Float)
 
-    # Its measures, with the pickup that it has or another one.
-    sig { params(pickup: Float).returns(T::Array[Songs::Measure]) }
-    def measures(pickup: self.pickup())
-      finish = song.notes.map { |_, stop, _| stop.ceil }.max || 0
-      Songs::Measure.count(song.meters, finish:, pickup: (pickup * BEAT).round)
-    end
+    # Quarter notes before the first full measure.
+    sig { returns(Float) }
+    def pickup = song.pickup.fdiv(BEAT)
 
     # Some of its measures, as a source of its own.
     sig { params(numbers: T::Range[Integer]).returns(Source) }
     def excerpt(numbers)
-      inside = measures.select { |measure| numbers.cover?(measure.number) }
+      inside = song.measures.select { |measure| numbers.cover?(measure.number) }
       first, last = inside.first, inside.last
       raise Error, "There are no measures #{numbers.begin}-#{numbers.end}" unless first && last
 
-      changed(song.excerpt(from: first.start, to: last.stop), pickup: first.start.zero? ? pickup : 0.0)
+      changed(song.excerpt(from: first.start, to: last.stop))
     end
 
     # At one tempo throughout, in quarter notes a minute.
     sig { params(bpm: Float).returns(Source) }
-    def at_tempo(bpm) = changed(song.at_tempo(bpm), pickup:)
+    def at_tempo(bpm) = changed(song.at_tempo(bpm))
+
+    # With a pickup of so many quarter notes, for a file that doesn't say.
+    sig { params(beats: Float).returns(Source) }
+    def with_pickup(beats) = changed(song.with_pickup(beats))
 
     # In another key signature. The notes stay as they are.
     sig { params(key: Theory::Key).returns(Source) }
-    def in_key(key) = changed(song.in_key(key.signature), pickup:)
+    def in_key(key) = changed(song.in_key(key.signature))
 
     class << self
       extend T::Sig
@@ -166,8 +164,7 @@ module Mertz
       # A score, which says everything itself.
       sig { params(name: String).returns(Source) }
       def from_score(name)
-        score = Scores::Score.new(name)
-        new(title: title_of(name), song: Songs::FromScore.from(score), pickup: Songs::FromScore.pickup(score))
+        new(title: title_of(name), song: Songs::FromScore.from(Scores::Score.new(name)))
       end
 
       sig { params(name: String).returns(String) }
@@ -223,7 +220,7 @@ module Mertz
 
     private
 
-    sig { params(song: Songs::Midi::Song, pickup: Float).returns(Source) }
-    def changed(song, pickup:) = Source.new(title:, song:, pickup:, heard:, tune:, reading:, guessed_bpm:)
+    sig { params(song: Songs::Midi::Song).returns(Source) }
+    def changed(song) = Source.new(title:, song:, heard:, tune:, reading:, guessed_bpm:)
   end
 end

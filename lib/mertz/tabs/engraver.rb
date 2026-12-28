@@ -28,6 +28,9 @@ module Mertz
         T::Hash[String, Integer]
       )
 
+      # How exactly a tempo is written. A marker over the staff has a whole number.
+      TEMPO_DECIMALS = 2
+
       # Which notes belong to the bass voice.
       # G3, the open third string
       BASS_BELOW = 55
@@ -46,6 +49,7 @@ module Mertz
       sig { params(tab: Tab).void }
       def initialize(tab)
         @tab = tab
+        @ends = T.let(tab.steps.to_h { |step| [step.tick, step.ends] }, T::Hash[Integer, T::Hash[Integer, Integer]])
         @voices = T.let(
           tab.markings.lead.empty? ? two_voices : three_voices,
           T::Array[T::Array[Chord]]
@@ -239,8 +243,8 @@ module Mertz
       # is a direction of its own.
       sig { params(element: REXML::Element, change: Songs::Tempos::Change).void }
       def write_tempo(element, change:)
-        speed = change.last.round(half: :even).to_s
-        write_metronome(element, speed:) if @tab.tempo_marks.include?(change)
+        speed = change.last.round(TEMPO_DECIMALS).to_s.delete_suffix(".0")
+        write_metronome(element, speed: change.last.round(half: :even).to_s) if @tab.tempo_marks.include?(change)
         direction = add(element, "direction")
         add(add(direction, "direction-type"), "words", " ")
         add(direction, "sound", attributes: {"tempo" => speed})
@@ -292,7 +296,7 @@ module Mertz
           from = [chord.start, measure.start].max
           to = [chord.stop, measure.stop].min
           write_rest(element, from: cursor, to: from, voice: number)
-          cues, tempos = write_due(element, cues:, tempos:, measure:, voice: number, upto: from)
+          cues, tempos = write_due(element, cues:, tempos:, voice: number, upto: from)
           write_chord(element, chord:, from:, to:, voice: number)
           cursor = to
         end
@@ -308,15 +312,14 @@ module Mertz
           element: REXML::Element,
           cues: T::Array[Cue],
           tempos: T::Array[Songs::Tempos::Change],
-          measure: Songs::Measure,
           voice: Integer,
           upto: Integer
         )
           .returns([T::Array[Cue], T::Array[Songs::Tempos::Change]])
       end
-      def write_due(element, cues:, tempos:, measure:, voice:, upto:)
+      def write_due(element, cues:, tempos:, voice:, upto:)
         later = write_tempos(element, changes: tempos, upto:)
-        [write_cues(element, cues:, measure:, voice:, upto:), later]
+        [write_cues(element, cues:, voice:, upto:), later]
       end
 
       # Writes the cues that are due, and returns the others.
@@ -324,14 +327,13 @@ module Mertz
         params(
           element: REXML::Element,
           cues: T::Array[Cue],
-          measure: Songs::Measure,
           voice: Integer,
           upto: Integer
         )
           .returns(T::Array[Cue])
       end
-      def write_cues(element, cues:, measure:, voice:, upto:)
-        due, others = cues.partition { |cue| cue_tick(cue, measure:, voice:) <= upto }
+      def write_cues(element, cues:, voice:, upto:)
+        due, others = cues.partition { |cue| cue_tick(cue, voice:) <= upto }
         due.each { |cue| write_cue(element, cue:, voice:) }
         others
       end
@@ -383,7 +385,7 @@ module Mertz
           chord.places.each_with_index do |place, index|
             note = add(element, "note")
             add(note, "chord") if index.positive?
-            write_note(note, place:, start: chord.start, value:, ties:, voice:)
+            write_note(note, place:, chord:, value:, ties:, voice:)
             break_line(element)
           end
         end
@@ -393,15 +395,16 @@ module Mertz
         params(
           note: REXML::Element,
           place: Guitar::Place,
-          start: Integer,
+          chord: Chord,
           value: NoteValue,
           ties: T::Array[String],
           voice: Integer
         )
           .void
       end
-      def write_note(note, place:, start:, value:, ties:, voice:)
+      def write_note(note, place:, chord:, value:, ties:, voice:)
         pitch, string, fret = place
+        write_release(note, pitch:, chord:) unless ties.include?("start")
         write_pitch(add(note, "pitch"), pitch:)
         add(note, "duration", value.length)
         ties.each { |type| add(note, "tie", attributes: {"type" => type}) }
@@ -412,10 +415,18 @@ module Mertz
         notations = add(note, "notations")
         ties.each { |type| add(notations, "tied", attributes: {"type" => type}) }
         technical = add(notations, "technical")
-        write_fingers(technical, place:, start:) unless ties.include?("stop")
+        write_fingers(technical, place:, start: chord.start) unless ties.include?("stop")
         add(technical, "string", Guitar::STRINGS - string)
         add(technical, "fret", fret)
-        write_harmonic(technical, place:) if @tab.harmonic?(place, tick: start)
+        write_harmonic(technical, place:) if @tab.harmonic?(place, tick: chord.start)
+      end
+
+      # How much longer a note rings than it is written, or how much shorter. The notes of a voice take turns on the
+      # page, though the strings go on.
+      sig { params(note: REXML::Element, pitch: Integer, chord: Chord).void }
+      def write_release(note, pitch:, chord:)
+        more = @ends.fetch(chord.start).fetch(pitch) - chord.stop
+        note.add_attribute("release", more.to_s) unless more.zero?
       end
 
       # Which finger frets a note, and which one plucks it.
@@ -461,15 +472,17 @@ module Mertz
 
       sig { params(measure: Songs::Measure, voice: Integer).returns(T::Array[Cue]) }
       def cues_in(measure, voice:)
-        @tab.markings.cues.select { |cue| measure.include?(cue_tick(cue, measure:, voice:)) }
+        @tab.markings.cues.select { |cue| measure.include?(cue_tick(cue, voice:)) }
       end
 
       # Guitar Pro pulls a dynamic in the middle of a measure back to the barline in
       # the lower voices, so those voices take it at the next one.
-      sig { params(cue: Cue, measure: Songs::Measure, voice: Integer).returns(Integer) }
-      def cue_tick(cue, measure:, voice:)
-        late = (cue.tick - measure.start) % measure.length
-        voice == 1 || late.zero? ? cue.tick : cue.tick - late + measure.length
+      sig { params(cue: Cue, voice: Integer).returns(Integer) }
+      def cue_tick(cue, voice:)
+        return cue.tick if voice == 1
+
+        around = Songs::Measure.at(@tab.measures, tick: cue.tick)
+        cue.tick == around.start ? cue.tick : around.stop
       end
 
       # One direction each: Guitar Pro misplaces a dynamic that shares one with words.

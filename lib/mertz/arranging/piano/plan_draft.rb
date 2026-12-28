@@ -47,18 +47,16 @@ module Mertz
           params(
             song: Songs::Midi::Song,
             title: String,
-            pickup: Float,
             difficulty: T.nilable(Integer),
             tuning: T.nilable(String),
             transpose: T.nilable(Integer)
           )
             .void
         end
-        def initialize(song, title:, pickup: 0.0, difficulty: nil, tuning: nil, transpose: nil)
+        def initialize(song, title:, difficulty: nil, tuning: nil, transpose: nil)
           @difficulty = difficulty
           @song = song
           @title = title
-          @pickup = pickup
           right, left = hands
           @right = T.let(right, T::Array[Integer])
           @left = T.let(left, T::Array[Integer])
@@ -78,7 +76,7 @@ module Mertz
             "tuning" => @tuning,
             "transpose" => @transpose,
             "difficulty" => @difficulty,
-            "pickup" => @pickup,
+            "pickup" => @song.pickup.fdiv(BEAT),
             "right" => @right,
             "left" => @left,
             "sections" => sections,
@@ -191,7 +189,7 @@ module Mertz
 
         sig { returns(TwoHands) }
         def score = @score ||= T.let(
-          TwoHands.new(@song, right: @right, left: @left, pickup: @pickup),
+          TwoHands.new(@song, right: @right, left: @left),
           T.nilable(TwoHands)
         )
 

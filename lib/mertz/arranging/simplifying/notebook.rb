@@ -45,13 +45,11 @@ module Mertz
 
         sig { params(spans: T::Array[Span]).returns(Converter) }
         def converter(spans)
-          opening = T.must(@tab.measures.first)
           Converter.new(
             @tab.song(spans),
             title: @tab.title,
             capo: @tab.result.capo,
             hand: Guitar::Hand.yardstick,
-            pickup: opening.number.zero? ? opening.length.fdiv(BEAT) : 0,
             octaves: false
           )
         end

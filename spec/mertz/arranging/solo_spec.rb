@@ -47,7 +47,7 @@ module Mertz
           [index * BEAT, (index + 1) * BEAT, pitch]
         }
         tune = [[0, 6 * BEAT, 79]]
-        piece = Solo::Piece.of(blank_song.with(tracks: [tune, bass]), title: "x", tune: :voice, pickup: 0.0)
+        piece = Solo::Piece.of(blank_song.with(tracks: [tune, bass]), title: "x", tune: :voice)
         line = Solo::Attempt.new(piece, tuning: "standard", shift: 0).support.bass.map(&:pitch)
         expect(line.each_cons(2).map { |one, other| other - one }).to eq([-2, -1, -2, -2, -1])
         expect(line.min).to be >= 40
@@ -100,6 +100,20 @@ module Mertz
         expect(first.steps.flat_map { |step| step.shape.pitches }.min).to be > second.steps.first.shape.pitches.min
       end
 
+      it "says when a second guitar has nothing to play" do
+        source = blank_song.with(tracks: [[[0, 48, 67], [48, 96, 69], [96, 192, 71]]])
+        reducer = Solo::Reducer.new(source, title: "x", tune: :top)
+        expect { reducer.duet(tuning: "standard", transpose: 0) }.to raise_error(Error, /second guitar/)
+      end
+
+      # Two of the prices are the same, and a third might be some day.
+      it "tells a voice from what costs as much" do
+        lines = -> { tab_from(song, transpose: 0).markings.lines }
+        usual = lines.call
+        stub_const("Mertz::Arranging::Solo::Support::PRICES", Solo::Support::PRICES.merge(new: 12))
+        expect(lines.call).to eq(usual)
+      end
+
       it "doesn't take the accompaniment for a tune where the voice rests" do
         voices = Solo::Division.new(song, kind: :voice)
         expect(voices.tune.map(&:start)).to eq([0, BAR, 3 * BAR])
@@ -112,6 +126,40 @@ module Mertz
         expect(voices.tune.map(&:pitch)).to eq([67, 69])
       end
 
+      it "finds a slow tune over triplets after a pickup of an eighth" do
+        slow = Array.new(8) { |at| [24 + at * BEAT, 24 + (at + 1) * BEAT, 67 + at % 3] }
+        quick = Array.new(24) { |at| [24 + at * 16, 24 + at * 16 + (at % 3 == 1 ? 30 : 15), [60, 84, 64][at % 3]] }
+        source = blank_song.with(tracks: [slow + quick]).with_pickup(0.5)
+        expect(Solo::Division.new(source, kind: :slow).tune.map(&:pitch)).to eq(slow.map(&:last))
+      end
+
+      it "takes no quarter note in 6/8 for a triplet" do
+        line = [[0, 48, 67], [48, 72, 69], [72, 96, 71], [96, 144, 72]]
+        source = blank_song.with(tracks: [line], meters: [[0, 6, 8]])
+        expect(Solo::Division.new(source, kind: :slow).tune.map(&:start)).to eq([0, 48, 72, 96])
+      end
+
+      # When each guitar plays, over eighths in the chords and one long note of the tune.
+      def shared(from: 0, meter: [4, 4])
+        length = BAR * meter.first / meter.last
+        chords = (0...length).step(EIGHTH).flat_map { |at|
+          [55, 60, 64].map { |one| [from + at, from + at + EIGHTH, one] }
+        }
+        tracks = [[[from, from + length, 76]], chords, [[from, from + length, 40]]]
+        source = blank_song.with(tracks:, meters: [[0, *meter]]).with_pickup(from.fdiv(BEAT))
+        tabs = Solo::Reducer.new(source, title: "x", tune: :voice).duet(tuning: "standard", transpose: 0)
+        tabs.map { |tab| tab.steps.map { |step| step.tick - from } }
+      end
+
+      it "gives the first guitar notes on the beats, also after a pickup and in 6/8" do
+        expect(shared.first).to include(48, 96)
+        expect(shared.first - [0, 48, 96, 144]).to be_empty
+        expect(shared(from: 24)).to eq(shared)
+        first, second = shared(meter: [6, 8])
+        expect(first - [0, 72]).to be_empty
+        expect(second).to include(48, 96)
+      end
+
       it "changes octave only where the tune breathes" do
         # Two measures of quick notes on either side of a rest, three octaves apart.
         line = [[0, 60], [2 * BAR, 96]].flat_map { |from, pitch|
@@ -120,7 +168,7 @@ module Mertz
           }
         }
         source = blank_song.with(tracks: [line])
-        piece = Solo::Piece.of(source, title: "x", tune: :top, pickup: 0.0)
+        piece = Solo::Piece.of(source, title: "x", tune: :top)
         octaves = Solo::Octaves.new(piece.voices, measures: piece.measures, shift: 0, lowest: 40)
         expect(octaves.changes.map(&:first)).to eq([0, 2 * BAR])
       end

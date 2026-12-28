@@ -20,24 +20,21 @@ module Mertz
         sig { returns(T::Array[Songs::Measure]) }
         attr_reader :measures
 
-        # right and left are the tracks of each hand, counted from 0. pickup is in quarter
-        # notes.
+        # right and left are the tracks of each hand, counted from 0.
         sig do
           params(
             song: Songs::Midi::Song,
             right: T::Array[Integer],
-            left: T::Array[Integer],
-            pickup: Float
+            left: T::Array[Integer]
           )
             .void
         end
-        def initialize(song, right:, left:, pickup:)
-          @song = song
+        def initialize(song, right:, left:)
+          @tracks = T.let(song.snapped, T::Array[T::Array[Span]])
           @right = T.let(struck_in(right), Struck)
           @left = T.let(struck_in(left), Struck)
-          finish = T.must(Songs::Midi.quantise(song.notes).first.map { |_, stop, _| stop }.max)
-          pickup = (pickup * BEAT).round
-          @measures = T.let(Songs::Measure.count(song.meters, finish:, pickup:), T::Array[Songs::Measure])
+          finish = T.must(@tracks.flatten(1).map { |_, stop, _| stop }.max)
+          @measures = T.let(song.measures(finish:), T::Array[Songs::Measure])
         end
 
         # Every moment when something is struck.
@@ -66,9 +63,15 @@ module Mertz
           "#{measure.number}.#{beat.to_s.delete_suffix(".0")}"
         end
 
-        # How far into its beat a moment is.
+        sig { params(tick: Integer).returns(T::Boolean) }
+        def on_beat?(tick) = measure_at(tick).on_beat?(tick)
+
+        # When the beat that a moment is in is over.
         sig { params(tick: Integer).returns(Integer) }
-        def into_beat(tick) = (tick - measure_at(tick).start) % BEAT
+        def beat_after(tick)
+          measure = measure_at(tick)
+          tick - measure.into_beat(tick) + measure.beat
+        end
 
         private
 
@@ -77,10 +80,7 @@ module Mertz
 
         sig { params(tracks: T::Array[Integer]).returns(Struck) }
         def struck_in(tracks)
-          notes = tracks.flat_map do |number|
-            track = @song.tracks[number] or raise(Error, "there is no track #{number}")
-            track.empty? ? [] : Songs::Midi.quantise(track).first
-          end
+          notes = tracks.flat_map { |number| @tracks[number] or raise(Error, "there is no track #{number}") }
 
           notes.group_by(&:first).transform_values { |struck| struck.map(&:last).uniq.sort }
         end

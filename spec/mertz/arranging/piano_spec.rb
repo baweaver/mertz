@@ -68,7 +68,7 @@ module Mertz
       end
 
       RSpec.describe TwoHands do
-        let(:hands) { TwoHands.new(SCORE.call(self), right: [1], left: [2], pickup: 0.0) }
+        let(:hands) { TwoHands.new(SCORE.call(self), right: [1], left: [2]) }
 
         it "turns places into ticks and back" do
           expect(hands.tick_at("3.1.5")).to eq(2 * BAR + EIGHTH)
@@ -78,8 +78,50 @@ module Mertz
 
         it "says which measure or track isn't there" do
           expect { hands.tick_at("9.1") }.to raise_error(Error, /no measure 9/)
-          expect { TwoHands.new(SCORE.call(self), right: [7], left: [2], pickup: 0.0) }
+          expect { TwoHands.new(SCORE.call(self), right: [7], left: [2]) }
             .to raise_error(Error, /no track 7/)
+        end
+      end
+
+      RSpec.describe TwoHands, "in other rhythms" do
+        def hands(right, left, meter: [4, 4], pickup: 0)
+          song = blank_song.with(tracks: [right, left], meters: [[0, *meter]]).with_pickup(pickup)
+          TwoHands.new(song, right: [0], left: [1])
+        end
+
+        def run(length, count: BAR / length) = Array.new(count) { |at| [at * length, (at + 1) * length, 60 + at % 3] }
+
+        it "puts both hands on one grid" do
+          found = hands(run(16), run(6))
+          expect((found.right.keys + found.left.keys).group_by { |tick| tick / BEAT }.values).to(
+            all(satisfy { |ticks| [4, 6].any? { |grid| ticks.all? { |tick| (tick % grid).zero? } } })
+          )
+        end
+
+        it "has two beats in 6/8" do
+          found = hands(run(EIGHTH, count: 6), run(72, count: 2), meter: [6, 8])
+          expect(found.ticks.select { |tick| found.on_beat?(tick) }).to eq([0, 72])
+          expect([0, 48, 72].map { |tick| found.beat_after(tick) }).to eq([72, 72, 144])
+        end
+
+        it "counts from the barline after a pickup" do
+          found = hands(run(EIGHTH, count: 9), run(EIGHTH, count: 1), pickup: 0.5)
+          expect(found.ticks.select { |tick| found.on_beat?(tick) }).to eq([0, 24, 72, 120, 168])
+        end
+      end
+
+      RSpec.describe Voicer do
+        it "has a note once, though it is in the chord and the bell under it" do
+          section = Section.new(from: "1.1", texture: "chords", bpm: 60.0)
+          moment = Voicer.new(tuning: Guitar::Fretboard.parse_tuning("standard"), transpose: 0).moment(
+            0,
+            above: [57, 60, 64],
+            below: [33, 45],
+            section:,
+            on_beat: true
+          )
+          expect(moment.voicings.map(&:pitches)).to include(include(45))
+          expect(moment.voicings.map(&:pitches)).to all(satisfy { |pitches| pitches.uniq == pitches })
         end
       end
 
@@ -95,6 +137,11 @@ module Mertz
           tops = tab.steps.to_h { |step| [step.tick, step.shape.pitches.max] }
           expect(tab.markings.lead).not_to be_empty
           expect(tab.markings.lead).to eq(tops.slice(*tab.markings.lead.keys))
+        end
+
+        it "starts with the pickup that the plan has" do
+          tab = arrange("#{PLAN.sub("1.1", "0.1").sub("3.1", "3.1")}pickup: 2\n")
+          expect(tab.measures.first(2).map { |measure| [measure.number, measure.length] }).to eq([[0, HALF], [1, BAR]])
         end
 
         it "turns the bells into single notes, and lets them ring" do

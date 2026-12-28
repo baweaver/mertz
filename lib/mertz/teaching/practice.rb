@@ -158,12 +158,14 @@ module Mertz
         )
       end
 
-      # Beat => the grid its notes are on.
-      sig { params(steps: T::Array[Guitar::Step]).returns(T::Hash[Integer, Integer]) }
+      # The grid that the notes of each beat are on.
+      sig { params(steps: T::Array[Guitar::Step]).returns(Songs::Grids) }
       def grids(steps)
-        steps.map(&:tick).group_by { |tick| tick / BEAT }.transform_values do |ticks|
+        found = steps.map(&:tick).group_by { |tick| tick / BEAT }.transform_values do |ticks|
           ticks.all? { |tick| (tick % Songs::Midi::BINARY_GRID).zero? } ? Songs::Midi::BINARY_GRID : Songs::Midi::TRIPLET_GRID
         end
+
+        Songs::Grids.new(found:)
       end
 
       sig { params(steps: T::Array[Guitar::Step]).returns(Guitar::Solver::Result) }

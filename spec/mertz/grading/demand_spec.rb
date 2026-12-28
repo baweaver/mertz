@@ -30,6 +30,12 @@ module Mertz
         expect(described_class.new(study).level).to(be > described_class.new(moonlight).level + 1.5)
       end
 
+      it "learns as much from the same music after a pickup" do
+        tracks = moonlight.tracks.map { |track| track.map { |start, stop, pitch| [start + 24, stop + 24, pitch] } }
+        late = moonlight.with(tracks:).with_pickup(0.5)
+        expect(described_class.new(late).to_learn).to(be_within(0.01).of(described_class.new(moonlight).to_learn))
+      end
+
       it "lets a harder piece be harder on a guitar, within reason" do
         easy = song(Array.new(8) { |index| [index * BEAT, (index + 1) * BEAT, 60] })
         ceilings = [easy, moonlight, study].map { |one| described_class.new(one).ceiling }

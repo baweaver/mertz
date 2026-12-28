@@ -49,8 +49,8 @@ module Mertz
       # The key signature in sharps, or minus flats.
       const :key, Integer
 
-      # Beat => the grid its notes are on.
-      const :grids, T::Hash[Integer, Integer]
+      # The grid that the notes of each beat are on.
+      const :grids, Songs::Grids
       const :markings, Markings
       const :note_count, Integer
 
@@ -89,7 +89,7 @@ module Mertz
       def fingered(usual: {})
         strikes = spans.to_set { |start, _, pitch| [start, pitch] }
         constraints = Guitar::Constraints.new(held: strikes, tune: markings.lead.to_a.to_set, usual:)
-        steps = again(song(spans), constraints:, markings:, title:, opening: measures.first).steps
+        steps = again(song(spans), constraints:, markings:, title:).steps
         but(result: result.fingered(steps))
       end
 
@@ -118,7 +118,7 @@ module Mertz
           steps: T::Array[Guitar::Step],
           lead: T::Hash[Integer, Integer],
           harmonics: T::Set[Strike],
-          grids: T::Hash[Integer, Integer],
+          grids: Songs::Grids,
           tremolo: String
         )
           .returns(Tab)
@@ -146,8 +146,7 @@ module Mertz
           song(spans).excerpt(from:, to:),
           constraints: Guitar::Constraints.new(held: strikes.to_set, tune: kept.lead.to_a.to_set),
           markings: kept,
-          title: "#{title}, measures #{numbers.minmax.join("-")}",
-          opening: inside.first
+          title: "#{title}, measures #{numbers.minmax.join("-")}"
         )
           .transposed(by: result.transpose)
       end
@@ -217,21 +216,24 @@ module Mertz
       # The notes as a player would sound them, in a MIDI file.
       sig { returns(String) }
       def midi
-        spans = steps.flat_map { |step| step.ends.map { |pitch, stop| [step.tick, stop, pitch] } }
-        Songs::Midi.write(spans.sort, like: song([]))
+        dynamics = markings.cues.filter_map { |cue| cue.dynamic&.then { |name| [cue.tick, name] } }
+        Songs::Midi.write(spans, like: song([]).with(dynamics: [dynamics]))
       end
 
-      # Other notes with the tempos, meters and key of this tab.
+      # Other notes with the tempos, meters, pickup and key of this tab.
       sig { params(notes: T::Array[Span]).returns(Songs::Midi::Song) }
       def song(notes)
         changes = measures.slice_when { |one, following| one.meter != following.meter }
         meters = changes.filter_map(&:first).map { |measure|
           [measure.start, measure.beats, measure.beat_type]
         }
+        opening = T.must(measures.first)
         Songs::Midi::Song.new(
           tracks: [notes],
           tempos: clock.tempos.map { |tick, bpm| [tick.to_f, bpm] },
           meters:,
+          pickup: opening.number.zero? ? opening.length : 0,
+          origin: grids.origin,
           keys: [[0.0, key]]
         )
       end
@@ -243,7 +245,7 @@ module Mertz
 
       # The same with some of it replaced.
       sig do
-        params(result: Guitar::Solver::Result, grids: T::Hash[Integer, Integer], markings: Markings).returns(Tab)
+        params(result: Guitar::Solver::Result, grids: Songs::Grids, markings: Markings).returns(Tab)
       end
       def but(result:, grids: self.grids(), markings: self.markings())
         Tab.new(title:, result:, measures:, clock:, key:, grids:, markings:, note_count:, shed:, corrected:)
@@ -262,23 +264,21 @@ module Mertz
         )
       end
 
-      # opening is the first measure, which may be a pickup.
+      # Other notes, fingered the way this tab is.
       sig do
         params(
           song: Songs::Midi::Song,
           constraints: Guitar::Constraints,
           markings: Markings,
-          title: String,
-          opening: T.nilable(Songs::Measure)
+          title: String
         )
           .returns(Tab)
       end
-      def again(song, constraints:, markings:, title:, opening:)
-        pickup = opening && opening.number.zero? ? opening.length.fdiv(BEAT) : 0
+      def again(song, constraints:, markings:, title:)
         # The one that fingered this tab.
         hand = shed.positive? ? Guitar::Hand.yardstick : Guitar::Hand.fitted
         Arranging::Converter
-          .new(song, title:, capo: result.capo, hand:, pickup:, octaves: false)
+          .new(song, title:, capo: result.capo, hand:, octaves: false)
           .tab(tuning: result.tuning, constraints:, markings:, shed:)
       end
     end

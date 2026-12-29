@@ -155,9 +155,9 @@ module Mertz
           if kind != :recording
             "Making a tab of #{title}. A long piece takes a minute, and a hard one a few."
           elsif @options.piano
-            "Listening to #{title}. That takes a few times as long as the music."
+            "Listening to #{title}. That takes about as long as the music."
           else
-            "Listening to #{title}. That takes a minute, or a few times as long as the music for a piano or a guitar."
+            "Listening to #{title}. That takes a minute, or about as long as the music for a piano or a guitar."
           end
         )
       end

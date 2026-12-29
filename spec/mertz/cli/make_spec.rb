@@ -302,7 +302,7 @@ module Mertz
         expect(said).to(
           eq(
             <<~TEXT
-              Listening to a.mp3. That takes a few times as long as the music.
+              Listening to a.mp3. That takes about as long as the music.
               enough
             TEXT
           )

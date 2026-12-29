@@ -33,6 +33,8 @@ module Mertz
 
       # A note as it stands in the file, before its bar is known and ties are joined.
       class RawNote < T::Struct
+        extend T::Sig
+
         const :pitch, Theory::Pitch
         const :index, Integer
         const :offset, Rational
@@ -41,6 +43,10 @@ module Mertz
         const :staff, String
         const :voice, String
         const :ties, T::Array[String]
+
+        # The same note in another measure.
+        sig { params(index: Integer).returns(RawNote) }
+        def in_measure(index) = RawNote.new(pitch:, index:, offset:, duration:, part:, staff:, voice:, ties:)
       end
 
       # Where a dynamic is printed, and its name. Also for a tempo, and its number.
@@ -174,7 +180,64 @@ module Mertz
         @notes = T.let(join_ties, T::Array[Note])
       end
 
+      # The same music with its measures in another order, such as with its repeats written out. Ties hold from
+      # each measure to the one that follows it there.
+      sig { params(order: T::Array[Integer]).returns(Reader) }
+      def in_order(order) = dup.tap { |copy| copy.reorder(order) }
+
+      protected
+
+      sig { params(order: T::Array[Integer]).void }
+      def reorder(order)
+        @marks = moved(@marks, order:, lasting: -> (name) { Songs::Dynamics::USUAL.key?(name) })
+        @tempos = moved(@tempos, order:, lasting: -> (_) { true })
+        @words = moved(@words, order:)
+        @verse = moved(@verse, order:) if @verse
+        raw = @raw.group_by(&:index)
+        @raw = order.each_with_index.flat_map { |from, index|
+          raw.fetch(from, []).map { |note| note.in_measure(index) }
+        }
+        # A measure keeps its length, its number and its meter wherever it goes.
+        @lengths = order.each_with_index.to_h { |from, index| [index, T.must(@lengths[from])] }
+        @numbers = order.each_with_index.to_h { |from, index| [index, @numbers.fetch(from)] }
+        @settings = order.each_with_index.to_h { |from, index| [index, @settings.fetch(from)] }
+        @bars = build_bars
+        @notes = join_ties
+      end
+
       private
+
+      # Marks in another order of the measures. Going back, the tempo and the loudness are again what they were
+      # there. lasting says which marks stay in force until the next.
+      sig do
+        params(
+          marks: T::Array[Mark],
+          order: T::Array[Integer],
+          lasting: T.nilable(T.proc.params(name: String).returns(T::Boolean))
+        )
+          .returns(T::Array[Mark])
+      end
+      def moved(marks, order:, lasting: nil)
+        here = marks.group_by(&:index)
+        before = T.let(nil, T.nilable(Integer))
+        order.each_with_index.flat_map do |from, index|
+          back = before.nil? ? from.positive? : from <= before
+          before = from
+          found = here.fetch(from, [])
+          again = in_force(marks, index: from, lasting:) if back && lasting && found.none? { |mark| mark.offset.zero? }
+          [*again&.with(offset: 0r), *found].map { |mark| mark.with(index:) }
+        end
+      end
+
+      # The last mark before a measure that still counts there.
+      sig do
+        params(marks: T::Array[Mark], index: Integer, lasting: T.proc.params(name: String).returns(T::Boolean))
+          .returns(T.nilable(Mark))
+      end
+      def in_force(marks, index:, lasting:)
+        earlier = marks.select { |mark| mark.index < index && lasting.call(mark.name) }
+        earlier.max_by.with_index { |mark, place| [mark.index, mark.offset, place] }
+      end
 
       sig { params(path: String).void }
       def read(path)

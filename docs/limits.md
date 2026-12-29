@@ -16,6 +16,7 @@ Measured on 17 recordings that `rake corpus:export` synthesizes. Expect less fro
 - **The tune is on top unless you say otherwise.** Without `--tune`, Mertz checks its work against the top line, so a tune in the left hand gets lost. `--tune found` looks for one there or in an inner voice, and is sometimes wrong. In songs with piano, a third of the notes that it takes while somebody sings are the piano's, often where that plays above the singer. For those, `--tune voice` knows better.
 - **Some piano pieces take longer and get no plan.** Where a plan would lose the tune, Mertz looks for the tune instead. That happens to about a third of them, takes about ten seconds more, and leaves nothing to edit but the options.
 - **Each hand needs its own track.** Piano music on a single track is played as written, with whatever fits.
+- **Repeats are written out.** The tab has no repeat signs, so a song with five verses is five times as long. `--measures` with all of its measures [plays each once](reference.md#repeats). A repeat sign in the middle of a measure, a repeat inside another one, and more than one jump such as D.C. are not followed, and Mertz says so.
 - **Drafted plans are plain.** Dynamics come from the score. Without any in it, everything is quiet and low.
 
 ## Fingering

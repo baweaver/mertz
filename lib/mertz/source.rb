@@ -39,9 +39,25 @@ module Mertz
     # The tempo that was found in a recording, which is a guess.
     const :guessed_bpm, T.nilable(Float)
 
+    # The score that it comes from, if that has repeats or jumps, and what was done about them.
+    const :score, T.nilable(Scores::Score)
+    const :repeats, T.nilable(String)
+
     # Quarter notes before the first full measure.
     sig { returns(Float) }
     def pickup = song.pickup.fdiv(BEAT)
+
+    # The measures with these numbers on the page of the score. Without repeats those are the numbers of the tab.
+    # What comes again in the same way is there once. Ask before anything else about the source is changed.
+    sig { params(numbers: T::Range[Integer]).returns(Source) }
+    def passage(numbers)
+      score = self.score() or return excerpt(numbers)
+      route = T.must(score.route)
+      order = route.passage(numbers)
+      raise Error, "There are no measures #{numbers.begin}-#{numbers.end}" if order.empty?
+
+      Source.written_out(score, title:, order:, note: route.left_out(numbers, order:))
+    end
 
     # Some of its measures, as a source of its own.
     sig { params(numbers: T::Range[Integer]).returns(Source) }
@@ -126,6 +142,18 @@ module Mertz
         )
       end
 
+      # A score with its measures in the order that they are played.
+      # note is something more to say about it.
+      sig do
+        params(score: Scores::Score, title: String, order: T::Array[Integer], note: T.nilable(String)).returns(Source)
+      end
+      def written_out(score, title:, order:, note: nil)
+        song = Songs::FromScore.from(score, order:)
+        first, last = [song.measures.first, song.measures.last].map { |measure| T.must(measure).number }
+        repeats = T.must(score.route).describe(order, count: T.must(first)..T.must(last))
+        new(title:, song:, score:, repeats: [repeats, note].compact.join(" "))
+      end
+
       private
 
       # Whether it is something to read, whatever its name says. No recording begins with nothing but letters.
@@ -174,7 +202,11 @@ module Mertz
       # A score, which says everything itself.
       sig { params(name: String).returns(Source) }
       def from_score(name)
-        new(title: title_of(name), song: Songs::FromScore.from(Scores::Score.new(name)))
+        score = Scores::Score.new(name)
+        route = score.route
+        return written_out(score, title: title_of(name), order: route.order) if route
+
+        new(title: title_of(name), song: Songs::FromScore.from(score))
       end
 
       sig { params(name: String).returns(String) }
@@ -242,6 +274,6 @@ module Mertz
     private
 
     sig { params(song: Songs::Midi::Song).returns(Source) }
-    def changed(song) = Source.new(title:, song:, heard:, tune:, reading:, guessed_bpm:)
+    def changed(song) = Source.new(title:, song:, heard:, tune:, reading:, guessed_bpm:, repeats:)
   end
 end

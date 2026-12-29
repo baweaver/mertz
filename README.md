@@ -42,7 +42,7 @@ mertz setup          # only for recordings and MP3 files
 | The whole tune, over a ringing bass | `mertz song.mid --tune top`, or `--tune voice` for a song |
 | Parts for two guitars | `mertz song.mid --duet` |
 | The parts you can play now | `mertz song.mid --segments` |
-| Only a part of it | `mertz song.mid --measures 9-24` |
+| Only a part of it | `mertz song.mid --measures 9-24`, by the numbers on the page if it is a [score with repeats](docs/reference.md#repeats) |
 | Another arrangement | Edit the [`song-plan.yml`](docs/reference.md#plans) it wrote, and run the same command again. If it wrote none, try `--tune top` or `--transpose 2` |
 | Better rhythm from a recording | Count the beats and add `--bpm 72` |
 

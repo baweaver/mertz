@@ -73,6 +73,17 @@ module Mertz
         end
       end
 
+      it "says how it plays the repeats of a score, and takes its measures by their numbers on the page" do
+        in_folder do |folder|
+          Dir.chdir(folder) do
+            File.write("a.musicxml", signed([], ["[1", ":|"], ["[2"], []))
+            expect(run("a.musicxml", "-o", "a.txt")[1]).to include("measures 1-2, 1, 3-4 of the score")
+            expect(run("a.musicxml", "-o", "a.txt", "--levels")[1]).to include("Wrote out the repeats")
+            expect(run("a.musicxml", "-o", "a.txt", "--measures", "3-4")[1]).to include("Plays measures 3-4")
+          end
+        end
+      end
+
       it "goes by the plan that it is told to" do
         with_option(piano) do |_, _|
           File.write("other.yml", File.read("a-plan.yml").sub(/^title: .*/, "title: Another"))

@@ -119,7 +119,7 @@ module Mertz
         it "says what to install when there is none" do
           allow(ENV).to receive(:fetch).and_call_original
           allow(ENV).to receive(:fetch).with("PATH", "").and_return("")
-          expect { Export.check(["a.mp3"]) }.to raise_error(Error, /lame or ffmpeg/)
+          expect { Export.check(["a.mp3"]) }.to raise_error(Error, /lame or ffmpeg.*mertz setup/)
         end
 
         it "says beforehand where it can't write" do

@@ -111,6 +111,7 @@ module Mertz
         # The tuning and the key that keep the most, with the least effort.
         sig { params(tuning: String, transpose: T.any(Integer, String)).returns([String, Integer]) }
         def setting(tuning: Converter::AUTO, transpose: Converter::AUTO)
+          @worths.clear
           tunings = tuning == Converter::AUTO ? Guitar::USUAL_TUNINGS : [tuning]
           shifts = transpose.is_a?(Integer) ? [transpose] : HOMES.map { |home| shift_to(home) } | [0]
           settings = tunings.product(shifts)

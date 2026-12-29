@@ -72,6 +72,11 @@ module Mertz
         # and in 25 others it did as well as there.
         EASIER = 6.0
 
+        # A tune only goes further down than this for an easier key, in semitones, if it would be harder than the grade that
+        # most players of these tabs are at home in. Bright songs lose more by it than a grade.
+        SINKS = 6
+        HARD_GRADE = 7.0
+
         # In a hurry it only tries so many keys and tunings, those that look best before anything is fingered. In 38
         # of 40 pieces the best one was among them, and in the others one that was nearly as good.
         LIKELIEST = 6
@@ -97,8 +102,8 @@ module Mertz
         sig { params(tuning: String, transpose: T.any(Integer, String)).returns(Tabs::Tab) }
         def call(tuning: Converter::AUTO, transpose: Converter::AUTO)
           best = setting(tuning:, transpose:)
-          tabs = [best, easier(than: best)].compact.map { |name, shift| made(tuning: name, shift:) }
-          tabs.one? ? tabs.fetch(0) : T.must(tabs.min_by { |tab| Grading::Abrsm.estimate(tab) })
+          tab, other = [best, easier(than: best)].compact.map { |name, shift| made(tuning: name, shift:) }
+          other && better?(other, than: T.must(tab)) ? other : T.must(tab)
         end
 
         # For two guitars, in the key and tuning that suit one.
@@ -140,6 +145,22 @@ module Mertz
 
           found, = @worths.max_by { |_, (worth, grade)| worth - EASIER * grade }
           found unless found == than
+        end
+
+        # Whether another key is easier, and leaves the tune about where it was or is worth the loss.
+        sig { params(other: Tabs::Tab, than: Tabs::Tab).returns(T::Boolean) }
+        def better?(other, than:)
+          grade = Grading::Abrsm.estimate(than)
+          return false if Grading::Abrsm.estimate(other) >= grade
+
+          grade > HARD_GRADE || height_in(than) - height_in(other) <= SINKS
+        end
+
+        # How high the tune lies in a tab, as a mean pitch.
+        sig { params(tab: Tabs::Tab).returns(Float) }
+        def height_in(tab)
+          pitches = tab.markings.lead.values
+          pitches.sum.fdiv([pitches.size, 1].max)
         end
 
         sig { params(tab: Tabs::Tab).returns(Integer) }

@@ -277,6 +277,21 @@ module Mertz
           named&.over(lowest, signature:)
         end
 
+        # The third of the major, minor or diminished chord that is in these pitch classes, with the lowest note first, or nil.
+        # It is what makes a chord sound happy or sad, so it is the last one to leave out.
+        sig { params(names: T::Array[Integer]).returns(T.nilable(Integer)) }
+        def third_in(names)
+          names.uniq.each do |root|
+            above = names.map { |name| (name - root) % OCTAVE }
+            third = [4, 3].find { |step|
+              above.include?(step) && (above.include?(7) || (step == 3 && above.include?(6)))
+            }
+            return (root + third) % OCTAVE if third
+          end
+
+          nil
+        end
+
         # The chord whose tones have exactly these names, with the first as its root.
         sig { params(notes: T::Array[PitchClass]).returns(T.nilable(Chord)) }
         def spelled(notes)

@@ -45,6 +45,7 @@
 
 **Enhancements**
 
+- A chord that lost its third gets it back where a string is free and the hand is there already. The third tells major from minor. In eight pieces 301 beats lack theirs now, and 386 did before.
 - `mertz song.mid` writes what hands can play, and says how many notes it left out for that. `--difficulty full` writes everything that fits on the strings, as before. Music that is played as written stays whole. A plan from an earlier version that sets no difficulty stays full too.
 - A song with one singer, or one instrument over a piano, is arranged around that part by itself. Mertz goes by the names, sounds and words in the file, and says which part it took. `--tune found` looks for the tune in every part instead. A plan that you have edited still goes first.
 - Mertz tries the highest notes as the tune where nothing else carries enough of it.

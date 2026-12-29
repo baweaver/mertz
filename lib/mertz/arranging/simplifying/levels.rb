@@ -38,6 +38,7 @@ module Mertz
         # how hard the main version may be, and keep_height leaves the tune in its octave. With placed somebody
         # chose the octave of each phrase with a view to all of them, and only a beginner's version changes that.
         # In 83 instrumental pieces the phrases that came down one by one made 1 in 5 of the changes of octave.
+        # written are the notes of the music at the pitch of the tab, if there are more than it has.
         # hardest is the ABRSM grade that the main version stays below, if the piece can bear it.
         sig {
           params(
@@ -46,7 +47,8 @@ module Mertz
             most: Float,
             hardest: Float,
             keep_height: T::Boolean,
-            placed: T::Boolean
+            placed: T::Boolean,
+            written: T.nilable(T::Array[Span])
           )
             .void
         }
@@ -56,9 +58,11 @@ module Mertz
           most: MAIN,
           hardest: WithinGrade::HARDEST,
           keep_height: false,
-          placed: false
+          placed: false,
+          written: nil
         )
           @full = full
+          @written = T.let(written || full.spans, T::Array[Span])
           @keep_height = keep_height
           @placed = placed
           @most = most
@@ -95,7 +99,7 @@ module Mertz
               found = fullest if whole? || grade.possible?
 
               calm = rested(found && grade.within?(found) ? found : grade.call || found || fullest)
-              Settling.new(calm, notebook: @notebook).unhurried
+              Thirds.new(Settling.new(calm, notebook: @notebook).unhurried, notes: @written).call
             end,
             T.nilable(Tabs::Tab)
           )

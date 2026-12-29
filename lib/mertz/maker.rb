@@ -390,7 +390,8 @@ module Mertz
         most: Grading::Demand.new(@source.whole || (placed ? plain_song : song)).ceiling,
         hardest: @hardest,
         keep_height: keep_height?,
-        placed:
+        placed:,
+        written: song.notes.map { |start, stop, pitch| [start.round, stop.round, pitch + tab.result.transpose] }
       )
     end
 

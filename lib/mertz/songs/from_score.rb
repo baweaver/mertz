@@ -7,13 +7,16 @@ module Mertz
     module FromScore
       extend T::Sig
 
-      sig { params(score: Scores::Score).returns(Midi::Song) }
-      def self.from(score)
+      # order is that of the measures, for a score whose repeats are written out.
+      sig { params(score: Scores::Score, order: T.nilable(T::Array[Integer])).returns(Midi::Song) }
+      def self.from(score, order: nil)
+        score = score.played(order) if order
+        bars = order ? joined(score.bars) : score.bars
         staves = staves(score)
         Midi::Song.new(
           tracks: staves.map { |notes| notes.map { |note| span(note) } },
           tempos: tempos(score),
-          meters: meters(score),
+          meters: meters(bars),
           pickup: (pickup(score) * BEAT).round,
           keys: [[0.0, T.must(score.bars.first).fifths]],
           dynamics: Array.new(staves.size) { dynamics(score) },
@@ -63,15 +66,38 @@ module Mertz
       # A measure that is split in two at a repeat gets a meter for each part, so that the
       # barlines after it stay where they are. A short one at either end is a pickup, or
       # what the pickup took from the last measure.
-      sig { params(score: Scores::Score).returns(T::Array[[Integer, Integer, Integer]]) }
-      def self.meters(score)
-        ends = [score.bars.first, score.bars.last]
-        meters = score.bars.map { |bar|
+      sig { params(bars: T::Array[Scores::Bar]).returns(T::Array[[Integer, Integer, Integer]]) }
+      def self.meters(bars)
+        ends = [bars.first, bars.last]
+        meters = bars.map { |bar|
           beats, beat_type = ends.include?(bar) ? [bar.beats, bar.beat_type] : meter(bar)
           [(bar.start * BEAT).round, beats, beat_type]
         }
         changes = meters.chunk_while { |one, other| one.drop(1) == other.drop(1) }
         changes.map { |same| T.must(same.first) }
+      end
+
+      # Without its repeat sign, a measure that was split there is one again, and so is the end of a repeat with
+      # the pickup that it goes back to. The pickup at the beginning stays by itself.
+      sig { params(bars: T::Array[Scores::Bar]).returns(T::Array[Scores::Bar]) }
+      def self.joined(bars)
+        bars.each_with_object(T.let([], T::Array[Scores::Bar])) do |bar, all|
+          last = T.must(all.last) if all.size > 1
+          if last && whole?(last, bar)
+            all[-1] = last.with(length: last.length + bar.length)
+          else
+            all << bar
+          end
+        end
+      end
+
+      # Whether two short measures make one.
+      sig { params(one: Scores::Bar, other: Scores::Bar).returns(T::Boolean) }
+      def self.whole?(one, other)
+        [one.beats, one.beat_type] == [other.beats, other.beat_type] &&
+          [one, other].all? { |bar| bar.length.positive? } &&
+          one.length +
+          other.length == Rational(4 * one.beats, one.beat_type)
       end
 
       # What a measure's length amounts to, such as 2/4 for two beats of a measure in 3/4.

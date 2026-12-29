@@ -30,5 +30,72 @@ module Mertz
         end
       end
     end
+
+    RSpec.describe "a score with its repeats written out" do
+      def open_text(text)
+        in_folder do |folder|
+          path = File.join(folder, "repeats.musicxml")
+          File.write(path, text)
+          Source.open(path)
+        end
+      end
+
+      def heard(source) = source.song.notes.map { |start, _, pitch| [start / BAR, pitch - 60] }.sort
+
+      let(:endings) { signed([], ["[1", ":|"], ["[2"], []) }
+
+      it "plays the music again before the second ending, and says so" do
+        source = open_text(endings)
+        expect(heard(source)).to eq([[0, 0], [1, 1], [2, 0], [3, 2], [4, 3]])
+        expect(source.repeats).to include("measures 1-2, 1, 3-4 of the score, counted here as 1-5")
+      end
+
+      it "says nothing about a score without repeats" do
+        source = open_text(signed([], []))
+        expect([source.repeats, source.passage(2..2).song.notes.size]).to eq([nil, 1])
+      end
+
+      it "takes an excerpt by the numbers on the page" do
+        source = open_text(endings)
+        expect(heard(source.passage(3..4))).to eq([[0, 2], [1, 3]])
+        expect(source.passage(3..4).repeats).to eq("Plays measures 3-4 of the score, counted here as 1-2.")
+        expect(source.passage(2..3).repeats).to(
+          eq(
+            "Plays measure 2 of the score, counted here as 1. Without 3, which never comes right after those."
+          )
+        )
+        expect { source.passage(9..12) }.to raise_error(Error, /no measures 9-12/)
+      end
+
+      it "holds a tie into both endings" do
+        ties = %w[start stop stop]
+        text = signed([], ["[1", ":|"], ["[2"])
+          .gsub(%r{<pitch>.*?</pitch>}, "<pitch><step>C</step><octave>4</octave></pitch>")
+          .gsub("</duration>") { "</duration><tie type='#{ties.shift}'/>" }
+        expect(open_text(text).song.notes.sort).to eq([[0, 2 * BAR, 60], [2 * BAR, 4 * BAR, 60]])
+      end
+
+      it "goes back to the tempo and the loudness of the place it goes back to" do
+        slow, fast = [["p", 60], ["ff", 120]].map { |dynamic, tempo|
+          "<direction><direction-type><dynamics><#{dynamic}/></dynamics></direction-type><sound tempo='#{tempo}'/></direction>"
+        }
+        text = signed([], ["|:"], [":|"], opening: slow).sub("<measure number='3'>") { |measure| measure + fast }
+        song = open_text(text).song
+        bars = [0, 2, 3, 4].map { |bar| bar * BAR }
+        expect(song.tempos).to eq(bars.map(&:to_f).zip([60.0, 120.0, 60.0, 120.0]))
+        expect(song.dynamics_of).to eq(bars.zip(%w[p ff p ff]))
+      end
+
+      it "makes one measure of a short last one and the pickup it goes back to" do
+        text = signed([], [], [":|"], [])
+          .sub("<duration>4", "<duration>1")
+          .then { |all| all.reverse.sub("4>noitarud<", "4>noitarud<").reverse }
+        third = text.index("<measure number='3'")
+        text = text[...third] + text[third..].sub("<duration>4", "<duration>3")
+        measures = open_text(text).song.measures
+        expect(measures.map { |measure| [measure.number, measure.length / BEAT] })
+          .to eq([[0, 1], [1, 4], [2, 4], [3, 4], [4, 3], [5, 4]])
+      end
+    end
   end
 end

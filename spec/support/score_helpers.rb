@@ -34,9 +34,69 @@ module ScoreHelpers
     end
   end
 
+  # A score as text, with a whole note in each measure, C4 in the first and a half step more in each that follows.
+  # Each measure is what is printed in it: "|:", ":|", ":|3" for three times, "[1" and "1]" for a bracket, "segno"
+  # and "coda" for the symbols, an element, or words.
+  def signed(*measures, opening: "")
+    first = "<attributes><divisions>1</divisions><time><beats>4</beats><beat-type>4</beat-type></time></attributes>"
+    inside = measures.each_with_index.map { |signs, index|
+      note = "<note><pitch>#{pitch_of(60 + index)}</pitch><duration>4</duration><voice>1</voice></note>"
+      before, after = Array(signs).partition { |sign| sign.match?(/\A(\|:|\[|segno|coda)/) }
+      "<measure number='#{index + 1}'>#{first + opening if index.zero?}#{before.map { |sign| sign_of(sign) }.join}" \
+        "#{note}#{after.map { |sign| sign_of(sign) }.join}</measure>"
+    }
+    "<score-partwise version='3.1'><part-list><score-part id='P1'><part-name>x</part-name></score-part></part-list>" \
+      "<part id='P1'>#{inside.join}</part></score-partwise>"
+  end
+
+  def score_from(text)
+    in_folder do |folder|
+      path = File.join(folder, "score.musicxml")
+      File.write(path, text)
+      Mertz::Scores::Score.new(path)
+    end
+  end
+
   def in_folder(&) = Dir.mktmpdir(&)
 
   private
+
+  def pitch_of(midi)
+    step, alter = [
+      ["C", 0],
+      ["C", 1],
+      ["D", 0],
+      ["D", 1],
+      ["E", 0],
+      ["F", 0],
+      ["F", 1],
+      ["G", 0],
+      ["G", 1],
+      ["A", 0],
+      ["A", 1],
+      ["B", 0]
+    ][midi % 12]
+    "<step>#{step}</step><alter>#{alter}</alter><octave>#{midi / 12 - 1}</octave>"
+  end
+
+  def sign_of(sign)
+    case sign
+    when "|:"
+      "<barline location='left'><repeat direction='forward'/></barline>"
+    when /\A:\|(\d*)\z/
+      "<barline location='right'><repeat direction='backward'#{" times='#{$1}'" unless $1.empty?}/></barline>"
+    when /\A\[(.*)\z/
+      "<barline location='left'><ending number='#{$1}' type='start'/></barline>"
+    when /\A(.*)\]\z/
+      "<barline location='right'><ending number='#{$1}' type='stop'/></barline>"
+    when "segno", "coda"
+      "<direction><direction-type><#{sign}/></direction-type></direction>"
+    when /\A</
+      sign
+    else
+      "<direction><direction-type><words>#{sign}</words></direction-type></direction>"
+    end
+  end
 
   def add(parent, name, value = nil) = Mertz::Scores::MusicXml.add(parent, name:, value:)
 

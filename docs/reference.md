@@ -4,7 +4,7 @@
 
 ## How it decides
 
-1. It reads the song. A MusicXML score also gives the pickup, the meter and the staves. A recording gives only pitches and times, so the beat is a guess.
+1. It reads the song. A MusicXML score also gives the pickup, the meter and the staves, and its [repeats](#repeats) are written out. A recording gives only pitches and times, so the beat is a guess.
 2. It fingers the music as written, trying the usual tunings. Guitar music that is stored at its written pitch, [an octave above where it sounds](https://en.wikipedia.org/wiki/Transposing_instrument#Transposition_at_the_octave), comes down an octave.
 3. If more than 1% of the notes don't fit, or more than 3% of the music lies above the twelfth fret, it arranges the music. It does the same if more than 5% had to change octave and that tore the tune apart. Music on a single track stays as it is, because its hands can't be told apart.
 4. It arranges by a [plan](#plans) first. A plan is easy to play and to change, but it has one octave for each section and takes the top note on the beat for the tune. If less than 85% of the top line, or of what the singer sings, is there and stays in its octave, Mertz looks for the tune and puts it [over a bass](#a-tune-over-a-bass) instead, as with `--tune found`. It keeps the plan if that carries more, or if the other tab is too high or too fast for the left hand and the plan isn't.
@@ -28,6 +28,23 @@ Give `--tuning`, `--transpose`, `--pickup`, `--key` or `--bpm` to overrule it, a
 For arranged music, the text tab says how much of the original it has, such as "Kept from the original: 222 of 282 notes, 162 of them in another octave". A tune that moves down as a whole counts as moved too.
 
 `-o -` prints the text tab instead, and `mertz -` reads a song from standard input.
+
+## Repeats
+
+A MusicXML score may have [repeat signs](https://en.wikipedia.org/wiki/Repeat_sign), [first and second endings](https://en.wikipedia.org/wiki/Repeat_sign#Usage), and jumps such as [D.C. al Fine](https://en.wikipedia.org/wiki/Da_capo) or [D.S. al Coda](https://en.wikipedia.org/wiki/Dal_segno). Mertz writes the music out in the order that it is played, and says so in one line:
+
+```
+Wrote out the repeats: measures 0-13, 1-13, 1-12, 14-61 of the score, counted here as 0-86. To play what comes again only once, add --measures 0-61.
+```
+
+The hand has to get from the end of a repeat back to its start, and from there into another ending, so Mertz fingers those moves like all others, and a recording has all of the music in it. The tab is longer for that. It is usually the same when it comes again.
+
+- **`--measures`** takes the numbers on the page of the score. It plays what comes again once, and goes back only for a second ending. A measure that is split at a repeat sign counts as one. Two endings without the music before them never follow each other, so of those it plays only the longer one, or the first.
+- **Everything else** takes the numbers of the tab, which count on through the repeats: `--highlight`, plans, and what Mertz says about a measure.
+
+After a jump, repeats aren't played again and the last ending is the one that counts. Where the signs don't fit together, such as an ending without a repeat sign or a jump to a sign that isn't there, Mertz says in which measure. Then it plays each measure once, and of several endings only the last.
+
+A MIDI file has no repeat signs, and its measures are counted from the start. `chords`, `keys`, `fill` and `bass` read a score as it is printed.
 
 ## Plans
 

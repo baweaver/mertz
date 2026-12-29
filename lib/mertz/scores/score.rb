@@ -131,9 +131,11 @@ module Mertz
 
       # Reads MusicXML (.musicxml, .xml or .mxl). guitar: true lowers a plain treble
       # clef by an octave, since guitar music is written an octave above where it sounds.
-      sig { params(path: String, guitar: T::Boolean).void }
-      def initialize(path, guitar: false)
-        reader = Reader.new(path, guitar:)
+      # The measures come as they are printed. For the order in which they are played, see route and played.
+      sig { params(path: String, guitar: T::Boolean, reader: Reader).void }
+      def initialize(path, guitar: false, reader: Reader.new(path, guitar:))
+        @path = path
+        @reader = reader
         @document = T.let(reader.document, REXML::Document)
         @notes = T.let(reader.notes, T::Array[Note])
         @bars = T.let(reader.bars, T::Array[Bar])
@@ -145,6 +147,18 @@ module Mertz
         @written_shift = T.let(reader.written_shift, Integer)
         @by_bar = T.let(notes_by_bar, T::Array[T::Array[Note]])
       end
+
+      # How its repeats, endings and jumps are played, if it has any.
+      sig { returns(T.nilable(Route)) }
+      def route
+        signs = Signs.new(document, size: bars.size)
+        Route.new(signs, bars:) if signs.any?
+      end
+
+      # The same score with its measures in the order that they are played, by their indexes. Its document stays
+      # as it is printed, so a Writer can't write this one.
+      sig { params(order: T::Array[Integer]).returns(Score) }
+      def played(order) = Score.new(@path, reader: @reader.in_order(order))
 
       sig { returns(Rational) }
       def finish = T.must(bars.last).finish

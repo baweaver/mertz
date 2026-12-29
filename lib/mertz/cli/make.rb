@@ -90,7 +90,7 @@ module Mertz
       def source_from(name)
         source = name == STANDARD ? from_input : opened(name)
         measures, key = @options.measures, @options.key
-        source = source.excerpt(measures) if measures
+        source = source.passage(measures) if measures
         key ? source.in_key(Theory::Key.parse(key)) : source
       end
 
@@ -177,7 +177,10 @@ module Mertz
         data = named.map { |suffix, tab|
           {name: suffix.delete_prefix("-"), **numbers(tab)}
         }
-        Answer.new(lines: lines + insights, data: {title: source.title, tabs: data, **listed(insights:)})
+        Answer.new(
+          lines: [*lines, *source.repeats, *insights],
+          data: {title: source.title, tabs: data, **listed(insights:)}
+        )
       end
 
       # A tab for each guitar, and one recording of both.
@@ -200,7 +203,7 @@ module Mertz
         named = tabs.each.with_index(1).to_h { |tab, number| ["-guitar-#{number}", tab] }
         insights = insights_for(named)
         data = {title: source.title, tabs: tabs.map(&:difficulty), **listed(insights:)}
-        Answer.new(lines: lines + insights, data:)
+        Answer.new(lines: [*lines, *source.repeats, *insights], data:)
       end
 
       sig { params(path: String, suffix: String).returns(String) }
@@ -373,6 +376,7 @@ module Mertz
       def remarks(tab, source:, maker:)
         lost, shed = tab.result.dropped.size, tab.shed
         [
+          source.repeats,
           *plan_hints(source, maker:),
           ("Left out #{counted(lost, "note")} that no hand can reach." if lost.positive?),
           ("Left out #{counted(shed, "note")} to make it easier." if shed.positive?),

@@ -70,10 +70,16 @@ module Mertz
 
         !text.match?(Arranging::Piano::Seal::PLACE) &&
           text.start_with?(FIRST_LINE) &&
-          Arranging::Piano::PlanDraft.new(@source.song, title: @source.title).like?(plan)
+          [@source.song, *printed].any? { |song|
+            Arranging::Piano::PlanDraft.new(song, title: @source.title).like?(plan)
+          }
       rescue Error
         false
       end
+
+      # The song without its repeats written out, as Mertz 0.4 read it.
+      sig { returns(T.nilable(Songs::Midi::Song)) }
+      def printed = @source.score&.then { |score| Songs::FromScore.from(score) }
 
       sig { params(text: String).returns(T.untyped) }
       def fields(text) = YAML.safe_load(text)

@@ -53,6 +53,29 @@ module Mertz
         end
       end
 
+      it "knows a plan of Mertz 0.4, which read no hairpins and wrote no repeats out" do
+        marked = source.song.with(hairpins: [[0, "crescendo"], [96, "stop"]])
+        in_folder do |folder|
+          path = File.join(folder, "a-plan.yml")
+          File.write(path, draft)
+          now = described_class.new(path, source: Source.new(title: "a", song: marked))
+          expect([now.plan, Arranging::Piano::PlanDraft.new(marked, title: "a").to_s.include?("crescendo")]).to(
+            eq([nil, true])
+          )
+        end
+
+        repeated = score_from(
+          signed([], ["[1", ":|"], ["[2"], []).sub(
+            "</part>",
+            "</part><part id='P2'>#{signed([], [], [], [])[%r{<part id='P1'>(.*)</part>}m, 1]}</part>"
+          )
+        )
+        played = Source.written_out(repeated, title: "a", order: repeated.route.order)
+        file(Arranging::Piano::PlanDraft.new(Songs::FromScore.from(repeated), title: "a").to_s) do |_, path|
+          expect(described_class.new(path, source: played).plan).to be_nil
+        end
+      end
+
       it "remembers how hard a draft was to be" do
         easy = draft.sub("difficulty: playable", "difficulty: 4")
         full = draft.sub("difficulty: playable\n", "")

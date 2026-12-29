@@ -6,7 +6,7 @@ module Mertz
     # How well a tab carries the top line of a pianist's right hand, which is where most people hear the tune.
     #
     # A line is gone where its notes are, and it is torn where it goes on in another octave. Both sound like a mistake,
-    # however easy the tab is to play.
+    # however easy the tab is to play. Where it sank two octaves it is lost among its own basses.
     class TopLine
       extend T::Sig
 
@@ -15,6 +15,14 @@ module Mertz
 
       # So many notes of the line may still sound under one that comes later.
       LOOK_BACK = 8
+
+      # So many octaves down, a note is sunk if it could have been an octave higher and still lie below the fifteenth
+      # fret. A line that was written high up may come down as far.
+      SUNK = -2
+      HIGHEST = T.let(Guitar::HIGH_E + Guitar::Hand::LAST_EASY_FRET, Integer)
+
+      # Where a note of the line went: how many octaves up, and its pitch there.
+      Place = T.type_alias { [Integer, Integer] }
 
       # tracks are those of the right hand.
       sig { params(song: Songs::Midi::Song, tracks: T::Array[Integer]).void }
@@ -28,13 +36,27 @@ module Mertz
       def carried(tab)
         return 1.0 if line.empty?
 
-        heard = tab.steps.to_h { |step| [step.tick, step.shape.pitches] }
-        octaves = line.filter_map { |tick, pitch| octave_of(pitch + tab.result.transpose, among: near(heard, tick:)) }
-        torn = Common::Neighbors.in(octaves).count { |one, other| one != other }
-        (octaves.size - torn).fdiv(line.size)
+        places = places_in(tab)
+        torn = Common::Neighbors.in(places).count { |one, other| one.first != other.first }
+        (places.size - torn).fdiv(line.size)
+      end
+
+      # The share of what a tab has of the line that sank, from 0 to 1.
+      sig { params(tab: Tabs::Tab).returns(Float) }
+      def sunk(tab)
+        places = places_in(tab)
+        return 0.0 if places.empty?
+
+        places.count { |octaves, pitch| octaves <= SUNK && pitch + OCTAVE <= HIGHEST }.fdiv(places.size)
       end
 
       private
+
+      sig { params(tab: Tabs::Tab).returns(T::Array[Place]) }
+      def places_in(tab)
+        heard = tab.steps.to_h { |step| [step.tick, step.shape.pitches] }
+        line.filter_map { |tick, pitch| place_of(pitch + tab.result.transpose, among: near(heard, tick:)) }
+      end
 
       # The highest notes, but for those that come under a higher one that still sounds.
       sig { returns(T::Array[Strike]) }
@@ -67,11 +89,11 @@ module Mertz
         []
       end
 
-      # How many octaves up a note went, or nil if it isn't there.
-      sig { params(pitch: Integer, among: T::Array[Integer]).returns(T.nilable(Integer)) }
-      def octave_of(pitch, among:)
+      # Nil if the note isn't there.
+      sig { params(pitch: Integer, among: T::Array[Integer]).returns(T.nilable(Place)) }
+      def place_of(pitch, among:)
         found = among.select { |other| ((other - pitch) % OCTAVE).zero? }.max
-        (found - pitch) / OCTAVE if found
+        [(found - pitch) / OCTAVE, found] if found
       end
     end
   end

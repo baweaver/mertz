@@ -4,7 +4,10 @@
 module Mertz
   module Judging
     RSpec.describe Musicality do
-      let(:tab) { Mertz.tab(File.expand_path("../../../corpus/tarrega-claro-de-luna.mid", __dir__)) }
+      # Made once for all of them, since nothing here changes it.
+      before(:context) { @tab = Mertz.tab(File.expand_path("../../../corpus/tarrega-claro-de-luna.mid", __dir__)) }
+
+      attr_reader :tab
 
       # With the highest note as the tune, and after what the block does to each moment.
       def moments(&change)

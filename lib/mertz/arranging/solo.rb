@@ -8,6 +8,7 @@ module Mertz
     #   Reducer    all of it, in the best key
     #   Attempt    one try, in one key
     #   Division   tells the tune from what accompanies it
+    #   Melody     what the tune has at a moment
     #   Octaves    which octave each part of the tune goes to
     #   Bells      what goes on high over the tune
     #   Places     the same for what lies under it, all together
@@ -21,6 +22,7 @@ module Mertz
 end
 
 require_relative "solo/division"
+require_relative "solo/melody"
 require_relative "solo/octaves"
 
 require_relative "solo/reach"

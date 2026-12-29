@@ -250,12 +250,21 @@ module Mertz
     sig { params(planned: T.nilable(Tabs::Tab)).returns(Tabs::Tab) }
     def with_found_tune(planned)
       tab = finder(quick: true).call(**setting)
-      return planned if planned && !comparison.better?(tab, planned:)
+      return planned if planned && !comparison.better?(tried(tab, found: true), planned: tried(planned, found: false))
 
       @tune = :found
       @chosen = true
       @found.draft = nil
       tab
+    end
+
+    # What would be written of a tab, to compare it with another. A hard one may lose its tune where another keeps it.
+    # For a number both are compared as they are.
+    sig { params(tab: Tabs::Tab, found: T::Boolean).returns(Tabs::Tab) }
+    def tried(tab, found:)
+      return tab if @difficulty.is_a?(Integer) || @difficulty == Arranging::FULL
+
+      moved_like(tab, levels_of(tab, placed: found).main)
     end
 
     sig { returns(Arranging::Comparison) }
@@ -304,20 +313,20 @@ module Mertz
     sig { returns(Tabs::Tab) }
     def full = @full ||= T.let(made, T.nilable(Tabs::Tab))
 
-    # Its easier versions. A part of a song may be as hard as the song.
     sig { returns(Arranging::Simplifying::Levels) }
-    def levels_of_full
-      whole = full
-      @levels ||= T.let(
-        Arranging::Simplifying::Levels.new(
-          whole,
-          highlights: @wanted,
-          most: Grading::Demand.new(@source.whole || song).ceiling,
-          hardest: @hardest,
-          keep_height: keep_height?,
-          placed: !@tune.nil?
-        ),
-        T.nilable(Arranging::Simplifying::Levels)
+    def levels_of_full = levels_of(full, placed: !@tune.nil?)
+
+    # The easier versions of a tab, which take a while. A part of a song may be as hard as the song.
+    sig { params(tab: Tabs::Tab, placed: T::Boolean).returns(Arranging::Simplifying::Levels) }
+    def levels_of(tab, placed:)
+      @levels ||= T.let({}.compare_by_identity, T.nilable(T::Hash[Tabs::Tab, Arranging::Simplifying::Levels]))
+      @levels[tab] ||= Arranging::Simplifying::Levels.new(
+        tab,
+        highlights: @wanted,
+        most: Grading::Demand.new(@source.whole || (placed ? plain_song : song)).ceiling,
+        hardest: @hardest,
+        keep_height: keep_height?,
+        placed:
       )
     end
 

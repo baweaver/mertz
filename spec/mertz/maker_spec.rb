@@ -197,6 +197,21 @@ module Mertz
       expect(maker.tab.steps.flat_map { |step| step.shape.frets }.max).to be <= 7
     end
 
+    it "compares it with the plan by what it would write of both" do
+      compared = nil
+      allow_any_instance_of(Arranging::Comparison).to(
+        receive(:better?) { |_, found, planned:|
+          compared = [found, planned]
+          true
+        }
+      )
+      tab = Maker.new(arietta).tab
+      found, planned = compared
+      expect(found.result.transpose).to eq(tab.result.transpose)
+      expect(found.steps.map { |step| step.shape.pitches }).to eq(tab.steps.map { |step| step.shape.pitches })
+      expect(planned.steps).not_to eq(found.steps)
+    end
+
     it "arranges where nothing can be held in the octave of a plan" do
       maker = Maker.new(wide, difficulty: :full)
       expect(maker.tab.result.dropped).to eq([])

@@ -17,9 +17,9 @@ module Mertz
       # harder to play and carried little more.
       CARRIED = 0.85
 
-      # What a plan has to be worth, by all that counts but its height, so that nobody looks for another tab. In 47 plans that
-      # carried less than 95% or lay low, asking from 0.95 down left the better tab lying 5 times. With 0.9 it was 12 times,
-      # and with 0.85 21 times.
+      # What a plan has to be worth, by all that counts but its height, so that nobody looks for another tab. In 86 plans that
+      # carried less than 95% or lay low, asking from 0.95 down left the better tab lying 3 times. With 0.9 it was 19 times,
+      # and with 0.85 28 times.
       ENOUGH = 0.95
 
       # And how much of its tune may sink two octaves.

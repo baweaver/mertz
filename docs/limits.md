@@ -9,6 +9,7 @@ Measured on 17 recordings that `rake corpus:export` synthesizes. Expect less fro
 - **One tempo:** a piece with a slow part and a fast part gets a single tempo for both.
 - **Ringing:** 31% of the notes last more than half as long again as they should. Letting them ring until they fade may do more harm than good: on synthesized recordings their ends were closer before that step, and only real ones can settle it. After a minute and a half it also looks for the fading up to a second early.
 - **Expression:** slides, bends, harmonics and dynamics are lost.
+- **The numbers above are from an even touch.** Those recordings were made before Mertz [played the tune louder](reference.md#how-it-sounds) than the rest.
 - **Other instruments:** singers and bands are out of reach. A piano's lowest octave usually goes missing.
 
 ## Arrangements
@@ -21,7 +22,7 @@ Measured on 17 recordings that `rake corpus:export` synthesizes. Expect less fro
 - **Hard pieces take a while.** Mertz tries many versions to find out what hands can play. Grieg's *Arietta* is easy enough as it is and takes 3 seconds, and most hard pieces take 5 to 30. Rachmaninoff's Prelude in G minor takes about 40 seconds.
 - **A long hard piece stays hard.** Its tune alone can be too much to learn for Grade 7. Rachmaninoff's Preludes in G minor and E flat minor and the Prelude to *Lohengrin* stay between Grade 7.8 and 9, because less would cost them their tune.
 - **Less is left of some pieces than their rhythm needs.** Of a running accompaniment in triplets or sixteenths, a version below Grade 7 may have only the eighth notes or the beats, as in Fauré's *Mandoline*. `--difficulty full` has all of it.
-- **Drafted plans are plain.** Dynamics come from the score. Without any in it, everything is quiet and low.
+- **Drafted plans are plain.** Dynamics and hairpins come from the score. Without any in it, everything is quiet and low.
 
 ## Fingering
 

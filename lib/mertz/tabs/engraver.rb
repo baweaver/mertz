@@ -54,6 +54,7 @@ module Mertz
           tab.markings.lead.empty? ? two_voices : three_voices,
           T::Array[T::Array[Chord]]
         )
+        @cues = T.let(cues_of(tab), T::Array[Cue])
         @document = T.let(Scores::MusicXml.document, REXML::Document)
       end
 
@@ -290,8 +291,6 @@ module Mertz
         tempos = tempos_in(measure, voice: number)
         cursor = measure.start
         chords = voice.select { |chord| chord.stop > measure.start && chord.start < measure.stop }
-        # With nothing to play, what is said in this measure goes over its rest.
-        cues.each { |cue| write_cue(element, cue:, voice: number) } if chords.empty?
         chords.each do |chord|
           from = [chord.start, measure.start].max
           to = [chord.stop, measure.stop].min
@@ -301,6 +300,8 @@ module Mertz
           cursor = to
         end
 
+        # What comes after the last note of the measure goes over the rest there.
+        cues.each { |cue| write_cue(element, cue:, voice: number) }
         write_rest(element, from: cursor, to: measure.stop, voice: number)
         write_tempos(element, changes: tempos, upto: measure.stop)
       end
@@ -472,7 +473,23 @@ module Mertz
 
       sig { params(measure: Songs::Measure, voice: Integer).returns(T::Array[Cue]) }
       def cues_in(measure, voice:)
-        @tab.markings.cues.select { |cue| measure.include?(cue_tick(cue, voice:)) }
+        @cues.select { |cue| measure.include?(cue_tick(cue, voice:)) }
+      end
+
+      # Every hairpin has a stop, or no program can draw it.
+      sig { params(tab: Tab).returns(T::Array[Cue]) }
+      def cues_of(tab)
+        finish = T.must(tab.measures.last).stop
+        hairpins = Songs::Loudness.paired(tab.markings.hairpins, finish:).flat_map { |swell|
+          # Still inside the last measure.
+          stop = [swell.stop, finish - 1].min
+          [
+            Cue.new(tick: swell.start, hairpin: Songs::Loudness::WAYS.key(swell.way)),
+            Cue.new(tick: stop, hairpin: Songs::Loudness::STOP)
+          ]
+        }
+        others = tab.markings.cues.reject(&:hairpin)
+        Common::Sorting.stable_sort_by([*others, *hairpins], &:tick)
       end
 
       # Guitar Pro pulls a dynamic in the middle of a measure back to the barline in

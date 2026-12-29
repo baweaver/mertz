@@ -63,7 +63,8 @@ module Mertz
           #   full     true for loud chords that reach down to the open strings
           #   bpm      quarter notes per minute. Add bpm_at_end to speed up or slow down
           # bells      low chords to play as a single bass, such as [45.1, 46.1]
-          # cues       such as {at: 14.1, dynamic: mf, words: Agitato}
+          # cues       such as {at: 14.1, dynamic: mf, words: Agitato}. hairpin is crescendo,
+          #            diminuendo or stop
         TEXT
 
         # It picks the tuning and the semitones to move by, unless they are given.
@@ -214,10 +215,13 @@ module Mertz
         # Some scores have a dynamic after the last note.
         sig { returns(T::Array[T::Hash[String, String]]) }
         def cues
-          words = Songs::TempoWords.new(@song).call.map { |tick, said| [tick, {"words" => said}] }
-          marks = [*dynamics.map { |tick, name| [tick, {"dynamic" => name}] }, *words]
-          marks = marks.select { |tick, _| tick < score.finish }
-          Common::Sorting.stable_sort_by(marks, &:first).map { |tick, mark| {"at" => score.place_of(tick), **mark} }
+          marks = dynamics.map { |tick, name| [tick, "dynamic", name] }
+          hairpins = @song.hairpins.map { |tick, name| [tick, "hairpin", name] }
+          words = Songs::TempoWords.new(@song).call.map { |tick, said| [tick, "words", said] }
+          inside = [*marks, *hairpins, *words].select { |tick, _, _| tick < score.finish }
+          Common::Sorting.stable_sort_by(inside, &:first).map { |tick, kind, name|
+            {"at" => score.place_of(tick), kind => name}
+          }
         end
 
         sig { returns(TwoHands) }

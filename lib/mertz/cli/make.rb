@@ -19,6 +19,9 @@ module Mertz
       # For a plan that was written before there was a playable version.
       PLAYABLE_HINT = "For what hands can play, add --difficulty playable."
 
+      # For what is written high, as guitar music is.
+      LOWERED = "Read as guitar music, which sounds an octave lower than it is written. To leave it up there, add --transpose 0."
+
       # What a file name shouldn't have in it.
       AWKWARD = T.let(%r{[/\\:*?"<>|\x00-\x1f]+}, Regexp)
 
@@ -184,7 +187,7 @@ module Mertz
           {name: suffix.delete_prefix("-"), **numbers(tab)}
         }
         Answer.new(
-          lines: [*lines, *source.repeats, *full_hint(maker), *insights],
+          lines: [*lines, *found_out(source, maker:), *full_hint(maker), *insights],
           data: {title: source.title, tabs: data, **listed(insights:)}
         )
       end
@@ -209,7 +212,7 @@ module Mertz
         named = tabs.each.with_index(1).to_h { |tab, number| ["-guitar-#{number}", tab] }
         insights = insights_for(named)
         data = {title: source.title, tabs: tabs.map(&:difficulty), **listed(insights:)}
-        Answer.new(lines: [*lines, *source.repeats, *full_hint(maker), *insights], data:)
+        Answer.new(lines: [*lines, *found_out(source, maker:), *full_hint(maker), *insights], data:)
       end
 
       sig { params(path: String, suffix: String).returns(String) }
@@ -388,7 +391,7 @@ module Mertz
       def remarks(tab, source:, maker:)
         lost, shed = tab.result.dropped.size, tab.shed
         [
-          source.repeats,
+          *found_out(source, maker:),
           *plan_hints(source, maker:),
           ("Left out #{counted(lost, "note")} that no hand can reach." if lost.positive?),
           easier_hint(shed, maker:),
@@ -428,6 +431,12 @@ module Mertz
         return [] unless maker.draft
 
         ["Arranged for guitar.#{" To change how, edit #{path} and run this again." if path}"]
+      end
+
+      # What Mertz found out about the music that the file doesn't say, and how to overrule it.
+      sig { params(source: Source, maker: Maker).returns(T::Array[String]) }
+      def found_out(source, maker:)
+        [source.repeats, (LOWERED if maker.lowered?)].compact
       end
 
       # The first run writes its difficulty into the plan, where it is easily forgotten.

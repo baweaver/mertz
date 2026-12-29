@@ -51,8 +51,18 @@ module Mertz
           )
       end
 
+      # At the pitch where it sounds. What was found out goes beside the answer, which a program may read.
       sig { returns(Scores::Score) }
-      def score = Scores::Score.new(argument(0, what: "a score"), guitar: @options.guitar)
+      def score
+        found = Scores::Score.new(argument(0, what: "a score"), guitar: @options.guitar)
+        if @options.guitar.nil? && found.guitar_page?
+          $stderr.puts(
+            "Read as guitar notation, which sounds an octave lower than it is written. If it isn't, add --no-guitar."
+          )
+        end
+
+        found
+      end
 
       sig { returns(Guitar::Fretboard) }
       def board = @board ||= T.let(

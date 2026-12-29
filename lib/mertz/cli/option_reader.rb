@@ -9,7 +9,7 @@ module Mertz
     class Switches
       extend T::Sig
 
-      NAME = T.let(/\A--([a-z]+)/, Regexp)
+      NAME = T.let(/\A--(?:\[no-\])?([a-z]+)/, Regexp)
 
       sig { params(parser: OptionParser, given: T::Set[String]).void }
       def initialize(parser, given:)
@@ -91,12 +91,13 @@ module Mertz
           "--tuning NAME",
           "standard, drop-d, drop-d-g, lute, or six pitches"
         ) { |name| @options.tuning = name }
-        on.on(
-          "--guitar",
-          "the score is guitar notation on a plain treble clef, sounding an octave lower"
-        ) {
-          @options.guitar = true
-        }
+        on
+          .on(
+            "--[no-]guitar",
+            "the score is guitar notation on a plain treble clef, sounding an octave lower, or isn't"
+          ) { |guitar|
+            @options.guitar = guitar
+          }
         on.on("--stretch FACTOR", Float, "hand size, 1.1 for a large hand") { |factor|
           @options.stretch = within("stretch", factor)
         }

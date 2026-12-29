@@ -5,7 +5,7 @@
 ## How it decides
 
 1. It reads the song. A MusicXML score also gives the pickup, the meter and the staves, and its [repeats](#repeats) are written out. A recording gives only pitches and times, so the beat is a guess.
-2. It fingers the music as written, trying the usual tunings. Guitar music that is stored at its written pitch, [an octave above where it sounds](https://en.wikipedia.org/wiki/Transposing_instrument#Transposition_at_the_octave), comes down an octave.
+2. It fingers the music as written, trying the usual tunings. Guitar music that is stored at its written pitch, [an octave above where it sounds](https://en.wikipedia.org/wiki/Transposing_instrument#Transposition_at_the_octave), comes down an octave, and Mertz says so. `--transpose 0` leaves it where it is.
 3. If more than 1% of the notes don't fit, or more than 3% of the music lies above the twelfth fret, it arranges the music. It does the same if more than 5% had to change octave and that tore the tune apart. Music on a single track stays as it is, because its hands can't be told apart.
 4. It arranges by a [plan](#plans) first. A plan is easy to play and to change, but it has one octave for each section and takes the top note on the beat for the tune. If less than 85% of the top line, or of what the singer sings, is there and stays in its octave, Mertz looks for the tune and puts it [over a bass](#a-tune-over-a-bass) instead, as with `--tune found`. It keeps the plan if that carries more, or if the other tab is too high or too fast for the left hand and the plan isn't.
 5. Arranged music rings, as under the [pedal](https://en.wikipedia.org/wiki/Sustain_pedal) of a piano. An accompanying note sounds until its string, its finger or the hand is needed elsewhere, a note one or two half steps away is struck, or the measure ends. Only broken chords and measures on one harmony do that. Short notes and walking basses stay dry.
@@ -332,7 +332,7 @@ They take these options:
 | `--chords "G \| C D7 \| G"` | `fill` | The chords to use, instead of those it finds |
 | `--rhythm offbeats` | `fill` | When the inner notes sound: `block`, `beats`, `offbeats` or `broken` |
 | `--limit 3` | `voicings`, `blend`, `keys` | How many results to show |
-| `--guitar` | Scores | The score is guitar music on a plain treble clef, which sounds an octave lower |
+| `--guitar`, `--no-guitar` | Scores | Whether the score is guitar music on a plain treble clef, which sounds an octave lower. Mertz tells by the name of the part, or by its thumb: notes more than an octave apart that keep sounding together on one staff. It says so where it takes a score for one |
 | `--stretch 1.1` | Shapes | The size of the hand |
 | `--tuning drop-d` | Shapes | The tuning |
 

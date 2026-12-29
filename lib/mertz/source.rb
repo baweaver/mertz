@@ -43,6 +43,9 @@ module Mertz
     # The tempo that was found in a recording, which is a guess.
     const :guessed_bpm, T.nilable(Float)
 
+    # Whether it is a score for guitar that doesn't say it sounds an octave lower.
+    const :guitar_page, T::Boolean, default: false
+
     # The score that it comes from, if that has repeats or jumps, and what was done about them.
     const :score, T.nilable(Scores::Score)
     const :repeats, T.nilable(String)
@@ -173,7 +176,8 @@ module Mertz
         first, last = [song.measures.first, song.measures.last].map { |measure| T.must(measure).number }
         repeats = T.must(score.route).describe(order, count: T.must(first)..T.must(last))
         credits = Scores::Credits.of(score.document)
-        new(title:, credits:, song:, score:, repeats: [repeats, note].compact.join(" "), whole:)
+        guitar_page = score.guitar_page?
+        new(title:, credits:, song:, guitar_page:, score:, repeats: [repeats, note].compact.join(" "), whole:)
       end
 
       private
@@ -228,7 +232,12 @@ module Mertz
         route = score.route
         return written_out(score, title: title_of(name), order: route.order) if route
 
-        new(title: title_of(name), credits: Scores::Credits.of(score.document), song: Songs::FromScore.from(score))
+        new(
+          title: title_of(name),
+          credits: Scores::Credits.of(score.document),
+          song: Songs::FromScore.from(score),
+          guitar_page: score.guitar_page?
+        )
       end
 
       sig { params(name: String).returns(String) }
@@ -297,7 +306,18 @@ module Mertz
 
     sig { params(song: Songs::Midi::Song, whole: T.nilable(Songs::Midi::Song)).returns(Source) }
     def changed(song, whole: self.whole())
-      Source.new(title:, credits:, song:, heard:, tune:, reading:, guessed_bpm:, repeats:, whole:)
+      Source.new(
+        title:,
+        credits:,
+        song:,
+        heard:,
+        tune:,
+        reading:,
+        guessed_bpm:,
+        guitar_page:,
+        repeats:,
+        whole:
+      )
     end
   end
 end

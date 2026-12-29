@@ -65,7 +65,7 @@ module Mertz
     class Options < T::Struct
       prop :key, T.nilable(String)
       prop :tuning, T.nilable(String)
-      prop :guitar, T::Boolean, default: false
+      prop :guitar, T.nilable(T::Boolean)
       prop :stretch, Float, default: 1.0
       prop :melody, T.nilable(String)
       prop :bass, T.nilable(String)

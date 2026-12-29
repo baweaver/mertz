@@ -118,6 +118,10 @@ module Mertz
     sig { returns(T::Boolean) }
     def found_tune? = @chosen
 
+    # Whether what is played as written sounds an octave lower than the file says, once there is a tab.
+    sig { returns(T::Boolean) }
+    def lowered? = !@arranged && own_key? && usual_shift.negative?
+
     # Made the first time, and then remembered.
     sig { returns(Tabs::Tab) }
     def tab = @tab ||= T.let(full.then { |tab| finished(whole? ? tab : eased(tab)) }, T.nilable(Tabs::Tab))
@@ -400,7 +404,7 @@ module Mertz
     # written pitch. Few guitar pieces never go below the open fourth string.
     sig { returns(Integer) }
     def usual_shift
-      high = song.notes.all? { |_, _, pitch| pitch > Guitar::OPEN_D }
+      high = @source.guitar_page || song.notes.all? { |_, _, pitch| pitch > Guitar::OPEN_D }
       high && !@source.heard ? -OCTAVE : 0
     end
 

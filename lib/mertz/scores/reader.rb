@@ -159,7 +159,12 @@ module Mertz
       sig { returns(Integer) }
       def written_shift = @written_shift + (@octave_down ? OCTAVE : 0)
 
-      sig { params(path: String, guitar: T::Boolean).void }
+      # Whether it looks like guitar music that sounds an octave lower than it says.
+      sig { returns(T::Boolean) }
+      def guitar_page? = GuitarPage.new(@document, @raw).guitar?
+
+      # guitar says whether it is guitar music, and with nil it is looked for.
+      sig { params(path: String, guitar: T.nilable(T::Boolean)).void }
       def initialize(path, guitar:)
         @document = T.let(self.class.parse(path), REXML::Document)
         @octave_declared = T.let(false, T::Boolean)
@@ -175,7 +180,7 @@ module Mertz
 
         read(path)
 
-        @octave_down = T.let(guitar && written_high?, T::Boolean)
+        @octave_down = T.let(guitar.nil? ? guitar_page? : guitar && written_high?, T::Boolean)
         @bars = T.let(build_bars, T::Array[Bar])
         @notes = T.let(join_ties, T::Array[Note])
       end

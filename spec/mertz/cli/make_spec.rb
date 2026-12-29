@@ -207,6 +207,30 @@ module Mertz
       end
     end
 
+    describe "what a file doesn't say" do
+      it "takes what is written high for guitar music, unless it is told to leave it there" do
+        with_option(midi_of([[0, 48, 57], [0, 48, 72], [48, 96, 76]])) do |low, said|
+          expect(said).to include("sounds an octave lower than it is written")
+          expect(make_tab("--transpose", "0")[1]).not_to include("octave lower")
+          expect(tab).not_to eq(low)
+        end
+      end
+
+      it "reads a score with the name of a guitar as guitar notation" do
+        name = "<part-list><score-part id='P1'><part-name>Guitar</part-name></score-part></part-list><part "
+        text = score("D3:4", clef: true).document.to_s.sub("<part ", name)
+        in_folder do |folder|
+          Dir.chdir(folder) do
+            File.write("a.musicxml", text)
+            expect(run("a.musicxml", "-o", "a.txt")[1]).to include("sounds an octave lower than it is written")
+            expect(run("chords", "a.musicxml").last).to include("If it isn't, add --no-guitar.")
+            expect(run("chords", "a.musicxml", "--no-guitar").last).to eq("")
+            expect(run("chords", "a.musicxml", "--guitar").last).to eq("")
+          end
+        end
+      end
+    end
+
     it "keeps a song that one of its parts would replace" do
       in_folder do |folder|
         Dir.chdir(folder) do

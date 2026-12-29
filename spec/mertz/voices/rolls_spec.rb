@@ -12,6 +12,12 @@ module Mertz
         )
       end
 
+      it "leaves a sixteenth where it is that comes before a chord" do
+        # Grieg's Arietta, Op. 12 No. 1, from measure 11 to 12.
+        arietta = [[0, 12, 72], [12, 108, 46], [12, 84, 54], [12, 84, 57], [12, 108, 63]]
+        expect(rolled(*arietta)).to(eq(arietta))
+      end
+
       it "leaves a short note alone that steps to the next, and notes that go on" do
         sigh = [[0, 9, 69], [9, 140, 68]]
         run = (0...8).map { |at| [at * 12, at * 12 + 12, 60 + at * 4] }

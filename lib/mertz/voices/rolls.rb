@@ -5,12 +5,13 @@ module Mertz
   module Voices
     # A chord that is too wide for a hand is rolled, and a file writes that out as two chords right after each other.
     # The pedal holds both for as long as nothing else comes, which the file doesn't say. So they become one chord
-    # that rings. A short note that steps to the next one is part of the tune, and stays as it is.
+    # that rings. The halves are closer than a sixteenth. What comes a sixteenth later was written as the next note, and
+    # a short note that steps to the next one is part of the tune. Both stay as they are.
     class Rolls
       extend T::Sig
 
-      # In ticks: how soon the second half comes, how long nothing follows, and how long it rings at most.
-      SOON = 12
+      # In ticks: what the second half comes sooner than, how long nothing follows, and how long it rings at most.
+      SOON = T.let(BEAT / 4, Integer)
       SILENCE = T.let(BEAT * 3 / 2, Integer)
       LONGEST = T.let(2 * BAR, Integer)
 
@@ -45,7 +46,7 @@ module Mertz
       # Where a half starts => where the chord does, and how long it rings.
       sig { returns(T::Hash[Songs::Midi::Tick, [Songs::Midi::Tick, Songs::Midi::Tick]]) }
       def rolled
-        chords = @starts.slice_when { |one, other| other - one > SOON }.to_a
+        chords = @starts.slice_when { |one, other| other - one >= SOON }.to_a
         chords.each_with_index.with_object({}) do |(halves, index), moves|
           first = halves.fetch(0)
           following = chords[index + 1]&.first || first + LONGEST
@@ -59,7 +60,7 @@ module Mertz
       sig { params(halves: T::Array[Songs::Midi::Tick], following: Songs::Midi::Tick).returns(T::Boolean) }
       def rolled?(halves, following:)
         first, last = halves.fetch(0), halves.fetch(-1)
-        return false if halves.one? || last - first > SOON || following - last < SILENCE
+        return false if halves.one? || last - first >= SOON || following - last < SILENCE
 
         !steps?(notes_at(first), halves.drop(1).flat_map { |half| notes_at(half) })
       end

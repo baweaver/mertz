@@ -142,7 +142,7 @@ highlights:
 - 45-52
 ```
 
-It also says how hard the music is as written, with every note the composer put down. Rachmaninoff's Prelude in C sharp minor is an 11 with 17% of its notes out of reach.
+It also says how hard the music is as written, with every note the composer put down. Rachmaninoff's Prelude in C sharp minor is an 8 with 17% of its notes out of reach.
 
 `mertz audit tab.musicxml` lists the measures that are hard or impossible to play, and the beats that the left hand has no time to get to. How long people take for a move comes from the 299 graded pieces, by how far the hand goes and with how many fingers. `mertz check song.mid` points out notes in a MIDI file that are likely to be wrong. With `--against tab.txt` it also compares them with someone else's text tab.
 

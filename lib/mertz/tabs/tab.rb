@@ -30,6 +30,9 @@ module Mertz
       const :over, T::Set[Strike], factory: -> { Set.new }
       const :harmonics, T::Set[Strike], factory: -> { Set.new }
 
+      # Notes that the left hand sounds without a pluck, as hammer-ons and pull-offs.
+      const :slurs, T::Set[Strike], factory: -> { Set.new }
+
       # The fingers that play tremolo.
       const :tremolo, String, default: "pami"
 
@@ -43,15 +46,21 @@ module Mertz
       def hairpins = cues.filter_map { |cue| cue.hairpin&.then { |name| [cue.tick, name] } }
 
       # The same with some of it replaced.
-      sig { params(lead: T::Hash[Integer, Integer], harmonics: T::Set[Strike], tremolo: String).returns(Markings) }
-      def but(lead: self.lead(), harmonics: self.harmonics(), tremolo: self.tremolo())
-        Markings.new(lead:, cues:, lines:, figure:, over:, harmonics:, tremolo:)
+      sig {
+        params(lead: T::Hash[Integer, Integer], harmonics: T::Set[Strike], tremolo: String, slurs: T::Set[Strike])
+          .returns(Markings)
+      }
+      def but(lead: self.lead(), harmonics: self.harmonics(), tremolo: self.tremolo(), slurs: self.slurs())
+        Markings.new(lead:, cues:, lines:, figure:, over:, harmonics:, tremolo:, slurs:)
       end
     end
 
     # A finished tab.
     class Tab < T::Struct
       extend T::Sig
+
+      HAMMER_ON = "hammer-on"
+      PULL_OFF = "pull-off"
 
       const :title, String
 
@@ -88,7 +97,7 @@ module Mertz
       sig { returns(T::Hash[Integer, Guitar::Plucking::Pluck]) }
       def plucks
         @plucks ||= T.let(
-          steps.map(&:tick).zip(Guitar::Plucking.new.call(steps, clock:, tremolo: markings.tremolo)).to_h.compact,
+          steps.map(&:tick).zip(plucking).to_h.compact,
           T.nilable(T::Hash[Integer, Guitar::Plucking::Pluck])
         )
       end
@@ -108,7 +117,21 @@ module Mertz
         strikes = spans.to_set { |start, _, pitch| [start, pitch] }
         constraints = Guitar::Constraints.new(held: strikes, tune: markings.lead.to_a.to_set, usual:)
         steps = again(song(spans), constraints:, markings:, title:).steps
-        but(result: result.fingered(steps))
+        but(result: result.fingered(steps)).slurred
+      end
+
+      # The same tab with its quick notes slurred, as far as the hand can. That takes a tune that is known. Other music
+      # was written for a guitar, or for a player who knows what to do with it, and only has the slurs that it came with.
+      # fingers says whether the fingers are those of the whole piece.
+      sig { params(fingers: T::Boolean).returns(Tab) }
+      def slurred(fingers: false)
+        slurs = if markings.lead.empty?
+          Guitar::Slurs.fitting(steps, slurs: markings.slurs, plain: markings.harmonics)
+        else
+          Guitar::Slurs.in(steps, clock:, measures:, fingers:)
+        end
+
+        slurs == markings.slurs ? self : but(result:, markings: markings.but(slurs:))
       end
 
       # The same tab of music that somebody moved by so many semitones before it was fingered.
@@ -156,7 +179,8 @@ module Mertz
         grids: self.grids(),
         tremolo: markings.tremolo
       )
-        but(result: result.fingered(steps), grids:, markings: markings.but(lead:, harmonics:, tremolo:))
+        slurs = Guitar::Slurs.fitting(steps, slurs: markings.slurs, plain: harmonics)
+        but(result: result.fingered(steps), grids:, markings: markings.but(lead:, harmonics:, tremolo:, slurs:))
       end
 
       # Some of its measures, as a tab of their own.
@@ -209,13 +233,17 @@ module Mertz
       # How hard it is, or how hard some of its measures are.
       sig { params(measures: T.nilable(T::Range[Integer])).returns(Grading::Grade) }
       def grade(measures: nil)
-        return @grade ||= T.let(Grading::Grade.for(steps, clock:), T.nilable(Grading::Grade)) unless measures
+        return @grade ||= T.let(grade_of(steps), T.nilable(Grading::Grade)) unless measures
 
         some = steps.select { |step| measures.cover?(measure_at(step.tick).number) }
         raise Error, "there are no notes in measures #{measures}" if some.empty?
 
-        Grading::Grade.for(some, clock:)
+        grade_of(some)
       end
+
+      # How hard some of its moments in a row are.
+      sig { params(steps: T::Array[Guitar::Step]).returns(Grading::Grade) }
+      def grade_of(steps) = Grading::Grade.for(steps, clock:, slurs: markings.slurs)
 
       # From 1 (beginner) to 10 (virtuoso).
       sig { returns(Integer) }
@@ -223,6 +251,22 @@ module Mertz
 
       sig { params(place: Guitar::Place, tick: Integer).returns(T::Boolean) }
       def harmonic?(place, tick:) = markings.harmonics.include?([tick, place.first])
+
+      # Slurred note => when the note was struck that it comes from, and where.
+      sig { returns(T::Hash[Strike, [Integer, Guitar::Place]]) }
+      def slurs
+        @slurs ||= T.let(
+          Guitar::Slurs.origins(steps, slurs: markings.slurs),
+          T.nilable(T::Hash[Strike, [Integer, Guitar::Place]])
+        )
+      end
+
+      # How the left hand sounds a note from the last one on its string, as MusicXML names it, or nil if it is plucked.
+      sig { params(place: Guitar::Place, tick: Integer).returns(T.nilable(String)) }
+      def slur(place, tick:)
+        _, before = slurs[[tick, place.first]]
+        before && (before[2] < place[2] ? HAMMER_ON : PULL_OFF)
+      end
 
       # What to print for a note: a fret, <12> for a harmonic, or 3<15> for an artificial one,
       # with where to touch the string.
@@ -271,6 +315,11 @@ module Mertz
 
       private
 
+      sig { returns(T::Array[Guitar::Plucking::Pluck]) }
+      def plucking
+        Guitar::Plucking.new.call(steps, clock:, tremolo: markings.tremolo, slurs: markings.slurs)
+      end
+
       # The same with some of it replaced.
       sig do
         params(
@@ -304,12 +353,18 @@ module Mertz
       def markings_between(from, to)
         cues = markings.cues.select { |cue| cue.tick >= from && cue.tick < to }
         lead = markings.lead.select { |tick, _| tick >= from && tick < to }
-        lines = markings.lines.select { |tick, _| tick >= from && tick < to }
+        lines, slurs = [markings.lines, markings.slurs].map { |strikes| strikes_between(strikes, from, to) }
         Markings.new(
           lead: lead.to_h { |tick, pitch| [tick - from, pitch] },
-          lines: lines.to_set { |tick, pitch| [tick - from, pitch] },
+          lines: T.must(lines),
+          slurs: T.must(slurs),
           cues: cues.map { |cue| cue.with(tick: cue.tick - from) }
         )
+      end
+
+      sig { params(strikes: T::Set[Strike], from: Integer, to: Integer).returns(T::Set[Strike]) }
+      def strikes_between(strikes, from, to)
+        strikes.select { |tick, _| tick >= from && tick < to }.to_set { |tick, pitch| [tick - from, pitch] }
       end
 
       # Other notes, fingered the way this tab is.
@@ -324,10 +379,12 @@ module Mertz
       end
       def again(song, constraints:, markings:, title:)
         # The one that fingered this tab.
-        hand = shed.positive? ? Guitar::Hand.yardstick : Guitar::Hand.fitted
+        eased = markings.lead.empty? ? Guitar::Hand.yardstick : Guitar::Hand.slurring
+        hand = shed.positive? ? eased : Guitar::Hand.fitted
         Arranging::Converter
           .new(song, title:, capo: result.capo, hand:, octaves: false)
           .tab(tuning: result.tuning, constraints:, markings:, shed:)
+          .slurred
       end
     end
   end

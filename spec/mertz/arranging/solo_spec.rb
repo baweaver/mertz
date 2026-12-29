@@ -223,6 +223,20 @@ module Mertz
         expect { reducer.duet(tuning: "standard", transpose: 0) }.to raise_error(Error, /second guitar/)
       end
 
+      it "takes the easier of two keys for a singer that are about as good, and only looks where it may choose" do
+        tried = []
+        allow(Grading::Abrsm).to(receive(:estimate)) { |tab|
+          tried << [tab.result.tuning, tab.result.transpose]
+          tab.result.transpose.zero? ? 7.0 : 3.0
+        }
+        reducer = Solo::Reducer.new(song, title: "x", tune: :voice)
+        expect(reducer.call.result.transpose).not_to eq(0)
+        expect(reducer.call(tuning: "standard", transpose: 0).result.transpose).to eq(0)
+        tried.clear
+        Solo::Reducer.new(song, title: "x", tune: :top).call
+        expect(tried).to be_empty
+      end
+
       # Two of the prices are the same, and a third might be some day.
       it "tells a voice from what costs as much" do
         lines = -> { tab_from(song, transpose: 0).markings.lines }
@@ -283,6 +297,12 @@ module Mertz
         }
         expect(tune.call(under)).to eq([72, 67, 69, 71])
         expect(tune.call(under.first(1))).to eq([72])
+      end
+
+      it "takes the higher of two notes that a singer may choose from" do
+        voice = [[0, BEAT, 67], [BEAT, 2 * BEAT, 69], [BEAT, 2 * BEAT, 77], [2 * BEAT, BAR, 76], [2 * BEAT, BAR, 64]]
+        tracks = [voice, [[0, BAR, 48]]]
+        expect(Solo::Division.new(blank_song.with(tracks:), kind: :voice).tune.map(&:pitch)).to eq([67, 77, 76])
       end
 
       it "stays with the voice where that takes a breath, and not where it rests for longer" do

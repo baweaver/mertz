@@ -6,11 +6,13 @@ Measured on 17 recordings that `rake corpus:export` synthesizes. Expect less fro
 
 - **Rhythm:** 46% of the notes land on the right beat when Mertz guesses the tempo, and 94% with `--bpm`. Free playing confuses it most.
 - **Barlines:** without `--sections`, everything is in 4/4 from the first beat unless `--meter` and `--pickup` say otherwise. In MIDI files too, about two in three pickups that a file doesn't mention [go unnoticed](reference.md#what-it-finds-by-itself).
-- **One tempo:** a piece with a slow part and a fast part gets a single tempo for both.
+- **The meter:** Mertz could guess it, but of 35 recordings that it took for 3/4 only 21 were. Triplets fooled it most, and we'd rather have one mistake that you know about.
+- **Guitars and the model for pianos:** it hears synthesized guitars better than the usual model does. We had no recording of a real one to try, so if a tab sounds wrong, compare it with `--no-piano`.
+- **Changes of speed:** in 28 recordings of two pieces in a row, Mertz noticed the change in 14, and in 115 others it only spoke up for two, which do change. If it misses one, `--sections` may still find it.
 - **Ringing:** 31% of the notes last more than half as long again as they should. Letting them ring until they fade may do more harm than good: on synthesized recordings their ends were closer before that step, and only real ones can settle it. After a minute and a half it also looks for the fading up to a second early.
 - **Expression:** slides, bends, harmonics and dynamics are lost.
 - **The numbers above are from an even touch.** Those recordings were made before Mertz [played the tune louder](reference.md#how-it-sounds) than the rest.
-- **Other instruments:** singers and bands are out of reach. A piano's lowest octave usually goes missing.
+- **Other instruments:** singers and bands are out of reach. Without the model for pianos, a piano's lowest octave usually goes missing.
 
 ## Arrangements
 
@@ -28,6 +30,7 @@ Measured on 17 recordings that `rake corpus:export` synthesizes. Expect less fro
 
 - **Low positions:** on 35 tabs of Mertz's music, which its prices were learned from, Mertz picks the same string as the person 85% of the time. Always taking the lowest fret scores 96%. Up the neck, where that rule is always wrong, Mertz is right 57% of the time.
 - **Held notes:** in music that is played as written, a note may ring longer than its finger can stay. That is so at 457 of 2963 moments of such music in the corpus. Let go of the old note there. Arranged music ends it for you.
+- **Slurs:** only where a quick tune needs them or the score has them. Two voices are never slurred over each other, and a chromatic run may get one into the beat, where a pluck would sound better.
 - **Barres:** it doesn't know a barre above the lowest fret, such as `x35555`.
 
 ## Musicality

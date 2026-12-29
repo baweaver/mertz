@@ -73,6 +73,8 @@ module Mertz
     end
 
     class Options < T::Struct
+      extend T::Sig
+
       prop :key, T.nilable(String)
       prop :tuning, T.nilable(String)
       prop :guitar, T.nilable(T::Boolean)
@@ -100,7 +102,7 @@ module Mertz
       prop :odd, T::Boolean, default: false
       prop :sections, T::Boolean, default: false
       prop :beside, T.nilable(String)
-      prop :piano, T::Boolean, default: false
+      prop :piano, T.nilable(T::Boolean)
       prop :duet, T::Boolean, default: false
       prop :measures, T.nilable(T::Range[Integer])
       prop :meter, T.nilable([Integer, Integer])
@@ -114,6 +116,10 @@ module Mertz
 
       # The names of those that were given, such as "json".
       prop :given, T::Set[String], factory: -> { Set.new }
+
+      # The same as they were meant. Without the model for pianos there is still a tempo to give, and with it not.
+      sig { returns(T::Set[String]) }
+      def names = piano == false ? given - ["piano"] + ["no-piano"] : given
     end
   end
 end
@@ -125,6 +131,7 @@ require_relative "cli/analysis"
 require_relative "cli/writing"
 require_relative "cli/checking"
 require_relative "cli/preparing"
+require_relative "cli/plan_file"
 require_relative "cli/make"
 
 module Mertz

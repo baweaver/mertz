@@ -28,15 +28,32 @@ module Mertz
         # A 32-bit number.
         BYTES = 4
 
+        # The best way on from every moment, and the points of a note that is over at once, both by key.
+        class Ways < T::Struct
+          extend T::Sig
+
+          const :ends, T::Array[T::Array[T.nilable(Integer)]]
+          const :single, T::Array[T::Array[Float]]
+
+          # The notes of every key. from says where to begin with each.
+          sig { params(from: T::Array[Integer]).returns(T::Array[T::Array[Interval]]) }
+          def follow(from:) = from.each_with_index.map { |at, key| Intervals.follow(ends, single, key:, from: at) }
+        end
+
         # points has them as raw numbers, by end, beginning and key. from says where to begin with each key.
         sig {
           params(points: String, size: Integer, keys: Integer, from: T.nilable(T::Array[Integer]))
             .returns(T::Array[T::Array[Interval]])
         }
         def self.in(points, size:, keys:, from: nil)
+          ways(points, size:, keys:).follow(from: from || Array.new(keys, 0))
+        end
+
+        # The part of it that takes long, and doesn't depend on where to begin.
+        sig { params(points: String, size: Integer, keys: Integer).returns(Ways) }
+        def self.ways(points, size:, keys:)
           single = Array.new(size) { |at| row(points, at, at, size:, keys:) }
-          ends = best_ends(points, single, size:, keys:)
-          Array.new(keys) { |key| follow(ends, single, key:, from: from ? from.fetch(key) : 0) }
+          Ways.new(ends: best_ends(points, single, size:, keys:), single:)
         end
 
         sig {

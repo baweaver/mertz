@@ -18,6 +18,7 @@ module Mertz
       ["--levels", "--difficulty", "1"],
       ["--segments", "--difficulty", "1"],
       ["--piano", "--bpm", "60"],
+      ["--sections", "--no-piano"],
       ["--sections", "--meter", "3/4"],
       ["--plan", "--tune", "top"],
       ["--plan", "--duet"],

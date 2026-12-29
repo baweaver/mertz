@@ -26,6 +26,9 @@ module Mertz
         ANOTHER = 0.045
         FEWEST = 9
 
+        # Another speed goes on for at least so many seconds. In 113 recordings that keep to one, there was none.
+        LASTING = 8.0
+
         # How strictly the steps keep to their length, and the shortest and longest of them.
         STRICTNESS = 60.0
         SPREAD = T.let((0.6..1.5), T::Range[Float])
@@ -69,6 +72,10 @@ module Mertz
           found = edges.each_cons(2).map { |from, to| section(from: T.must(from), to: T.must(to)) }
           found.select { |section| section.to - section.from >= FEWEST }
         end
+
+        # Whether the music goes on at another speed somewhere, so that one tempo is wrong for a part of it.
+        sig { returns(T::Boolean) }
+        def changes? = sections.count { |section| (section.to - section.from) * section.length >= LASTING } > 1
 
         private
 

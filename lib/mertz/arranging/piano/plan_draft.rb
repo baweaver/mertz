@@ -98,7 +98,28 @@ module Mertz
 
         # The plan as a file, with a note about each setting.
         sig { returns(String) }
-        def to_s
+        def to_s = HEADER + yaml
+
+        # Whether a plan is this draft, or the one that Mertz 0.4 made of the song. Highlights only stand in a plan if somebody
+        # asked for them, or for a ceiling.
+        sig { params(plan: Plan).returns(T::Boolean) }
+        def like?(plan)
+          plan.highlights.nil? && [yaml, earlier].any? { |draft| alike?(plan, Plan.parse(draft)) }
+        end
+
+        private
+
+        # In 0.4 each section was in the octave that suits it alone, down to its highest note, and the only cues were dynamics.
+        sig { returns(String) }
+        def earlier
+          yaml(
+            octaves: stretches.map { |stretch| -octaves_over(frets_in(stretch.ticks)) },
+            cues: cues.select { |cue| cue.key?("dynamic") }
+          )
+        end
+
+        sig { params(octaves: T::Array[Integer], cues: T::Array[T::Hash[String, String]]).returns(String) }
+        def yaml(octaves: self.octaves(), cues: self.cues())
           fields = {
             "title" => @title,
             "tuning" => @tuning,
@@ -107,14 +128,30 @@ module Mertz
             "pickup" => @song.pickup.fdiv(BEAT),
             "right" => @right,
             "left" => @left,
-            "sections" => sections,
+            "sections" => sections(octaves),
             "bells" => [],
             "cues" => cues
           }
-          HEADER + YAML.dump(fields.compact)
+          YAML.dump(fields.compact)
         end
 
-        private
+        # The title and the difficulty don't change what is decided.
+        sig { params(one: Plan, other: Plan).returns(T::Boolean) }
+        def alike?(one, other)
+          said = [one, other].map { |plan|
+            [
+              plan.tuning,
+              plan.transpose,
+              plan.pickup,
+              plan.right,
+              plan.left,
+              plan.bells,
+              plan.cues,
+              *plan.sections.map(&:serialize)
+            ]
+          }
+          said.first == said.last
+        end
 
         # The tuning and key that suit the bass best, without moving the music far.
         sig { params(tunings: T::Array[String], shifts: T::Array[Integer]).returns([String, Integer]) }
@@ -145,8 +182,8 @@ module Mertz
         end
 
         # A new section wherever the tempo changes, or chords get loud or quiet.
-        sig { returns(T::Array[T::Hash[String, T.untyped]]) }
-        def sections
+        sig { params(octaves: T::Array[Integer]).returns(T::Array[T::Hash[String, T.untyped]]) }
+        def sections(octaves)
           stretches.zip(octaves).map do |stretch, octave|
             {
               "from" => score.place_of(stretch.start),
@@ -245,14 +282,21 @@ module Mertz
         # two octaves, in among its basses, if there are frets for them after one.
         sig { params(ticks: T::Array[Integer]).returns(Integer) }
         def octave(ticks)
-          open = T.must(Guitar::Fretboard.parse_tuning(@tuning).last)
-          frets = ticks.filter_map { |tick| score.right[tick]&.max }.map { |pitch| pitch + @transpose - open }
-          over = (frets.max || 0) - Guitar::Hand::LAST_EASY_FRET
-          return 0 unless over.positive?
-
-          down = over.fdiv(OCTAVE).ceil
+          frets = frets_in(ticks)
+          down = octaves_over(frets)
           down > 1 && few_over?(frets.map { |fret| fret - OCTAVE * (down - 1) }) ? 1 - down : -down
         end
+
+        # Where the highest notes would lie on the highest string.
+        sig { params(ticks: T::Array[Integer]).returns(T::Array[Integer]) }
+        def frets_in(ticks)
+          open = T.must(Guitar::Fretboard.parse_tuning(@tuning).last)
+          ticks.filter_map { |tick| score.right[tick]&.max }.map { |pitch| pitch + @transpose - open }
+        end
+
+        # How many octaves down all of them are easy.
+        sig { params(frets: T::Array[Integer]).returns(Integer) }
+        def octaves_over(frets) = [((frets.max || 0) - Guitar::Hand::LAST_EASY_FRET).fdiv(OCTAVE).ceil, 0].max
 
         # Whether hardly any of these lie past the easy frets, and none past the last one.
         sig { params(frets: T::Array[Integer]).returns(T::Boolean) }

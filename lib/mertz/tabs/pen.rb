@@ -31,6 +31,10 @@ module Mertz
       NOTE_STEM = 7.5
       STEM = 0.7
 
+      # How far along an arc the points are that it bends towards, and how much of the way to them it gets.
+      ARC_BEND = 0.15
+      ARC_SHARE = 0.75
+
       Point = T.type_alias { [Numeric, Numeric] }
 
       # A quarter rest as a line through these points, and the hook at its foot.
@@ -80,6 +84,15 @@ module Mertz
         @pdf.line_width(width)
         @pdf.stroke_color(color)
         @pdf.stroke_line(from, to)
+      end
+
+      # An arc from one point to another at the same height, with its middle so much higher.
+      sig { params(from: Float, to: Float, y: Float, rise: Float, width: Float).void }
+      def arc(from, to:, y:, rise:, width:)
+        @pdf.line_width(width)
+        @pdf.stroke_color(BLACK)
+        bends = [ARC_BEND, 1 - ARC_BEND].map { |share| [from + (to - from) * share, y + rise / ARC_SHARE] }
+        @pdf.stroke_curve([from, y], [to, y], bounds: bends)
       end
 
       sig { params(words: String, size: Integer, style: Symbol).returns(Float) }

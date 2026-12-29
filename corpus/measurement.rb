@@ -17,7 +17,8 @@ module Corpus
     # 1 to 10
     const :difficulty, Integer
 
-    # Percent of moments with the highest note at its own pitch.
+    # Percent of moments with the highest note at its own pitch. In what the plain command makes of a song, percent of
+    # what the soloist has, in the octave of the note before it.
     const :top_kept, Integer
 
     # Percent of moments with the lowest note, in any octave.
@@ -97,9 +98,35 @@ module Corpus
       sig { params(tab: Mertz::Tabs::Tab, piece: Piece, name: String).returns(Measurement) }
       def of_version(tab, piece:, name:)
         moved = piece.with(transpose: tab.result.transpose)
+        measure(tab, piece: moved, name:, top_kept: soloist_kept(tab, piece:) || highest_kept(tab, piece: moved))
+      end
+
+      sig { params(tab: Mertz::Tabs::Tab, piece: Piece).returns(Integer) }
+      def highest_kept(tab, piece:)
         heard = heard_in(tab)
-        top_kept = percent(moments(moved)) { |tick, pitches| same_name?(pitches.max, among: heard.fetch(tick, [])) }
-        measure(tab, piece: moved, name:, top_kept:)
+        percent(moments(piece)) { |tick, pitches| same_name?(pitches.max, among: heard.fetch(tick, [])) }
+      end
+
+      # Nil if nobody has a part of his or her own over the others. The highest note is often the piano's then, and it
+      # doesn't matter where that goes.
+      sig { params(tab: Mertz::Tabs::Tab, piece: Piece).returns(T.nilable(Integer)) }
+      def soloist_kept(tab, piece:)
+        track = Mertz::Voices::Soloist.in(Mertz::Songs::Midi.read(piece.midi))&.track or return
+        (100 * Mertz::Voices::TopLine.new(plain(piece), tracks: [track]).carried(tab)).floor
+      end
+
+      # As it is arranged, with trills as one turn and a rolled chord in one place.
+      sig { params(piece: Piece).returns(Mertz::Songs::Midi::Song) }
+      def plain(piece)
+        Mertz::Voices::Rolls.new(Mertz::Voices::Trills.new(Mertz::Songs::Midi.read(piece.midi)).call).call
+      end
+
+      # Whether something is struck where the music strikes for the last time. A chord that is rolled out has its first
+      # half there.
+      sig { params(tab: Mertz::Tabs::Tab, piece: Piece).returns(T::Boolean) }
+      def end_kept?(tab, piece:)
+        starts = plain(piece).snapped.flatten(1).map(&:first)
+        T.must(tab.steps.last).tick >= [T.must(starts.max), T.must(moments(piece).keys.max)].min
       end
 
       # The tune of a solo, transposed: the highest note at each moment, of the voice if there is one.
@@ -135,7 +162,7 @@ module Corpus
           hard: report.hard_grips.size,
           flagged: report.rows.count(&:flagged),
           key_found: key_found?(piece),
-          end_kept: T.must(tab.steps.last).tick >= T.must(moments(piece).keys.max)
+          end_kept: end_kept?(tab, piece:)
         )
       end
 

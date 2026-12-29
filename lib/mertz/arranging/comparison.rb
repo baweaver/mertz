@@ -97,7 +97,7 @@ module Mertz
 
       # The share of the moments that the left hand gets to too late.
       sig { params(tab: Tabs::Tab).returns(Float) }
-      def hurried(tab) = Guitar::Haste.in(tab.steps, clock: tab.clock).size.fdiv([tab.steps.size, 1].max)
+      def hurried(tab) = Guitar::Haste.of(tab).size.fdiv([tab.steps.size, 1].max)
     end
   end
 end

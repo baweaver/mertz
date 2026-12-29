@@ -21,6 +21,7 @@ module Mertz
           keys: [[0.0, T.must(score.bars.first).fifths]],
           dynamics: Array.new(staves.size) { dynamics(score) },
           words: score.words.map { |onset, said| [(onset * BEAT).round, said] }.uniq,
+          slurs: slurs(score),
           hairpins: hairpins(score),
           players: staves.map { |notes| player(score, part: T.must(notes.first).part) }
         )
@@ -40,6 +41,12 @@ module Mertz
         about = score.document.root.get_elements("part-list/score-part").find { |one| one.attributes["id"] == part }
         name, sound = %w[part-name midi-instrument/midi-program].map { |path| about&.elements&.[](path)&.text }
         Player.new(name:, sound: sound&.to_i&.pred, words: score.singers.include?(part))
+      end
+
+      # The notes that a guitarist slurs.
+      sig { params(score: Scores::Score).returns(T::Set[Strike]) }
+      def self.slurs(score)
+        score.notes.select(&:slurred).to_set { |note| [(note.onset * BEAT).round, note.midi] }
       end
 
       # The printed dynamics that this can also play and print. Each voice may repeat them.

@@ -100,7 +100,7 @@ module Mertz
       def piano(files)
         Need.new(
           name: "Transkun",
-          use: "hears the notes of a piano, for --piano",
+          use: "hears a piano better, and often a guitar too",
           without: "--piano",
           here: -> { files.here? },
           notice: "Downloading Transkun (#{Listening::Piano::Files::SIZE})",

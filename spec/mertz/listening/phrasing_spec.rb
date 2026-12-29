@@ -21,6 +21,14 @@ module Mertz
         expect(rolled.map(&:start)).to eq([1.0, 1.0, 1.0])
       end
 
+      it "leaves the ends of notes alone that are sure" do
+        heard = [[48, 1.0, 2.0], [55, 1.06, 1.5], [60, 1.12, 1.4]].map { |pitch, start, stop|
+          HeardNote.new(pitch:, start:, stop:, attack: 0.9, loudness: 0.8)
+        }
+        notes = Phrasing.new(heard, frames: Listening.frames_of([[60, 0.0, 3.0, 0.0, 0.2]]), sure: true).notes
+        expect(notes.map { |note| [note.start, note.stop] }).to(eq([[1.0, 2.0], [1.0, 1.5], [1.0, 1.4]]))
+      end
+
       it "leaves a fast melody alone" do
         melody = phrased([60, 1.0, 1.1], [62, 1.1, 1.2], [64, 1.2, 1.3])
         expect(melody.map(&:start)).to eq([1.0, 1.1, 1.2])

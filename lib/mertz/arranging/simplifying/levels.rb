@@ -170,11 +170,12 @@ module Mertz
         end
 
         # What a hard piece may have more than CEILINGS allow. The high point isn't held to a ceiling, and
-        # so the whole can come out a little over it. Then a lower one is tried.
+        # so the whole can come out a little over it. Then a lower one is tried, in small steps down to an easy one: from 3
+        # to 2 a piece can lose a third of its notes.
         sig { params(highlights: T::Array[T::Range[Integer]]).returns(T.nilable(Tabs::Tab)) }
         def first_under(highlights)
           top = @most - Allowance::HALF_LEVEL
-          steps = ((top - T.must(CEILINGS[1])) / FINE).ceil
+          steps = ((top - T.must(CEILINGS[2])) / FINE).ceil
           found = (0...steps).bsearch { |step| main?(simplified(top - FINE * step, highlights:)) }
           simplified(top - FINE * found, highlights:) if found
         end

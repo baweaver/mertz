@@ -107,7 +107,7 @@ module Mertz
 
         # How many moves come too soon.
         sig { params(tab: Tabs::Tab).returns(Integer) }
-        def rushed(tab) = Guitar::Haste.in(tab.steps, clock: tab.clock).size
+        def rushed(tab) = Guitar::Haste.of(tab).size
 
         # What the hand can't do: the passages with too many new grips, and the moves that come too soon, of which there were
         # so many before.
@@ -139,7 +139,7 @@ module Mertz
 
         # Ticks of the moves that come too soon with the best fingering.
         sig { params(tab: Tabs::Tab).returns(T::Array[Integer]) }
-        def late_in(tab) = Guitar::Haste.in(Guitar::Fingering.of(tab).steps, clock: tab.clock)
+        def late_in(tab) = Guitar::Haste.of(Guitar::Fingering.of(tab))
 
         # What may go of the moments that come too soon, and of those right before them.
         sig { params(late: T::Array[Integer]).returns(T::Hash[Strike, Integer]) }

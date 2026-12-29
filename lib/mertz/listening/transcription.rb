@@ -27,6 +27,10 @@ module Mertz
       sig { returns(Float) }
       attr_reader :bpm
 
+      # Whether the notes are from the model for pianos.
+      sig { returns(T::Boolean) }
+      attr_reader :surer
+
       # bpm helps when the beat comes out twice as fast or half as fast as it should.
       sig do
         params(source: String, bpm: T.nilable(Float), recognizer: Recognizer).returns(Transcription)
@@ -36,13 +40,18 @@ module Mertz
         new(recognizer.frames(recording), title: recording.title, bpm:)
       end
 
-      sig { params(frames: T::Array[Frame], title: String, bpm: T.nilable(Float)).void }
-      def initialize(frames, title:, bpm: nil)
+      # surer are the notes from a model that knows when each of them ends.
+      sig do
+        params(frames: T::Array[Frame], title: String, bpm: T.nilable(Float), surer: T.nilable(T::Array[HeardNote]))
+          .void
+      end
+      def initialize(frames, title:, bpm: nil, surer: nil)
         @title = title
-        @notes = T.let(NoteFinder.find(frames), T::Array[HeardNote])
+        @surer = T.let(!surer.nil?, T::Boolean)
+        @notes = T.let(surer || NoteFinder.find(frames), T::Array[HeardNote])
         raise Error, "#{title}: no notes heard" if @notes.empty?
 
-        @phrased = T.let(Phrasing.new(@notes, frames:).notes, T::Array[HeardNote])
+        @phrased = T.let(Phrasing.new(@notes, frames:, sure: @surer).notes, T::Array[HeardNote])
         finder = BeatFinder.new(@notes, bpm:)
         @bpm = T.let(finder.bpm, Float)
         @beats = T.let(finder.beats, T::Array[Float])
@@ -65,6 +74,14 @@ module Mertz
           meters: [[0, beats, beat_type]],
           keys: [[0.0, key.signature]]
         )
+      end
+
+      # Each part at its own tempo and in its own meter, if the speed changes on the way, and otherwise nil.
+      sig { returns(T.nilable(Songs::Midi::Song)) }
+      def by_section
+        song = Sections::Performance.changing(notes)&.song
+        # Which of them are the tune is only a guess, and one instrument plays them all.
+        song&.with(tracks: [song.notes.sort])
       end
 
       # The key the notes suggest.

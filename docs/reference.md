@@ -22,6 +22,8 @@ Mertz says each of these in a line, with the option that overrules it. Where it 
 | Who [sings, or plays over a piano](#a-singer-or-a-soloist) | The name or the sound of the part, or the words under it | Only where the file says so | `--tune top` or `--tune found` |
 | Guitar notation on a plain treble clef, which sounds an octave lower | The name or the sound of the part. Without either, notes more than an octave apart keep sounding together on one staff, down to the open strings | 61 of 61 guitar pieces with a name and 49 of 61 without, and none of 298 other scores | `--transpose 0`, or `--no-guitar` for the tools |
 | Music on one track that doesn't fit where it is written | More than a tenth of its notes are off the strings, and another octave or key at least halves that | It moved 15 of 20 staves for a low or wide part, and none of 122 guitar pieces | `--transpose 0` |
+| Which model hears a [recording](#recordings) better | One hears a few seconds first, and has to find what the other is sure of | Of 52 synthesized recordings that went to the model for pianos, 48 came out as well as with the other one or better | `--no-piano` |
+| A [recording](#recordings) that goes on at another speed | Its steps keep another length for eight seconds or more | It noticed 14 of 28, and of 115 others it spoke up for two, which do change | `--bpm` |
 
 Places that [sound like mistakes](#odd-places) are only listed with `--odd`, because none of them is certain.
 
@@ -49,6 +51,7 @@ For arranged music, the text tab says how much of the original it has, such as "
 - **V:** the left hand moves to [fifth position](https://en.wikipedia.org/wiki/Position_(string_instruments)), with the first finger at fret 5. The small numbers before the frets are the fingers of the first chord there. First position isn't marked at the start.
 - **C V and ½C V:** a [barre](https://en.wikipedia.org/wiki/Barre_chord) at fret 5, over five or six strings or over fewer.
 - **A line after a note:** hold it. Only notes of the tune have one, and what rings into a measure where nothing is plucked at first.
+- **An arc over two frets, with h or p on it:** a [slur](#slurs), as a hammer-on or a pull-off. Only the first note is plucked.
 - **p, i, m and a:** thumb, index, middle and ring finger of the plucking hand. A measure that is plucked like the one before has no letters.
 
 `-o -` prints the text tab instead, and `mertz -` reads a song from standard input.
@@ -72,7 +75,7 @@ A MIDI file has no repeat signs, and its measures are counted from the start. `c
 
 ## Plans
 
-When Mertz arranges a song by a plan, it writes `SONG-plan.yml` with the choices that no rule makes well. Edit it and run the same command again. Delete it to start over. It is [YAML](https://yaml.org), and the top of the file explains each setting. This one is for a piano piece with four tracks, and yours has other numbers:
+When Mertz arranges a song by a plan, it writes `SONG-plan.yml` with the choices that no rule makes well. Edit it and run the same command again, and Mertz follows it. A plan that nobody changed doesn't bind it: a newer version may arrange the song in a better way, and says so if it does. It knows its own plans by a [checksum](https://en.wikipedia.org/wiki/Checksum) in the last line, or, from Mertz 0.4, by drafting the same plan again. Delete an edited one to start over. It is [YAML](https://yaml.org), and the top of the file explains each setting. This one is for a piano piece with four tracks, and yours has other numbers:
 
 ```yaml
 tuning: drop-d
@@ -86,7 +89,7 @@ sections:
   - {from: 14.1, texture: arpeggio, octave: 0, notes: 4, bpm: 138}
 ```
 
-The first run writes the options that you gave it into the plan, such as `--difficulty 4`, and later runs keep to them. An option that you give later goes before the plan and doesn't change it. A plan without a `difficulty` has no limit and makes the full version, as plans from Mertz 0.4 and earlier do. Add `difficulty: playable` to it for what hands can play. `--transpose auto` leaves the key to the plan. `--tune` and `--duet` arrange without one, and so does Mertz where a plan would lose the tune. It says so then. With `--measures 9-24` the tab is called `SONG-measures-9-24-guitar.pdf` and the plan `SONG-measures-9-24-plan.yml`, so that neither takes the place of the one for the whole song. `--plan FILE` takes another.
+The first run writes the options that you gave it into the plan, such as `--difficulty 4`, and later runs keep to them, whether you edit the plan or not. An option that you give later goes before the plan and doesn't change it. An edited plan without a `difficulty` has no limit and makes the full version, as those from Mertz 0.4 and earlier do. Add `difficulty: playable` to it for what hands can play. `--transpose auto` leaves the key to the plan. `--tune` and `--duet` arrange without one, and so does Mertz where a plan would lose the tune. It says so then. With `--measures 9-24` the tab is called `SONG-measures-9-24-guitar.pdf` and the plan `SONG-measures-9-24-plan.yml`, so that neither takes the place of the one for the whole song. `--plan FILE` takes another.
 
 It keeps the whole tune, lets low bells ring on open strings while the hand moves, and thins the chords to what lies near the hand. It takes the top note for the tune, so a tune in the left hand gets lost. Dynamics come from the score: loud passages get full chords, with the bells struck in octaves, and quiet ones stay thin. Tempos come from the score too. Add `bpm_at_end` to a section that speeds up or slows down. The tune keeps its octave through a change of tempo or loudness, and only changes it for a longer passage, first of all where it breathes, or where the texture changes. It goes two octaves down only where more than a tenth of a passage would still lie past the fourteenth fret after one, or a note past the last fret. Better octaves are up to you.
 
@@ -97,6 +100,16 @@ Under the strings are the letters of the [plucking hand](https://en.wikipedia.or
 The plucking thumb takes the basses, higher strings go to fingers further from it, and fingers take turns. Compared with 1,921 notes that people fingered in 38 scores, Mertz agrees about thumb or finger for 90% of them, and about the exact finger for 61%. One finger for each string would get 87% and 55%. The price of the ring finger was picked on these same scores. Where it differs, there is often more than one good answer.
 
 The fretting hand of arranged music is fingered with the whole piece in mind. A finger that holds a note stays on it while others play what comes, the hand moves as little as it can, and a place that comes again gets the same finger. A note ends early only where no hand could hold it, and the tune last of all.
+
+## Slurs
+
+In a slur the left hand sounds a note by itself. For a [hammer-on](https://en.wikipedia.org/wiki/Hammer-on) a finger comes down on a string that still sounds. For a [pull-off](https://en.wikipedia.org/wiki/Pull-off) it leaves the string to a lower finger that is there already, or to the open string. A plucked note needs both hands at the same moment, and for a quick step up on one string there is no time for that. A hammer-on sounds when its finger lands.
+
+Mertz slurs where notes come between 0.08 and 0.15 seconds apart, on one string and at most three frets from each other, with nothing else struck at the second one. One hand has to reach both along with everything that it holds. There are at most three notes to a pluck, and the pluck goes on the beat or the half of it if there is time. The left hand is as quick as it was, so a shift needs all of its time and speed counts the same. Only the plucking gets easier in the [difficulty](#difficulty).
+
+In a PDF and in a notation program a slur is an arc. In text it is `3h5` or `5p3`, and the `p` below the strings still means the position. In MIDI and sound a slurred note is a little softer.
+
+Music without a tune that Mertz knows, such as a guitar piece that is played as it is written, only has the slurs that it came with. Those are read from a MusicXML score that calls them hammer-ons and pull-offs. An arc alone may also be a phrase, so it doesn't count. The ones that end up on two strings are left out.
 
 ## Insights
 
@@ -142,7 +155,7 @@ Without `--tune`, a song is arranged as with `--tune voice` if the file says tha
 - One part is a singer's. It is called Voice, Singstimme, Chant, Soprano or the like, has the sound of a [choir or a voice](https://en.wikipedia.org/wiki/General_MIDI#Ensemble), or has the words in a score. A piano or a guitar plays too.
 - Or one part is an instrument with a line of its own, such as a violin or a flute, and only a piano, an organ or a harp plays with it.
 
-It doesn't matter which track that is. Where the soloist rests, the piano has the tune, also where that is in the left hand under chords that repeat, as in Schubert's [*Erlkönig*](https://en.wikipedia.org/wiki/Erlk%C3%B6nig_(Schubert)). `--duet` and `--tremolo` take the same tune. Mertz names the part that it chose. For the tune in every part add `--tune found`, or `--tune top` for the highest notes. A [plan](#plans) from an earlier run is still followed, so delete `song-plan.yml` to try this on a song that has one.
+It doesn't matter which track that is. Where the soloist rests, the piano has the tune, also where that is in the left hand under chords that repeat, as in Schubert's [*Erlkönig*](https://en.wikipedia.org/wiki/Erlk%C3%B6nig_(Schubert)). `--duet` and `--tremolo` take the same tune. Mertz names the part that it chose. For the tune in every part add `--tune found`, or `--tune top` for the highest notes. A [plan](#plans) from an earlier run is only followed if you edited it.
 
 How a part looks doesn't count, since a guitar piece with a track for each voice looks the same. Two singers, a choir, a string quartet and a piano for four hands have no soloist, and neither has a file that doesn't say who plays.
 
@@ -150,7 +163,7 @@ With `found`, chords that are struck while a note of the tune is held stay out o
 
 A tune changes octave only where it has to, and where it rests if possible. The bass keeps its shape in the same way. A figure in the accompaniment stays in one octave, the one it was written in if it can, and a note with no room there is left out. What is written high above a tune, such as bells, stays above it.
 
-Unless you give `--transpose` and `--tuning`, Mertz tries the key of the piece and A, C, D, E and G, in standard and drop D tuning. It goes by how many notes stay, how easy they are, how high the tune lies, and how many basses are open strings or too low for the guitar. A home note on an open bass string helps, and so does staying in the key. Open strings help up to a quarter of the notes. Of 37 piano pieces that people arranged for guitar, their key is [among its first three](research.md#in-use) for 29.
+Unless you give `--transpose` and `--tuning`, Mertz tries the key of the piece and A, C, D, E and G, in standard and drop D tuning. With `voice` it makes a second one where another key may be easier. It takes that if it is, but a tune only sinks far for it if the first is harder than Grade 7. It goes by how many notes stay, how easy they are, how high the tune lies, and how many basses are open strings or too low for the guitar. A home note on an open bass string helps, and so does staying in the key. Open strings help up to a quarter of the notes. Of 37 piano pieces that people arranged for guitar, their key is [among its first three](research.md#in-use) for 29.
 
 `--duet` shares the same notes between two guitars: the tune with a note under it on the beat, and the bass with the rest of the chords. You get a tab for each, such as `song-guitar-1.pdf` and `song-guitar-2.pdf`, and one recording of both if you ask for `.mp3` or `.wav`.
 
@@ -207,11 +220,19 @@ It also says how hard the music is as written, with every note the composer put 
 
 Without it, the first recording takes longer, because the `mertz` command gets the gem and the model then. Only use recordings you're allowed to copy. From Ruby, Mertz gets the model and never installs the gem. Add `gem "onnxruntime"` to your Gemfile.
 
-It does best on one clean guitar or piano. On eight recordings it wasn't fitted to, it [scored 0.91](https://en.wikipedia.org/wiki/F-score) for finding the right notes at the right time, where 1.0 is perfect. Rhythm is weaker: 46% of the notes land on the right beat when it guesses the tempo, and 94% with `--bpm`. Those recordings are synthesized, so expect less from a microphone in a room. `--meter 3/4` and `--pickup 1` move the barlines.
+It does best on one clean guitar or piano. Mertz finds out three things by itself, and says so in a line each:
+
+- **Which model hears it better.** Basic-pitch hears any instrument, and is seldom wrong about what it is sure of. Transkun knows only pianos, and misses less. If `mertz setup` has brought both, Transkun hears the 16 busiest seconds first. If it finds 85 in 100 of the notes that basic-pitch is sure of, it hears the rest, and if that holds for all of it the notes are from Transkun. That works for guitars too. `--no-piano` leaves it out, and is much faster, since Transkun takes about as long as the music. Without Transkun, Mertz goes on with what is there and downloads nothing.
+- **Whether the speed changes.** If the music goes on at another one for eight seconds or more, each part gets a tempo and a meter of its own, as with `--sections`. With `--bpm` or `--meter` it is all one part.
+- **Whether a guitar can play it as it was heard.** If hands can't reach that, it is arranged around the tune that Mertz finds, and otherwise it stays as it is. `--tune` says where the tune is.
+
+We tried this on 91 half minutes of pianos, guitars, songs and orchestras. Of 37 synthesized ones that we kept aside, Mertz finds 86 in 100 notes, and 87 in 100 that it writes down are right. With basic-pitch alone it was 82 and 88. Played as they were heard, 24 of the 91 had measures that no hand can play, and now none has. Expect less from a microphone in a room. On eight recordings of a real piano, Kimiko Ishizaka's [Goldberg Variations](https://archive.org/details/OpenGoldbergVariations), Transkun scores [0.97](https://en.wikipedia.org/wiki/F-score) for finding the right notes at the right time, and basic-pitch 0.92, where 1.0 is perfect.
+
+Rhythm is weaker: 46% of the notes land on the right beat when Mertz guesses the tempo, and 94% with `--bpm`. It doesn't guess the meter, [since that was wrong too often](limits.md#recordings): `--meter 3/4` and `--pickup 1` move the barlines.
 
 ## Recordings with many instruments
 
-Mertz hears one guitar at one speed best. `--sections` is for everything else, such as an orchestra, a piano, or a recording that is several pieces of music in a row:
+`--sections` listens for quiet notes too, and looks for the tune, the loudness and the flourishes. Try it on an orchestra or a band:
 
 ```bash
 mertz recording.mp3 --sections --odd
@@ -219,7 +240,7 @@ mertz recording.mp3 --sections --odd
 
 Mertz keeps to what was played. It leaves out what no hand could hold, and moves notes by octaves, as [Hori, Kameoka and Sagayama](https://doi.org/10.2197/ipsjjip.21.264) do. The tune comes first and then the bass.
 
-If there is a piano and nothing else, `--piano` hears it much better than `--sections` alone. In 10 pieces that we played on a computer's piano, 92 of 100 notes that it wrote down were right, where `--sections` got 60, and it wrote down 91 of 100 that were played. Without either option it was 92 and 88, so for a piano that keeps a steady beat you may not need the download. The first time it gets [Transkun](https://huggingface.co/TuesdayCrowd/transkun-onnx) (59 MB), a model that knows only pianos. The idea is by [Yan, Cwitkowitz and Duan](https://proceedings.neurips.cc/paper/2021/hash/ac53fab47b547a0d47b77e424cf119ba-Abstract.html), and this version by [Yan and Duan](https://arxiv.org/abs/2404.09466). It takes a few times as long as the recording.
+`--piano` does the same with the notes of Transkun, for a piano and nothing else. In 10 pieces that we played on a computer's piano, 92 of 100 notes that it wrote down were right, where `--sections` got 60, and it wrote down 91 of 100 that were played. Without an option Mertz uses the same model, and keeps the beat better where there is one. The first time, `--piano` gets [Transkun](https://huggingface.co/TuesdayCrowd/transkun-onnx) (59 MB). The idea is by [Yan, Cwitkowitz and Duan](https://proceedings.neurips.cc/paper/2021/hash/ac53fab47b547a0d47b77e424cf119ba-Abstract.html), and this version by [Yan and Duan](https://arxiv.org/abs/2404.09466). It takes about as long as the recording.
 
 ```sh
 mertz recording.mp3 --piano --odd
@@ -307,7 +328,7 @@ A part that you ask for with `--measures` may be as hard as it is in the whole p
 
 Now and then no fingering helps: the tune is at fret 14, and the next bass is at fret 3 a sixteenth later. Then the bass goes to another octave, near the hand or on an open string, in every version. If the jump is the tune's own, because a pianist ended a phrase and struck the next note two octaves higher, the note that ends it goes to the octave of its neighbors. Music that is played as written keeps its notes and gets other strings.
 
-The left hand of an arrangement gets a rest, except with `--difficulty full`. Where it needs more than 4 new grips in 4 seconds, 6 in 8 or 8 in 16, Mertz looks for a fingering that stays, and then takes notes from the chords. The tune, the bass at the start of a measure and the rhythm stay. Of the graded pieces from Grade 6 to 8, 95 in 100 have no more than that. It also leaves out what there is no time for: all through the piece if more than one move in 20 comes too soon, and otherwise only where it happens. The tune stays there even if it comes too soon. Where a tab still asks for too much, Mertz says in which measures, and the `.json` file has the numbers.
+The left hand of an arrangement gets a rest, except with `--difficulty full`. Where it needs more than 4 new grips in 4 seconds, 6 in 8 or 8 in 16, Mertz looks for a fingering that stays, and then takes notes from the chords. The tune, the bass at the start of a measure and the rhythm stay. Of the graded pieces from Grade 6 to 8, 95 in 100 have no more than that. It [slurs](#slurs) what is too quick to pluck, and leaves out what there is still no time for: all through the piece if more than one move in 20 comes too soon, and otherwise only where it happens. The tune stays there even if it comes too soon. Where a tab still asks for too much, Mertz says in which measures, and the `.json` file has the numbers.
 
 The faster the music goes, the fewer chords it gets. A hand has time for about 0.9 new grips a second, whether that is every second stroke or every fifth, and for less past 4.5 strokes a second. That is what guitar pieces of Grade 5 to 8 ask for. Mertz counts for each phrase at the tempo of the file, which stays as it is. The grips go to the first beats, then to the other strong beats, then to the rest. A chord that gets none is implied: by the tune, the bass at the start of a measure and open strings, or by one note where the tune is silent, its third or seventh if it is off the beat. A slow phrase of the same piece keeps its chords.
 

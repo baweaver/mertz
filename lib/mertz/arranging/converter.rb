@@ -136,18 +136,20 @@ module Mertz
         beam: Guitar::Solver::BEAM
       )
         clock = bpm ? Songs::Clock.new([[0, bpm.to_f]]) : @clock
-        Tabs::Tab.new(
-          title: @title.tr("_", " "),
-          result: solver(tuning:, transpose:, beam:, constraints:).solve(@notes),
-          measures: @measures,
-          grids: @grids,
-          markings: markings || printed,
-          clock:,
-          key: Theory::Semitones.transposed_key(T.must(@song.keys.first).last, by: transpose),
-          note_count: @notes.size,
-          shed:,
-          corrected: @corrected
-        )
+        Tabs::Tab
+          .new(
+            title: @title.tr("_", " "),
+            result: solver(tuning:, transpose:, beam:, constraints:).solve(@notes),
+            measures: @measures,
+            grids: @grids,
+            markings: markings || printed(transpose),
+            clock:,
+            key: Theory::Semitones.transposed_key(T.must(@song.keys.first).last, by: transpose),
+            note_count: @notes.size,
+            shed:,
+            corrected: @corrected
+          )
+          .then { |tab| @song.slurs.empty? ? tab : tab.slurred }
       end
 
       # Ranks tunings and keys with a quick search.
@@ -179,9 +181,15 @@ module Mertz
         raise Error, "a capo goes on a fret up to #{Guitar::Hand::MAX_FRET - 1}, or 0 for none"
       end
 
-      # The dynamics and words that came with the song.
-      sig { returns(Tabs::Markings) }
-      def printed = Tabs::Markings.new(cues: @song.cues)
+      # The dynamics, words and slurs that came with the song.
+      sig { params(transpose: Integer).returns(Tabs::Markings) }
+      def printed(transpose)
+        Tabs::Markings.new(cues: @song.cues, slurs: slurs(transpose))
+      end
+
+      # Hammer-ons and pull-offs that the song came with.
+      sig { params(transpose: Integer).returns(T::Set[Strike]) }
+      def slurs(transpose) = @song.slurs.to_set { |tick, pitch| [tick, pitch + transpose] }
 
       sig do
         params(tuning: String, transpose: Integer, beam: Integer, constraints: Guitar::Constraints)
@@ -194,7 +202,7 @@ module Mertz
           capo: @capo,
           transpose:,
           beam:,
-          constraints:,
+          constraints: @song.slurs.empty? ? constraints : constraints.with(slurs: slurs(transpose)),
           hand: @hand,
           max_span: @max_span,
           octaves: @octaves,

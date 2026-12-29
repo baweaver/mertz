@@ -12,8 +12,9 @@ module Mertz
   #   Piano          the notes of a piano, from the model Transkun
   #   Fourier        how much of each frequency is in a sound
   #
-  # One guitar at one speed:
+  # One instrument, or a few:
   #
+  #   Listener       which model hears it better
   #   Transcription  all of it, as a song that can become a tab
   #   NoteFinder     the notes, without the overtones
   #   BeatFinder     where the beats fall
@@ -38,6 +39,7 @@ require_relative "listening/note_finder"
 require_relative "listening/beat_finder"
 require_relative "listening/phrasing"
 require_relative "listening/transcription"
+require_relative "listening/listener"
 require_relative "listening/setup"
 require_relative "listening/timing"
 require_relative "listening/sections"

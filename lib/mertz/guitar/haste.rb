@@ -78,9 +78,18 @@ module Mertz
         frets > (ticks <= SIXTEENTH ? JUMP_IN_SIXTEENTH : JUMP_IN_EIGHTH)
       end
 
-      # Ticks of the moments that the hands can't get to in time.
-      sig { params(steps: T::Array[Step], clock: Songs::Clock).returns(T::Array[Integer]) }
-      def self.in(steps, clock:) = (moves_in(steps, clock:) | chords_in(steps, clock:)).sort
+      # Ticks of the moments that the hands can't get to in time. A slurred note comes when its finger does, so it is never
+      # late.
+      sig {
+        params(steps: T::Array[Step], clock: Songs::Clock, slurs: T::Set[Strike]).returns(T::Array[Integer])
+      }
+      def self.in(steps, clock:, slurs: Set.new)
+        ((moves_in(steps, clock:) - slurs.map(&:first)) | chords_in(steps, clock:)).sort
+      end
+
+      # The same for a tab, with its slurs.
+      sig { params(tab: Tabs::Tab).returns(T::Array[Integer]) }
+      def self.of(tab) = self.in(tab.steps, clock: tab.clock, slurs: tab.markings.slurs)
 
       sig { params(steps: T::Array[Step], clock: Songs::Clock).returns(T::Array[Integer]) }
       def self.chords_in(steps, clock:)

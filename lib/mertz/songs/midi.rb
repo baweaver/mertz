@@ -53,6 +53,9 @@ module Mertz
         # Tick, and what a score says there, such as dolce.
         const :words, T::Array[[Integer, String]], default: []
 
+        # The hammer-ons and pull-offs of guitar music.
+        const :slurs, T::Set[Strike], factory: -> { Set.new }
+
         # Where the score gets gradually louder or softer.
         const :hairpins, T::Array[Loudness::Hairpin], default: []
 
@@ -82,7 +85,7 @@ module Mertz
         # The same song with other notes in its tracks.
         sig { params(tracks: T::Array[T::Array[[Tick, Tick, Integer]]]).returns(Song) }
         def with_tracks(tracks)
-          Song.new(tracks:, tempos:, meters:, pickup:, origin:, keys:, dynamics:, words:, hairpins:)
+          Song.new(tracks:, tempos:, meters:, pickup:, origin:, keys:, dynamics:, words:, slurs:, hairpins:)
         end
 
         # With a pickup of another length, in quarter notes.
@@ -167,6 +170,7 @@ module Mertz
             origin:,
             dynamics:,
             words:,
+            slurs:,
             hairpins:,
             players:,
             keys: [[0.0, sharps]]
@@ -183,6 +187,7 @@ module Mertz
             origin:,
             dynamics:,
             words:,
+            slurs:,
             hairpins:,
             players:,
             keys:
@@ -201,6 +206,7 @@ module Mertz
             keys: Midi.cut(keys, from:, to:).map { |tick, sharps| [tick.to_f, sharps] },
             dynamics: dynamics.map { |changes| Midi.cut(changes, from:, to:) },
             words: Midi.cut(words, from:, to:),
+            slurs: slurs.select { |tick, _| tick.between?(from, to - 1) }.to_set { |tick, pitch| [tick - from, pitch] },
             hairpins: Midi.cut(hairpins, from:, to:),
             players:
           )

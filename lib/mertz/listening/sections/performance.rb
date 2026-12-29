@@ -28,6 +28,17 @@ module Mertz
         sig { params(song: Songs::Midi::Song).returns(Reading) }
         def self.read(song) = Reading.new(frames(played(song)), certain: true)
 
+        # The same for notes that were heard one by one, if they go on at another speed somewhere. Where one tempo is
+        # right for all of them it is nil.
+        sig { params(notes: T::Array[HeardNote]).returns(T.nilable(Reading)) }
+        def self.changing(notes)
+          keys = notes.map { |note|
+            [note.start, note.stop, within(note.pitch) - Recognizer::LOWEST_PITCH, CERTAIN]
+          }
+          heard = frames(keys)
+          Reading.new(heard, certain: true) if Timing::Pulse.new(Ear.new(heard)).changes?
+        end
+
         # The same for what was heard in a recording of a piano. beside hears another arrangement of the song, which may
         # hold the tune where a piano lets it fade.
         sig do

@@ -43,7 +43,7 @@ module Mertz
         steps = tab.steps.group_by { |step| tab.measure_at(step.tick) }
         tab.measures.each_cons([WINDOW, tab.measures.size].min).filter_map do |measures|
           inside = measures.flat_map { |measure| steps.fetch(measure, []) }
-          [measures.map(&:number), Grade.for(inside, clock: tab.clock).strain] if inside.any?
+          [measures.map(&:number), tab.grade_of(inside).strain] if inside.any?
         end
       end
 

@@ -24,6 +24,16 @@ module Mertz
 
     COMMON_TIME = T.let([4, 4].freeze, [Integer, Integer])
 
+    # What to say about how a recording was heard.
+    PIANO_MODEL = "The model for pianos hears this recording well, so the notes are from that. For the other one, " \
+      "add --no-piano."
+    NO_PIANO_MODEL = T.let(
+      "A piano or a guitar would be heard better with a model that mertz setup downloads " \
+        "(#{Listening::Piano::Files::SIZE}).",
+      String
+    )
+    CHANGING = "It changes its speed, so each part has a tempo and a meter of its own. For one tempo, add --bpm."
+
     # What its files are called.
     const :title, String
 
@@ -42,6 +52,9 @@ module Mertz
 
     # The tempo that was found in a recording, which is a guess.
     const :guessed_bpm, T.nilable(Float)
+
+    # What was found out about a recording, and how to overrule it.
+    const :findings, T::Array[String], default: []
 
     # The pickup that was found in a MIDI file, in quarter notes, since those don't say.
     const :found_pickup, T.nilable(Float)
@@ -105,8 +118,9 @@ module Mertz
       extend T::Sig
 
       # bpm and meter are for recordings, which don't say. With sections they are found for each part of the recording,
-      # so they can't be given, and beside is another one of the same song. The first recording needs a gem that Mertz
-      # doesn't depend on. With install it is installed, and without it is asked for.
+      # so they can't be given, and beside is another one of the same song. piano says whether a recording is a piano and
+      # nothing else. If it is nil, the model for pianos is tried if it is there, and never downloaded. The first
+      # recording needs a gem that Mertz doesn't depend on. With install it is installed, and without it is asked for.
       sig do
         params(
           name: String,
@@ -114,7 +128,7 @@ module Mertz
           meter: T.nilable([Integer, Integer]),
           sections: T::Boolean,
           beside: T.nilable(String),
-          piano: T::Boolean,
+          piano: T.nilable(T::Boolean),
           install: T::Boolean
         )
           .returns(Source)
@@ -125,7 +139,7 @@ module Mertz
         meter: nil,
         sections: false,
         beside: nil,
-        piano: false,
+        piano: nil,
         install: false
       )
         [name, beside].compact.each { |one| check_name(one) }
@@ -137,10 +151,10 @@ module Mertz
         check_free(bpm:, meter:) if sections || piano
         return from_midi(name, sections:) if kind == :midi
 
-        prepare([name, beside].compact, piano:, install:)
+        prepare([name, beside].compact, piano: piano == true, install:)
         return of_piano(name, beside:) if piano
 
-        sections ? by_section(name, beside:) : recording(name, bpm:, meter: meter || COMMON_TIME)
+        sections ? by_section(name, beside:) : recording(name, bpm:, meter:, piano: piano.nil?)
       end
 
       # Whether it is :midi, a :score or a :recording. Raises if it is none of them.
@@ -249,14 +263,36 @@ module Mertz
       sig { params(name: String).returns(String) }
       def title_of(name) = File.basename(name, ".*")
 
+      # piano says whether to try that model.
       sig do
-        params(name: String, bpm: T.nilable(Float), meter: [Integer, Integer]).returns(Source)
+        params(name: String, bpm: T.nilable(Float), meter: T.nilable([Integer, Integer]), piano: T::Boolean)
+          .returns(Source)
       end
-      def recording(name, bpm:, meter:)
-        heard = Listening::Transcription.of(name, bpm:)
-        beats, beat_type = meter
-        song = heard.song(beats:, beat_type:)
-        new(title: heard.title, song:, heard: true, guessed_bpm: (heard.bpm unless bpm))
+      def recording(name, bpm:, meter:, piano:)
+        here = Listening::Piano::Files.new.here?
+        heard = Listening::Listener.new(piano: (Listening::Piano.new if piano && here)).call(name, bpm:)
+        parts = heard.by_section unless bpm || meter
+        beats, beat_type = meter || COMMON_TIME
+        new(
+          title: heard.title,
+          song: parts || heard.song(beats:, beat_type:),
+          heard: true,
+          guessed_bpm: (heard.bpm unless bpm || parts),
+          findings: findings(heard, parts:, missing: piano && !here)
+        )
+      end
+
+      # missing says that the model for pianos would have been tried.
+      sig do
+        params(heard: Listening::Transcription, parts: T.nilable(Songs::Midi::Song), missing: T::Boolean)
+          .returns(T::Array[String])
+      end
+      def findings(heard, parts:, missing:)
+        [
+          (PIANO_MODEL if heard.surer),
+          (NO_PIANO_MODEL if missing),
+          (CHANGING if parts)
+        ].compact
       end
 
       # Its notes are what somebody played, so nothing in it needs mending.
@@ -324,6 +360,7 @@ module Mertz
         tune:,
         reading:,
         guessed_bpm:,
+        findings:,
         found_pickup:,
         guitar_page:,
         repeats:,

@@ -84,7 +84,7 @@ module Mertz
           *%w[levels segments].product(%w[difficulty]),
           %w[segments highlight],
           # These find the tempo and the meter of each section.
-          *LISTENING.product(%w[bpm meter]),
+          *LISTENING.product(%w[bpm meter no-piano]),
           %w[plan tune],
           %w[plan duet],
           %w[yes check],
@@ -110,7 +110,7 @@ module Mertz
         useless = @given.find { |name| !used.include?(name) }
         raise Error, "--#{useless} does nothing #{purpose}. mertz help options says what it is for." if useless
 
-        one, other = APART.find { |pair| pair.all? { |name| @given.include?(name) } }
+        one, other = APART.find { |pair| pair.all? { |name| @options.names.include?(name) } }
         raise Error, "--#{one} and --#{other} don't go together" if one
 
         check_output

@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.5.0 (unreleased)
 
 **Fixed**
 
@@ -31,11 +31,18 @@
 - A tune that is torn between octaves no longer wins over one that is whole, as in Chopin's Nocturne in E flat and *Träumerei*.
 - One high note no longer sends a whole passage down among its basses, as in the Agitato of Rachmaninoff's Prelude in C sharp minor.
 - A tune is no longer turned down for being too fast when the version that hands can play has time for it, as in Grieg's *She Dances*.
+- Where a singer has two notes to choose from, Mertz plays the higher one. The climax of *Ich grolle nicht* came out as the lower line.
+- A plan that Mertz had drafted by itself, and nobody had edited, kept a song in its old arrangement for good. Now only an edited plan is followed.
+- A recording of a piano could come out with measures that no hand can play. It is arranged around its tune now.
+- A recording that changes speed got one tempo for all of it.
+- Quick tunes lost many of their notes in the playable version, because every note had to be plucked. Grieg's *Butterfly* had 258 of 346 and has 330 now.
+- Some pieces lost a large part of their notes because the next easier version was far thinner. There are steps in between now.
+- Hammer-ons and pull-offs in a MusicXML score for guitar were ignored. They are kept where both notes fit on one string.
 
 **Enhancements**
 
 - `mertz song.mid` writes what hands can play, and says how many notes it left out for that. `--difficulty full` writes everything that fits on the strings, as before. Music that is played as written stays whole. A plan from an earlier version that sets no difficulty stays full too.
-- A song with one singer, or one instrument over a piano, is arranged around that part by itself. Mertz goes by the names, sounds and words in the file, and says which part it took. `--tune found` looks for the tune in every part instead. Delete the plan that an earlier version drafted for such a song, since a plan goes first.
+- A song with one singer, or one instrument over a piano, is arranged around that part by itself. Mertz goes by the names, sounds and words in the file, and says which part it took. `--tune found` looks for the tune in every part instead. A plan that you have edited still goes first.
 - Mertz tries the highest notes as the tune where nothing else carries enough of it.
 - `mertz chords`, `keys`, `fill`, `bass` and `parallels` recognize guitar notation by themselves. `--no-guitar` overrules that.
 - Whatever Mertz finds that a file doesn't say, it says in one line, with the option that overrules it.
@@ -47,6 +54,11 @@
 - The tune of an arrangement keeps one octave for longer. It changes for a long passage, sooner where the tune breathes, or where the texture changes.
 - A PDF says where the left hand goes: a Roman numeral where it moves, C for a barre, and the fingers of the first chord there. A line shows how long a note of the tune is held, and silence has rests.
 - Most tabs take 20 to 45% less time, and are the same note for note. A hard piece takes longer than before, up to a minute or so, because Mertz looks for the version that hands can play.
+- Quick notes on one string are hammer-ons and pull-offs: an arc with h or p in the PDF, `1h3` and `3p1` in text, and in MusicXML and JSON. They sound softer than plucked notes. `mertz audit` knows them, and doesn't call one late.
+- Songs with a soloist take about half as long, and come out in an easier key where there is one about as good.
+- Mertz says when it arranges a song anew although an old draft lies next to it.
+- Mertz finds out which model hears a recording better, also with `--bpm`. `--no-piano` turns that off.
+- `--piano` is about twice as fast.
 
 ## 0.4.0 (2026-12-28)
 

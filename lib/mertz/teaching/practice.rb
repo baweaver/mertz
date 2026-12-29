@@ -52,7 +52,7 @@ module Mertz
         different = @played.uniq { |measure, steps|
           steps.map { |step| [step.tick - measure.start, step.shape.places.sort] }
         }
-        ranked = different.sort_by { |_, steps| -Grading::Grade.for(steps, clock: @tab.clock).strain }
+        ranked = different.sort_by { |_, steps| -@tab.grade_of(steps).strain }
         ranked.first(PLACES).map(&:first)
       end
 

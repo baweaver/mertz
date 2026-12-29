@@ -264,10 +264,10 @@ module Mertz
     end
 
     # Whether it is played as it was written. Nobody has to find the tune of what is guitar music already. A soloist has
-    # to be there as whole as a tune that is looked for.
+    # to be there as whole as a tune that is looked for, and what was heard in a recording has to be in reach of a hand.
     sig { params(written: Tabs::Tab).returns(T::Boolean) }
     def stays?(written)
-      return for_guitar?(written) if @tune == :found || (@tune.nil? && @found.soloist)
+      return for_guitar?(written) if @tune == :found || (@tune.nil? && (@found.soloist || @source.heard))
 
       @tune.nil? && fits?(written)
     end
@@ -279,6 +279,9 @@ module Mertz
         @tune = :voice
         return solo
       end
+
+      # A recording doesn't say which hand played what, so there is no plan, and nothing to compare.
+      return chosen(finder.call(**setting), tune: :found) if song.tracks.count(&:any?) < 2
 
       planned = by_plan
       planned && comparison.enough?(planned) ? planned : with_found_tune(planned)
@@ -335,6 +338,8 @@ module Mertz
     sig { returns({tuning: String, transpose: T.any(Integer, String)}) }
     def setting = {tuning: @tuning, transpose: @transpose || Arranging::Converter::AUTO}
 
+    # A singer's tune is whole in every key, so the ones that look best are enough to try. In 48 songs it took less than
+    # half the time, and 44 came out the same.
     sig { returns(Arranging::Solo::Reducer) }
     def reducer
       return finder if @tune == :found
@@ -342,7 +347,8 @@ module Mertz
       tune = @tune || (@found.soloist ? :voice : :top)
       # What was heard in a recording is made for a guitar before it gets here.
       most = Grading::Demand.new(song).ceiling if @source.heard && tune == :line
-      Arranging::Solo::Reducer.new(@found.soloist&.leading(song) || song, title: @source.heading, tune:, most:)
+      found = @found.soloist&.leading(song) || song
+      Arranging::Solo::Reducer.new(found, title: @source.heading, tune:, most:, quick: tune == :voice)
     end
 
     # For a tune that has to be found first. quick takes less time to choose a key.
@@ -369,7 +375,7 @@ module Mertz
 
     # Everything that fits on the strings, however hard it is.
     sig { returns(Tabs::Tab) }
-    def full = @full ||= T.let(made, T.nilable(Tabs::Tab))
+    def full = @full ||= T.let(made.slurred, T.nilable(Tabs::Tab))
 
     sig { returns(Arranging::Simplifying::Levels) }
     def levels_of_full = levels_of(full, placed: !@tune.nil?)

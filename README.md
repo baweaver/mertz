@@ -50,7 +50,7 @@ mertz setup          # only for recordings and MP3 files
 | The octave, the key or the tuning | `mertz song.mid --transpose 0` to leave it where it is written, or `--transpose 2 --tuning drop-d` |
 | The arrangement | Edit the [`song-plan.yml`](docs/reference.md#plans) it wrote, and run the same command again |
 | What is in a recording, if it is an [orchestra](docs/reference.md#recordings-with-many-instruments) | `mertz recording.mp3 --sections` |
-| What is in a recording, if it is a [piano](docs/reference.md#recordings-with-many-instruments) that takes its time | `mertz recording.mp3 --piano` |
+| What is in a recording, if it is a [piano](docs/reference.md#recordings-with-many-instruments) that is never in time | `mertz recording.mp3 --piano` |
 
 ### More
 

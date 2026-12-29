@@ -83,9 +83,9 @@ module Mertz
         const :grasp, Grasp
         const :cost, Float
 
-        # Such as "p" or "m", for a string.
+        # Such as "p" or "m", for a string. Nothing for a note that the left hand slurs.
         sig { params(string: Integer).returns(String) }
-        def finger(string) = T.must(FINGERS[grasp.fetch(string)])
+        def finger(string) = grasp[string]&.then { |finger| FINGERS[finger] }.to_s
       end
 
       sig { params(weights: T::Hash[Symbol, Float]).void }
@@ -95,13 +95,17 @@ module Mertz
         @grasps = T.let({}, T::Hash[T::Array[Integer], T::Array[Grasp]])
       end
 
-      # A pluck for each step. tremolo is the pattern for that.
+      # A pluck for each step. tremolo is the pattern for that. The hand rests while the other one slurs.
       sig do
-        params(steps: T::Array[Step], clock: Songs::Clock, tremolo: String).returns(T::Array[Pluck])
+        params(steps: T::Array[Step], clock: Songs::Clock, tremolo: String, slurs: T::Set[Strike])
+          .returns(T::Array[Pluck])
       end
-      def call(steps, clock:, tremolo: "pami")
-        moments = steps.map { |step| [step.shape.strings.sort, clock.seconds_at(step.tick)] }
-        through(moments, known: known(steps, clock:, pattern: tremolo))
+      def call(steps, clock:, tremolo: "pami", slurs: Set.new)
+        struck = steps.select { |step| plucked(step, slurs:).any? }
+        moments = struck.map { |step| [plucked(step, slurs:), clock.seconds_at(step.tick)] }
+        plucks = through(moments, known: known(struck, clock:, pattern: tremolo))
+        by_step = {}.compare_by_identity.merge!(struck.zip(plucks).to_h)
+        steps.map { |step| by_step[step] || Pluck.new(grasp: {}, cost: 0.0) }
       end
 
       # The same for strings and seconds. known has the grasps that are settled, by their place
@@ -123,6 +127,14 @@ module Mertz
       end
 
       private
+
+      # The strings of a step without those that are slurred.
+      sig { params(step: Step, slurs: T::Set[Strike]).returns(T::Array[Integer]) }
+      def plucked(step, slurs:)
+        return step.shape.strings.sort if slurs.empty?
+
+        step.shape.places.reject { |place| slurs.include?([step.tick, place.first]) }.map { |place| place[1] }.sort
+      end
 
       # Tremolo keeps to its pattern, whichever strings it is on.
       sig do

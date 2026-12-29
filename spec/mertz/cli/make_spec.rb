@@ -64,6 +64,51 @@ module Mertz
         end
       end
 
+      it "goes by a plan only once somebody has changed it" do
+        with_option(piano) do |plain, _|
+          plan = File.read("a-plan.yml")
+          expect(make_tab[1]).to include("To change how, edit a-plan.yml")
+          expect(make_tab[1]).not_to include("Followed", "anew")
+          File.write("a-plan.yml", plan.sub(/^transpose: .*/, "transpose: 4"))
+          expect(make_tab[1]).to include("Followed a-plan.yml")
+          expect(tab).to include("Transposed: +4")
+          expect(tab).not_to eq(plain)
+        end
+      end
+
+      it "knows its own plans from before they had a seal" do
+        with_option(piano) do |plain, _|
+          old = File.read("a-plan.yml").sub(Arranging::Piano::Seal::PLACE, "").sub(/^difficulty: playable\n/, "")
+          File.write("a-plan.yml", old)
+          expect(make_tab[1]).not_to include("Followed", "has no difficulty")
+          expect(tab).to eq(plain)
+          File.write("a-plan.yml", old.sub("notes: 3", "notes: 2"))
+          expect(make_tab[1]).to include("Followed a-plan.yml", "full version")
+        end
+      end
+
+      it "keeps to the difficulty that a plan was drafted for" do
+        with_option(piano, "--difficulty", "1") do |easy, _|
+          expect(make_tab[1]).to include("a-plan.yml asks for difficulty 1.")
+          expect(tab).to eq(easy)
+        end
+      end
+
+      it "says so if a draft from before stands in the way of a better arrangement" do
+        broken = [58, 63, 67, 70].cycle.first(48).each_with_index.map { |pitch, at| [at * 12, at * 12 + 12, pitch] }
+        tune = [79, 76, 77, 74, 75, 77].cycle.first(24).each_with_index.map { |pitch, at|
+          [at * 24, at * 24 + 24, pitch]
+        }
+        song = midi_file(tune, broken + Array.new(6) { |half| [half * 96, half * 96 + 96, 27] })
+        with_option(song) do |found, _|
+          File.write("a-plan.yml", Arranging::Piano::PlanDraft.new(Songs::Midi.read(song), title: "a").to_s)
+          expect(make_tab[1]).to(
+            include("Mertz drafted a-plan.yml, and nobody had changed it, so the song was arranged anew.")
+          )
+          expect(tab).to eq(found)
+        end
+      end
+
       it "gives the plan of a part a name of its own" do
         with_option(piano(measures: 4), "--measures", "2-3") do |part, _|
           expect(Dir["*plan.yml"]).to eq(["a-measures-2-3-plan.yml"])
@@ -169,6 +214,10 @@ module Mertz
       expect(Source).to have_received(:open).with("a.mp3", hash_including(beside: "b.mp3", sections: true))
       make("a.mp3", "", "--piano") { }
       expect(Source).to have_received(:open).with("a.mp3", hash_including(piano: true, install: true))
+      make("a.mp3", "", "--no-piano") { }
+      expect(Source).to have_received(:open).with("a.mp3", hash_including(piano: false, sections: false))
+      make("a.mp3", "") { }
+      expect(Source).to have_received(:open).with("a.mp3", hash_including(piano: nil, sections: false))
       make("a.mp3", "", "--meter", "3/4", "--bpm", "70") { }
       expect(Source).to have_received(:open).with("a.mp3", hash_including(meter: [3, 4], bpm: 70.0))
     end
@@ -298,7 +347,7 @@ module Mertz
         expect(said).to(
           eq(
             <<~TEXT
-              Listening to a.mp3. That takes a few times as long as the music.
+              Listening to a.mp3. That takes about as long as the music.
               enough
             TEXT
           )

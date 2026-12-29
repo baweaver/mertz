@@ -35,6 +35,13 @@ module Mertz
         # What it costs to leave a note out. At each step those that cost no more than that may go.
         WORTH = T.let({doubled: 4, inner: 9, bass: 20}.freeze, T::Hash[Symbol, Integer])
 
+        # The same where the hand has no time to get to. A move that comes too soon costs the solver 12, so it leaves a
+        # note out if that is enough to get there in time, and never for nothing.
+        WORTH_IN_HASTE = T.let({doubled: 3, inner: 6, bass: 10}.freeze, T::Hash[Symbol, Integer])
+
+        # How often to look again, since a new fingering may have other such moves.
+        LOOKS = 4
+
         # Half a step apart, in any octave.
         RUBBING = T.let([1, OCTAVE - 1].freeze, T::Array[Integer])
 
@@ -71,6 +78,24 @@ module Mertz
           end
 
           T.must(tried.min_by { |tab| [trouble(tab, hurried:), strain(tab)] })
+        end
+
+        # The tab without what a hand has no time to get to, as far as something that accompanies the tune can go for it.
+        # Everywhere else it has the same notes. Another fingering may find the time, so that is asked first.
+        sig { returns(Tabs::Tab) }
+        def unhurried
+          late = @lead.empty? || rushed(@tab).zero? ? [] : late_in(@tab)
+          LOOKS.times do
+            break if late.empty?
+
+            calmer = fingered(@tab, soft: in_haste(late))
+            still = late_in(calmer)
+            break if still.size >= late.size || passages(calmer).size > passages(@tab).size
+
+            @tab, late = calmer, still
+          end
+
+          @tab
         end
 
         private
@@ -111,23 +136,50 @@ module Mertz
           @notebook.fingered(tab.spans, lead: @lead, shed: @tab.shed + gone, calm: @calm.dup, soft:)
         end
 
-        # The notes of a chord that may go, with what each costs.
-        sig { params(step: Guitar::Step, what: Symbol).returns(T::Hash[Strike, Integer]) }
-        def spare(step, what:)
-          return {} if what == :nothing || step.shape.frets.size < 2
+        # Ticks of the moves that come too soon with the best fingering.
+        sig { params(tab: Tabs::Tab).returns(T::Array[Integer]) }
+        def late_in(tab) = Guitar::Haste.in(Guitar::Fingering.of(tab).steps, clock: tab.clock)
 
-          loose = (step.ends.keys - staying(step)).to_h { |pitch| [[step.tick, pitch], worth(pitch, step:)] }
-          loose.select { |_, worth| worth <= WORTH.fetch(what) }
+        # What may go of the moments that come too soon, and of those right before them.
+        sig { params(late: T::Array[Integer]).returns(T::Hash[Strike, Integer]) }
+        def in_haste(late)
+          pairs = Common::Neighbors.in(@tab.steps).select { |_, step| late.include?(step.tick) }
+          pairs
+            .flatten
+            .uniq
+            .map { |step| passing(step) || spare(step, what: :bass, worth: WORTH_IN_HASTE) }
+            .reduce({}, :merge)
         end
 
-        # What it costs to leave a note out.
-        sig { params(pitch: Integer, step: Guitar::Step).returns(Integer) }
-        def worth(pitch, step:)
+        # All that is struck off the beat where the tune isn't. The moment may go too.
+        sig { params(step: Guitar::Step).returns(T.nilable(T::Hash[Strike, Integer])) }
+        def passing(step)
+          return if @lead.key?(step.tick) || @tab.measure_at(step.tick).on_beat?(step.tick)
+
+          step.ends.keys.to_h { |pitch| [[step.tick, pitch], WORTH_IN_HASTE.fetch(part(pitch, step:))] }
+        end
+
+        # The notes of a chord that may go, with what each costs.
+        sig {
+          params(step: Guitar::Step, what: Symbol, worth: T::Hash[Symbol, Integer]).returns(T::Hash[Strike, Integer])
+        }
+        def spare(step, what:, worth: WORTH)
+          return {} if what == :nothing || step.shape.frets.size < 2
+
+          loose = (step.ends.keys - staying(step)).to_h { |pitch|
+            [[step.tick, pitch], worth.fetch(part(pitch, step:))]
+          }
+          loose.select { |_, price| price <= worth.fetch(what) }
+        end
+
+        # What a note is in its chord.
+        sig { params(pitch: Integer, step: Guitar::Step).returns(Symbol) }
+        def part(pitch, step:)
           pitches = step.ends.keys
-          return WORTH.fetch(:bass) if pitch < Shedding::BASS_BELOW && pitch == pitches.min
+          return :bass if pitch < Shedding::BASS_BELOW && pitch == pitches.min
 
           doubled = pitches.any? { |other| other != pitch && ((other - pitch) % OCTAVE).zero? }
-          WORTH.fetch(doubled ? :doubled : :inner)
+          doubled ? :doubled : :inner
         end
 
         # The tune and the first bass of a measure, or the top of a chord without them, and what rubs against them.

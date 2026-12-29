@@ -94,7 +94,8 @@ module Mertz
               # Nobody has to make the fullest version to see that it is too hard.
               found = fullest if whole? || grade.possible?
 
-              rested(found && grade.within?(found) ? found : grade.call || found || fullest)
+              calm = rested(found && grade.within?(found) ? found : grade.call || found || fullest)
+              Settling.new(calm, notebook: @notebook).unhurried
             end,
             T.nilable(Tabs::Tab)
           )

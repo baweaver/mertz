@@ -45,6 +45,78 @@ module Mertz
     end
   end
 
+  RSpec.describe Maker, "with a singer" do
+    # A singer under the top of a piano, and then the piano alone.
+    let(:voice) {
+      [67, 69, 71, 72, 71, 69, 67, 66].each_with_index.map { |pitch, at| [at * BEAT, at * BEAT + BEAT, pitch] }
+    }
+    let(:right) do
+      over = [76, 79, 77, 81].cycle.first(24).each_with_index.map { |pitch, at| [at * 24, at * 24 + 24, pitch] }
+      over + over.select { |start, _, _| (start % BEAT).zero? }.map { |start, stop, pitch| [start, stop, pitch - 9] }
+    end
+
+    let(:left) { Array.new(6) { |half| [half * 96, half * 96 + 96, half.even? ? 28 : 35] } }
+
+    def source(names, tracks) = Source.new(
+      title: "Song",
+      song: blank_song.with(tracks:, players: names.map { |name| Songs::Player.new(name:) })
+    )
+
+    let(:song) { source(["Piano", "Voice", "Piano"], [right, voice, left]) }
+
+    def text(source, **) = Maker.new(source, **).tab.text
+
+    # What a tab has where the singer sings, without the octave.
+    def sung(tab)
+      voice.map { |start, _, _| (tab.markings.lead.fetch(start) - tab.result.transpose) % OCTAVE }
+    end
+
+    it "arranges around the singer without being asked, wherever the part is" do
+      maker = Maker.new(song)
+      expect(sung(maker.tab)).to eq(voice.map { |_, _, pitch| pitch % OCTAVE })
+      expect([maker.solo_part, maker.found_tune?, maker.draft, maker.natural.nil?]).to eq(["Voice", true, nil, false])
+      expect(maker.tab.text).to eq(text(source(%w[Voice Piano Piano], [voice, right, left]), tune: :voice))
+    end
+
+    it "plays the piano's tune where nobody sings" do
+      tab = Maker.new(song).tab
+      expect(tab.markings.lead.keys.max).to be >= 2 * BAR + 3 * BEAT
+    end
+
+    it "does the same with a pickup, a tempo and a key of its own" do
+      options = {pickup: 1.0, bpm: 90.0, transpose: 2}
+      maker = Maker.new(song, **options)
+      expect([maker.tab.result.transpose, maker.solo_part]).to eq([2, "Voice"])
+    end
+
+    it "gives the singer's part to the first of two guitars, and to a tremolo" do
+      first, = Maker.new(song).duet
+      told, = Maker.new(source(%w[Voice Piano Piano], [voice, right, left]), tune: :voice).duet
+      expect(first.text).to eq(told.text)
+      maker = Maker.new(song, tremolo: "pami", bpm: 60.0)
+      expect([maker.tab.markings.tremolo, maker.solo_part]).to eq(%w[pami Voice])
+    end
+
+    it "keeps to what it is told: another tune, or a plan" do
+      expect(Maker.new(song, tune: :top).tap(&:tab).solo_part).to be_nil
+      plan = Arranging::Piano::Plan.parse(Arranging::Piano::PlanDraft.new(song.song, title: "x").to_s)
+      maker = Maker.new(song, plan:)
+      expect([maker.tab.kept.nil?, maker.follows_plan?, maker.solo_part]).to eq([false, true, nil])
+    end
+
+    it "arranges the same notes as before where nobody is a soloist" do
+      hands = %w[Piano Piano Piano]
+      tracks = [voice, right, left]
+      expect(text(source(hands, tracks))).to eq(text(source([], tracks)))
+    end
+
+    it "leaves alone what a guitar can play as it is written" do
+      low = voice.map { |start, stop, pitch| [start, stop, pitch - 7] }
+      maker = Maker.new(source(%w[Voice Guitar], [low, [[0, BAR, 45], [BAR, 2 * BAR, 40]]]))
+      expect([maker.tab.kept, maker.solo_part]).to eq([nil, nil])
+    end
+  end
+
   RSpec.describe Maker, "with piano music" do
     include CLIHelpers
 

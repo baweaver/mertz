@@ -25,6 +25,9 @@ module Mertz
       # For what is written high, as guitar music is.
       LOWERED = "Read as guitar music, which sounds an octave lower than it is written. To leave it up there, add --transpose 0."
 
+      # For music that somebody sings or plays over an accompaniment.
+      SOLO_PART = "Arranged for guitar, around %s. To look for the tune in every part, try --tune found."
+
       # What a file name shouldn't have in it.
       AWKWARD = T.let(%r{[/\\:*?"<>|\x00-\x1f]+}, Regexp)
 
@@ -435,6 +438,7 @@ module Mertz
       def plan_hints(source, maker:)
         path = plan_path(source)
         return ["Followed #{path}.", ceiling_hint(source)] if maker.follows_plan?
+        return [format(SOLO_PART, maker.solo_part)] if maker.solo_part
         return [maker.top_tune? ? TOP_TUNE : FOUND_TUNE] if maker.found_tune?
         return [] unless maker.draft
 

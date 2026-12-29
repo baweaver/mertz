@@ -13,7 +13,8 @@ Measured on 17 recordings that `rake corpus:export` synthesizes. Expect less fro
 
 ## Arrangements
 
-- **The tune is on top unless you say otherwise.** Without `--tune`, Mertz checks its work against the top line, so a tune in the left hand gets lost. `--tune found` looks for one there or in an inner voice, and is sometimes wrong. In songs with piano, a third of the notes that it takes while somebody sings are the piano's, often where that plays above the singer. For those, `--tune voice` knows better.
+- **The tune is on top unless you say otherwise.** Without `--tune`, Mertz checks its work against the top line, so a tune in the left hand gets lost. `--tune found` looks for one there or in an inner voice, and is sometimes wrong. In songs with piano, a third of the notes that it takes while somebody sings are the piano's, often where that plays above the singer. Where a file says who sings, Mertz [goes by that](reference.md#a-singer-or-a-soloist). Where it doesn't, `--tune voice` takes the first part.
+- **A soloist has the tune all the time.** In a sonata for violin and piano the two take turns, and Mertz keeps to the violin wherever that plays. `--tune top` or `--tune found` may do better there.
 - **Some piano pieces take longer and get no plan.** Where a plan would lose the tune, Mertz looks for the tune instead. That happens to about a third of them, takes about ten seconds more, and leaves nothing to edit but the options.
 - **Each hand needs its own track.** Piano music on a single track is played as written, with whatever fits, in the octave or key where most of it does.
 - **Repeats are written out.** The tab has no repeat signs, so a song with five verses is five times as long. `--measures` with all of its measures [plays each once](reference.md#repeats). A repeat sign in the middle of a measure, a repeat inside another one, and more than one jump such as D.C. are not followed, and Mertz says so.

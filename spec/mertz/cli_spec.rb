@@ -68,6 +68,28 @@ RSpec.describe Mertz::CLI do
     end
   end
 
+  it "says so if it arranged around a singer, and does what it is told instead" do
+    voice = "\xFF\x03\x05Voice".b
+    piano = "\xFF\x03\x05Piano".b
+    sung = [67, 69, 71, 72].each_with_index.map { |pitch, at| [at * 48, at * 48 + 48, pitch] }
+    over = [76, 79, 77, 81].cycle.first(8).each_with_index.map { |pitch, at| [at * 24, at * 24 + 24, pitch] }
+    names = [voice, piano, piano]
+    file = midi_file(
+      sung,
+      over + over.map { |start, stop, pitch| [start, stop, pitch - 9] },
+      [[0, 96, 28], [96, 192, 35]]
+    )
+    named = file.split("MTrk".b).each_with_index.map { |track, index|
+      name = names[index - 2] if index > 1
+      name ? [track.unpack1("N") + name.bytesize + 1].pack("N") + "\0".b + name + track.byteslice(4..) : track
+    }
+    make("a.mid", named.join("MTrk".b), "-o", "a.txt") do |status, printed|
+      expect([status, File.exist?("a-plan.yml")]).to(eq([0, false]))
+      expect(printed).to(include("Arranged for guitar, around Voice.", "try --tune found", "As written it would be"))
+      expect(run("a.mid", "-o", "b.txt", "--tune", "top")[1]).not_to(include("around Voice"))
+    end
+  end
+
   it "says what it heard in a recording, and what to try" do
     # Only the hearing is left out.
     frames = Mertz::Listening.frames_of([[45, 0.5, 1.4], [60, 1.0, 1.9], [64, 1.5, 2.4]])

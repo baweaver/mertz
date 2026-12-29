@@ -45,7 +45,7 @@ mertz setup          # only for recordings and MP3 files
 
 | If this is wrong | Do this |
 | --- | --- |
-| The tune | `mertz song.mid --tune top`, `--tune found`, or `--tune voice` for a song. Mertz puts it [over a ringing bass](docs/reference.md#a-tune-over-a-bass) |
+| The tune | `mertz song.mid --tune top`, `--tune found`, or `--tune voice` for the first part. A song with a [singer or a soloist](docs/reference.md#a-singer-or-a-soloist) is arranged around that part anyway |
 | Where the first measure begins | `mertz song.mid --pickup 1`, in quarter notes, or 0 for no pickup |
 | The octave, the key or the tuning | `mertz song.mid --transpose 0` to leave it where it is written, or `--transpose 2 --tuning drop-d` |
 | The arrangement | Edit the [`song-plan.yml`](docs/reference.md#plans) it wrote, and run the same command again |

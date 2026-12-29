@@ -59,6 +59,9 @@ module Mertz
       # What each of these does to the place in the measure, times its length.
       STEPS = T.let({"backup" => -1, "forward" => 1}.freeze, T::Hash[String, Integer])
 
+      # Of a quarter note. What is off by less than the shortest note that anybody prints, a 128th, is off by accident.
+      HAIR = T.let(Rational(1, 32), Rational)
+
       # Where a compressed score says which of its files is the score.
       CONTAINER = "META-INF/container.xml"
 
@@ -149,6 +152,10 @@ module Mertz
       # The part that has the words.
       sig { returns(T.nilable(String)) }
       attr_reader :singer
+
+      # Every part that has words.
+      sig { returns(T::Set[String]) }
+      def singers = @singers || Set.new
 
       # When each tempo starts, in quarter notes, and its beats per minute.
       sig { returns(T::Array[[Rational, Float]]) }
@@ -392,6 +399,7 @@ module Mertz
       sig { params(element: REXML::Element, index: Integer, part: String, offset: Rational).void }
       def read_syllable(element, index:, part:, offset:)
         lyric = child(element, name: "lyric") or return
+        (@singers ||= T.let(Set.new, T.nilable(T::Set[String]))) << part
         return unless (@singer ||= T.let(part, T.nilable(String))) == part
 
         name = children(lyric, name: "text").map { |said| said.text.to_s }.join(" ").strip
@@ -420,7 +428,7 @@ module Mertz
       def build_bars
         start = 0r
         @settings.sort.map do |index, setting|
-          length = T.must(@lengths[index])
+          length = even_length(T.must(@lengths[index]), setting:)
           bar = Bar.new(
             index:,
             number: T.must(@numbers[index]),
@@ -433,6 +441,14 @@ module Mertz
           start += length
           bar
         end
+      end
+
+      # A measure that is only a hair longer or shorter than its meter is as long as its meter. Seven notes in the time
+      # of four don't add up in every file, and then all the barlines after them come before the beat.
+      sig { params(length: Rational, setting: Setting).returns(Rational) }
+      def even_length(length, setting:)
+        full = Rational(Bar::QUARTERS_IN_WHOLE * setting.beats, setting.beat_type)
+        (length - full).abs < HAIR ? full : length
       end
 
       # Whether this looks like guitar music on a treble clef that doesn't say it

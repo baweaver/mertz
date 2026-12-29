@@ -12,10 +12,15 @@
 - A ritardando or a change of loudness no longer throws the tune of a piano piece up or down an octave and back, as it did in *Träumerei*.
 - A few high notes no longer put a whole piece two octaves down among its own basses, as in Chopin's Waltz in A minor, if Mertz finds a tune that it can play higher.
 - A well kept tune is no longer turned down for a torn one because a few of its notes lie past the twelfth fret, as in Rachmaninoff's Prelude op. 23 no. 6.
+- A score with a measure that is a hair too long, such as Rachmaninoff's Étude op. 39 no. 1, keeps its barlines on the beat. Every barline after such a measure came ahead of its beat, and so did all that Mertz counts from there.
+- A song with piano no longer loses notes of its tune to the piano, or jumps between octaves in it. In 45 songs 601 of 8,466 notes were missing, and now 3 are.
+- Between verses, a tune in the pianist's left hand is played as the tune, and not the chord that repeats above it, as in *Erlkönig*. That goes for `--tune voice` too.
+- `--duet` and `--tremolo` follow the singer of a song, and not the highest notes.
 
 **Enhancements**
 
 - `mertz song.mid` writes what hands can play, and says how many notes it left out for that. `--difficulty full` writes everything that fits on the strings, as before. Music that is played as written stays whole. A plan from an earlier version that sets no difficulty stays full too.
+- A song with one singer, or one instrument over a piano, is arranged around that part by itself. Mertz goes by the names, sounds and words in the file, and says which part it took. `--tune found` looks for the tune in every part instead. Delete the plan that an earlier version drafted for such a song, since a plan goes first.
 - Repeats are written out in the order that they are played, and Mertz says how. `--measures` takes the numbers on the page of the score and plays what comes again once. Plans that an earlier version made for such scores count other measures, so delete them.
 - The tune of an arrangement keeps one octave for longer. It changes for a long passage, sooner where the tune breathes, or where the texture changes.
 - A PDF says where the left hand goes: a Roman numeral where it moves, C for a barre, and the fingers of the first chord there. A line shows how long a note of the tune is held, and silence has rests.

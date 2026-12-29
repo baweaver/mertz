@@ -124,6 +124,10 @@ module Mertz
           return [whole] if within?(whole)
 
           ceilings = (0..((@top - LOWEST) / FINE).floor).map { |step| @top - FINE * step }
+          # Where the lowest is too hard, so are the others, and the search for one takes a minute in a long piece.
+          lowest = ceilings.last
+          return [whole] unless lowest && within?(make.call(lowest))
+
           found = ceilings.bsearch { |ceiling| within?(make.call(ceiling)) }
           [whole, *(tabs[found] if found)]
         end

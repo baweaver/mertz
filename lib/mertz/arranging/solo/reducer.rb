@@ -67,6 +67,11 @@ module Mertz
         # What each fret costs that a tune goes past the fifteenth, where no hand likes to be.
         PAST_FIFTEENTH = 1.0
 
+        # What an ABRSM grade counts when it looks for an easier key for a singer. The tune is whole in every key then, and
+        # keys that are nearly as good otherwise can be a grade apart. Of 2 to 10, this did best in 25 songs with piano,
+        # and in 25 others it did as well as there.
+        EASIER = 6.0
+
         # In a hurry it only tries so many keys and tunings, those that look best before anything is fingered. In 38
         # of 40 pieces the best one was among them, and in the others one that was nearly as good.
         LIKELIEST = 6
@@ -83,19 +88,17 @@ module Mertz
           @piece = T.let(Piece.of(song, title:, tune:), Piece)
           # A line that nobody sings stays high, though it is easier an octave lower.
           @high = T.let(tune == :line, T::Boolean)
+          @sung = T.let(tune == :voice, T::Boolean)
+          @worths = T.let({}, T::Hash[[String, Integer], [Float, Float]])
         end
 
         # The fullest that can be played, an octave lower if that is easier. tuning and
         # transpose may be auto.
         sig { params(tuning: String, transpose: T.any(Integer, String)).returns(Tabs::Tab) }
         def call(tuning: Converter::AUTO, transpose: Converter::AUTO)
-          tuning, shift = setting(tuning:, transpose:)
-          lowest = T.must(Guitar::Fretboard.parse_tuning(tuning).first)
-          usual = Attempt.new(@piece, tuning:, shift:)
-          low = usual.lower
-          tabs = [usual, *(low if low.lowest_sung >= lowest + ROOM && !@high)].map { |attempt| fullest(attempt) }
-          most = tabs.map { |tab| notes_in(tab) }.max
-          T.must(tabs.max_by { |tab| 100.0 * notes_in(tab) / T.must(most) - EASE * tab.grade.strain })
+          best = setting(tuning:, transpose:)
+          tabs = [best, easier(than: best)].compact.map { |name, shift| made(tuning: name, shift:) }
+          tabs.one? ? tabs.fetch(0) : T.must(tabs.min_by { |tab| Grading::Abrsm.estimate(tab) })
         end
 
         # For two guitars, in the key and tuning that suit one.
@@ -118,6 +121,25 @@ module Mertz
         end
 
         private
+
+        sig { params(tuning: String, shift: Integer).returns(Tabs::Tab) }
+        def made(tuning:, shift:)
+          lowest = T.must(Guitar::Fretboard.parse_tuning(tuning).first)
+          usual = Attempt.new(@piece, tuning:, shift:)
+          low = usual.lower
+          tabs = [usual, *(low if low.lowest_sung >= lowest + ROOM && !@high)].map { |attempt| fullest(attempt) }
+          most = tabs.map { |tab| notes_in(tab) }.max
+          T.must(tabs.max_by { |tab| 100.0 * notes_in(tab) / T.must(most) - EASE * tab.grade.strain })
+        end
+
+        # Another tuning and key for a singer, if there is one that is about as good and may be easier. Nil if not.
+        sig { params(than: [String, Integer]).returns(T.nilable([String, Integer])) }
+        def easier(than:)
+          return unless @sung && @worths.size > 1
+
+          found, = @worths.max_by { |_, (worth, grade)| worth - EASIER * grade }
+          found unless found == than
+        end
 
         sig { params(tab: Tabs::Tab).returns(Integer) }
         def notes_in(tab) = tab.steps.sum { |step| step.shape.pitches.size }
@@ -154,7 +176,7 @@ module Mertz
             tune_worth(attempt),
             key_worth(tuning:, shift:)
           ]
-          likes.sum
+          likes.sum.tap { |sum| @worths[[tuning, shift]] = [sum, Grading::Abrsm.estimate(tab)] if @sung }
         end
 
         # What can be said for a key and a tuning before anything is fingered.

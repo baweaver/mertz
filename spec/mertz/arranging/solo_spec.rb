@@ -223,6 +223,20 @@ module Mertz
         expect { reducer.duet(tuning: "standard", transpose: 0) }.to raise_error(Error, /second guitar/)
       end
 
+      it "takes the easier of two keys for a singer that are about as good, and only looks where it may choose" do
+        tried = []
+        allow(Grading::Abrsm).to(receive(:estimate)) { |tab|
+          tried << [tab.result.tuning, tab.result.transpose]
+          tab.result.transpose.zero? ? 7.0 : 3.0
+        }
+        reducer = Solo::Reducer.new(song, title: "x", tune: :voice)
+        expect(reducer.call.result.transpose).not_to eq(0)
+        expect(reducer.call(tuning: "standard", transpose: 0).result.transpose).to eq(0)
+        tried.clear
+        Solo::Reducer.new(song, title: "x", tune: :top).call
+        expect(tried).to be_empty
+      end
+
       # Two of the prices are the same, and a third might be some day.
       it "tells a voice from what costs as much" do
         lines = -> { tab_from(song, transpose: 0).markings.lines }

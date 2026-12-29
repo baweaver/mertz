@@ -163,7 +163,7 @@ Every tab gets a grade from 1 to 10. Each measure is graded by itself, by grips,
 1. Phrases of the tune that go past the fifteenth fret, or have more than a quarter of their notes past the twelfth, come down an octave, each as a whole. With a ceiling of 1 or 2 the limit is fret 3 or 5
 2. Notes that double another one
 3. All but one note between the tune and the bass, keeping the third or the seventh
-4. What is left between them, first off the beat and then on it
+4. What is left between them, first off the beat and then on it, but for the third where a chord is new
 5. The bass off the beat, then on weak beats, then everywhere but the first beat
 6. The quickest notes of the tune
 
@@ -280,13 +280,20 @@ A tab by itself can't show that a note left the octave it belongs in. So `--odd`
 
 ## How hard it may be
 
-No playable version is harder than ABRSM's Grade 8 if the piece can bear it. Mertz takes notes from the hardest measures, and then from all of the chords. If that isn't enough, or leaves holes in the accompaniment, it plays on the beats all through. If all of that would cost the piece its tune or its bass, it stays a little harder. From Ruby, `Maker.new(source, hardest: 7.5)` asks for Grade 7.
+A playable version aims below ABRSM's Grade 7, if the piece can bear it. One that is there already stays as it is. For the others Mertz has several ways, and takes the first that is easy enough:
+
+1. All chords lose what they have twice, then all but one inner note, the third or the seventh first, and in the end what lies between the tune and the bass. A chord keeps its third where it is new.
+2. The tune and its accompaniment take turns. They are struck together on the strong beats, and between those only one of them is. No moment goes, so a running figure still runs. This one may be up to half a grade harder than the rest, because a figure is known by its rhythm.
+3. The accompaniment only plays on the eighth notes, and then on the beats, with whole chords or in turns.
+4. The hardest measures lose more, though not from the tune.
+
+At least nine in ten notes of the tune stay, and eight in ten basses on strong beats. Where all of that isn't enough, as in Rachmaninoff's Prelude in G minor, the tab stays harder. From Ruby, `Maker.new(source, hardest: 8.5)` asks for Grade 8, and `hardest: 6.0` for less than Grade 6.
 
 A part that you ask for with `--measures` may be as hard as it is in the whole piece. The parts of a `--duet` leave out what one hand can't do as well, and `--difficulty full` keeps it. So does the tab of a recording, with `--piano` or without, if it had to be arranged.
 
-Now and then no fingering helps: the tune is at fret 14, and the next bass is at fret 3 a sixteenth later. Then the bass goes to another octave, near the hand or on an open string, in every version.
+Now and then no fingering helps: the tune is at fret 14, and the next bass is at fret 3 a sixteenth later. Then the bass goes to another octave, near the hand or on an open string, in every version. If the jump is the tune's own, because a pianist ended a phrase and struck the next note two octaves higher, the note that ends it goes to the octave of its neighbors. Music that is played as written keeps its notes and gets other strings.
 
-The left hand of an arrangement gets a rest, except with `--difficulty full`. Where it needs more than 4 new grips in 4 seconds, 6 in 8 or 8 in 16, Mertz looks for a fingering that stays, and then takes notes from the chords. The tune, the bass at the start of a measure and the rhythm stay. Of the graded pieces from Grade 6 to 8, 95 in 100 have no more than that. It also leaves out what there is no time for, if more than one move in 20 comes too soon. Where a tab still asks for too much, Mertz says in which measures, and the `.json` file has the numbers.
+The left hand of an arrangement gets a rest, except with `--difficulty full`. Where it needs more than 4 new grips in 4 seconds, 6 in 8 or 8 in 16, Mertz looks for a fingering that stays, and then takes notes from the chords. The tune, the bass at the start of a measure and the rhythm stay. Of the graded pieces from Grade 6 to 8, 95 in 100 have no more than that. It also leaves out what there is no time for: all through the piece if more than one move in 20 comes too soon, and otherwise only where it happens. The tune stays there even if it comes too soon. Where a tab still asks for too much, Mertz says in which measures, and the `.json` file has the numbers.
 
 Up to there, an arrangement is about as hard for a guitarist as the music is for the player it was written for. Mertz counts what there is to learn: new notes in full, a figure that comes back in other chords for less, and the same notes again for hardly anything. In 40 piano pieces that the [Royal Conservatory](https://www.rcmusic.com)'s syllabus has a level for, that is right to one level in 35. Speed, stretches and the key told less.
 

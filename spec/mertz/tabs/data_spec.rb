@@ -26,7 +26,7 @@ module Mertz
       it "doesn't round a grade up to the next one" do
         allow(Grading::Abrsm).to receive(:estimate).and_return(8.48)
         data = described_class.new(tab_of([[0, 96, 45]])).to_h
-        expect([data[:grade], data[:effort][:grade]]).to all(be < Arranging::Simplifying::WithinGrade::HARDEST)
+        expect([data[:grade], data[:effort][:grade]]).to all(be < Grading::Abrsm::GRADES.end + 0.5)
       end
     end
   end

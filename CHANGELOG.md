@@ -20,6 +20,9 @@
 - `--pickup` together with `--measures` cut the music at the wrong barlines.
 - Guitar scores on a plain treble clef that go down to a low D were played an octave too high.
 - A part for a cello, or one hand of a pianist, had up to 43 of 100 notes thrown up an octave one by one. All of it moves to where it fits now.
+- Jumps that no hand makes are gone where the tune itself leaps, as in *Salut d'amour*, and in music played as written, as in Gounod's *Ave Maria*, which had 27.
+- Up to 1 move in 20 could come too soon for the left hand. Now the notes at those moments go, and the tune stays.
+- A thinned chord could lose its third between a bass and a tune with the same name.
 
 **Enhancements**
 
@@ -29,10 +32,11 @@
 - `mertz chords`, `keys`, `fill`, `bass` and `parallels` recognize guitar notation by themselves. `--no-guitar` overrules that.
 - Whatever Mertz finds that a file doesn't say, it says in one line, with the option that overrules it.
 - `mertz --help` is short. The rest is under `mertz help options` and `mertz help tools`.
+- `mertz song.mid` aims below ABRSM Grade 7, where it used to go up to Grade 8. The tune and its accompaniment take turns before a running figure is given up. In 48 pieces 5 are still above Grade 7.5, where it was 24.
 - Repeats are written out in the order that they are played, and Mertz says how. `--measures` takes the numbers on the page of the score and plays what comes again once. Plans that an earlier version made for such scores count other measures, so delete them.
 - The tune of an arrangement keeps one octave for longer. It changes for a long passage, sooner where the tune breathes, or where the texture changes.
 - A PDF says where the left hand goes: a Roman numeral where it moves, C for a barre, and the fingers of the first chord there. A line shows how long a note of the tune is held, and silence has rests.
-- Most tabs take 20 to 45% less time, and are the same note for note. A hard piece takes longer than before, a minute or two, because Mertz looks for the version that hands can play.
+- Most tabs take 20 to 45% less time, and are the same note for note. A hard piece takes longer than before, up to a minute or so, because Mertz looks for the version that hands can play.
 
 ## 0.4.0 (2026-12-28)
 

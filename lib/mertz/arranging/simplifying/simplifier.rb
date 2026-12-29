@@ -31,17 +31,15 @@ module Mertz
 
         # ceiling is on the scale of Grade#level, from 1 to 10. highlights are the numbers of
         # measures that may be harder. With keep_height the tune stays in the octave it is in, for
-        # when it was put there on purpose. With
-        # on_beats what accompanies the tune only plays on the beats. least is what every measure sheds, as a step of
-        # Shedding. notebook is for whoever simplifies the same tab again.
+        # when it was put there on purpose. way is how the
+        # whole piece has less in it. notebook is for whoever simplifies the same tab again.
         sig do
           params(
             tab: Tabs::Tab,
             ceiling: Numeric,
             highlights: T::Array[T::Range[Integer]],
             keep_height: T::Boolean,
-            on_beats: T::Boolean,
-            least: Integer,
+            way: Way,
             notebook: Notebook
           )
             .void
@@ -51,14 +49,13 @@ module Mertz
           ceiling:,
           highlights: [],
           keep_height: false,
-          on_beats: false,
-          least: 0,
+          way: Way.new,
           notebook: Notebook.new(tab)
         )
           @tab = tab
           @notebook = notebook
           @allowance = T.let(Allowance.new(tab, ceiling:, highlights:, notebook:), Allowance)
-          @shedding = T.let(Shedding.new(tab, allowance: @allowance, keep_height:, on_beats:, least:), Shedding)
+          @shedding = T.let(Shedding.new(tab, allowance: @allowance, keep_height:, way:), Shedding)
           @ceiling = T.let(ceiling.to_f, Float)
         end
 

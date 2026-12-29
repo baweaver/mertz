@@ -35,12 +35,13 @@ module Mertz
         end
 
         # What is left of a chord on every beat of two measures, with the first of them at a level.
-        def left_of(chord, level:, down: 0)
+        def left_of(chord, level: 0, down: 0, least: 0)
           tab = tab_of((0...8).flat_map { |beat| chord.map { |pitch| [beat * BEAT, beat * BEAT + BEAT, pitch] } })
           shedding = described_class.new(
             tab,
             allowance: Allowance.new(tab, ceiling: 10, highlights: []),
-            keep_height: true
+            keep_height: true,
+            way: Way.new(least:)
           )
           tab.measures.each { |measure| shedding.levels[measure] = level }
           shedding.call(down:).group_by(&:start).transform_values { |notes| notes.map(&:pitch).sort }
@@ -61,6 +62,13 @@ module Mertz
           )
         end
 
+        it "keeps the third of a new chord, and one between two notes with the same name, where all chords have less" do
+          inner = described_class::INNER
+          expect(left_of([45, 52, 61, 69], least: inner)[BEAT]).to(eq([45, 61, 69]))
+          expect(left_of([45, 60, 64], least: inner).values_at(0, BEAT)).to(eq([[45, 60, 64], [45, 64]]))
+          expect(left_of([45, 52, 61, 69], level: inner)[BEAT]).to(eq([45, 69]))
+        end
+
         it "keeps the last chord where it is off the beat, at every level" do
           # The end of Tchaikovsky's Old French Song: a G, and G minor a sixteenth later.
           song = [
@@ -71,8 +79,8 @@ module Mertz
           ]
           tab = tab_of(song)
           allowance = Allowance.new(tab, ceiling: 10, highlights: [])
-          last = (0..described_class::LAST).to_a.product([true, false]).map { |level, on_beats|
-            shedding = described_class.new(tab, allowance:, keep_height: true, on_beats:, least: level)
+          last = (0..described_class::LAST).to_a.product(Way::PACES).map { |least, pace|
+            shedding = described_class.new(tab, allowance:, keep_height: true, way: Way.new(least:, pace:))
             shedding.call(down: 0).select { |note| note.start == BEAT + 12 }.map(&:pitch).sort
           }
           expect(last.uniq).to(eq([[43, 58, 67]]))
@@ -127,7 +135,7 @@ module Mertz
         end
 
         # A bell between the beats over a held tune, and a last note of the tune, at a step of shedding.
-        def bells(**options)
+        def bells(**way)
           notes = [[0, BAR, 60], *Array.new(4) { |beat| [beat * BEAT + 24, beat * BEAT + 48, 72] }]
           over = notes.drop(1).to_set { |start, _, pitch| [start, pitch] }
           notes << [BAR, 2 * BAR, 60]
@@ -135,14 +143,57 @@ module Mertz
             .new(blank_song.with(tracks: [notes]), title: "x", octaves: false)
             .tab(tuning: "standard", markings: Tabs::Markings.new(lead: {0 => 60, BAR => 60}, over:))
           allowance = Allowance.new(tab, ceiling: 10, highlights: [])
-          described_class.new(tab, allowance:, keep_height: true, **options).call(down: 0).count { |note|
+          described_class.new(tab, allowance:, keep_height: true, way: Way.new(**way)).call(down: 0).count { |note|
             note.pitch == 72
           }
         end
 
         it "keeps what goes on over the tune, unless everything only plays on the beats" do
           expect(bells(least: described_class::BASS_AFTER_FIRST)).to(eq(4))
-          expect(bells(on_beats: true)).to(eq(0))
+          expect(bells(pace: :beats)).to(eq(0))
+        end
+
+        # Four measures of sixteenths under a tune in quarter notes, with a chord on each beat.
+        def running(**way)
+          tune = (0...16).map { |beat| [beat * BEAT, beat * BEAT + BEAT, 69 + beat % 3] }
+          under = (0...64).flat_map { |at|
+            (at % 4).zero? ? [45, 52, 60].map { |pitch| [at * 12, at * 12 + 12, pitch] } : [[at * 12, at * 12 + 12, 57]]
+          }
+          song = blank_song.with(tracks: [(tune + under).sort])
+          lead = tune.to_h { |start, _, pitch| [start, pitch] }
+          tab = Converter
+            .new(song, title: "x", octaves: false)
+            .tab(tuning: "standard", markings: Tabs::Markings.new(lead:))
+          allowance = Allowance.new(tab, ceiling: 10, highlights: [])
+          shedding = described_class.new(tab, allowance:, keep_height: true, way: Way.new(**way))
+          shedding.call(down: 0).group_by(&:start).transform_values { |notes| notes.map(&:pitch).sort }
+        end
+
+        it "strikes tune and accompaniment together only on the strong beats, and loses no moment" do
+          expect(running(apart: true).slice(0, 12, BEAT, 2 * BEAT)).to(
+            eq({0 => [45, 52, 60, 69], 12 => [57], BEAT => [70], 2 * BEAT => [45, 52, 60, 71]})
+          )
+          expect(running(apart: true).size).to(eq(64))
+        end
+
+        it "leaves the third under the tune where the chord only comes after the bass" do
+          tune = (0...3).map { |beat| [beat * BEAT, beat * BEAT + BEAT, 76] }
+          under = [
+            [0, BEAT, 45],
+            *[1, 2].product([57, 61]).map { |beat, pitch| [beat * BEAT, beat * BEAT + BEAT, pitch] }
+          ]
+          song = blank_song.with(tracks: [(tune + under + [[3 * BEAT, 4 * BEAT, 76]]).sort], meters: [[0, 3, 4]])
+          markings = Tabs::Markings.new(lead: (0..3).to_h { |beat| [beat * BEAT, 76] })
+          tab = Converter.new(song, title: "x", octaves: false).tab(tuning: "standard", markings:)
+          allowance = Allowance.new(tab, ceiling: 10, highlights: [])
+          shedding = described_class.new(tab, allowance:, keep_height: true, way: Way.new(apart: true))
+          struck = shedding.call(down: 0).group_by(&:start).transform_values { |notes| notes.map(&:pitch).sort }
+          expect(struck.values_at(0, BEAT, 2 * BEAT)).to(eq([[45, 76], [61, 76], [76]]))
+        end
+
+        # The last note always stays.
+        it "has the accompaniment on the eighth notes or on the beats" do
+          expect(%i[written eighths beats].map { |pace| running(pace:).size }).to(eq([64, 33, 17]))
         end
 
         it "takes out what is left of a figure" do

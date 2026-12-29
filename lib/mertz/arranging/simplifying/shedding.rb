@@ -458,7 +458,8 @@ module Mertz
         end
 
         # The third of a chord, without which nobody can tell whether it is major or minor. It goes after the other inner
-        # notes if it lasts, or the chord is new, or nothing but one name would be left of it. The last chord keeps it.
+        # notes if it lasts. Where the whole piece has less in its chords, so does the third of a new one, and one without
+        # which only one name would be left. The last chord keeps it.
         sig { params(notes: T::Array[Part], around: T::Array[Part], level: Integer).returns(T::Array[Part]) }
         def kept_third(notes, around:, level:)
           bass = around.find { |note| note.role == :bass }&.pitch or return []
@@ -469,10 +470,11 @@ module Mertz
 
         sig { params(third: Part, around: T::Array[Part], level: Integer).returns(T::Boolean) }
         def telling_there?(third, around:, level:)
-          return false if level > INNER
-          return true if harmonies.include?(third.start) || (level < INNER && third.stop - third.start >= BEAT)
+          return true if level < INNER && third.stop - third.start >= BEAT
+          return false if level > INNER || level > @way.least
 
-          around.size > 1 && around.map { |note| note.pitch % OCTAVE }.uniq.one?
+          one_name = around.size > 1 && around.map { |note| note.pitch % OCTAVE }.uniq.one?
+          one_name || harmonies.include?(third.start)
         end
 
         sig { params(note: Part).returns(T::Boolean) }

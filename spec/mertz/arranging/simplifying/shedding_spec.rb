@@ -35,12 +35,13 @@ module Mertz
         end
 
         # What is left of a chord on every beat of two measures, with the first of them at a level.
-        def left_of(chord, level:, down: 0)
+        def left_of(chord, level: 0, down: 0, least: 0)
           tab = tab_of((0...8).flat_map { |beat| chord.map { |pitch| [beat * BEAT, beat * BEAT + BEAT, pitch] } })
           shedding = described_class.new(
             tab,
             allowance: Allowance.new(tab, ceiling: 10, highlights: []),
-            keep_height: true
+            keep_height: true,
+            way: Way.new(least:)
           )
           tab.measures.each { |measure| shedding.levels[measure] = level }
           shedding.call(down:).group_by(&:start).transform_values { |notes| notes.map(&:pitch).sort }
@@ -54,16 +55,18 @@ module Mertz
           expect(left_of([55, 62, 71], level: described_class::INNER).values_at(0, BEAT)).to(eq([[55, 71], [71]]))
         end
 
-        it "keeps a third that comes back, that of a new chord for longer, and the one of the last chord for good" do
+        it "keeps a third that comes back, and the one of the last chord for good" do
           expect(left_of([40, 55, 64], level: described_class::DOUBLINGS)[BEAT]).to(eq([40, 55, 64]))
-          expect(left_of([45, 60, 64], level: described_class::INNER).values_at(0, BEAT, 7 * BEAT)).to(
-            eq([[45, 60, 64], [45, 64], [45, 60, 64]])
+          expect(left_of([45, 60, 64], level: described_class::INNER).values_at(0, 7 * BEAT)).to(
+            eq([[45, 64], [45, 60, 64]])
           )
         end
 
-        it "keeps the third between a bass and a tune with the same name" do
-          expect(left_of([45, 52, 61, 69], level: described_class::INNER)[BEAT]).to(eq([45, 61, 69]))
-          expect(left_of([45, 52, 61, 69], level: described_class::BASS_OFF_BEAT)[BEAT]).to(eq([45, 69]))
+        it "keeps the third of a new chord, and one between two notes with the same name, where all chords have less" do
+          inner = described_class::INNER
+          expect(left_of([45, 52, 61, 69], least: inner)[BEAT]).to(eq([45, 61, 69]))
+          expect(left_of([45, 60, 64], least: inner).values_at(0, BEAT)).to(eq([[45, 60, 64], [45, 64]]))
+          expect(left_of([45, 52, 61, 69], level: inner)[BEAT]).to(eq([45, 69]))
         end
 
         it "keeps the last chord where it is off the beat, at every level" do

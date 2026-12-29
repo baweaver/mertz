@@ -98,20 +98,27 @@ module Mertz
       sig { params(report: Judging::Audit).returns(T::Array[String]) }
       def audit_lines(report)
         flagged = report.rows.select(&:flagged)
-        impossible, grips = report.impossible, report.hard_grips
+        hurried, impossible, grips = report.hurried, report.impossible, report.hard_grips
         [
-          *flagged.map { |row|
-            "bar #{row.measure}: #{row.moves} hand moves, " \
-              "#{row.travel} frets of travel, #{row.leaps} string leaps"
-          },
+          *flagged.map { |row| movement(row) },
+          *hurried.map { |bar, beats| "bar #{bar}: no time to get to beat #{beat_names(beats)}" },
           *impossible.map { |bar, reasons| "bar #{bar}: impossible, #{reasons.uniq.join("; ")}" },
           *grips.map { |grip|
             "bar #{grip.measure} beat #{beat_name(grip.beat)}: hard grip #{grip.frets}"
           },
           "#{flagged.size} of #{report.rows.size} measures flagged, " \
+            "#{counted(hurried.values.sum(&:size), "hurried move")}, " \
             "#{impossible.size} impossible, #{counted(grips.size, "hard grip")}"
         ]
       end
+
+      sig { params(row: Judging::Audit::Row).returns(String) }
+      def movement(row)
+        "bar #{row.measure}: #{row.moves} hand moves, #{row.travel} frets of travel, #{row.leaps} string leaps"
+      end
+
+      sig { params(beats: T::Array[Float]).returns(String) }
+      def beat_names(beats) = beats.map { |beat| beat_name(beat) }.join(", ")
 
       sig { params(report: Judging::Audit).returns(T::Hash[Symbol, T.untyped]) }
       def audit_data(report)
@@ -119,6 +126,7 @@ module Mertz
           flagged: report.rows.select(&:flagged).map { |row|
             {bar: row.measure, moves: row.moves, travel: row.travel, leaps: row.leaps}
           },
+          hurried: report.hurried,
           impossible: report.impossible,
           hard_grips: report.hard_grips.map { |grip|
             {bar: grip.measure, beat: grip.beat, frets: grip.frets}

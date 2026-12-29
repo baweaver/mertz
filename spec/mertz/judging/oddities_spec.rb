@@ -14,10 +14,10 @@ module Mertz
         notes.group_by(&:first).sort.map do |tick, together|
           top = together.map { |note| note[1] }.max
           struck = together.map { |_, pitch, length|
-            described_class::Note.new(pitch:, stop: tick + (length || EIGHTH), tune: pitch == top)
+            Oddities::Note.new(pitch:, stop: tick + (length || EIGHTH), tune: pitch == top)
           }
           measure = measures.find { |one| one.include?(tick) }
-          described_class::Moment.new(tick:, seconds: tick * seconds / EIGHTH, measure:, notes: struck)
+          Oddities::Moment.new(tick:, seconds: tick * seconds / EIGHTH, measure:, notes: struck)
         end
       end
 
@@ -95,6 +95,86 @@ module Mertz
         expect(kinds).to(include(:jagged))
         dotted = Array.new(64) { |index| [index / 2 * 48 + (index.odd? ? 36 : 0), scale[index % 8]] }
         expect(odd(dotted).map(&:first)).not_to(include(:jagged))
+      end
+
+      describe Oddities::Recurrence do
+        # Measures 18 to 25 of Grieg's In the Hall of the Mountain King, an eighth note at a time, and the last four
+        # again, one and two octaves higher.
+        let(:grieg) do
+          lines = [
+            [47, 49, 50, 52, 54, 50, 54, nil],
+            [53, 49, 53, nil, 52, 48, 52, nil],
+            [47, 49, 50, 52, 54, 50, 54, 59],
+            [57, 54, 50, 54, 57, nil, nil, nil],
+            [59, 61, 62, 64, 66, 62, 66, nil],
+            [65, 61, 65, nil, 64, 60, 64, nil],
+            [59, 61, 62, 64, 66, 62, 66, 71],
+            [66, 62, 66, 71, 59, nil, nil, nil]
+          ]
+          higher = [12, 24].flat_map { |by|
+            lines[4, 3].push(lines[3].map { |pitch| pitch && pitch + 12 }).map { |line|
+              line.map { |pitch| pitch && pitch + by }
+            }
+          }
+          lines + higher
+        end
+
+        def struck(lines)
+          lines.flat_map.with_index { |line, bar|
+            line.each_with_index.filter_map { |pitch, place| [(bar * 8 + place) * eighth, pitch] if pitch }
+          }
+        end
+
+        # What is said about the tune with some places changed: [measure, place] => pitch.
+        def slips(changed = {}, **options)
+          lines = grieg.map(&:dup)
+          changed.each { |(bar, place), pitch| lines[bar - 1][place] = pitch }
+          described_class.new(moments(struck(lines), seconds: 0.23), **options).call.map(&:to_s)
+        end
+
+        it "has nothing to say about Grieg, who ends the second line in another way" do
+          expect(slips).to(be_empty)
+        end
+
+        it "finds a note that is missing, wrong, too many or late" do
+          expect(slips({[1, 2] => nil})).to(eq(["bar 1: a missing note D3"]))
+          expect(slips({[6, 1] => 59})).to(eq(["bar 6: a changed note B3"]))
+          expect(slips({[10, 3] => 74})).to(eq(["bar 10: an extra note D5"]))
+          expect(slips({[2, 2] => nil, [2, 3] => 53})).to(eq(["bar 2: a shifted note F3"]))
+        end
+
+        it "finds most of them where every measure has one" do
+          changed = {
+            [1, 5] => nil,
+            [2, 1] => nil,
+            [5, 6] => 55,
+            [6, 3] => 47,
+            [9, 1] => nil,
+            [10, 6] => nil,
+            [13, 3] => 47
+          }
+          expect(slips(changed).size).to(be >= 5)
+        end
+
+        it "leaves what differs in more than one place, and what comes back, to the composer" do
+          expect(slips({[5, 1] => 62, [5, 5] => 64})).to(be_empty)
+          expect(slips({[5, 5] => 64, [13, 5] => 88})).to(be_empty)
+        end
+
+        it "asks the recording if there is one" do
+          expect(slips({[1, 2] => nil}, witness: recording)).to(be_empty)
+        end
+
+        it "vouches for a note outside the key that comes back" do
+          again = described_class.new(moments(struck(grieg)))
+          at = -> (bar, pitch) {
+            tick = (bar - 1) * 8 * eighth
+            Oddity.new(kind: :stranger, measure: bar, last_measure: bar, tick:, stop: tick + 1, pitch:, sure: 0.6)
+          }
+          expect([at.call(2, 53), at.call(2, 55), at.call(8, 66)].map { |one| again.vouched?(one) }).to(
+            eq([true, false, false])
+          )
+        end
       end
 
       it "says where it is" do

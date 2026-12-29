@@ -76,7 +76,7 @@ module Mertz
       def self.strands_in(spans, song:, over:)
         measures = song.measures(finish: spans.map { |_, stop, _| stop }.max || 0)
         places = LeadVoice.new(spans, measures:, bonus: worth(spans, over:)).places
-        Strands.new(spans, places:)
+        Strands.new(spans, places: HeldNotes.new(spans).without_chords(places))
       end
 
       # What each note is worth for where it lies. spans are in order of time.

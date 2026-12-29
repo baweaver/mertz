@@ -7,6 +7,8 @@ module Mertz
   #   LeadVoice   the tune in a heap of notes
   #   FoundTune   the tune of a piece that nobody says it of
   #   BrokenChords  notes that run through a chord under or over a tune
+  #   RockingChords  a hand that goes back and forth between two chords over a tune
+  #   HeldNotes   what is struck while a note of the tune is held
   #   StillTop    where the tune is in another hand than the highest notes
   #   Strands     one strand of a figure that goes between two
   #   Refrain     a tune again, once it is known how it goes
@@ -20,6 +22,7 @@ module Mertz
   #   Drones      notes that an accompaniment strikes over and over
   #   Rolls       chords that a file writes out as two
   #   Trills      trills that a file writes out
+  #   TopLine     how much of the top line of the right hand a tab carries
   module Voices
   end
 end
@@ -36,7 +39,10 @@ require_relative "voices/drones"
 require_relative "voices/pedals"
 require_relative "voices/broken_chords"
 require_relative "voices/still_top"
+require_relative "voices/rocking_chords"
+require_relative "voices/held_notes"
 require_relative "voices/strands"
 require_relative "voices/found_tune"
 require_relative "voices/rolls"
 require_relative "voices/trills"
+require_relative "voices/top_line"

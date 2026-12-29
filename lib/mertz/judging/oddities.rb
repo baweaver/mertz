@@ -18,7 +18,12 @@ module Mertz
           mud: "a muddy chord",
           hop: "a hop in the tune",
           lost_tune: "no tune",
-          jagged: "a jagged passage"
+          jagged: "a jagged passage",
+          # Where a measure comes back, and only this time is different.
+          missing: "a missing note",
+          extra: "an extra note",
+          changed: "a changed note",
+          shifted: "a shifted note"
         }.freeze,
         T::Hash[Symbol, String]
       )
@@ -44,7 +49,7 @@ module Mertz
     # Finds the places where a tab doesn't sound like itself: stutters, holes, notes that don't
     # belong and passages that don't flow. A song is its own yardstick, so what it does all the
     # time is style, and the same thing once is an accident. Where a whole passage is odd, tabs
-    # of 325 pieces are the yardstick instead.
+    # of 325 pieces are the yardstick instead. Where a measure comes back, the others like it are.
     #
     # A witness, such as the recording that the tab was made from, knows better than either.
     class Oddities
@@ -52,6 +57,9 @@ module Mertz
 
       # How sure to be before saying something.
       SURE = 0.5
+
+      # Kinds that are about one note or chord, which is no accident if it comes back.
+      SINGLE = T.let(%i[stutter stranger mud hop].freeze, T::Array[Symbol])
 
       class Note < T::Struct
         const :pitch, Integer
@@ -114,7 +122,10 @@ module Mertz
       sig { returns(T::Array[Oddity]) }
       def call
         found = [Rhythm, Harmony, Tune, Flow].flat_map { |kind| kind.new(@moments, witness: @witness).call }
-        found.select { |oddity| oddity.sure >= SURE }.sort_by(&:tick)
+        found.select! { |oddity| oddity.sure >= SURE }
+        again = Recurrence.new(@moments, witness: @witness)
+        found.reject! { |oddity| SINGLE.include?(oddity.kind) && again.vouched?(oddity) }
+        [*found, *again.call].sort_by(&:tick)
       end
 
       # What every search needs.
@@ -200,3 +211,4 @@ require_relative "oddities/rhythm"
 require_relative "oddities/harmony"
 require_relative "oddities/tune"
 require_relative "oddities/flow"
+require_relative "oddities/recurrence"

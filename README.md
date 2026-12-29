@@ -42,7 +42,7 @@ gem install mertz
 | Parts for two guitars | `mertz song.mid --duet` |
 | The parts you can play now | `mertz song.mid --segments` |
 | Only a part of it | `mertz song.mid --measures 9-24` |
-| Another arrangement | Edit the [`song-plan.yml`](docs/reference.md#plans) it wrote, and run the same command again |
+| Another arrangement | Edit the [`song-plan.yml`](docs/reference.md#plans) it wrote, and run the same command again. If it wrote none, try `--tune top` or `--transpose 2` |
 | Better rhythm from a recording | Count the beats and add `--bpm 72` |
 
 The same input always gives the same tab. If two of these don't go together, Mertz says so before it starts.

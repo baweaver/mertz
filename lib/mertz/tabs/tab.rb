@@ -63,6 +63,9 @@ module Mertz
       # Notes that differ from the MIDI on purpose.
       const :corrected, Integer
 
+      # What is left of the song, if this is an arrangement of it.
+      const :kept, T.nilable(Kept)
+
       sig { returns(T::Array[Guitar::Step]) }
       def steps = result.steps
 
@@ -114,6 +117,10 @@ module Mertz
           )
         )
       end
+
+      # The same tab, once it is known what it has of the song that it is an arrangement of.
+      sig { params(song: Songs::Midi::Song).returns(Tab) }
+      def compared(song) = but(result:, kept: Kept.of(self, song:))
 
       # The same tab with other steps, and whatever else they change.
       sig do
@@ -249,10 +256,11 @@ module Mertz
 
       # The same with some of it replaced.
       sig do
-        params(result: Guitar::Solver::Result, grids: Songs::Grids, markings: Markings).returns(Tab)
+        params(result: Guitar::Solver::Result, grids: Songs::Grids, markings: Markings, kept: T.nilable(Kept))
+          .returns(Tab)
       end
-      def but(result:, grids: self.grids(), markings: self.markings())
-        Tab.new(title:, result:, measures:, clock:, key:, grids:, markings:, note_count:, shed:, corrected:)
+      def but(result:, grids: self.grids(), markings: self.markings(), kept: self.kept())
+        Tab.new(title:, result:, measures:, clock:, key:, grids:, markings:, note_count:, shed:, corrected:, kept:)
       end
 
       # The markings from one tick to another, counted from the first.

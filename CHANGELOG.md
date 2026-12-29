@@ -2,9 +2,12 @@
 
 ## Unreleased
 
+- `mertz song.mid` keeps the tune of piano music whole more often. Where a plan would lose notes of it, tear it between octaves or find no way to play it, Mertz looks for the tune and puts it over a bass, and says so. Of 80 pieces it does so for 25. They take about ten seconds longer, and have no plan to edit.
+- A text tab of arranged music says how many notes of the original it keeps, and how many are in another octave. It said that none were left out. The PDF counts those that were left out in the same way.
+- A dynamic after the last note of a score no longer ends in an error.
+- `--tune found` leaves out chords that are struck while a note of the tune is held, as under the long notes of Chopin's Prelude in E minor or above the singer in Grieg's "Solveig's Song". In 148 songs where it is known what is sung, 64 in 100 notes that it takes while somebody sings are sung, where it was 61. It misses 17 in 100 that are sung, and missed 16.
+- `--tune found` finds a tune that one hand sings while the other rocks between two chords, as in the middle of Rachmaninoff's Élégie, Op. 3 No. 1.
 - The left hand of arranged music is fingered with the whole piece in mind. A finger that holds a note stays on it while others play what comes, where it used to be asked to do both. The hand moves as little as it can, fingers do not hop to another string when a free one is near, and a place that comes again gets the same finger. A note ends early only when no hand could hold it, and the tune last of all.
-- The left hand is given no jump that nobody makes in the time, such as from fret 1 to fret 8 in a sixteenth, where other strings have the same notes nearer. In 63 songs, 8 measures have one, and it was 58 with the new fingering and 24 without.
-- A note ends when its string is struck again, also where the fingering moved the next note there. `audit` goes by how long a note is held, and not by how long it is written in its chord.
 - The left hand is given no jump that nobody makes in the time, such as from fret 1 to fret 8 in a sixteenth, where other strings have the same notes nearer. In 63 songs, 8 measures have one, and it was 58 with the new fingering and 24 without.
 - A note ends when its string is struck again, also where the fingering moved the next note there. `audit` goes by how long a note is held, and not by how long it is written in its chord.
 - MIDI files say over the notes what the tab says, such as where a section starts, as markers.
@@ -22,6 +25,8 @@
 - Arranged music has its bass more often where a measure begins, as low as it was written if a hand gets to it. No note of the accompaniment goes under it any more and turns the chord over. A song in D gets the sixth string in D when that brings back its low notes, since a key and tuning are now chosen by the basses too. When a piece is made easier, a chord that lasts keeps its third longer, and the last chord keeps it for good.
 - An accompaniment walks evenly. A figure keeps its order from low to high, stays where it was written if it can, and never lies under its bass. A chord thins out to one note before its moment goes. Where a figure can't be whole, it gives up the same places in the beat for a few measures at a time.
 - A song that was read with `--sections` or `--piano` keeps its tempo to the end. The last measure used to be played faster, sometimes four times as fast.
+- `--odd` finds a note that is missing, late, wrong or too many where a measure comes back, also in another octave or a fifth away. What comes back is no longer called an off note, a stutter, a muddy chord or a hop.
+- `mertz audit` lists the moves that there is no time for, and counts as many as the tab's own `-o song.json`. A tempo that changes inside a measure counts from there, and no longer from the end of the measure.
 - `--sections` hears the notes that a recording starts with, and reads one that is cut off in the middle.
 - `--sections` and `--piano` refuse `--bpm` and `--meter`, and `--piano` refuses `--beside`. They used to ignore them.
 - `--piano` writes how loud the recording is as dynamics, as `--sections` does, and no longer needs the model for other recordings.

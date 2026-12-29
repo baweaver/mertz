@@ -218,6 +218,18 @@ module Mertz
           expect(tab.steps.flat_map { |step| step.shape.frets }.max).to be <= Guitar::Hand::LAST_EASY_FRET
         end
 
+        it "is what a piece of chords over low bells is arranged by" do
+          maker = Maker.new(Source.new(title: "study", song: SCORE.call(self)))
+          expect([maker.tab.result.tuning, maker.tab.result.transpose]).to eq(["drop-d", 1])
+          expect(maker.draft).to include("sections:")
+        end
+
+        it "leaves out a dynamic that comes after the last note" do
+          song = SCORE.call(self)
+          late = song.with(dynamics: song.tracks.map { [[0, "mf"], [99 * BAR, "p"]] })
+          expect(Plan.parse(PlanDraft.new(late, title: "study").to_s).cues.map { |cue| cue["dynamic"] }).to eq(["mf"])
+        end
+
         it "needs a score with two hands" do
           song = Songs::Midi.read(midi_of([[0, 48, 60]]))
           expect { PlanDraft.new(song, title: "one hand") }.to raise_error(Error, /own track/)

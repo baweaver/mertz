@@ -236,9 +236,9 @@
   {
     "name": "scriabin-etude-op2-no1 (solo)",
     "difficulty": 6,
-    "top_kept": 81,
-    "bass_kept": 76,
-    "notes_kept": 70,
+    "top_kept": 71,
+    "bass_kept": 77,
+    "notes_kept": 68,
     "left_out": 0,
     "octaved": 0,
     "impossible": 1,

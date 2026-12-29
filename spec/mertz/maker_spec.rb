@@ -15,8 +15,13 @@ module Mertz
       expect([draft, tab.result.transpose, tab.level]).to eq([nil, -OCTAVE, 2])
     end
 
+    it "leaves guitar music alone that has a track for each voice" do
+      tab, draft = made("tarrega-claro-de-luna")
+      expect([draft, tab.kept, tab.result.dropped]).to eq([nil, nil, []])
+    end
+
     it "arranges piano music, and says how" do
-      tab, draft = made("satie-gymnopedie-1")
+      tab, draft = made("chopin-prelude-op28-no4")
       expect(draft).to include("sections:")
       expect(tab.level).to be <= 3
     end
@@ -96,6 +101,67 @@ module Mertz
       end
 
       expect { Maker.new(source, capo: 2).duet }.to raise_error(Error, /--capo only goes with music/)
+    end
+  end
+
+  RSpec.describe Maker, "with a tune that a plan would lose" do
+    def source(right, left)
+      song = Songs::Midi::Song.new(
+        tracks: [right, left.sort],
+        tempos: [[0.0, 60.0]],
+        meters: [[0, 2, 4]],
+        keys: [[0.0, -3]]
+      )
+      Source.new(title: "Study", song:)
+    end
+
+    # What each note of the right hand moved by, or nil where it isn't in the tab.
+    def moves(tab, source)
+      struck = tab.steps.to_h { |step| [step.tick, step.shape.pitches.max] }
+      source.song.tracks.first.map { |tick, _, pitch| struck[tick] && struck[tick] - pitch }
+    end
+
+    # The first four measures of Grieg's Arietta, Op. 12 No. 1. The tune also moves between the beats.
+    let(:arietta) {
+      lengths = [24, 24, 24, 24, 24, 24, 48] * 2
+      pitches = [79, 79, 79, 79, 79, 76, 77, 77, 77, 77, 77, 77, 74, 75]
+      starts = lengths.each_index.map { |at| lengths.first(at).sum }
+      tune = starts.zip(lengths, pitches).map { |start, length, pitch| [start, start + length, pitch] }
+      chords = [[58, 63, 67, 70], [58, 63, 67, 70], *[[59, 62, 68, 71]] * 4, [58, 63, 67, 70], [58, 63, 67, 70]]
+      broken = chords.flatten.each_with_index.map { |pitch, at| [at * 12, at * 12 + 12, pitch] }
+      source(tune, [*broken, [0, 192, 51], [192, 384, 51]])
+    }
+
+    # From above the highest fret to low on the staff, all in one section. Two octaves down the last note is below the
+    # lowest string.
+    let(:wide) {
+      tune = [93, 88, 84, 81, 79, 76, 74, 72, 69, 67, 64, 62].each_with_index.map { |pitch, at|
+        [at * 48, at * 48 + 48, pitch]
+      }
+      source(tune, Array.new(6) { |half| [half * 96, half * 96 + 96, 45] })
+    }
+
+    it "keeps every note of it in one octave, and low on the neck" do
+      maker = Maker.new(arietta)
+      expect(moves(maker.tab, arietta).uniq.size).to eq(1)
+      expect(moves(maker.tab, arietta)).not_to include(nil)
+      expect(maker.tab.steps.flat_map { |step| step.shape.frets }.max).to be <= 7
+    end
+
+    it "arranges where nothing can be held in the octave of a plan" do
+      maker = Maker.new(wide)
+      expect(maker.tab.result.dropped).to eq([])
+      expect(moves(maker.tab, wide)).to eq([-OCTAVE] * 12)
+    end
+
+    it "comes down for an easy tab, since nobody asked for a tune" do
+      expect(Maker.new(arietta, difficulty: 2)).to have_attributes(tab: be_a(Tabs::Tab), easy_enough: true)
+    end
+
+    it "says how much of the music an arrangement has" do
+      expect(Maker.new(arietta).tab.text).to match(/Kept from the original: \d+ of 48 notes/)
+      guitar = Source.new(title: "Study", song: Songs::Midi.read(midi_of([[0, 48, 45], [48, 96, 64]])))
+      expect(Maker.new(guitar).tab.text).to include("0 notes left out as unplayable")
     end
   end
 

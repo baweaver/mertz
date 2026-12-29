@@ -13,7 +13,7 @@ Measured on 17 recordings that `rake corpus:export` synthesizes. Expect less fro
 
 ## Arrangements
 
-- **The tune is on top unless you say otherwise.** `--tune found` looks for one in the left hand or an inner voice, and is sometimes wrong.
+- **The tune is on top unless you say otherwise.** Without `--tune`, Mertz checks its work against the top line, so a tune in the left hand gets lost. `--tune found` looks for one there or in an inner voice, and is sometimes wrong. In songs with piano, a third of the notes that it takes while somebody sings are the piano's, often where that plays above the singer. For those, `--tune voice` knows better.
 - **Each hand needs its own track.** Piano music on a single track is played as written, with whatever fits.
 - **Drafted plans are plain.** Dynamics come from the score. Without any in it, everything is quiet and low.
 

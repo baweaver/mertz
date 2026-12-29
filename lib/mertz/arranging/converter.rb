@@ -112,7 +112,7 @@ module Mertz
 
       # markings are the song's own dynamics unless others are given. bpm replaces the
       # song's tempos, and shed counts the notes left out on purpose. The fingering is always solved at the
-      # song's own.
+      # song's own. beam is how many ways to finger it to keep in mind.
       sig do
         params(
           tuning: String,
@@ -120,7 +120,8 @@ module Mertz
           constraints: Guitar::Constraints,
           markings: T.nilable(Tabs::Markings),
           bpm: T.nilable(Integer),
-          shed: Integer
+          shed: Integer,
+          beam: Integer
         )
           .returns(Tabs::Tab)
       end
@@ -130,12 +131,13 @@ module Mertz
         constraints: Guitar::Constraints.new,
         markings: nil,
         bpm: nil,
-        shed: 0
+        shed: 0,
+        beam: Guitar::Solver::BEAM
       )
         clock = bpm ? Songs::Clock.new([[0, bpm.to_f]]) : @clock
         Tabs::Tab.new(
           title: @title.tr("_", " "),
-          result: solver(tuning:, transpose:, constraints:).solve(@notes),
+          result: solver(tuning:, transpose:, beam:, constraints:).solve(@notes),
           measures: @measures,
           grids: @grids,
           markings: markings || printed,

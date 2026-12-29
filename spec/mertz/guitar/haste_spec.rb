@@ -21,6 +21,16 @@ module Mertz
         expect(rushed([0, far[0]], [96, far[1]])).to(be_empty)
       end
 
+      it "takes just enough time for enough, however late in the piece it comes" do
+        # A quarter of a beat at 100 is 0.15 seconds, and some of these come out a trillionth less.
+        chords = [[[1, 2], [4, 3]], [[2, 2], [5, 3]]].cycle
+        steps = Array.new(400) { |index|
+          shape = Hand.yardstick.finger(chords.next.map { |string, fret| [0, string, fret] })
+          Step.new(tick: index * BEAT / 4, ends: {}, shape:, cost: 0.0)
+        }
+        expect(described_class.in(steps, clock: Songs::Clock.new([[0, 100.0]]))).to(be_empty)
+      end
+
       it "doesn't mind a finger that waits where it is needed" do
         expect(rushed([0, [[5, 3]]], [12, [[4, 1]]], [24, [[3, 2]]])).to(be_empty)
       end

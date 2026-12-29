@@ -42,7 +42,7 @@ RSpec.describe Mertz::CLI do
   it "writes the files it is asked for, which audit can read" do
     make("a.mid", guitar, "-o", "b.txt", "-o", "b.musicxml") do
       expect(File.read("b.txt")).to(include("Tuning: E A D G B E"))
-      expect(run("audit", "b.musicxml")[1]).to(include("0 impossible"))
+      expect(run("audit", "b.musicxml")[1]).to(include("0 hurried moves, 0 impossible"))
     end
   end
 
@@ -54,6 +54,17 @@ RSpec.describe Mertz::CLI do
       expect(run("a.mid", "-o", "a.txt")[1]).to(include("Followed a-plan.yml"))
       expect(File.read("a.txt")).to(start_with("By hand"))
       expect(File.read("a-plan.yml")).to(include("title: By hand"))
+    end
+  end
+
+  it "says so if it looked for the tune, and writes no plan" do
+    tune = [79, 76, 77, 74, 75, 77].cycle.first(24).each_with_index.map { |pitch, at| [at * 24, at * 24 + 24, pitch] }
+    broken = [58, 63, 67, 70].cycle.first(48).each_with_index.map { |pitch, at| [at * 12, at * 12 + 12, pitch] }
+    low = Array.new(6) { |half| [half * 96, half * 96 + 96, 27] }
+    make("a.mid", midi_file(tune, broken + low), "-o", "a.txt") do |status, printed|
+      expect([status, File.exist?("a-plan.yml")]).to(eq([0, false]))
+      expect(printed).to(include("around the tune that it found", "As written it would be"))
+      expect(File.read("a.txt")).to(match(/Kept from the original: \d+ of \d+ notes/))
     end
   end
 

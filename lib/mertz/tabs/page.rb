@@ -205,12 +205,7 @@ module Mertz
 
       sig { void }
       def draw_header
-        result = @tab.result
         middle = WIDTH / 2.0
-        facts = ["Tuning #{@tab.string_names.join(" ")}", "Difficulty #{@tab.difficulty}"]
-        facts << "Capo #{result.capo}" if result.capo.positive?
-        lost = result.dropped.size + @tab.shed
-        facts << "#{lost} notes left out" if lost.positive?
         text(@tab.title, x: middle, y: @y, size: TITLE_SIZE, bold: true, centered: true)
         text(
           facts.join("   "),
@@ -220,6 +215,19 @@ module Mertz
           centered: true
         )
         @y -= HEADER_HEIGHT + tempo_row
+      end
+
+      # What to know before playing it.
+      sig { returns(T::Array[String]) }
+      def facts
+        result, kept = @tab.result, @tab.kept
+        lost = kept ? kept.written - kept.notes : result.dropped.size + @tab.shed
+        [
+          "Tuning #{@tab.string_names.join(" ")}",
+          "Difficulty #{@tab.difficulty}",
+          ("Capo #{result.capo}" if result.capo.positive?),
+          ("#{lost} notes left out" if lost.positive?)
+        ].compact
       end
 
       sig { params(boxes: T::Array[Box], scale: Float, last: T::Boolean).void }

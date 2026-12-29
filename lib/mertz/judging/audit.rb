@@ -135,12 +135,34 @@ module Mertz
           first = T.must(chord.first)
           frets = Array.new(Guitar::STRINGS, "x")
           chord.each { |note| frets[note.string] = note.fret.to_s }
-          beat = (first.start - T.must(measure_starts[first.measure - 1])).fdiv(BEAT) + 1
-          HardGrip.new(measure: first.measure, beat:, frets: frets.join(" "))
+          HardGrip.new(measure: first.measure, beat: beat_of(first), frets: frets.join(" "))
         end
       end
 
+      # Moves that come too soon after the last one, as the tab's own JSON counts them: measure => beats.
+      sig { returns(T::Hash[Integer, T::Array[Float]]) }
+      def hurried
+        late = Guitar::Haste.in(chords.map { |chord| step(chord) }, clock: T.must(@clock)).to_set
+        firsts = chords.map { |chord| T.must(chord.first) }.select { |note| late.include?(note.start) }
+        firsts.group_by(&:measure).transform_values { |notes| notes.map { |note| beat_of(note) } }
+      end
+
       private
+
+      sig { params(note: Note).returns(Float) }
+      def beat_of(note) = (note.start - T.must(measure_starts[note.measure - 1])).fdiv(BEAT) + 1
+
+      # A chord as the rest of Mertz knows it, even if no hand can hold it.
+      sig { params(chord: T::Array[Note]).returns(Guitar::Step) }
+      def step(chord)
+        places = places_of(chord)
+        shape = Guitar::Hand.fitted.finger(places, max_span: ANY_SPAN) || Guitar::Hand::Shape.new(places:, cost: 0.0)
+        Guitar::Step.new(tick: T.must(chord.first).start, ends: {}, shape:, cost: 0.0)
+      end
+
+      # The tab doesn't say how the strings are tuned, and the left hand doesn't ask.
+      sig { params(chord: T::Array[Note]).returns(T::Array[Guitar::Place]) }
+      def places_of(chord) = chord.map { |note| [0, note.string, note.fret] }
 
       sig { params(measure: Integer).returns(T::Array[T::Array[Note]]) }
       def chords_in(measure)
@@ -154,8 +176,7 @@ module Mertz
       # Whether a chord is awkward to hold, or can't be held at all.
       sig { params(chord: T::Array[Note]).returns(T::Boolean) }
       def hard?(chord)
-        places = chord.map { |note| [0, note.string, note.fret] }
-        shape = Guitar::Hand.fitted.finger(places, max_span: ANY_SPAN) or return true
+        shape = Guitar::Hand.fitted.finger(places_of(chord), max_span: ANY_SPAN) or return true
 
         Guitar::Hand.fitted.grip(shape.places, fingers: shape.fingers, barre: shape.barre) >= HARD
       end
@@ -236,9 +257,11 @@ module Mertz
         # Where each voice has got to.
         cursors = T.let(Hash.new(0), T::Hash[String, Integer])
         onset = 0
-        measure.elements.each("note|direction") do |element|
+        # In the order they are written, which elements.each("note|direction") doesn't keep.
+        measure.each_element do |element|
           tick = start + (cursors.values.max || 0)
           next read_tempo(element, tick:) if element.name == "direction"
+          next if element.name != "note"
 
           voice = element.elements["voice"].text
           length = element.elements["duration"].text.to_i

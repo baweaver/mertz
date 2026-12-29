@@ -13,6 +13,21 @@ module Mertz
       expect(source.song.meters).to eq([[0, 3, 4]])
     end
 
+    it "prints the title of a score, and a file name without its hyphens" do
+      expect(Source.open(minuet).heading).to eq("Minuet in G")
+      song = Source.open(minuet).song
+      expect(Source.new(title: "grieg-waltz_op12", song:).heading).to eq("grieg waltz op12")
+      expect(Source.new(title: "Valse-Caprice by Grieg", song:).heading).to eq("Valse-Caprice by Grieg")
+    end
+
+    it "says who wrote it, on every tab" do
+      source = Source.open(minuet)
+      credits = Scores::Credits.new(composer: "Christian Petzold")
+      signed = Source.new(title: "minuet", song: source.song, credits:)
+      expect(Maker.new(signed).tab.composer).to eq("Christian Petzold")
+      expect(Maker.new(signed.excerpt(1..2)).tab.composer).to eq("Christian Petzold")
+    end
+
     it "finds the pickup of a score" do
       full = "C4:1 D4:1 E4:1"
       expect(Songs::FromScore.pickup(score("G4:1", full, beats: 3))).to eq(1.0)

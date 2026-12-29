@@ -24,7 +24,11 @@ module Mertz
 
     COMMON_TIME = T.let([4, 4].freeze, [Integer, Integer])
 
+    # What its files are called.
     const :title, String
+
+    # What a score says it is called, and who wrote it.
+    const :credits, Scores::Credits, factory: -> { Scores::Credits.new }
     const :song, Songs::Midi::Song
 
     # Whether somebody played it, so that every note is in the octave it was meant in.
@@ -38,6 +42,13 @@ module Mertz
 
     # The tempo that was found in a recording, which is a guess.
     const :guessed_bpm, T.nilable(Float)
+
+    # What to print over it. A file name without a space has hyphens in their place.
+    sig { returns(String) }
+    def heading = credits.title || (title.include?(" ") ? title : title.tr("-_", " "))
+
+    sig { returns(T.nilable(String)) }
+    def composer = credits.composer
 
     # Quarter notes before the first full measure.
     sig { returns(Float) }
@@ -174,7 +185,8 @@ module Mertz
       # A score, which says everything itself.
       sig { params(name: String).returns(Source) }
       def from_score(name)
-        new(title: title_of(name), song: Songs::FromScore.from(Scores::Score.new(name)))
+        score = Scores::Score.new(name)
+        new(title: title_of(name), credits: Scores::Credits.of(score.document), song: Songs::FromScore.from(score))
       end
 
       sig { params(name: String).returns(String) }
@@ -242,6 +254,6 @@ module Mertz
     private
 
     sig { params(song: Songs::Midi::Song).returns(Source) }
-    def changed(song) = Source.new(title:, song:, heard:, tune:, reading:, guessed_bpm:)
+    def changed(song) = Source.new(title:, credits:, song:, heard:, tune:, reading:, guessed_bpm:)
   end
 end

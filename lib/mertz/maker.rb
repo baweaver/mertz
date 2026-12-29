@@ -164,7 +164,7 @@ module Mertz
     sig { params(tab: Tabs::Tab, easy: T::Boolean, arranged: T::Boolean, source: Source).returns(Tabs::Tab) }
     def finished(tab, easy: false, arranged: @arranged, source: @source)
       tab = tab.compared(source.song) if arranged || tab.shed.positive?
-      @finish.call(tab, easy:, arranged:)
+      @finish.call(tab, easy:, arranged:).by(@source.composer)
     end
 
     # The tuning and the semitones that somebody asked for, if they did.
@@ -278,13 +278,13 @@ module Mertz
       tune = @tune || :top
       # What was heard in a recording is made for a guitar before it gets here.
       most = Grading::Demand.new(song).ceiling if @source.heard && tune == :line
-      Arranging::Solo::Reducer.new(song, title: @source.title, tune:, most:)
+      Arranging::Solo::Reducer.new(song, title: @source.heading, tune:, most:)
     end
 
     # For a tune that has to be found first. quick takes less time to choose a key.
     sig { params(quick: T::Boolean).returns(Arranging::Solo::Reducer) }
     def finder(quick: false)
-      Arranging::Solo::Reducer.new(Voices::FoundTune.split(plain_song), title: @source.title, tune: :line, quick:)
+      Arranging::Solo::Reducer.new(Voices::FoundTune.split(plain_song), title: @source.heading, tune: :line, quick:)
     end
 
     # Leaves notes out until the tab is under the ceiling, if there is one.
@@ -334,7 +334,7 @@ module Mertz
     sig { returns(T.nilable(Tabs::Tab)) }
     def by_plan
       text = Arranging::Piano::PlanDraft
-        .new(song, title: @source.title, difficulty: @difficulty, **asked)
+        .new(song, title: @source.heading, difficulty: @difficulty, **asked)
         .to_s
       tab = follow(Arranging::Piano::Plan.parse(text))
       @found.draft = text
@@ -344,13 +344,13 @@ module Mertz
     end
 
     sig { params(plan: Arranging::Piano::Plan).returns(Tabs::Tab) }
-    def follow(plan) = Arranging::Piano::Arranger.new(song, plan:, title: @source.title).call
+    def follow(plan) = Arranging::Piano::Arranger.new(song, plan:, title: @source.heading).call
 
     sig { returns(Tabs::Tab) }
     def as_written
       Arranging::Converter.call(
         song,
-        title: @source.title,
+        title: @source.heading,
         tuning: @tuning,
         transpose: own_key? ? usual_shift : T.must(@transpose),
         capo: @capo,

@@ -23,6 +23,9 @@ module Mertz
       # An instrument that plays less than this adds something to a piano piece.
       LEADS = 0.25
 
+      # Some programs end the name of a track with a zero byte.
+      UNPRINTED = /[[:cntrl:]]/
+
       # Who can accompany a singer, and an instrument. A guitar with an instrument is a duet.
       ACCOMPANY = T.let(
         {singer: %i[keys plucked], instrument: %i[keys]}.freeze,
@@ -50,7 +53,7 @@ module Mertz
       # What that part is called on a page.
       sig { returns(String) }
       def name
-        said = track&.then { |found| @song.players.fetch(found).name.to_s.split.join(" ") }.to_s
+        said = track&.then { |found| @song.players.fetch(found).name.to_s.gsub(UNPRINTED, " ").split.join(" ") }.to_s
         said.empty? ? "the solo part" : said
       end
 

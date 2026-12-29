@@ -73,7 +73,7 @@ module Mertz
       end
 
       it "puts the solo part in front, with its dynamics" do
-        parts = song(*piano, [" Voice\nChant", line(67)]).with(dynamics: [[[0, "p"]], [[0, "p"]], [[0, "f"]]])
+        parts = song(*piano, [" Voice\nChant\0", line(67)]).with(dynamics: [[[0, "p"]], [[0, "p"]], [[0, "f"]]])
         soloist = described_class.in(parts)
         ordered = soloist.leading(parts)
         expect(ordered.tracks).to eq(parts.tracks.rotate(-1))

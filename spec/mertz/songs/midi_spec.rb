@@ -102,6 +102,15 @@ module Mertz
         expect(Midi.read(Midi.write(notes, like: like.with(tracks: [notes]))).dynamics).to eq(like.dynamics)
       end
 
+      it "takes the tune over its accompaniment for no dynamic in a file of its own" do
+        # The tune rests in every other measure.
+        notes = Array.new(8) { |bar| [[bar * BAR, bar * BAR + BAR, 45], [bar * BAR, bar * BAR + BAR, 72]] }
+        notes = notes.each_with_index.flat_map { |both, bar| both.first(1 + bar % 2) }
+        like = blank_song.with(tracks: [notes], dynamics: [[[0, "p"]]])
+        file = Midi.write(notes, like:) { |_, pitch| pitch == 72 ? 80 : 40 }
+        expect(Midi.read(file).dynamics).to eq([[[0, "p"]]])
+      end
+
       it "says over the notes what the words say" do
         file = Midi.write([[0, 192, 60]], like: blank_song.with(words: [[96, "BELLS: let them ring"]]))
         sequence = MIDI::Sequence.new.tap { |empty| empty.read(StringIO.new(file)) }

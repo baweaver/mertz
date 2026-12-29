@@ -28,6 +28,9 @@
 - Crescendos and diminuendos in MusicXML scores were dropped. They are played step by step now, drawn in the PDF and written to MusicXML.
 - A dynamic or a word after the last note of a measure was missing in MusicXML files.
 - Where no tune is known, a top note that repeats is no longer as quiet as a drone.
+- A tune that is torn between octaves no longer wins over one that is whole, as in Chopin's Nocturne in E flat and *Träumerei*.
+- One high note no longer sends a whole passage down among its basses, as in the Agitato of Rachmaninoff's Prelude in C sharp minor.
+- A tune is no longer turned down for being too fast when the version that hands can play has time for it, as in Grieg's *She Dances*.
 
 **Enhancements**
 
@@ -39,6 +42,7 @@
 - `mertz --help` is short. The rest is under `mertz help options` and `mertz help tools`.
 - `mertz song.mid` aims below ABRSM Grade 7, where it used to go up to Grade 8. The tune and its accompaniment take turns before a running figure is given up. In 48 pieces 5 are still above Grade 7.5, where it was 24.
 - The first beat of a measure is slightly louder. In MP3 and WAV files a thumb on several strings brushes over them, and the last measure slows down a little unless the tempo changes there already.
+- Mertz compares its ways of arranging a piano piece as they would be written: how much of the tune is there and in its octave, how high the hand goes, how fast, and how bright the tune stays.
 - Repeats are written out in the order that they are played, and Mertz says how. `--measures` takes the numbers on the page of the score and plays what comes again once. Plans that an earlier version made for such scores count other measures, so delete them.
 - The tune of an arrangement keeps one octave for longer. It changes for a long passage, sooner where the tune breathes, or where the texture changes.
 - A PDF says where the left hand goes: a Roman numeral where it moves, C for a barre, and the fingers of the first chord there. A line shows how long a note of the tune is held, and silence has rests.

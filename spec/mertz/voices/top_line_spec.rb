@@ -29,6 +29,12 @@ module Mertz
         expect(sunk).to eq([1.0, 0.0])
       end
 
+      it "says how many octaves lower it lies on average" do
+        line = described_class.new(blank_song.with(tracks: [tune, []]), tracks: [0])
+        half = tune.each_with_index.map { |(start, stop, pitch), at| [start, stop, at < 4 ? pitch : pitch - 12] }
+        expect([half, tune].map { |notes| line.depth(tab_of(notes, octaves: false)) }).to eq([0.5, 0.0])
+      end
+
       it "misses what isn't there" do
         expect(carried(tune.drop(2))).to eq(0.75)
       end

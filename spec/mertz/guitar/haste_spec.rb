@@ -42,6 +42,18 @@ module Mertz
         expect(rushed([0, [[4, 1]]], [72, [[4, 7]]])).to(be_empty)
       end
 
+      it "says which jumps no hand makes in the time" do
+        expect(described_class.gap(from: [2, 4], to: [9])).to(eq(5))
+        far = [[4, 12, 0.2], [4, EIGHTH, 0.4], [5, EIGHTH, 0.4], [5, EIGHTH, 0.6], [5, BEAT, 0.4]].map { |
+            frets,
+            ticks,
+            seconds
+          |
+          described_class.too_far?(frets, ticks:, seconds:)
+        }
+        expect(far).to(eq([true, false, true, false, false]))
+      end
+
       it "finds a chord right after another, though the left hand could hold both" do
         expect(rushed([0, [[1, 2], [4, 3]]], [12, [[2, 2], [5, 3]]])).to(eq([12]))
       end

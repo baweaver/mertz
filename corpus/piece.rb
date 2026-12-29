@@ -49,10 +49,11 @@ module Corpus
       Mertz::Arranging::Converter.call(song, title: full_title, transpose:)
     end
 
-    # As a solo that carries the tune, for a song.
+    # As a solo that carries the tune, for one of SOLOS.
     sig { returns(Mertz::Tabs::Tab) }
     def solo
-      Mertz::Maker.new(Mertz::Source.open(File.join(FOLDER, file)), tune: :voice, transpose:).tab
+      tune = SOLOS.fetch(name)
+      Mertz::Maker.new(Mertz::Source.open(File.join(FOLDER, file)), tune:, transpose:).tab
     end
   end
 
@@ -64,6 +65,10 @@ module Corpus
     T::Array[Piece]
   )
 
-  # A song with its voice in a part of its own.
-  SOLO = "schumann-ich-grolle-nicht"
+  # What is measured as a solo too, with where its tune is: a song with its voice in a part of its own, and piano music that
+  # keeps the left hand on the move.
+  SOLOS = T.let(
+    {"schumann-ich-grolle-nicht" => :voice, "scriabin-etude-op2-no1" => :found}.freeze,
+    T::Hash[String, Symbol]
+  )
 end

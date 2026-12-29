@@ -13,8 +13,10 @@ module Mertz
     class Fingering
       extend T::Sig
 
-      # How many ways to keep at each moment, and how many to try for each chord.
-      BEAM = 40
+      # How many ways to keep at each moment for each place where its notes can be, and how many of those and of their
+      # fingers to try. The best forty of all were often the same places with other fingers, and then nothing was left when
+      # a jump came.
+      KEPT = 6
       SHAPES = 6
       WAYS = 14
 
@@ -42,7 +44,10 @@ module Mertz
       MOST_HURRY = 3.0
 
       # A move for which there is less time than people get for it, as Haste counts it.
-      RUSHED = 15.0
+      RUSHED = 40.0
+
+      # A jump that no hand makes in the time, which is worse than any of the above.
+      TOO_FAR = 80.0
 
       # The places that the solver chose are kept if others are hardly better.
       ELSEWHERE = 1.0
@@ -54,6 +59,9 @@ module Mertz
         const :total, Float, default: 0.0
         const :holding, T::Array[Held], default: []
         const :spots, T::Hash[Integer, Spot], default: {}
+
+        # The last note of each string.
+        const :strings, T::Hash[Integer, Held], default: {}
         const :seat, T.nilable(Integer)
         const :at, Integer, default: 0
         const :previous, T.nilable(Path)
@@ -95,7 +103,8 @@ module Mertz
         found = paths.flat_map { |path|
           options.map { |shape, price, fingers| go(path, step:, shape:, price:, fingers:) }
         }
-        found.sort_by(&:total).uniq { |path| hand_of(path) }.first(BEAM)
+        ways = found.sort_by(&:total).uniq { |path| hand_of(path) }.group_by { |path| T.must(path.shape).places }
+        ways.values.flat_map { |same| same.first(KEPT) }
       end
 
       # Two paths that agree in this go on alike.
@@ -141,16 +150,16 @@ module Mertz
 
       sig { params(way: T::Array[[Place, Integer]], step: Step).returns(T::Array[Held]) }
       def held(way, step:)
-        tune = @tab.markings.lead[step.tick]
         way.map { |place, finger|
-          worth = if place[0] == tune
-            TUNE
-          else
-            place[1] < BASS_STRINGS ? BASS : OTHER
-          end
-
-          finger_on(place, finger:, stop: step.ends.fetch(place[0]), worth:)
+          finger_on(place, finger:, stop: step.ends.fetch(place[0]), worth: worth_of(place, step:))
         }
+      end
+
+      sig { params(place: Place, step: Step).returns(Float) }
+      def worth_of(place, step:)
+        return TUNE if place[0] == @tab.markings.lead[step.tick]
+
+        place[1] < BASS_STRINGS ? BASS : OTHER
       end
 
       # One more step along a path.
@@ -165,10 +174,33 @@ module Mertz
         holding = kept + fingers
         seat = holding.empty? ? path.seat : Grasp.seat(holding)
         hand, rush = rushed(path, shape:, tick:)
-        total = path.total + price + rush + lost(cut, tick:) + moved(path, seat:, tick:)
+        total = path.total + price + rush + lost(cut + choked(path, shape:, tick:), tick:) + moved(path, seat:, tick:)
         total += Grasp.cost(holding) + fingers.sum(0.0) { |one| hop(path, one:, tick:) }
-        after = {previous: path, shape: printed(shape, fingers:), total:, holding:, cut:, seat:, hand:}
+        strings = path.strings.reject { |_, one| cut.include?(one) }.merge(struck(step, shape:, fingers:))
+        after = {previous: path, shape: printed(shape, fingers:), total:, holding:, cut:, seat:, hand:, strings:}
         Path.new(**after, **touched(path, tick:, shape:, fingers:))
+      end
+
+      # String => what is struck there, with a finger or without.
+      sig {
+        params(step: Step, shape: Hand::Shape, fingers: T::Array[Held])
+          .returns(T::Hash[Integer, Held])
+          .checked(:never)
+      }
+      def struck(step, shape:, fingers:)
+        own = fingers.to_h { |one| [one.string, one] }
+        shape.places.to_h { |place|
+          [
+            place[1],
+            own[place[1]] || finger_on(place, finger: 0, stop: step.ends.fetch(place[0]), worth: worth_of(place, step:))
+          ]
+        }
+      end
+
+      # What still sounded on the strings that are struck now.
+      sig { params(path: Path, shape: Hand::Shape, tick: Integer).returns(T::Array[Held]).checked(:never) }
+      def choked(path, shape:, tick:)
+        shape.strings.filter_map { |string| path.strings[string] }.select { |one| one.stop > tick }
       end
 
       # Where the fingers were last, and when, and the last chord that had one in it.
@@ -233,8 +265,10 @@ module Mertz
 
         landed, = Hand.yardstick.move(path.hand, shape:)
         frets = (landed.to_i - path.hand.to_i).abs
-        soon = Haste.too_fast?(from:, to: shape, frets:, seconds: seconds(path.at, tick))
-        [landed, soon ? RUSHED : 0.0]
+        time = seconds(path.at, tick)
+        soon = Haste.too_fast?(from:, to: shape, frets:, seconds: time)
+        far = Haste.too_far?(Haste.gap(from: from.frets, to: shape.frets), ticks: tick - path.at, seconds: time)
+        [landed, (soon ? RUSHED : 0.0) + (far ? TOO_FAR : 0.0)]
       end
 
       # What it costs that this finger was somewhere else just now, or that another one played this place.
@@ -276,17 +310,25 @@ module Mertz
         end
 
         ends = @tab.steps.map { |step| step.ends.dup }
-        way.each_with_index { |one, at| one.cut.each { |note| shorten(ends, before: at, note:) } }
+        shorten(ends, way:)
         @tab.steps.zip(way, ends).map { |step, one, until_when|
           Step.new(tick: step.tick, ends: T.must(until_when), shape: T.must(T.must(one).shape), cost: step.cost)
         }
       end
 
-      # Ends the last stroke of a pitch where the hand lets go of it.
-      sig { params(ends: T::Array[T::Hash[Integer, Integer]], before: Integer, note: Held).void }
-      def shorten(ends, before:, note:)
-        at = (before - 1).downto(0).find { |index| T.must(ends[index]).key?(note.pitch) } or return
-        T.must(ends[at])[note.pitch] = T.must(@tab.steps[before]).tick
+      # Ends notes where the hand lets go of them, and where their string is struck again.
+      sig { params(ends: T::Array[T::Hash[Integer, Integer]], way: T::Array[Path]).void }
+      def shorten(ends, way:)
+        last = T.let({}, T::Hash[Integer, [T::Hash[Integer, Integer], Integer]])
+        @tab.steps.zip(way, ends) do |step, path, own|
+          places = T.must(T.must(path).shape).places
+          [*T.must(path).cut.map(&:string), *places.map { |place| place[1] }].each do |string|
+            until_when, pitch = last[string] || next
+            until_when[pitch] = [until_when.fetch(pitch), step.tick].min
+          end
+
+          places.each { |pitch, string, _| last[string] = [T.must(own), pitch] }
+        end
       end
     end
   end

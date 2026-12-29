@@ -24,6 +24,28 @@ module Mertz
         end
       end
 
+      # A chord on the open third string and the ninth fret, and the third fret a beat later. The ninth
+      # fret is held until stop.
+      def held_until(stop)
+        song = blank_song.with(tracks: [[[0, BAR, 55], [0, BEAT, 59], [BEAT, BAR, 67]]])
+        exact = {0 => [[3, 0], [2, 9]], BEAT => [[5, 3]]}
+        in_folder do |folder|
+          path = File.join(folder, "x.musicxml")
+          tab = Arranging::Converter
+            .new(song, title: "x", octaves: false)
+            .tab(tuning: "standard", constraints: Guitar::Constraints.new(exact:))
+          first, second = tab.steps
+          first = Guitar::Step.new(tick: 0, ends: first.ends.merge(59 => stop), shape: first.shape, cost: 0.0)
+          File.write(path, tab.replaced([first, second]).musicxml)
+          Audit.new(path).impossible.values.flatten
+        end
+      end
+
+      it "knows that a note of a chord can end before the others" do
+        expect(held_until(BEAT)).to be_empty
+        expect(held_until(BAR)).to eq(["frets 3-9 at once"])
+      end
+
       # Chopin's étude Op. 25 No. 5, measures 3 and 4, as [ticks from the last moment, places as [string, fret]].
       let(:moments) do
         [

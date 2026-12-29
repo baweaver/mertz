@@ -33,9 +33,13 @@ module Mertz
 
       # Whether hardly any of it is high up the neck.
       sig { params(tab: Tabs::Tab).returns(T::Boolean) }
-      def self.reachable?(tab)
+      def self.reachable?(tab) = high(tab) <= MOST_HIGH
+
+      # The share of its moments past the neck joint.
+      sig { params(tab: Tabs::Tab).returns(Float) }
+      def self.high(tab)
         high = tab.steps.count { |step| (step.shape.frets.max || 0) > Guitar::NECK_JOINT }
-        high <= MOST_HIGH * tab.steps.size
+        high.fdiv([tab.steps.size, 1].max)
       end
 
       # Whether a found tune is worth more than what the plan made. Being playable comes first.

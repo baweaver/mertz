@@ -238,6 +238,17 @@ module Mertz
         end
       end
 
+      it "moves a part for a lower instrument to where it fits, unless it is told to leave it" do
+        cello = [36, 43, 48, 50, 38, 43, 47, 48, 36].each_with_index.map { |pitch, index|
+          [index * 48, index * 48 + 48, pitch]
+        }
+        with_option(midi_of(cello)) do |up, said|
+          expect(said).to include("Moved it up 12 semitones", "add --transpose 0")
+          expect(make_tab("--transpose", "0")[1]).not_to include("Moved it")
+          expect(tab).not_to eq(up)
+        end
+      end
+
       it "reads a score with the name of a guitar as guitar notation" do
         name = "<part-list><score-part id='P1'><part-name>Guitar</part-name></score-part></part-list><part "
         text = score("D3:4", clef: true).document.to_s.sub("<part ", name)

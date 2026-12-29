@@ -23,6 +23,7 @@ module Mertz
       prop :slower, T.nilable(Float)
       prop :draft, T.nilable(String)
       prop :fuller, T::Boolean, default: false
+      prop :refitted, T.nilable(Integer)
     end
 
     # A tune is arranged without the plan. Every other setting that is given takes the place of what the plan
@@ -120,7 +121,11 @@ module Mertz
 
     # Whether what is played as written sounds an octave lower than the file says, once there is a tab.
     sig { returns(T::Boolean) }
-    def lowered? = !@arranged && own_key? && usual_shift.negative?
+    def lowered? = !@arranged && own_key? && usual_shift.negative? && refitted.nil?
+
+    # How many semitones up what is played as written went because it didn't fit where it was, or nil.
+    sig { returns(T.nilable(Integer)) }
+    def refitted = (@found.refitted unless @arranged)
 
     # Made the first time, and then remembered.
     sig { returns(Tabs::Tab) }
@@ -236,7 +241,7 @@ module Mertz
       written = as_written
       @found.natural = Grading::Natural.of(written)
       # Nobody has to find the tune of what is guitar music already.
-      return written if @tune == :found ? for_guitar?(written) : @tune.nil? && fits?(written)
+      return moved_to_fit(written) if @tune == :found ? for_guitar?(written) : @tune.nil? && fits?(written)
 
       refuse_capo
       @arranged = true
@@ -384,15 +389,32 @@ module Mertz
     def follow(plan) = Arranging::Piano::Arranger.new(song, plan:, title: @source.heading).call
 
     sig { returns(Tabs::Tab) }
-    def as_written
+    def as_written = fingered(transpose: own_key? ? usual_shift : T.must(@transpose))
+
+    sig { params(transpose: T.any(Integer, String)).returns(Tabs::Tab) }
+    def fingered(transpose:)
       Arranging::Converter.call(
         song,
         title: @source.heading,
         tuning: @tuning,
-        transpose: own_key? ? usual_shift : T.must(@transpose),
+        transpose:,
         capo: @capo,
         octaves: !@source.heard
       )
+    end
+
+    # In another octave or key, if much of it doesn't fit where it is. What somebody asked for stays, and so does a
+    # recording, which people play along with.
+    sig { params(written: Tabs::Tab).returns(Tabs::Tab) }
+    def moved_to_fit(written)
+      return written if !@transpose.nil? || @source.heard || Arranging::Height.fits?(written)
+
+      best = Arranging::Height.new(song).best(tuning: written.result.tuning, now: usual_shift)
+      tab = fingered(transpose: best)
+      return written unless Arranging::Height.better?(tab, written)
+
+      @found.refitted = best
+      tab
     end
 
     # Whether it is tried in its own key. Before looking for a tune it is, though any key would do, because

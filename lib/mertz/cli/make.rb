@@ -441,7 +441,16 @@ module Mertz
       # What Mertz found out about the music that the file doesn't say, and how to overrule it.
       sig { params(source: Source, maker: Maker).returns(T::Array[String]) }
       def found_out(source, maker:)
-        [source.repeats, pickup_hint(source, maker:), (LOWERED if maker.lowered?)].compact
+        [source.repeats, pickup_hint(source, maker:), (LOWERED if maker.lowered?), refit_hint(maker.refitted)].compact
+      end
+
+      # semitones is how far up it went, or nil if it stayed.
+      sig { params(semitones: T.nilable(Integer)).returns(T.nilable(String)) }
+      def refit_hint(semitones)
+        return unless semitones
+
+        "Moved it #{semitones.positive? ? "up" : "down"} #{counted(semitones.abs, "semitone")}, since much of it doesn't fit " \
+          "on the strings where it is written. To leave it there, add --transpose 0."
       end
 
       # A plan has its own pickup.

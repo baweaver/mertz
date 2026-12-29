@@ -32,6 +32,11 @@ module Mertz
         expect(notes.last.attributes["release"]).to be_nil
       end
 
+      it "puts what comes after the music in the last measure" do
+        tab = tab_of([[0, 48, 45], [192, 240, 60]])
+        expect(tab.measure_at(10_000)).to eq(tab.measures.last)
+      end
+
       it "writes a tempo exactly, under a marker with a whole number" do
         page = page_of(blank_song.with(tracks: [[[0, 960, 64]]], tempos: [[0.0, 60.5], [480.0, 90.0]]))
         expect(page.elements["//sound"].attributes["tempo"]).to eq("60.5")

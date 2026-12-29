@@ -211,8 +211,9 @@ module Mertz
       sig { returns(T::Array[String]) }
       def string_names = tuning.map { |pitch| T.must(Theory::Semitones.note_name(pitch)[0...-1]) }
 
+      # What comes after the music, such as a word that a file puts at its very end, counts as the last measure.
       sig { params(tick: Integer).returns(Songs::Measure) }
-      def measure_at(tick) = T.must(measures.bsearch { |measure| measure.stop > tick })
+      def measure_at(tick) = measures.bsearch { |measure| measure.stop > tick } || T.must(measures.last)
 
       # Such as 4/10, or 10/10 with how far beyond it goes.
       sig { returns(String) }

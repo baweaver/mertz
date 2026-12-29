@@ -38,6 +38,7 @@
 - Quick tunes lost many of their notes in the playable version, because every note had to be plucked. Grieg's *Butterfly* had 258 of 346 and has 330 now.
 - Some pieces lost a large part of their notes because the next easier version was far thinner. There are steps in between now.
 - Hammer-ons and pull-offs in a MusicXML score for guitar were ignored. They are kept where both notes fit on one string.
+- A word or a tempo that a MIDI file has after its last measure no longer stops Mertz with an error.
 
 **Enhancements**
 

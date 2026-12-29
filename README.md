@@ -30,7 +30,7 @@ mertz setup          # only for recordings and MP3 files
 | Something you can hear | `mertz song.mid -o song.mp3` |
 | A file for [MuseScore](https://musescore.org) or [Guitar Pro](https://en.wikipedia.org/wiki/Guitar_Pro) | `mertz song.mid -o song.musicxml` |
 | Something easier | `mertz song.mid --difficulty 4`, from 1 to 10 |
-| Which finger plucks each string | It's on the page, as p, i, m and a |
+| Which fingers to use | They're on the page: p, i, m and a pluck, and V or C V says where the left hand goes |
 | What you need to know to play it well | `mertz song.mid --insights` |
 | Exercises for the hardest measures | `mertz song.mid --practice` |
 | Places that sound like mistakes | `mertz song.mid --odd` |

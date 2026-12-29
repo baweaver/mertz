@@ -45,6 +45,9 @@ module Mertz
       extend T::Sig
 
       const :title, String
+
+      # Who wrote the music, if its file says so.
+      const :composer, T.nilable(String)
       const :result, Guitar::Solver::Result
       const :measures, T::Array[Songs::Measure]
       const :clock, Songs::Clock
@@ -121,6 +124,10 @@ module Mertz
       # The same tab, once it is known what it has of the song that it is an arrangement of.
       sig { params(song: Songs::Midi::Song).returns(Tab) }
       def compared(song) = but(result:, kept: Kept.of(self, song:))
+
+      # The same tab with the name of whoever wrote the music.
+      sig { params(composer: T.nilable(String)).returns(Tab) }
+      def by(composer) = but(result:, composer:)
 
       # The same tab with other steps, and whatever else they change.
       sig do
@@ -256,11 +263,30 @@ module Mertz
 
       # The same with some of it replaced.
       sig do
-        params(result: Guitar::Solver::Result, grids: Songs::Grids, markings: Markings, kept: T.nilable(Kept))
+        params(
+          result: Guitar::Solver::Result,
+          grids: Songs::Grids,
+          markings: Markings,
+          kept: T.nilable(Kept),
+          composer: T.nilable(String)
+        )
           .returns(Tab)
       end
-      def but(result:, grids: self.grids(), markings: self.markings(), kept: self.kept())
-        Tab.new(title:, result:, measures:, clock:, key:, grids:, markings:, note_count:, shed:, corrected:, kept:)
+      def but(result:, grids: self.grids(), markings: self.markings(), kept: self.kept(), composer: self.composer())
+        Tab.new(
+          title:,
+          composer:,
+          result:,
+          measures:,
+          clock:,
+          key:,
+          grids:,
+          markings:,
+          note_count:,
+          shed:,
+          corrected:,
+          kept:
+        )
       end
 
       # The markings from one tick to another, counted from the first.

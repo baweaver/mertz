@@ -44,6 +44,15 @@ module Mertz
           expect(words_of(Page.new(marked).to_pdf)).to include("ff", "Lento")
         end
 
+        it "prints the meter, the tempo and the composer" do
+          words = words_of(Page.new(tab.by("Edvard Grieg")).to_pdf)
+          expect(words).to include("4", "= 60", "Edvard Grieg")
+        end
+
+        it "prints a name for a title in letters that it lacks" do
+          expect(words_of(Page.new(tab_of(notes, title: "夜")).to_pdf)).to include("Guitar tab")
+        end
+
         it "runs over several pages" do
           long = Array.new(400) { |index| [index * 24, index * 24 + 24, 60 + index % 5] }
           expect(Page.new(tab_of(long)).to_pdf.scan(%r{/Type /Page\b}).size).to be > 1

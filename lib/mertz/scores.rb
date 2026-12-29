@@ -8,6 +8,7 @@ module Mertz
   #   Score     those notes and bars, at sounding pitch
   #   Signs     its repeats, endings and jumps
   #   Route     the order in which those have its measures played
+  #   Credits   its title and composer
   #   Writer    adds notes to a score
   #   MusicXml  what everything that writes MusicXML shares
   module Scores
@@ -19,4 +20,5 @@ require_relative "scores/reader"
 require_relative "scores/score"
 require_relative "scores/signs"
 require_relative "scores/route"
+require_relative "scores/credits"
 require_relative "scores/writer"

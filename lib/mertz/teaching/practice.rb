@@ -43,7 +43,7 @@ module Mertz
         exercises = hardest.reverse.flat_map { |measure|
           [plucking(measure), change(measure), slowly(measure)].compact
         }
-        sheet(exercises)
+        sheet(exercises).by(@tab.composer)
       end
 
       # The measures to practice, the hardest first. One that comes back only counts once.

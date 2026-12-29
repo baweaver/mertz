@@ -24,7 +24,11 @@ module Mertz
 
     COMMON_TIME = T.let([4, 4].freeze, [Integer, Integer])
 
+    # What its files are called.
     const :title, String
+
+    # What a score says it is called, and who wrote it.
+    const :credits, Scores::Credits, factory: -> { Scores::Credits.new }
     const :song, Songs::Midi::Song
 
     # Whether somebody played it, so that every note is in the octave it was meant in.
@@ -42,6 +46,13 @@ module Mertz
     # The score that it comes from, if that has repeats or jumps, and what was done about them.
     const :score, T.nilable(Scores::Score)
     const :repeats, T.nilable(String)
+
+    # What to print over it. A file name without a space has hyphens in their place.
+    sig { returns(String) }
+    def heading = credits.title || (title.include?(" ") ? title : title.tr("-_", " "))
+
+    sig { returns(T.nilable(String)) }
+    def composer = credits.composer
 
     # Quarter notes before the first full measure.
     sig { returns(Float) }
@@ -151,7 +162,8 @@ module Mertz
         song = Songs::FromScore.from(score, order:)
         first, last = [song.measures.first, song.measures.last].map { |measure| T.must(measure).number }
         repeats = T.must(score.route).describe(order, count: T.must(first)..T.must(last))
-        new(title:, song:, score:, repeats: [repeats, note].compact.join(" "))
+        credits = Scores::Credits.of(score.document)
+        new(title:, credits:, song:, score:, repeats: [repeats, note].compact.join(" "))
       end
 
       private
@@ -206,7 +218,7 @@ module Mertz
         route = score.route
         return written_out(score, title: title_of(name), order: route.order) if route
 
-        new(title: title_of(name), song: Songs::FromScore.from(score))
+        new(title: title_of(name), credits: Scores::Credits.of(score.document), song: Songs::FromScore.from(score))
       end
 
       sig { params(name: String).returns(String) }
@@ -274,6 +286,8 @@ module Mertz
     private
 
     sig { params(song: Songs::Midi::Song).returns(Source) }
-    def changed(song) = Source.new(title:, song:, heard:, tune:, reading:, guessed_bpm:, repeats:)
+    def changed(song)
+      Source.new(title:, credits:, song:, heard:, tune:, reading:, guessed_bpm:, repeats:)
+    end
   end
 end

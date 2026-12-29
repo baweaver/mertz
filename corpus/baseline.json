@@ -10,7 +10,8 @@
     "impossible": 0,
     "hard": 1,
     "flagged": 1,
-    "key_found": false
+    "key_found": false,
+    "end_kept": true
   },
   {
     "name": "carcassi-op60-no3",
@@ -23,7 +24,8 @@
     "impossible": 0,
     "hard": 0,
     "flagged": 2,
-    "key_found": true
+    "key_found": true,
+    "end_kept": true
   },
   {
     "name": "carcassi-op60-no7",
@@ -36,7 +38,8 @@
     "impossible": 0,
     "hard": 0,
     "flagged": 1,
-    "key_found": true
+    "key_found": true,
+    "end_kept": true
   },
   {
     "name": "greensleaves",
@@ -49,7 +52,8 @@
     "impossible": 0,
     "hard": 0,
     "flagged": 0,
-    "key_found": true
+    "key_found": true,
+    "end_kept": true
   },
   {
     "name": "horetzky-last-rose-of-summer",
@@ -62,7 +66,8 @@
     "impossible": 0,
     "hard": 0,
     "flagged": 0,
-    "key_found": true
+    "key_found": true,
+    "end_kept": true
   },
   {
     "name": "mertz-etude-a-minor",
@@ -75,7 +80,8 @@
     "impossible": 0,
     "hard": 0,
     "flagged": 1,
-    "key_found": false
+    "key_found": false,
+    "end_kept": true
   },
   {
     "name": "milan-pavan-2",
@@ -88,7 +94,8 @@
     "impossible": 0,
     "hard": 4,
     "flagged": 0,
-    "key_found": true
+    "key_found": true,
+    "end_kept": true
   },
   {
     "name": "sanz-preludio",
@@ -101,7 +108,8 @@
     "impossible": 0,
     "hard": 0,
     "flagged": 3,
-    "key_found": true
+    "key_found": true,
+    "end_kept": true
   },
   {
     "name": "sor-op35-no14",
@@ -114,7 +122,8 @@
     "impossible": 0,
     "hard": 0,
     "flagged": 0,
-    "key_found": true
+    "key_found": true,
+    "end_kept": true
   },
   {
     "name": "tarrega-claro-de-luna",
@@ -127,7 +136,8 @@
     "impossible": 0,
     "hard": 0,
     "flagged": 10,
-    "key_found": true
+    "key_found": true,
+    "end_kept": true
   },
   {
     "name": "schumann-ich-grolle-nicht",
@@ -140,7 +150,8 @@
     "impossible": 2,
     "hard": 18,
     "flagged": 6,
-    "key_found": true
+    "key_found": true,
+    "end_kept": true
   },
   {
     "name": "schubert-heidenroeslein",
@@ -153,7 +164,8 @@
     "impossible": 3,
     "hard": 17,
     "flagged": 7,
-    "key_found": true
+    "key_found": true,
+    "end_kept": true
   },
   {
     "name": "scriabin-etude-op2-no1",
@@ -166,7 +178,8 @@
     "impossible": 1,
     "hard": 64,
     "flagged": 19,
-    "key_found": false
+    "key_found": false,
+    "end_kept": true
   },
   {
     "name": "chopin-prelude-op28-no4",
@@ -179,7 +192,8 @@
     "impossible": 0,
     "hard": 11,
     "flagged": 3,
-    "key_found": true
+    "key_found": true,
+    "end_kept": true
   },
   {
     "name": "satie-gymnopedie-1",
@@ -192,7 +206,8 @@
     "impossible": 0,
     "hard": 8,
     "flagged": 0,
-    "key_found": true
+    "key_found": true,
+    "end_kept": true
   },
   {
     "name": "schumann-foreign-lands-op15-no1",
@@ -205,7 +220,8 @@
     "impossible": 0,
     "hard": 0,
     "flagged": 1,
-    "key_found": true
+    "key_found": true,
+    "end_kept": true
   },
   {
     "name": "tchaikovsky-old-french-song",
@@ -218,32 +234,357 @@
     "impossible": 0,
     "hard": 0,
     "flagged": 0,
-    "key_found": true
+    "key_found": true,
+    "end_kept": true
   },
   {
     "name": "schumann-ich-grolle-nicht (solo)",
-    "difficulty": 4,
+    "difficulty": 5,
     "top_kept": 92,
-    "bass_kept": 42,
-    "notes_kept": 47,
+    "bass_kept": 41,
+    "notes_kept": 46,
     "left_out": 0,
     "octaved": 0,
     "impossible": 0,
-    "hard": 3,
+    "hard": 2,
     "flagged": 1,
-    "key_found": true
+    "key_found": true,
+    "end_kept": true
   },
   {
     "name": "scriabin-etude-op2-no1 (solo)",
     "difficulty": 6,
     "top_kept": 71,
-    "bass_kept": 77,
-    "notes_kept": 68,
+    "bass_kept": 76,
+    "notes_kept": 66,
     "left_out": 0,
     "octaved": 0,
-    "impossible": 1,
+    "impossible": 0,
+    "hard": 2,
+    "flagged": 15,
+    "key_found": false,
+    "end_kept": true
+  },
+  {
+    "name": "bach-bwv999-prelude (plain)",
+    "difficulty": 3,
+    "top_kept": 100,
+    "bass_kept": 100,
+    "notes_kept": 100,
+    "left_out": 0,
+    "octaved": 6,
+    "impossible": 0,
+    "hard": 1,
+    "flagged": 1,
+    "key_found": false,
+    "end_kept": true
+  },
+  {
+    "name": "carcassi-op60-no3 (plain)",
+    "difficulty": 2,
+    "top_kept": 100,
+    "bass_kept": 100,
+    "notes_kept": 100,
+    "left_out": 0,
+    "octaved": 0,
+    "impossible": 0,
+    "hard": 0,
+    "flagged": 2,
+    "key_found": true,
+    "end_kept": true
+  },
+  {
+    "name": "carcassi-op60-no7 (plain)",
+    "difficulty": 3,
+    "top_kept": 100,
+    "bass_kept": 100,
+    "notes_kept": 100,
+    "left_out": 0,
+    "octaved": 0,
+    "impossible": 0,
+    "hard": 0,
+    "flagged": 1,
+    "key_found": true,
+    "end_kept": true
+  },
+  {
+    "name": "greensleaves (plain)",
+    "difficulty": 2,
+    "top_kept": 100,
+    "bass_kept": 100,
+    "notes_kept": 100,
+    "left_out": 0,
+    "octaved": 0,
+    "impossible": 0,
+    "hard": 0,
+    "flagged": 0,
+    "key_found": true,
+    "end_kept": true
+  },
+  {
+    "name": "horetzky-last-rose-of-summer (plain)",
+    "difficulty": 4,
+    "top_kept": 100,
+    "bass_kept": 100,
+    "notes_kept": 100,
+    "left_out": 0,
+    "octaved": 1,
+    "impossible": 0,
+    "hard": 0,
+    "flagged": 0,
+    "key_found": true,
+    "end_kept": true
+  },
+  {
+    "name": "horetzky-last-rose-of-summer (easy)",
+    "difficulty": 2,
+    "top_kept": 95,
+    "bass_kept": 91,
+    "notes_kept": 82,
+    "left_out": 0,
+    "octaved": 0,
+    "impossible": 0,
+    "hard": 0,
+    "flagged": 0,
+    "key_found": true,
+    "end_kept": true
+  },
+  {
+    "name": "mertz-etude-a-minor (plain)",
+    "difficulty": 2,
+    "top_kept": 100,
+    "bass_kept": 100,
+    "notes_kept": 100,
+    "left_out": 0,
+    "octaved": 1,
+    "impossible": 0,
+    "hard": 0,
+    "flagged": 1,
+    "key_found": false,
+    "end_kept": true
+  },
+  {
+    "name": "milan-pavan-2 (plain)",
+    "difficulty": 4,
+    "top_kept": 100,
+    "bass_kept": 100,
+    "notes_kept": 100,
+    "left_out": 0,
+    "octaved": 0,
+    "impossible": 0,
     "hard": 4,
-    "flagged": 14,
-    "key_found": false
+    "flagged": 0,
+    "key_found": true,
+    "end_kept": true
+  },
+  {
+    "name": "milan-pavan-2 (easy)",
+    "difficulty": 2,
+    "top_kept": 100,
+    "bass_kept": 98,
+    "notes_kept": 84,
+    "left_out": 0,
+    "octaved": 0,
+    "impossible": 0,
+    "hard": 0,
+    "flagged": 0,
+    "key_found": true,
+    "end_kept": true
+  },
+  {
+    "name": "sanz-preludio (plain)",
+    "difficulty": 3,
+    "top_kept": 100,
+    "bass_kept": 100,
+    "notes_kept": 100,
+    "left_out": 0,
+    "octaved": 1,
+    "impossible": 0,
+    "hard": 0,
+    "flagged": 3,
+    "key_found": true,
+    "end_kept": true
+  },
+  {
+    "name": "sor-op35-no14 (plain)",
+    "difficulty": 2,
+    "top_kept": 100,
+    "bass_kept": 100,
+    "notes_kept": 100,
+    "left_out": 0,
+    "octaved": 0,
+    "impossible": 0,
+    "hard": 0,
+    "flagged": 0,
+    "key_found": true,
+    "end_kept": true
+  },
+  {
+    "name": "tarrega-claro-de-luna (plain)",
+    "difficulty": 3,
+    "top_kept": 100,
+    "bass_kept": 100,
+    "notes_kept": 100,
+    "left_out": 0,
+    "octaved": 21,
+    "impossible": 0,
+    "hard": 0,
+    "flagged": 10,
+    "key_found": true,
+    "end_kept": true
+  },
+  {
+    "name": "schumann-ich-grolle-nicht (plain)",
+    "difficulty": 5,
+    "top_kept": 99,
+    "bass_kept": 79,
+    "notes_kept": 85,
+    "left_out": 0,
+    "octaved": 0,
+    "impossible": 0,
+    "hard": 0,
+    "flagged": 2,
+    "key_found": true,
+    "end_kept": true
+  },
+  {
+    "name": "schumann-ich-grolle-nicht (easy)",
+    "difficulty": 2,
+    "top_kept": 98,
+    "bass_kept": 33,
+    "notes_kept": 50,
+    "left_out": 1,
+    "octaved": 0,
+    "impossible": 0,
+    "hard": 0,
+    "flagged": 0,
+    "key_found": true,
+    "end_kept": true
+  },
+  {
+    "name": "schubert-heidenroeslein (plain)",
+    "difficulty": 4,
+    "top_kept": 92,
+    "bass_kept": 97,
+    "notes_kept": 92,
+    "left_out": 0,
+    "octaved": 0,
+    "impossible": 0,
+    "hard": 0,
+    "flagged": 9,
+    "key_found": true,
+    "end_kept": true
+  },
+  {
+    "name": "schubert-heidenroeslein (easy)",
+    "difficulty": 2,
+    "top_kept": 47,
+    "bass_kept": 19,
+    "notes_kept": 30,
+    "left_out": 0,
+    "octaved": 0,
+    "impossible": 0,
+    "hard": 0,
+    "flagged": 0,
+    "key_found": true,
+    "end_kept": true
+  },
+  {
+    "name": "scriabin-etude-op2-no1 (plain)",
+    "difficulty": 4,
+    "top_kept": 100,
+    "bass_kept": 70,
+    "notes_kept": 77,
+    "left_out": 0,
+    "octaved": 0,
+    "impossible": 0,
+    "hard": 0,
+    "flagged": 7,
+    "key_found": false,
+    "end_kept": true
+  },
+  {
+    "name": "scriabin-etude-op2-no1 (easy)",
+    "difficulty": 2,
+    "top_kept": 83,
+    "bass_kept": 18,
+    "notes_kept": 38,
+    "left_out": 0,
+    "octaved": 0,
+    "impossible": 0,
+    "hard": 0,
+    "flagged": 5,
+    "key_found": false,
+    "end_kept": true
+  },
+  {
+    "name": "chopin-prelude-op28-no4 (plain)",
+    "difficulty": 3,
+    "top_kept": 46,
+    "bass_kept": 88,
+    "notes_kept": 55,
+    "left_out": 0,
+    "octaved": 0,
+    "impossible": 0,
+    "hard": 0,
+    "flagged": 0,
+    "key_found": true,
+    "end_kept": true
+  },
+  {
+    "name": "satie-gymnopedie-1 (plain)",
+    "difficulty": 3,
+    "top_kept": 96,
+    "bass_kept": 85,
+    "notes_kept": 84,
+    "left_out": 0,
+    "octaved": 0,
+    "impossible": 0,
+    "hard": 4,
+    "flagged": 0,
+    "key_found": true,
+    "end_kept": true
+  },
+  {
+    "name": "schumann-foreign-lands-op15-no1 (plain)",
+    "difficulty": 2,
+    "top_kept": 100,
+    "bass_kept": 88,
+    "notes_kept": 88,
+    "left_out": 0,
+    "octaved": 0,
+    "impossible": 0,
+    "hard": 0,
+    "flagged": 0,
+    "key_found": true,
+    "end_kept": true
+  },
+  {
+    "name": "tchaikovsky-old-french-song (plain)",
+    "difficulty": 5,
+    "top_kept": 100,
+    "bass_kept": 100,
+    "notes_kept": 100,
+    "left_out": 0,
+    "octaved": 4,
+    "impossible": 0,
+    "hard": 1,
+    "flagged": 3,
+    "key_found": true,
+    "end_kept": true
+  },
+  {
+    "name": "tchaikovsky-old-french-song (main)",
+    "difficulty": 4,
+    "top_kept": 92,
+    "bass_kept": 73,
+    "notes_kept": 73,
+    "left_out": 0,
+    "octaved": 0,
+    "impossible": 0,
+    "hard": 0,
+    "flagged": 1,
+    "key_found": true,
+    "end_kept": true
   }
 ]

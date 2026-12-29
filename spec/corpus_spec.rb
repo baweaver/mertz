@@ -105,6 +105,19 @@ RSpec.describe Corpus do
       end
     end
 
+    # What the plain command writes, and its levels. The baseline has no say in the last two.
+    Corpus::PIECES.each do |piece|
+      it "is playable to the end as mertz makes #{piece.name}" do
+        described_class.of_made(piece).each do |row|
+          expect(row.worse_than(baseline(row.name))).to(
+            be_empty,
+            "#{row.name} got worse. If this is intended, run rake corpus:accept"
+          )
+          expect(row).to(have_attributes(impossible: 0, end_kept: true), row.name)
+        end
+      end
+    end
+
     it "notices a worse result" do
       good = baseline("greensleaves")
       bad = described_class.new(
@@ -192,7 +205,7 @@ RSpec.describe Corpus do
   # Six of the seven that weren't written for guitar don't fit it. The Tchaikovsky does.
   it "arranges what wasn't written for guitar, and leaves the rest alone" do
     arranged = Corpus::PIECES.map(&:name).select { |name|
-      maker = Mertz::Maker.new(Mertz::Source.open(path(name)))
+      maker = piece(name).maker
       maker.tab
       maker.draft || maker.found_tune?
     }

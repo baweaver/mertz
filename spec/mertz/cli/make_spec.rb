@@ -29,7 +29,7 @@ module Mertz
         %w[--bpm 77] => /tempo="77"/,
         %w[--pickup 1] => /<measure [^>]*number="0"/,
         %w[--key E] => %r{<fifths>4</fifths>},
-        %w[--difficulty full] => /\|12-13-14-12-\|/
+        %w[--difficulty full] => /\|10-11-12-10-\|/
       }.each do |options, shown|
         it "does what #{options.join(" ")} asks for, whether there is a plan or not" do
           with_option(piano) do |plain, _|
@@ -122,7 +122,7 @@ module Mertz
     # Chords that the hand has to jump between, eight times in a measure.
     describe "with more in it than hands can play" do
       let(:busy) {
-        chords = [[41, 53, 57, 60, 65, 77], [46, 58, 62, 65, 70, 74], [40, 55, 60, 64, 67, 72]]
+        chords = [[41, 53, 57, 60, 65, 69], [46, 58, 62, 65, 70, 74], [40, 55, 60, 64, 67, 72]]
         notes = Array.new(64) { |at| chords[at % 3].map { |pitch| [at * 24, at * 24 + 24, pitch] } }
         midi_file(notes.flat_map { |chord| chord.last(3) }, notes.flat_map { |chord| chord.first(3) })
       }

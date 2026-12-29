@@ -208,6 +208,28 @@ module Mertz
     end
 
     describe "what a file doesn't say" do
+      # One of Sor's studies, which begins with an upbeat, as in all of its files.
+      let(:study) { File.binread(File.expand_path("../../../corpus/sor-op35-no14.mid", __dir__)) }
+
+      it "counts a pickup that it finds, unless it is told of another" do
+        with_option(study) do |tab, said|
+          expect(tab).to match(/<measure [^>]*number="0"/)
+          expect(said).to include("Counted a pickup of 1 quarter note", "add --pickup 0")
+          expect(make_tab("--pickup", "0")[1]).not_to include("pickup")
+          expect(File.read("a.musicxml")).not_to match(/<measure [^>]*number="0"/)
+          expect(run("check", "a.mid")[1]).to include("Counted a pickup of 1 quarter note")
+        end
+      end
+
+      it "counts measures from the pickup that it is told of" do
+        with_option(study, "--measures", "1-2") do |found, _|
+          make_tab("--measures", "1-2", "--pickup", "1")
+          expect(tab).to eq(found)
+          make_tab("--measures", "1-2", "--pickup", "0")
+          expect(tab).not_to eq(found)
+        end
+      end
+
       it "takes what is written high for guitar music, unless it is told to leave it there" do
         with_option(midi_of([[0, 48, 57], [0, 48, 72], [48, 96, 76]])) do |low, said|
           expect(said).to include("sounds an octave lower than it is written")

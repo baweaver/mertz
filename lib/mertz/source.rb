@@ -43,6 +43,9 @@ module Mertz
     # The tempo that was found in a recording, which is a guess.
     const :guessed_bpm, T.nilable(Float)
 
+    # The pickup that was found in a MIDI file, in quarter notes, since those don't say.
+    const :found_pickup, T.nilable(Float)
+
     # Whether it is a score for guitar that doesn't say it sounds an octave lower.
     const :guitar_page, T::Boolean, default: false
 
@@ -92,7 +95,7 @@ module Mertz
 
     # With a pickup of so many quarter notes, for a file that doesn't say.
     sig { params(beats: Float).returns(Source) }
-    def with_pickup(beats) = changed(song.with_pickup(beats))
+    def with_pickup(beats) = changed(song.with_pickup(beats), found_pickup: nil)
 
     # In another key signature. The notes stay as they are.
     sig { params(key: Theory::Key).returns(Source) }
@@ -222,7 +225,10 @@ module Mertz
       sig { params(name: String, sections: T::Boolean).returns(Source) }
       def from_midi(name, sections:)
         song = Songs::Midi.read(File.binread(name))
-        sections ? played_in(name, song:) : new(title: title_of(name), song:)
+        return played_in(name, song:) if sections
+
+        found_pickup = Songs::Upbeat.in(song)
+        new(title: title_of(name), song: found_pickup ? song.with_pickup(found_pickup) : song, found_pickup:)
       end
 
       # A score, which says everything itself.
@@ -304,8 +310,12 @@ module Mertz
 
     private
 
-    sig { params(song: Songs::Midi::Song, whole: T.nilable(Songs::Midi::Song)).returns(Source) }
-    def changed(song, whole: self.whole())
+    sig {
+      params(song: Songs::Midi::Song, whole: T.nilable(Songs::Midi::Song), found_pickup: T.nilable(Float)).returns(
+        Source
+      )
+    }
+    def changed(song, whole: self.whole(), found_pickup: self.found_pickup())
       Source.new(
         title:,
         credits:,
@@ -314,6 +324,7 @@ module Mertz
         tune:,
         reading:,
         guessed_bpm:,
+        found_pickup:,
         guitar_page:,
         repeats:,
         whole:

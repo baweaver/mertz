@@ -41,6 +41,13 @@ module Mertz
       sig { params(number: Integer, name: String).returns(String) }
       def counted(number, name) = "#{number} #{name}#{"s" unless number == 1}"
 
+      # What was found about the start of a MIDI file.
+      sig { params(beats: Float).returns(String) }
+      def pickup_line(beats)
+        "Counted a pickup of #{beat_name(beats)} #{beats > 1 ? "quarter notes" : "quarter note"}, which the file doesn't " \
+          "mention. For none, add --pickup 0."
+      end
+
       # The argument at a place on the command line. what says what it should be.
       sig { params(index: Integer, what: String).returns(String) }
       def argument(index, what:)

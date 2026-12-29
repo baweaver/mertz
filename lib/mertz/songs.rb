@@ -12,6 +12,7 @@ module Mertz
   #   Dynamics   how loud it is
   #   Character  whether it is bright, mellow, somber or stormy
   #   FromScore  a score as a song
+  #   Upbeat     the pickup of a file that does not say it has one
   module Songs
   end
 end
@@ -24,3 +25,4 @@ require_relative "songs/midi"
 require_relative "songs/grids"
 require_relative "songs/character"
 require_relative "songs/from_score"
+require_relative "songs/upbeat"

@@ -99,9 +99,14 @@ module Mertz
       def source_from(name)
         source = name == STANDARD ? from_input : opened(name)
         measures, key = @options.measures, @options.key
+        source = source.with_pickup(T.must(@options.pickup)) if pickup_first?(source)
         source = source.passage(measures) if measures
         key ? source.in_key(Theory::Key.parse(key)) : source
       end
+
+      # Whether the pickup has to be set before the measures are counted. A score that is written out has one already.
+      sig { params(source: Source).returns(T::Boolean) }
+      def pickup_first?(source) = !@options.pickup.nil? && !@options.measures.nil? && source.score.nil?
 
       # Whatever comes from standard input, which has no name to say what it is.
       sig { returns(Source) }
@@ -274,7 +279,7 @@ module Mertz
           tuning: @options.tuning || Arranging::Converter::AUTO,
           transpose: @options.transpose,
           capo: @options.capo,
-          pickup: @options.pickup,
+          pickup: (@options.pickup unless pickup_first?(source)),
           bpm: @options.bpm,
           difficulty: @options.difficulty,
           highlights: @options.highlights,
@@ -436,7 +441,16 @@ module Mertz
       # What Mertz found out about the music that the file doesn't say, and how to overrule it.
       sig { params(source: Source, maker: Maker).returns(T::Array[String]) }
       def found_out(source, maker:)
-        [source.repeats, (LOWERED if maker.lowered?)].compact
+        [source.repeats, pickup_hint(source, maker:), (LOWERED if maker.lowered?)].compact
+      end
+
+      # A plan has its own pickup.
+      sig { params(source: Source, maker: Maker).returns(T.nilable(String)) }
+      def pickup_hint(source, maker:)
+        beats = source.found_pickup
+        return if beats.nil? || @options.pickup || maker.follows_plan?
+
+        pickup_line(beats)
       end
 
       # The first run writes its difficulty into the plan, where it is easily forgotten.

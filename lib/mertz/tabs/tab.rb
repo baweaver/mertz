@@ -170,7 +170,8 @@ module Mertz
         grids: self.grids(),
         tremolo: markings.tremolo
       )
-        but(result: result.fingered(steps), grids:, markings: markings.but(lead:, harmonics:, tremolo:))
+        slurs = Guitar::Slurs.fitting(steps, slurs: markings.slurs, plain: harmonics)
+        but(result: result.fingered(steps), grids:, markings: markings.but(lead:, harmonics:, tremolo:, slurs:))
       end
 
       # Some of its measures, as a tab of their own.

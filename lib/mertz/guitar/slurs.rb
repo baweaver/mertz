@@ -118,14 +118,15 @@ module Mertz
         one.nil? || other.nil? || (one <=> other) == (before[2] <=> fret)
       end
 
-      # Steps in a row that could all be slurred, with the one that each row starts from.
+      # Steps in a row that could all be slurred, with the one that each row starts from. The fingers of a whole piece leave
+      # what they can't hold with the note that comes, so there it is enough to look at those two.
       sig { params(steps: T::Array[Step], clock: Songs::Clock, fingers: T::Boolean).returns(T::Array[T::Array[Step]]) }
       def self.runs(steps, clock:, fingers:)
         sounding = T.let({}, Sounding)
         rows = steps.slice_when { |one, other|
           sounding = after(sounding, step: one)
           seconds = (clock.seconds_at(other.tick) - clock.seconds_at(one.tick)).round(Haste::DIGITS).to_f
-          held = sounding.values.select { |_, stop| stop > other.tick }.map(&:first)
+          held = fingers ? [] : sounding.values.select { |_, stop| stop > other.tick }.map(&:first)
           joined = joins?(from: one.shape, to: other.shape, seconds:, held:)
           !joined || (fingers && !fingered?(one.shape, other.shape))
         }

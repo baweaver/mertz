@@ -214,7 +214,7 @@ module Mertz
       def arrivals(path, option:, tick:)
         shape = option.shape
         still, choked = sounding(path, shape:, tick:), choked(path, shape:, tick:)
-        hand, rush, slurred = rushed(path, shape:, tick:, still:)
+        hand, rush, slurred = rushed(path, shape:, tick:)
         before = path.total + option.price + rush
         option.ways.map do |fingers|
           kept, cut = keep(still, fingers:, open: option.open)
@@ -329,13 +329,13 @@ module Mertz
       end
 
       # Where the hand is after a chord, what it costs if that comes too soon, and whether only a slur gets it there in
-      # time. still is what goes on sounding.
+      # time.
       sig {
-        params(path: Path, shape: Hand::Shape, tick: Integer, still: T::Array[Held])
+        params(path: Path, shape: Hand::Shape, tick: Integer)
           .returns([T.nilable(Integer), Float, T::Boolean])
           .checked(:never)
       }
-      def rushed(path, shape:, tick:, still:)
+      def rushed(path, shape:, tick:)
         from = path.grip
         return [path.hand, 0.0, false] unless shape.hand
         return [shape.hand, 0.0, false] unless from
@@ -345,20 +345,19 @@ module Mertz
         time = seconds(path.at, tick)
         soon = Haste.too_fast?(from:, to: shape, frets:, seconds: time)
         far = Haste.too_far?(Haste.gap(from: from.frets, to: shape.frets), ticks: tick - path.at, seconds: time)
-        slurred = soon && joins?(path, from:, to: shape, time:, still:)
+        slurred = soon && joins?(path, from:, to: shape, time:)
         [landed, (soon && !slurred ? RUSHED : 0.0) + (far ? TOO_FAR : 0.0), slurred]
       end
 
-      # Without a tune that is known nothing is slurred but what came with slurs.
+      # Without a tune that is known nothing is slurred but what came with slurs. What the hand can't hold with the
+      # note it lets go anyway.
       sig {
-        params(path: Path, from: Hand::Shape, to: Hand::Shape, time: Float, still: T::Array[Held])
-          .returns(T::Boolean)
-          .checked(:never)
+        params(path: Path, from: Hand::Shape, to: Hand::Shape, time: Float).returns(T::Boolean).checked(:never)
       }
-      def joins?(path, from:, to:, time:, still:)
+      def joins?(path, from:, to:, time:)
         return false if @tab.markings.lead.empty? || from.places != path.shape&.places
 
-        Slurs.joins?(from:, to:, seconds: time, held: still.map { |one| [one.pitch, one.string, one.fret] })
+        Slurs.joins?(from:, to:, seconds: time)
       end
 
       # What it costs that this finger was somewhere else just now, or that another one played this place.

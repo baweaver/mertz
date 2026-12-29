@@ -12,6 +12,7 @@
 - A ritardando or a change of loudness no longer throws the tune of a piano piece up or down an octave and back, as it did in *Träumerei*.
 - A few high notes no longer put a whole piece two octaves down among its own basses, as in Chopin's Waltz in A minor, if Mertz finds a tune that it can play higher.
 - A well kept tune is no longer turned down for a torn one because a few of its notes lie past the twelfth fret, as in Rachmaninoff's Prelude op. 23 no. 6.
+- A score with a measure that is a hair too long, such as Rachmaninoff's Étude op. 39 no. 1, keeps its barlines on the beat. Every barline after such a measure came ahead of its beat, and so did all that Mertz counts from there.
 
 **Enhancements**
 

@@ -74,7 +74,7 @@ module Mertz
 
       # Ticks where the hand lands too late.
       sig { params(tab: Tabs::Tab).returns(T::Array[Integer]) }
-      def too_soon(tab) = Guitar::Haste.in(tab.steps, clock: tab.clock)
+      def too_soon(tab) = Guitar::Haste.of(tab)
 
       sig { params(tab: Tabs::Tab).returns(T::Array[Integer]) }
       def jumps(tab) = Finishing::Jumps.new(tab).places.map { |place| tab.steps.fetch(place).tick }

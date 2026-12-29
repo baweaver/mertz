@@ -256,7 +256,7 @@ module Mertz
 
       written = as_written
       @found.natural = Grading::Natural.of(written)
-      return moved_to_fit(written) if stays?(written)
+      return whole(moved_to_fit(written)) if stays?(written)
 
       refuse_capo
       @arranged = true
@@ -480,6 +480,10 @@ module Mertz
       @found.refitted = best
       tab
     end
+
+    # With every note in the octave that it was written in, as far as hands get there.
+    sig { params(tab: Tabs::Tab).returns(Tabs::Tab) }
+    def whole(tab) = Arranging::AsWritten.new(song, title: @source.heading, capo: @capo).call(tab)
 
     # Whether it is tried in its own key. Before looking for a tune it is, though any key would do, because
     # guitar music suits the key it is in.

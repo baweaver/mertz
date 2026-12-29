@@ -105,7 +105,16 @@ module Mertz
 
         # The fullest that the hands can do.
         sig { returns(Tabs::Tab) }
-        def fullest = whole? ? @full : main_of(easier)
+        def fullest = whole? ? unhurried : main_of(easier)
+
+        # The full version, without the grips that there is no time for.
+        sig { returns(Tabs::Tab) }
+        def unhurried
+          @unhurried ||= T.let(
+            Simplifier.new(@full, ceiling: T.must(CEILINGS.first), notebook: @notebook).implied,
+            T.nilable(Tabs::Tab)
+          )
+        end
 
         # Whether that is the full version itself.
         sig { returns(T::Boolean) }

@@ -72,6 +72,10 @@ module Mertz
           strain(lower) < strain(best) ? lower : best
         end
 
+        # The whole tab but for the grips that there is no time for at its speed.
+        sig { returns(Tabs::Tab) }
+        def implied = @shedding.dense? ? fingered(@shedding.sparse) : @tab
+
         # Whether the whole and every passage are easy enough.
         sig { params(tab: Tabs::Tab).returns(T::Boolean) }
         def under?(tab) = @allowance.under?(tab)
@@ -247,8 +251,10 @@ module Mertz
 
         # Fingers what is left.
         sig { params(down: Integer).returns(Tabs::Tab) }
-        def solve(down:)
-          kept = @shedding.call(down:)
+        def solve(down:) = fingered(@shedding.call(down:))
+
+        sig { params(kept: T::Array[Shedding::Part]).returns(Tabs::Tab) }
+        def fingered(kept)
           spans = kept.map { |note| [note.start, note.stop, note.pitch] }
           spans = spans.uniq { |start, _, pitch| [start, pitch] }.sort
           lead = kept.select { |note| note.role == :tune }.to_h { |note| [note.start, note.pitch] }

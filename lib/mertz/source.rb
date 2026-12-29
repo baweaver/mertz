@@ -39,6 +39,9 @@ module Mertz
     # The tempo that was found in a recording, which is a guess.
     const :guessed_bpm, T.nilable(Float)
 
+    # The music that this is a part of. A part may be as hard as it is in the whole.
+    const :whole, T.nilable(Songs::Midi::Song)
+
     # Quarter notes before the first full measure.
     sig { returns(Float) }
     def pickup = song.pickup.fdiv(BEAT)
@@ -50,7 +53,7 @@ module Mertz
       first, last = inside.first, inside.last
       raise Error, "There are no measures #{numbers.begin}-#{numbers.end}" unless first && last
 
-      changed(song.excerpt(from: first.start, to: last.stop))
+      changed(song.excerpt(from: first.start, to: last.stop), whole: whole || song)
     end
 
     # At one tempo throughout, in quarter notes a minute.
@@ -241,7 +244,7 @@ module Mertz
 
     private
 
-    sig { params(song: Songs::Midi::Song).returns(Source) }
-    def changed(song) = Source.new(title:, song:, heard:, tune:, reading:, guessed_bpm:)
+    sig { params(song: Songs::Midi::Song, whole: T.nilable(Songs::Midi::Song)).returns(Source) }
+    def changed(song, whole: self.whole()) = Source.new(title:, song:, heard:, tune:, reading:, guessed_bpm:, whole:)
   end
 end

@@ -13,6 +13,12 @@ module Mertz
       # For music whose tune a plan would lose.
       FOUND_TUNE = "Arranged for guitar, around the tune that it found. To change how, try --tune top, --transpose or --tuning."
 
+      # For an arrangement that has less in it than would fit on the strings.
+      FULL_HINT = "For the full version, however hard it is, add --difficulty full."
+
+      # For a plan that was written before there was a playable version.
+      PLAYABLE_HINT = "For what hands can play, add --difficulty playable."
+
       # What a file name shouldn't have in it.
       AWKWARD = T.let(%r{[/\\:*?"<>|\x00-\x1f]+}, Regexp)
 
@@ -133,7 +139,7 @@ module Mertz
         title = File.basename(name)
         $stderr.puts(
           if kind != :recording
-            "Making a tab of #{title}. A long piece takes a minute."
+            "Making a tab of #{title}. A long piece takes a minute, and a hard one a few."
           elsif @options.piano
             "Listening to #{title}. That takes a few times as long as the music."
           else
@@ -177,7 +183,10 @@ module Mertz
         data = named.map { |suffix, tab|
           {name: suffix.delete_prefix("-"), **numbers(tab)}
         }
-        Answer.new(lines: lines + insights, data: {title: source.title, tabs: data, **listed(insights:)})
+        Answer.new(
+          lines: [*lines, *full_hint(maker), *insights],
+          data: {title: source.title, tabs: data, **listed(insights:)}
+        )
       end
 
       # A tab for each guitar, and one recording of both.
@@ -200,7 +209,7 @@ module Mertz
         named = tabs.each.with_index(1).to_h { |tab, number| ["-guitar-#{number}", tab] }
         insights = insights_for(named)
         data = {title: source.title, tabs: tabs.map(&:difficulty), **listed(insights:)}
-        Answer.new(lines: lines + insights, data:)
+        Answer.new(lines: [*lines, *full_hint(maker), *insights], data:)
       end
 
       sig { params(path: String, suffix: String).returns(String) }
@@ -241,10 +250,16 @@ module Mertz
       # Highlights are an exception to a ceiling, so there has to be one.
       sig { params(source: Source).void }
       def check_highlights(source)
-        return if @options.highlights.nil? || @options.difficulty || plan_for(source)&.difficulty
-        return if @options.levels || @options.duet
+        return if @options.highlights.nil? || @options.levels
 
-        raise Error, "--highlight does nothing without --difficulty, which says how hard the rest may be"
+        plan = plan_for(source)
+        limit = @options.difficulty || (plan ? plan.difficulty : Arranging::PLAYABLE)
+        return unless limit.nil? || limit == Arranging::FULL
+
+        raise(
+          Error,
+          "--highlight does nothing in a full version. Add --difficulty, which says how hard the rest may be."
+        )
       end
 
       sig { params(source: Source).returns(Maker) }
@@ -375,7 +390,7 @@ module Mertz
         [
           *plan_hints(source, maker:),
           ("Left out #{counted(lost, "note")} that no hand can reach." if lost.positive?),
-          ("Left out #{counted(shed, "note")} to make it easier." if shed.positive?),
+          easier_hint(shed, maker:),
           (slower_hint(maker.slower) unless maker.easy_enough),
           highlight_hint(maker.highlights),
           Grading::Spikes.of(tab).to_s_or_nil,
@@ -384,6 +399,19 @@ module Mertz
           ("As written it would be #{maker.natural}." if maker.natural && (arranged?(maker) || shed.positive?)),
           tempo_hint(source.guessed_bpm)
         ].compact
+      end
+
+      # A line if there is more to have.
+      sig { params(maker: Maker).returns(T::Array[String]) }
+      def full_hint(maker) = maker.fuller? ? [FULL_HINT] : []
+
+      # What went, and how to have it back if nobody asked for less.
+      sig { params(shed: Integer, maker: Maker).returns(T.nilable(String)) }
+      def easier_hint(shed, maker:)
+        return ("Left out #{counted(shed, "note")} to make it easier." if shed.positive?) unless maker.fuller?
+
+        what = shed.positive? ? "Left out #{counted(shed, "note")}" : "Moved notes"
+        "#{what} so that hands can play it. #{FULL_HINT}"
       end
 
       # Whether it changed the music without being asked how.
@@ -405,7 +433,8 @@ module Mertz
       sig { params(source: Source).returns(T.nilable(String)) }
       def ceiling_hint(source)
         level = plan_for(source)&.difficulty
-        return if level.nil? || @options.difficulty
+        return if @options.difficulty || level == Arranging::PLAYABLE
+        return "#{plan_path(source)} has no difficulty, so this is the full version. #{PLAYABLE_HINT}" if level.nil?
 
         "#{plan_path(source)} asks for difficulty #{level}. For another, add --difficulty or change it there."
       end

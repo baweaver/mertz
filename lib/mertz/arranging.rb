@@ -11,6 +11,13 @@ module Mertz
   #   Simplifying  easier versions of a tab
   #   Finishing    tremolo, harmonics and steady fingerings
   module Arranging
+    # How hard a tab may be: a number from 1 to 10, or one of the two words.
+    Difficulty = T.type_alias { T.any(Integer, Symbol) }
+
+    # As much of the music as hands can play, and no limit at all.
+    PLAYABLE = :playable
+    FULL = :full
+    DIFFICULTY_WORDS = T.let([PLAYABLE, FULL].freeze, T::Array[Symbol])
   end
 end
 

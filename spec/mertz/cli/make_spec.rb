@@ -29,7 +29,7 @@ module Mertz
         %w[--bpm 77] => /tempo="77"/,
         %w[--pickup 1] => /<measure [^>]*number="0"/,
         %w[--key E] => %r{<fifths>4</fifths>},
-        %w[--difficulty 1] => /Left out to make it easier/
+        %w[--difficulty full] => /\|12-13-14-12-\|/
       }.each do |options, shown|
         it "does what #{options.join(" ")} asks for, whether there is a plan or not" do
           with_option(piano) do |plain, _|
@@ -101,8 +101,36 @@ module Mertz
 
       it "turns down a highlight without anything to be an exception to" do
         with_option(piano) do |_, _|
-          expect(make_tab("--highlight", "1").last).to include("--highlight does nothing without --difficulty")
+          full = make_tab("--highlight", "1", "--difficulty", "full")
+          expect(full.last).to include("--highlight does nothing in a full version. Add --difficulty")
           expect(make_tab("--difficulty", "1", "--highlight", "9").last).to include("There are no measures 9")
+        end
+      end
+    end
+
+    # Chords that the hand has to jump between, eight times in a measure.
+    describe "with more in it than hands can play" do
+      let(:busy) {
+        chords = [[41, 53, 57, 60, 65, 77], [46, 58, 62, 65, 70, 74], [40, 55, 60, 64, 67, 72]]
+        notes = Array.new(64) { |at| chords[at % 3].map { |pitch| [at * 24, at * 24 + 24, pitch] } }
+        midi_file(notes.flat_map { |chord| chord.last(3) }, notes.flat_map { |chord| chord.first(3) })
+      }
+
+      it "says how much it left out, and how to get it back" do
+        with_option(busy, "--transpose", "0") do |playable, said|
+          expect(said).to match(/Left out \d+ notes so that hands can play it\. .* add --difficulty full\./)
+          make_tab
+          expect(tab).to eq(playable)
+          expect(make_tab("--difficulty", "full")[1]).not_to include("Left out", "--difficulty full")
+          expect(tab).not_to eq(playable)
+        end
+      end
+
+      it "makes the full version of a plan that sets no limit, and says so" do
+        with_option(busy, "--transpose", "0", "--difficulty", "full") do |full, _|
+          expect(make_tab[1]).to include("a-plan.yml has no difficulty, so this is the full version.")
+          expect(tab).to eq(full)
+          expect(make_tab("--difficulty", "playable")[1]).to include("so that hands can play it")
         end
       end
     end

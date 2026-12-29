@@ -33,7 +33,8 @@ module Mertz
           # transpose  semitones that everything moves by
           # pickup     quarter notes before the first full measure
           # right      the tracks of the right hand, counted from 0, and left those of the other
-          # difficulty the hardest it may be, from 1 to 10. Leave it out for no limit.
+          # difficulty the hardest it may be, from 1 to 10, or playable for as much as hands can
+          #            play. Leave it out for no limit.
           # highlights measures that may be harder, such as 45-52, because they matter most
           # sections   each lasts until the next one starts. from is measure.beat, so 12.1.5
           #            is measure 12, beat 1 and a half.
@@ -51,7 +52,7 @@ module Mertz
           params(
             song: Songs::Midi::Song,
             title: String,
-            difficulty: T.nilable(Integer),
+            difficulty: T.nilable(Difficulty),
             tuning: T.nilable(String),
             transpose: T.nilable(Integer)
           )
@@ -79,7 +80,7 @@ module Mertz
             "title" => @title,
             "tuning" => @tuning,
             "transpose" => @transpose,
-            "difficulty" => @difficulty,
+            "difficulty" => @difficulty.is_a?(Symbol) ? @difficulty.to_s : @difficulty,
             "pickup" => @song.pickup.fdiv(BEAT),
             "right" => @right,
             "left" => @left,

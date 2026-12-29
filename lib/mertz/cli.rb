@@ -78,7 +78,7 @@ module Mertz
       prop :capo, Integer, default: 0
       prop :pickup, T.nilable(Float)
       prop :bpm, T.nilable(Float)
-      prop :difficulty, T.nilable(Integer)
+      prop :difficulty, T.nilable(Arranging::Difficulty)
       prop :highlights, T.nilable(T::Array[T::Range[Integer]])
       prop :tune, T.nilable(Symbol)
       prop :tremolo, T.nilable(String)

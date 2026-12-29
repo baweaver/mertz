@@ -18,6 +18,7 @@ module Mertz
       %w[--pickup -2] => "--pickup can't be less than 0",
       %w[--transpose 99] => "--transpose goes from -36 to 36",
       %w[--difficulty 11] => "--difficulty goes from 1 to 10",
+      %w[--difficulty easy] => "--difficulty can be a number from 1 to 10, playable or full",
       %w[--limit -1] => "--limit can't be less than 1",
       %w[--voices 0] => "--voices goes from 1 to 6",
       %w[--stretch 0] => "--stretch goes from 0.5 to 2.0",
@@ -27,6 +28,10 @@ module Mertz
       it "turns down #{words.join(" ")}" do
         expect { read(*words) }.to raise_error(Error, problem)
       end
+    end
+
+    it "takes a number or a word for how hard it may be" do
+      expect(%w[4 playable full].map { |level| read("--difficulty", level).difficulty }).to eq([4, :playable, :full])
     end
 
     it "keeps what was given, and which options those were" do

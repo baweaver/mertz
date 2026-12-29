@@ -11,6 +11,7 @@ module Mertz
   #   Clock      ticks as seconds
   #   Dynamics   how loud it is
   #   Character  whether it is bright, mellow, somber or stormy
+  #   Player     who plays a track, by what the file says
   #   FromScore  a score as a song
   module Songs
   end
@@ -20,6 +21,7 @@ require_relative "songs/tempos"
 require_relative "songs/clock"
 require_relative "songs/measure"
 require_relative "songs/dynamics"
+require_relative "songs/player"
 require_relative "songs/midi"
 require_relative "songs/grids"
 require_relative "songs/character"

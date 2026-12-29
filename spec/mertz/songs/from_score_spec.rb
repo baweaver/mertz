@@ -31,6 +31,25 @@ module Mertz
       end
     end
 
+    RSpec.describe "who plays in a score" do
+      it "says it for each staff, by the name, the sound and the words" do
+        note = "<note><pitch><step>C</step><octave>4</octave></pitch><duration>4</duration><staff>%s</staff>%s</note>"
+        words = "<lyric><text>La</text></lyric>"
+        parts = {"P1" => format(note, 1, words), "P2" => format(note, 1, "") + format(note, 2, "")}
+        about = "<score-part id='P1'><part-name>Oboe</part-name><midi-instrument id='x'><midi-program>69</midi-program>" \
+          "</midi-instrument></score-part><score-part id='P2'><part-name>Piano</part-name></score-part>"
+        measures = parts.map { |id, notes|
+          "<part id='#{id}'><measure number='1'><attributes><divisions>1</divisions></attributes>#{notes}</measure></part>"
+        }
+        song = FromScore.from(
+          score_from("<score-partwise><part-list>#{about}</part-list>#{measures.join}</score-partwise>")
+        )
+        expect(song.players.map { |player| [player.name, player.sound, player.words] }).to(
+          eq([["Oboe", 68, true], ["Piano", nil, false], ["Piano", nil, false]])
+        )
+      end
+    end
+
     RSpec.describe "a score with its repeats written out" do
       def open_text(text)
         in_folder do |folder|

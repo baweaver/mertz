@@ -64,6 +64,8 @@ module Mertz
           @most = most
           @hardest = hardest
           @notebook = T.let(Notebook.new(full), Notebook)
+          # What was simplified already, by how. The search for the main version comes back to the same ones.
+          @versions = T.let({}, T::Hash[T::Array[T.untyped], Tabs::Tab])
           @highlights = T.let(
             highlights || [Climax.new(full).measures].compact,
             T::Array[T::Range[Integer]]
@@ -86,9 +88,7 @@ module Mertz
         def main
           @main ||= T.let(
             begin
-              found = main?(@full) && !high? && !hurried? ? @full : main_of(
-                [*(@full unless high? || hurried?), *easier]
-              )
+              found = high? || hurried? ? main_of(easier) : main_of([[@full], easier].lazy.flat_map(&:itself))
               grade = WithinGrade.new(@full, most: @most, hardest: @hardest) { |ceiling, on_beats, least|
                 simplified(ceiling, highlights: @highlights, on_beats:, least:, beginner: false)
               }
@@ -131,20 +131,22 @@ module Mertz
           )
           .high?
 
-        # From the hardest. Being playable matters more than a fuller high point.
-        sig { returns(T::Array[Tabs::Tab]) }
+        # From the hardest, each made when somebody asks for it. Being playable matters more than a fuller high point.
+        sig { returns(T::Enumerator::Lazy[Tabs::Tab]) }
         def easier
           @easier ||= T.let(
             simpler(@highlights).then { |tabs|
-              tabs.none? { |tab| main?(tab) } && @highlights.any? ? simpler([]) : tabs
+              @highlights.any? && tabs.none? { |tab| main?(tab) } ? simpler([]) : tabs
             },
-            T.nilable(T::Array[Tabs::Tab])
+            T.nilable(T::Enumerator::Lazy[Tabs::Tab])
           )
         end
 
-        sig { params(highlights: T::Array[T::Range[Integer]]).returns(T::Array[Tabs::Tab]) }
+        sig { params(highlights: T::Array[T::Range[Integer]]).returns(T::Enumerator::Lazy[Tabs::Tab]) }
         def simpler(highlights)
-          [first_under(highlights), *CEILINGS.map { |ceiling| simplified(ceiling, highlights:) }].compact
+          [nil, *CEILINGS].lazy.filter_map { |ceiling|
+            ceiling ? simplified(ceiling, highlights:) : first_under(highlights)
+          }
         end
 
         # What a hard piece may have more than CEILINGS allow. The high point isn't held to a ceiling, and
@@ -153,9 +155,8 @@ module Mertz
         def first_under(highlights)
           top = @most - Allowance::HALF_LEVEL
           steps = ((top - T.must(CEILINGS[1])) / FINE).ceil
-          tabs = T.let({}, T::Hash[Integer, Tabs::Tab])
-          found = (0...steps).bsearch { |step| main?(tabs[step] ||= simplified(top - FINE * step, highlights:)) }
-          tabs[found] if found
+          found = (0...steps).bsearch { |step| main?(simplified(top - FINE * step, highlights:)) }
+          simplified(top - FINE * found, highlights:) if found
         end
 
         # A version for a beginner may bring a phrase down whose octave was chosen.
@@ -171,17 +172,19 @@ module Mertz
         }
         def simplified(ceiling, highlights:, on_beats: false, least: 0, beginner: ceiling.to_f < Allowance::FREE)
           keep_height = @keep_height || (@placed && !beginner)
-          Simplifier.new(@full, ceiling:, highlights:, keep_height:, on_beats:, least:, notebook: @notebook).call
+          how = {ceiling: ceiling.to_f, highlights:, keep_height:, on_beats:, least:}
+          @versions[how.values] ||= Simplifier.new(@full, **how, notebook: @notebook).call
         end
 
         # The fullest that is easy enough, or else the easiest that keeps the tune, or the one that
         # keeps the most of it.
-        sig { params(tabs: T::Array[Tabs::Tab]).returns(Tabs::Tab) }
+        sig { params(tabs: T::Enumerator::Lazy[Tabs::Tab]).returns(Tabs::Tab) }
         def main_of(tabs)
-          whole = tabs.select { |tab| kept(tab) >= TUNE_KEPT }
-          whole.find { |tab| main?(tab) } ||
-            whole.min_by { |tab| strain(tab) } ||
-            T.must(tabs.max_by { |tab| kept(tab) })
+          found = tabs.find { |tab| main?(tab) }
+          return found if found
+
+          whole = tabs.select { |tab| kept(tab) >= TUNE_KEPT }.to_a
+          whole.min_by { |tab| strain(tab) } || T.must(tabs.max_by { |tab| kept(tab) })
         end
 
         sig { params(tab: Tabs::Tab).returns(T::Boolean) }

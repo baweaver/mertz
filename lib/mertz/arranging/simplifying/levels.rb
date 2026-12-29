@@ -90,24 +90,39 @@ module Mertz
         # The fullest that is easy enough, or as near as it gets, and within the grade if the piece can bear it.
         #
         # Slurs keep notes, and a few more notes can be what puts a version over the grade. The next one that is under it
-        # may have lost its whole figure. So where much is gone, it also tries without them, and takes the fuller one.
+        # may have lost its whole figure. So where much is gone, or it is still too hard, it also tries without them, and
+        # takes the fuller one of those that aren't too hard.
         sig { returns(Tabs::Tab) }
         def main
           @main ||= T.let(
-            [fullest, *(without_slurs if thin?(fullest))].max_by { |tab| tab.spans.size },
+            [fullest, *(without_slurs if doubtful?(fullest))].max_by { |tab| [fits?(tab) ? 1 : 0, tab.spans.size] },
             T.nilable(Tabs::Tab)
           )
         end
 
         private
 
-        # Whether a version has lost much of what the hands could do with slurs.
+        # Whether a version is too hard, or has lost much of what the hands could do, in music with something to slur.
         sig { params(tab: Tabs::Tab).returns(T::Boolean) }
-        def thin?(tab)
+        def doubtful?(tab)
           return false unless @slurs
 
           top = simplified(@most - Allowance::HALF_LEVEL, highlights: @highlights)
-          top.markings.slurs.any? && tab.spans.size < NOTES_KEPT * top.spans.size
+          top.markings.slurs.any? && (!fits?(tab) || tab.spans.size < NOTES_KEPT * top.spans.size)
+        end
+
+        # Whether the hands can do it, and it is within the grade.
+        sig { params(tab: Tabs::Tab).returns(T::Boolean) }
+        def fits?(tab) = strain(tab) <= @most && within_grade.within?(tab)
+
+        sig { returns(WithinGrade) }
+        def within_grade
+          @within_grade ||= T.let(
+            WithinGrade.new(@full, most: @most, hardest: @hardest) { |ceiling, on_beats, least|
+              simplified(ceiling, highlights: @highlights, on_beats:, least:, beginner: false)
+            },
+            T.nilable(WithinGrade)
+          )
         end
 
         sig { returns(Tabs::Tab) }
@@ -122,10 +137,7 @@ module Mertz
           @fullest ||= T.let(
             begin
               found = high? || hurried? ? main_of(easier) : main_of([[@full], easier].lazy.flat_map(&:itself))
-              grade = WithinGrade.new(@full, most: @most, hardest: @hardest) { |ceiling, on_beats, least|
-                simplified(ceiling, highlights: @highlights, on_beats:, least:, beginner: false)
-              }
-              rested(grade.within?(found) ? found : grade.call || found)
+              rested(within_grade.within?(found) ? found : within_grade.call || found)
             end,
             T.nilable(Tabs::Tab)
           )

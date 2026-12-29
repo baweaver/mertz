@@ -125,6 +125,10 @@ module Mertz
         slurs == markings.slurs ? self : but(result:, markings: markings.but(slurs:))
       end
 
+      # The same tab with every note plucked.
+      sig { returns(Tab) }
+      def plucked = markings.slurs.empty? ? self : but(result:, markings: markings.but(slurs: Set.new))
+
       # The same tab of music that somebody moved by so many semitones before it was fingered.
       sig { params(by: Integer).returns(Tab) }
       def transposed(by:)

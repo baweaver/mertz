@@ -38,7 +38,8 @@ module Mertz
         # how hard the main version may be, and keep_height leaves the tune in its octave. With placed somebody
         # chose the octave of each phrase with a view to all of them, and only a beginner's version changes that.
         # In 83 instrumental pieces the phrases that came down one by one made 1 in 5 of the changes of octave.
-        # hardest is the ABRSM grade that the main version stays below, if the piece can bear it.
+        # hardest is the ABRSM grade that the main version stays below, if the piece can bear it. slurs is whether quick
+        # steps may be slurred.
         sig {
           params(
             full: Tabs::Tab,
@@ -46,7 +47,8 @@ module Mertz
             most: Float,
             hardest: Float,
             keep_height: T::Boolean,
-            placed: T::Boolean
+            placed: T::Boolean,
+            slurs: T::Boolean
           )
             .void
         }
@@ -56,14 +58,16 @@ module Mertz
           most: MAIN,
           hardest: WithinGrade::HARDEST,
           keep_height: false,
-          placed: false
+          placed: false,
+          slurs: true
         )
-          @full = full
+          @full = T.let(slurs ? full : full.plucked, Tabs::Tab)
+          @slurs = slurs
           @keep_height = keep_height
           @placed = placed
           @most = most
           @hardest = hardest
-          @notebook = T.let(Notebook.new(full), Notebook)
+          @notebook = T.let(Notebook.new(@full, slurs:), Notebook)
           # What was simplified already, by how. The search for the main version comes back to the same ones.
           @versions = T.let({}, T::Hash[T::Array[T.untyped], Tabs::Tab])
           @highlights = T.let(
@@ -84,9 +88,38 @@ module Mertz
         end
 
         # The fullest that is easy enough, or as near as it gets, and within the grade if the piece can bear it.
+        #
+        # Slurs keep notes, and a few more notes can be what puts a version over the grade. The next one that is under it
+        # may have lost its whole figure. So where much is gone, it also tries without them, and takes the fuller one.
         sig { returns(Tabs::Tab) }
         def main
           @main ||= T.let(
+            [fullest, *(without_slurs if thin?(fullest))].max_by { |tab| tab.spans.size },
+            T.nilable(Tabs::Tab)
+          )
+        end
+
+        private
+
+        # Whether a version has lost much of what the hands could do with slurs.
+        sig { params(tab: Tabs::Tab).returns(T::Boolean) }
+        def thin?(tab)
+          return false unless @slurs
+
+          top = simplified(@most - Allowance::HALF_LEVEL, highlights: @highlights)
+          top.markings.slurs.any? && tab.spans.size < NOTES_KEPT * top.spans.size
+        end
+
+        sig { returns(Tabs::Tab) }
+        def without_slurs
+          setting = {most: @most, hardest: @hardest, keep_height: @keep_height, placed: @placed}
+          Levels.new(@full, highlights: @highlights, slurs: false, **setting).main
+        end
+
+        # The best with slurs, or without them if they aren't wanted.
+        sig { returns(Tabs::Tab) }
+        def fullest
+          @fullest ||= T.let(
             begin
               found = high? || hurried? ? main_of(easier) : main_of([[@full], easier].lazy.flat_map(&:itself))
               grade = WithinGrade.new(@full, most: @most, hardest: @hardest) { |ceiling, on_beats, least|
@@ -97,8 +130,6 @@ module Mertz
             T.nilable(Tabs::Tab)
           )
         end
-
-        private
 
         # A version whose left hand never has to take too many new grips in a row. If it can't be had from this one, one
         # that has less in it is better. The versions of Simplifier are like that already, so this is about the full one.

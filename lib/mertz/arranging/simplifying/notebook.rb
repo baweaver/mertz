@@ -9,9 +9,11 @@ module Mertz
       class Notebook
         extend T::Sig
 
-        sig { params(tab: Tabs::Tab).void }
-        def initialize(tab)
+        # slurs is whether a quick step may be slurred, in music with a tune that is known.
+        sig { params(tab: Tabs::Tab, slurs: T::Boolean).void }
+        def initialize(tab, slurs: true)
           @tab = tab
+          @slurs = T.let(slurs && tab.markings.lead.any?, T::Boolean)
           @fingered = T.let({}, T::Hash[T::Array[T.untyped], Tabs::Tab])
           @strains = T.let({}, T::Hash[T::Array[T.untyped], Float])
         end
@@ -36,7 +38,7 @@ module Mertz
               markings: marked(lead),
               shed:
             )
-            .slurred
+            .then { |tab| @slurs || @tab.markings.lead.empty? ? tab.slurred : tab }
         end
 
         # How hard some moments in a row are. The same grips at the same times are as hard in any version.
@@ -60,7 +62,7 @@ module Mertz
             @tab.song(spans),
             title: @tab.title,
             capo: @tab.result.capo,
-            hand: @tab.markings.lead.empty? ? Guitar::Hand.yardstick : Guitar::Hand.slurring,
+            hand: @slurs ? Guitar::Hand.slurring : Guitar::Hand.yardstick,
             octaves: false
           )
         end

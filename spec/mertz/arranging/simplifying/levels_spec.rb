@@ -78,6 +78,35 @@ module Mertz
           expect(main.markings.lead).to eq(lead)
         end
 
+        describe "with a run that is too quick to pluck" do
+          # Three notes of a scale on each beat, up and down.
+          let(:full) {
+            run = [72, 74, 76, 77, 79, 81, 83, 84]
+            notes = Array.new(64) { |at| [at * 12, (at + 1) * 12, (run + run.reverse)[at % 16]] }
+            song = blank_song.with(tracks: [notes], tempos: [[0.0, 130.0]])
+            lead = notes.to_h { |start, _, pitch| [start, pitch] }
+            Converter
+              .new(song, title: "x", octaves: false)
+              .tab(tuning: "standard", markings: Tabs::Markings.new(lead:))
+          }
+
+          it "slurs it, and plucks fewer notes without slurs" do
+            main, plain = [true, false].map { |slurs| Levels.new(full, most: 9.0, placed: true, slurs:).main }
+            expect(main.markings.slurs).not_to(be_empty)
+            expect(plain.markings.slurs).to(be_empty)
+            expect(main.spans.size).to(be > plain.spans.size)
+            expect([main, plain].flat_map { |tab| Guitar::Haste.of(tab) }).to(be_empty)
+          end
+
+          it "does without them where that keeps more" do
+            levels = Levels.new(full, most: 9.0, placed: true)
+            allow(levels).to(receive(:fullest).and_return(full.excerpt(1..2)))
+            expect(levels.main.spans.size).to(
+              eq(Levels.new(full, most: 9.0, placed: true, slurs: false).main.spans.size)
+            )
+          end
+        end
+
         it "gives one version of what is easy already" do
           easy = tab_of([[0, 48, 45], [48, 96, 60], [96, 144, 57]])
           expect(Levels.new(easy).call.keys).to eq([:main])

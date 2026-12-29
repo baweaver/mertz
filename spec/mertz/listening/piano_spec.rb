@@ -103,7 +103,11 @@ module Mertz
             time = at.fdiv(described_class::RATE)
             0.15 * (tone.call(time, 1.0, 60) + tone.call(time, 6.5, 67))
           }
-          notes = described_class.new.call(samples)
+          piano = described_class.new
+          tried = piano.try(samples, time: piano.times(samples)[1])
+          expect(tried.map(&:pitch)).to(include(60, 67))
+          notes = piano.call(samples)
+          expect(notes.map(&:start)).to(eq(described_class.new.call(samples).map(&:start)))
           expect(notes.map(&:pitch)).to(include(60, 67))
           second = notes.select { |note| note.pitch == 67 }
           expect(second.size).to(eq(1))

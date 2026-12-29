@@ -117,6 +117,10 @@ module Mertz
       sig { returns(T::Array[[Rational, String]]) }
       attr_reader :dynamics
 
+      # When each hairpin starts and stops, in quarter notes, and crescendo or diminuendo.
+      sig { returns(T::Array[[Rational, Rational, String]]) }
+      attr_reader :hairpins
+
       # What is printed over the music, and when, in quarter notes.
       sig { returns(T::Array[[Rational, String]]) }
       attr_reader :words
@@ -130,9 +134,9 @@ module Mertz
       attr_reader :written_shift
 
       # Reads MusicXML (.musicxml, .xml or .mxl). guitar: true lowers a plain treble
-      # clef by an octave, since guitar music is written an octave above where it sounds.
+      # clef by an octave, since guitar music is written an octave above where it sounds. nil lowers what looks like it.
       # The measures come as they are printed. For the order in which they are played, see route and played.
-      sig { params(path: String, guitar: T::Boolean, reader: Reader).void }
+      sig { params(path: String, guitar: T.nilable(T::Boolean), reader: Reader).void }
       def initialize(path, guitar: false, reader: Reader.new(path, guitar:))
         @path = path
         @reader = reader
@@ -141,12 +145,17 @@ module Mertz
         @bars = T.let(reader.bars, T::Array[Bar])
         @tempos = T.let(reader.tempos, T::Array[[Rational, Float]])
         @dynamics = T.let(reader.dynamics, T::Array[[Rational, String]])
+        @hairpins = T.let(reader.hairpins, T::Array[[Rational, Rational, String]])
         @words = T.let(reader.words, T::Array[[Rational, String]])
         @singer = T.let(reader.singer, T.nilable(String))
         @verse = T.let(reader.verse, T::Array[[Rational, String]])
         @written_shift = T.let(reader.written_shift, Integer)
         @by_bar = T.let(notes_by_bar, T::Array[T::Array[Note]])
       end
+
+      # Whether it looks like guitar music that sounds an octave lower than it says.
+      sig { returns(T::Boolean) }
+      def guitar_page? = @reader.guitar_page?
 
       # How its repeats, endings and jumps are played, if it has any.
       sig { returns(T.nilable(Route)) }
@@ -194,6 +203,10 @@ module Mertz
       # What the voice that has the words sings, one note at a time.
       sig { returns(T::Array[Note]) }
       def sung = notes.select { |note| note.part == @singer }.sort_by(&:onset).uniq(&:onset)
+
+      # Every part that has words.
+      sig { returns(T::Set[String]) }
+      def singers = @reader.singers
 
       # Where the words pause: when the syllable after a comma, a full stop and the like is sung.
       sig { returns(T::Array[Rational]) }

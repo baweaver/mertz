@@ -8,19 +8,17 @@ module Mertz
     # The recognizer hears any instrument, and what it is sure of is nearly always there. The model for pianos misses
     # less and hears lower, if the instrument is one that it can follow. So it hears a few seconds first. If the notes
     # that the recognizer is sure of are in what it hears, it gets the rest too, and has to pass once more with that. A
-    # harpsichord fooled it for eight seconds. That it isn't a piano doesn't matter: it hears a guitar as well as that.
+    # harpsichord fooled it for a few seconds. That it isn't a piano doesn't matter: it hears a guitar as well as that.
     class Listener
       extend T::Sig
 
-      # Seconds that are tried first.
-      TRIED = 8.0
+      # The model listens to so many seconds at a time. Close to their ends it hasn't heard a note begin or go on.
+      STRETCH = T.let(Piano::STRETCH.to_f, Float)
+      EDGE = 0.5
 
       # The share of the sure notes that have to be there, and how close to them, in seconds.
       SHARED = 0.85
       CLOSE = 0.06
-
-      # Seconds before the first of them, so that it is heard from its start.
-      LEAD = 0.1
 
       # Fewer notes than this prove nothing.
       FEWEST = 8
@@ -38,51 +36,54 @@ module Mertz
       # source is what Recording.load takes.
       sig { params(source: String, bpm: T.nilable(Float)).returns(Transcription) }
       def call(source, bpm: nil)
-        return Transcription.of(source, bpm:, recognizer: @recognizer) unless @piano
+        piano = @piano or return Transcription.of(source, bpm:, recognizer: @recognizer)
 
         recording = Recording.load(source, rate: Piano::RATE)
         frames = @recognizer.frames(recording.halved)
-        Transcription.new(frames, title: recording.title, bpm:, surer: surer(recording, sure: NoteFinder.find(frames)))
+        Transcription.new(
+          frames,
+          title: recording.title,
+          bpm:,
+          surer: surer(piano, recording.samples, sure: NoteFinder.find(frames))
+        )
       end
 
       private
 
-      # What the model for pianos hears, or nil if it doesn't hear enough of what is sure.
-      sig { params(recording: Recording, sure: T::Array[HeardNote]).returns(T.nilable(T::Array[HeardNote])) }
-      def surer(recording, sure:)
-        from = busiest(sure)
-        some = sure.select { |note| note.start.between?(from, from + TRIED) }
-        return if some.size < FEWEST
+      # What the model for pianos hears, or nil if it doesn't hear enough of what is sure. What it tried isn't heard again.
+      sig {
+        params(piano: Piano, samples: T::Array[Float], sure: T::Array[HeardNote]).returns(
+          T.nilable(T::Array[HeardNote])
+        )
+      }
+      def surer(piano, samples, sure:)
+        time = piano.times(samples).max_by { |start| within(sure, start).size } || 0.0
+        some = within(sure, time)
+        return if some.size < FEWEST || !shared?(heard(piano.try(samples, time:)), sure: some)
 
-        samples = recording.samples
-        tried = heard(samples[(from * Piano::RATE).round, (TRIED * Piano::RATE).round] || [])
-        return unless shared?(tried, sure: some, from:)
-
-        all = heard(samples)
+        all = heard(piano.call(samples))
         all if shared?(all, sure:)
       end
 
-      # Whether enough of what is sure is among the others. from is where those begin, in seconds.
-      sig { params(others: T::Array[HeardNote], sure: T::Array[HeardNote], from: Float).returns(T::Boolean) }
-      def shared?(others, sure:, from: 0.0)
+      # The notes that the model can hear when it starts to listen at a time.
+      sig { params(sure: T::Array[HeardNote], time: Float).returns(T::Array[HeardNote]) }
+      def within(sure, time)
+        sure.select { |note| note.start.between?(time + EDGE, time + STRETCH - EDGE) }
+      end
+
+      # Whether enough of what is sure is among the others.
+      sig { params(others: T::Array[HeardNote], sure: T::Array[HeardNote]).returns(T::Boolean) }
+      def shared?(others, sure:)
         near = others.group_by(&:pitch)
         found = sure.count { |note|
-          near.fetch(note.pitch, []).any? { |other| (other.start + from - note.start).abs <= CLOSE }
+          near.fetch(note.pitch, []).any? { |other| (other.start - note.start).abs <= CLOSE }
         }
         found >= SHARED * sure.size
       end
 
-      # Where the seconds with the most notes begin.
-      sig { params(sure: T::Array[HeardNote]).returns(Float) }
-      def busiest(sure)
-        starts = sure.map(&:start)
-        first = starts.max_by { |from| starts.count { |start| start.between?(from, from + TRIED - LEAD) } } || 0.0
-        [first - LEAD, 0.0].max
-      end
-
-      sig { params(samples: T::Array[Float]).returns(T::Array[HeardNote]) }
-      def heard(samples)
-        T.must(@piano).call(samples).map do |note|
+      sig { params(notes: T::Array[Piano::Note]).returns(T::Array[HeardNote]) }
+      def heard(notes)
+        notes.map do |note|
           strength = note.velocity / LOUDEST
           HeardNote.new(pitch: note.pitch, start: note.start, stop: note.stop, attack: strength, loudness: strength)
         end

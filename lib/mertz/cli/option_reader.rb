@@ -9,7 +9,7 @@ module Mertz
     class Switches
       extend T::Sig
 
-      NAME = T.let(/\A--((?:no-)?[a-z]+)/, Regexp)
+      NAME = T.let(/\A--(?:\[no-\])?([a-z]+)/, Regexp)
 
       sig { params(parser: OptionParser, given: T::Set[String]).void }
       def initialize(parser, given:)
@@ -49,6 +49,9 @@ module Mertz
       )
       MOST_BEATS = 32
 
+      # Letters for the name of an option in the help.
+      WIDTH = 26
+
       METER = T.let(%r{\A(\d+)/(2|4|8|16)\z}, Regexp)
 
       sig { params(options: Options).void }
@@ -61,161 +64,95 @@ module Mertz
         OptionParser.new do |parser|
           parser.program_name = "mertz"
           parser.version = VERSION
-          parser.banner = "#{USAGE}\n#{MORE}\nOptions:"
           add_options(Switches.new(parser, given: @options.given))
+        end
+      end
+
+      # What to print for somebody who asks for help: what most people need, or the :options or the :tools.
+      sig { params(topic: T.nilable(Symbol)).returns(String) }
+      def help(topic: nil)
+        case topic
+        when :options
+          options_help
+        when :tools
+          tools_help
+        else
+          [USAGE, section("What no file can tell:") { |on| wishes(on) }, MORE].join(
+            "\n"
+          )
         end
       end
 
       private
 
+      sig { returns(String) }
+      def options_help
+        [
+          section("Overrule what Mertz finds:") { |on| finding_options(on) },
+          section("Recordings with more in them than one guitar at one speed:") { |on| recording_options(on) },
+          section("How to play it:") { |on|
+            playing_options(on)
+            plan_options(on)
+          },
+          section("More to know:") { |on| telling_options(on) }
+        ].join("\n")
+      end
+
+      sig { returns(String) }
+      def tools_help
+        options = section("Options:") { |on|
+          chord_options(on)
+          harmony_options(on)
+          tool_options(on)
+        }
+        [TOOLS, options].join("\n")
+      end
+
+      # The options that a block adds, under a title.
+      sig { params(title: String, blk: T.proc.params(on: Switches).void).returns(String) }
+      def section(title, &blk)
+        parser = OptionParser.new(nil, WIDTH, "  ")
+        blk.call(Switches.new(parser, given: Set.new))
+        [title, *parser.summarize.map(&:chomp), ""].join("\n")
+      end
+
+      # Every option there is.
       sig { params(on: Switches).void }
       def add_options(on)
-        score_options(on)
+        wishes(on)
+        recording_options(on)
+        finding_options(on)
+        plan_options(on)
+        playing_options(on)
+        telling_options(on)
         chord_options(on)
         harmony_options(on)
-        tab_options(on)
-        arranging_options(on)
-        sound_options(on)
-        version_options(on)
+        tool_options(on)
+      end
+
+      # What no file can tell.
+      sig { params(on: Switches).void }
+      def wishes(on)
+        output_option(on)
         difficulty_option(on)
-        listening_options(on)
-        output_options(on)
-        setup_options(on)
-      end
-
-      # What the score is, and the guitar it is for.
-      sig { params(on: Switches).void }
-      def score_options(on)
-        on.on("--key KEY", "key of the music, such as G or Em") { |key| @options.key = key }
-        on.on(
-          "--tuning NAME",
-          "standard, drop-d, drop-d-g, lute, or six pitches"
-        ) { |name| @options.tuning = name }
-        on.on(
-          "--guitar",
-          "the score is guitar notation on a plain treble clef, sounding an octave lower"
-        ) {
-          @options.guitar = true
-        }
-        on.on("--stretch FACTOR", Float, "hand size, 1.1 for a large hand") { |factor|
-          @options.stretch = within("stretch", factor)
-        }
-      end
-
-      # What a chord may be.
-      sig { params(on: Switches).void }
-      def chord_options(on)
-        on.on("--melody PITCH", "highest note of a voicing") { |pitch| @options.melody = pitch }
-        on.on("--bass PITCH", "lowest note of a voicing") { |pitch| @options.bass = pitch }
-        on.on("--voices N", Integer, "notes in a chord, or inner notes to add with fill") { |count|
-          @options.voices = within("voices", count)
-        }
-      end
-
-      # How to join chords and fill them in.
-      sig { params(on: Switches).void }
-      def harmony_options(on)
-        on.on("--strategy A,B", Array, "blend only these ways") { |names|
-          @options.strategies = names.map(&:to_sym)
-        }
-        on.on("--style NAME", "blend in one style: #{Harmonizing::Blender::STYLES.join(", ")}") { |name|
-          @options.style = name.to_sym
-        }
-        on.on("--rhythm NAME", "fill as #{Harmonizing::ChordFiller::RHYTHMS.join(", ")}") { |name|
-          @options.rhythm = rhythm_from(name)
-        }
-        on.on(
-          "--chords LIST",
-          "chords for fill, bars split by |: \"G | C D7 | G\""
-        ) { |list| @options.chords = list }
-      end
-
-      # Where the notes of a tab go.
-      sig { params(on: Switches).void }
-      def tab_options(on)
-        on.on("--transpose N", "semitones, or auto for the key that suits it best") { |shift|
-          @options.transpose = shift_from(shift)
-        }
-        on.on("--capo N", Integer, "fret of the capo, for music that is played as written") { |fret|
-          @options.capo = within("capo", fret)
-        }
-        on.on(
-          "--pickup BEATS",
-          Float,
-          "quarter notes before the first full bar"
-        ) { |beats|
-          @options.pickup = within("pickup", beats)
-        }
-      end
-
-      # What to arrange, and how.
-      sig { params(on: Switches).void }
-      def arranging_options(on)
-        on.on("--measures FROM-TO", "only these, such as 9-24") { |place|
-          @options.measures = Arranging::Piano::Plan.measures(place)
-        }
-        on
-          .on(
-            "--tune WHERE",
-            [*Arranging::Solo::Division::KINDS, :found],
-            "keep the tune whole over a ringing bass: voice (the first part), top, found (what moves like a voice), or slow " \
-              "(over quick figures)"
-          ) { |kind| @options.tune = kind }
-      end
-
-      # What the plucking hand can do with a note that lasts.
-      sig { params(on: Switches).void }
-      def sound_options(on)
-        patterns = Arranging::Finishing::Tremolo::PATTERNS
-        on
-          .on(
-            "--tremolo [PATTERN]",
-            patterns,
-            "pluck long notes of the tune over and over, as #{patterns.join(", ")}"
-          ) { |pattern| @options.tremolo = pattern || patterns.first }
-        on.on("--harmonics", "play slow, high notes as harmonics") { @options.harmonics = true }
-      end
-
-      # What is playing in it.
-      sig { params(on: Switches).void }
-      def kinds_of_recording(on)
-        on.on("--sections", "a recording of many instruments, or one that changes speed") {
-          @options.sections = true
-        }
-        on.on("--piano", "a recording of a piano and nothing else, which takes its time") {
-          @options.sections = @options.piano = true
-        }
-        on.on("--no-piano", "don't try the model for pianos, which takes longer") { @options.piano = false }
-      end
-
-      # For recordings that aren't one guitar at one speed.
-      sig { params(on: Switches).void }
-      def recording_options(on)
-        kinds_of_recording(on)
-        on
-          .on("--beside RECORDING", "another recording of the same song, to find the tune and confirm flourishes") { |
-              name
-            |
-            @options.sections = true
-            @options.beside = name
-          }
-      end
-
-      # More than one tab at once.
-      sig { params(on: Switches).void }
-      def version_options(on)
-        recording_options(on)
         on.on("--levels", "an easy version, one about as hard as the music is, and a full one") {
           @options.levels = true
         }
-        on.on("--segments", "only the longest parts that are below ABRSM Grade 6") {
-          @options.segments = true
+        on.on("--measures FROM-TO", "only these, such as 9-24") { |place|
+          @options.measures = Arranging::Piano::Plan.measures(place)
         }
+        on.on("--bpm N", Float, "beats a minute, for a recording or instead of what a file says") { |bpm|
+          @options.bpm = within("bpm", bpm)
+        }
+        on.on("--duet", "for two guitars, the tune and the accompaniment") { @options.duet = true }
         on.on("--practice", "also exercises for the hardest measures") { @options.practice = true }
-        on.on("--insights", "what you need to know to play it well") { @options.insights = true }
-        on.on("--odd", "places that sound like mistakes") { @options.odd = true }
-        on.on("--duet", "for two guitars, the tune and the accompaniment") {
-          @options.duet = true
+      end
+
+      sig { params(on: Switches).void }
+      def output_option(on)
+        kinds = Tabs::Export::KINDS.join(" ")
+        on.on("-o", "--out FILE", "write here, as #{kinds}, or - to print it. Repeat it for more") { |path|
+          @options.files += [path]
         }
       end
 
@@ -226,10 +163,134 @@ module Mertz
             "--difficulty N",
             "the hardest it may be, 1 to 10; notes are left out to get there. Or playable, the usual one, or full"
           ) { |level| @options.difficulty = difficulty_from(level) }
-        on.on(
-          "--highlight MEASURES",
-          "may be harder than that, such as 45-52; repeat for more, or none"
-        ) { |place| add_highlight(place) }
+      end
+
+      # What is playing in a recording.
+      sig { params(on: Switches).void }
+      def kinds_of_recording(on)
+        on.on("--sections", "a recording of many instruments, or one that changes speed") { @options.sections = true }
+        on
+          .on(
+            "--[no-]piano",
+            "a recording of a piano and nothing else, which is never in time; or don't try the model for pianos, which takes " \
+              "longer"
+          ) { |piano|
+            @options.piano = piano
+            @options.sections = true if piano
+          }
+      end
+
+      # How to listen to one.
+      sig { params(on: Switches).void }
+      def recording_options(on)
+        kinds_of_recording(on)
+        on
+          .on("--beside RECORDING", "another recording of the same song, to find the tune and confirm flourishes") { |
+              name
+            |
+            @options.sections = true
+            @options.beside = name
+          }
+        on.on("--meter N/N", "beats in a measure of a recording, such as 3/4") { |meter|
+          @options.meter = meter_from(meter)
+        }
+      end
+
+      # What Mertz finds out by itself.
+      sig { params(on: Switches).void }
+      def finding_options(on)
+        on
+          .on(
+            "--tune WHERE",
+            [*Arranging::Solo::Division::KINDS, :found],
+            "where the tune is: voice, the first part; top, the highest notes; found, what moves like a voice; or slow, " \
+              "over quick figures"
+          ) { |kind| @options.tune = kind }
+        on.on("--pickup BEATS", Float, "quarter notes before the first full bar, or 0 for none") { |beats|
+          @options.pickup = within("pickup", beats)
+        }
+        on.on("--key KEY", "key of the music, such as G or Em") { |key| @options.key = key }
+        on.on("--transpose N", "semitones from where it is written, or auto for the key that suits it best") { |shift|
+          @options.transpose = shift_from(shift)
+        }
+        on.on("--tuning NAME", "standard, drop-d, drop-d-g, lute, or six pitches") { |name| @options.tuning = name }
+      end
+
+      # Other plans, and where a tab may be harder.
+      sig { params(on: Switches).void }
+      def plan_options(on)
+        on.on("--plan FILE", "another plan than SONG-plan.yml") { |path| @options.plan = path }
+        on
+          .on("--highlight MEASURES", "may be harder than the rest, such as 45-52; repeat for more, or none") { |place|
+            add_highlight(place)
+          }
+      end
+
+      # How to play it.
+      sig { params(on: Switches).void }
+      def playing_options(on)
+        patterns = Arranging::Finishing::Tremolo::PATTERNS
+        on
+          .on("--tremolo [PATTERN]", patterns, "pluck long notes of the tune over and over, as #{patterns.join(", ")}") { |
+              pattern
+            |
+            @options.tremolo = pattern || patterns.first
+          }
+        on.on("--harmonics", "play slow, high notes as harmonics") { @options.harmonics = true }
+        on.on("--capo N", Integer, "fret of the capo, for music that is played as written") { |fret|
+          @options.capo = within("capo", fret)
+        }
+        on.on("--segments", "only the longest parts that are below ABRSM Grade 6") { @options.segments = true }
+      end
+
+      # What else to say about it.
+      sig { params(on: Switches).void }
+      def telling_options(on)
+        on.on("--insights", "what you need to know to play it well") { @options.insights = true }
+        on.on("--odd", "places that sound like mistakes") { @options.odd = true }
+        on.on("--json", "print JSON") { @options.json = true }
+      end
+
+      # What a chord may be.
+      sig { params(on: Switches).void }
+      def chord_options(on)
+        on.on("--melody PITCH", "highest note of a voicing") { |pitch| @options.melody = pitch }
+        on.on("--bass PITCH", "lowest note of a voicing") { |pitch| @options.bass = pitch }
+        on.on("--voices N", Integer, "notes in a chord, or inner notes to add with fill") { |count|
+          @options.voices = within("voices", count)
+        }
+        on.on("--stretch FACTOR", Float, "hand size, 1.1 for a large hand") { |factor|
+          @options.stretch = within("stretch", factor)
+        }
+      end
+
+      # How to join chords and fill them in.
+      sig { params(on: Switches).void }
+      def harmony_options(on)
+        on.on("--strategy A,B", Array, "blend only these ways") { |names| @options.strategies = names.map(&:to_sym) }
+        on.on("--style NAME", "blend in one style: #{Harmonizing::Blender::STYLES.join(", ")}") { |name|
+          @options.style = name.to_sym
+        }
+        on.on("--rhythm NAME", "fill as #{Harmonizing::ChordFiller::RHYTHMS.join(", ")}") { |name|
+          @options.rhythm = rhythm_from(name)
+        }
+        on.on("--chords LIST", "chords for fill, bars split by |: \"G | C D7 | G\"") { |list| @options.chords = list }
+      end
+
+      # For the tools and for setup.
+      sig { params(on: Switches).void }
+      def tool_options(on)
+        on
+          .on(
+            "--[no-]guitar",
+            "the score is guitar notation on a plain treble clef, sounding an octave lower, or isn't"
+          ) { |guitar| @options.guitar = guitar }
+        on.on("--limit N", Integer, "how many results to show") { |count| @options.limit = within("limit", count) }
+        on.on("--against TAB", "someone else's text tab of the same piece, for check") { |path|
+          @options.against = path
+        }
+        on.on("--yes", "setup installs programs without asking, also with sudo") { @options.yes = true }
+        on.on("--check", "setup only says what is missing") { @options.check = true }
       end
 
       sig { params(level: String).returns(Arranging::Difficulty) }
@@ -272,51 +333,6 @@ module Mertz
         rhythms = Harmonizing::ChordFiller::RHYTHMS
         rhythms.find { |rhythm| rhythm.to_s == name } or
           raise(Error, "--rhythm can be #{rhythms.join(", ")}")
-      end
-
-      # What a recording or a MIDI file can't say.
-      sig { params(on: Switches).void }
-      def listening_options(on)
-        on.on(
-          "--bpm N",
-          Float,
-          "beats a minute, for a recording or instead of what a file says"
-        ) { |bpm| @options.bpm = within("bpm", bpm) }
-        on.on("--meter N/N", "beats in a measure of a recording, such as 3/4") { |meter|
-          @options.meter = meter_from(meter)
-        }
-        on.on("--plan FILE", "another plan than SONG-plan.yml") { |path|
-          @options.plan = path
-        }
-        on.on("--against TAB", "someone else's text tab of the same piece, for check") { |path|
-          @options.against = path
-        }
-      end
-
-      # What to print and where.
-      sig { params(on: Switches).void }
-      def output_options(on)
-        on.on("--limit N", Integer, "how many results to show") { |count|
-          @options.limit = within("limit", count)
-        }
-        on
-          .on(
-            "-o",
-            "--out FILE",
-            "write here; tab can be " \
-              "#{Tabs::Export::KINDS.join(" ")}, or - to print it, and -o again for more"
-          ) do |path|
-            @options.files += [path]
-          end
-
-        on.on("--json", "print JSON") { @options.json = true }
-      end
-
-      # What setup may do.
-      sig { params(on: Switches).void }
-      def setup_options(on)
-        on.on("--yes", "setup installs programs without asking, also with sudo") { @options.yes = true }
-        on.on("--check", "setup only says what is missing") { @options.check = true }
       end
 
       sig { params(text: String).returns(T.any(Integer, String)) }

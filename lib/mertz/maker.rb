@@ -23,6 +23,10 @@ module Mertz
       prop :slower, T.nilable(Float)
       prop :draft, T.nilable(String)
       prop :fuller, T::Boolean, default: false
+      prop :refitted, T.nilable(Integer)
+
+      # The part to arrange around if nobody says where the tune is.
+      const :soloist, T.nilable(Voices::Soloist)
     end
 
     # A tune is arranged without the plan. Every other setting that is given takes the place of what the plan
@@ -30,7 +34,8 @@ module Mertz
     # 1 to 10. Without it, an arrangement has only what hands can play, as with :playable, and with :full it has everything
     # that fits on the strings. A plan that sets no limit is full too. tune is where the tune is, to keep it whole over a
     # ringing bass. highlights are measures that may be harder. Without them Mertz looks for the high point itself. hardest
-    # is the ABRSM grade that a playable tab stays below, such as 7.5 for Grade 7.
+    # is the ABRSM grade that a playable tab stays below, such as 8.5 for Grade 8. With the rhythm that was written it may be
+    # half a grade more.
     #
     # Raises if the music has no such measures, or the pickup is too long for it.
     sig do
@@ -81,7 +86,7 @@ module Mertz
       @difficulty = T.let(difficulty || usual_difficulty(plan), Arranging::Difficulty)
       @wanted = T.let(highlights || plan&.passages, T.nilable(T::Array[T::Range[Integer]]))
       @plan = T.let(plan, T.nilable(Arranging::Piano::Plan))
-      @found = T.let(Found.new, Found)
+      @found = T.let(Found.new(soloist: (Voices::Soloist.in(@source.song) unless tune || source.tune || plan)), Found)
       check_places
     end
 
@@ -114,9 +119,25 @@ module Mertz
     sig { returns(T::Boolean) }
     def follows_plan? = !@plan.nil?
 
-    # Whether it looked for the tune without being asked to, once it has made a tab. There is no draft of a plan then.
+    # Whether it chose a tune without being asked to, once it has made a tab. There is no draft of a plan then.
     sig { returns(T::Boolean) }
-    def found_tune? = @chosen
+    def found_tune? = @chosen || !solo_part.nil?
+
+    # What the part is called that it was arranged around without being asked to, once there is a tab.
+    sig { returns(T.nilable(String)) }
+    def solo_part = (@found.soloist&.name if @tune == :voice)
+
+    # Whether what is played as written sounds an octave lower than the file says, once there is a tab.
+    sig { returns(T::Boolean) }
+    def lowered? = !@arranged && own_key? && usual_shift.negative? && refitted.nil?
+
+    # How many semitones up what is played as written went because it didn't fit where it was, or nil.
+    sig { returns(T.nilable(Integer)) }
+    def refitted = (@found.refitted unless @arranged)
+
+    # Whether the tune that it chose is the highest notes, and not one that moves like a voice.
+    sig { returns(T::Boolean) }
+    def top_tune? = @chosen && @tune == :top
 
     # Made the first time, and then remembered.
     sig { returns(Tabs::Tab) }
@@ -191,9 +212,13 @@ module Mertz
     sig { params(plan: T.nilable(Arranging::Piano::Plan)).returns(Arranging::Difficulty) }
     def usual_difficulty(plan) = plan ? plan.difficulty || Arranging::FULL : Arranging::PLAYABLE
 
-    # Tremolo needs to know what the tune is.
+    # Tremolo needs to know what the tune is. A soloist has it, or else it is on top.
     sig { params(tremolo: T.nilable(String), plan: T.nilable(Arranging::Piano::Plan)).returns(T.nilable(Symbol)) }
-    def usual_tune(tremolo, plan:) = tremolo && !plan ? :top : nil
+    def usual_tune(tremolo, plan:)
+      return if tremolo.nil? || plan
+
+      Voices::Soloist.in(@source.song) ? :voice : :top
+    end
 
     # What was heard in a recording was counted at its tempo already.
     sig { params(source: Source, bpm: T.nilable(Float)).returns(Source) }
@@ -231,17 +256,33 @@ module Mertz
 
       written = as_written
       @found.natural = Grading::Natural.of(written)
-      # Nobody has to find the tune of what is guitar music already.
-      return written if @tune == :found ? for_guitar?(written) : @tune.nil? && fits?(written)
+      return moved_to_fit(written) if stays?(written)
 
       refuse_capo
       @arranged = true
       @tune ? solo : arranged
     end
 
-    # By a plan, if that carries the tune.
+    # Whether it is played as it was written. Nobody has to find the tune of what is guitar music already. A soloist has
+    # to be there as whole as a tune that is looked for, and what was heard in a recording has to be in reach of a hand.
+    sig { params(written: Tabs::Tab).returns(T::Boolean) }
+    def stays?(written)
+      return for_guitar?(written) if @tune == :found || (@tune.nil? && (@found.soloist || @source.heard))
+
+      @tune.nil? && fits?(written)
+    end
+
+    # Around a soloist, if there is one, or by a plan, if that carries the tune.
     sig { returns(Tabs::Tab) }
     def arranged
+      if @found.soloist
+        @tune = :voice
+        return solo
+      end
+
+      # A recording doesn't say which hand played what, so there is no plan, and nothing to compare.
+      return chosen(finder.call(**setting), tune: :found) if song.tracks.count(&:any?) < 2
+
       planned = by_plan
       planned && comparison.carried?(planned) ? planned : with_found_tune(planned)
     end
@@ -250,9 +291,23 @@ module Mertz
     sig { params(planned: T.nilable(Tabs::Tab)).returns(Tabs::Tab) }
     def with_found_tune(planned)
       tab = finder(quick: true).call(**setting)
-      return planned if planned && !comparison.better?(tab, planned:)
+      tab = planned && !comparison.better?(tab, planned:) ? planned : chosen(tab, tune: :found)
+      comparison.enough?(tab) ? tab : with_top(tab)
+    end
 
-      @tune = :found
+    # Over the same bass, with the highest notes for the tune, if those are worth more than what there is. That
+    # happens where the tune lies on top of chords or quick figures, and what moves like a voice is somewhere else.
+    sig { params(other: Tabs::Tab).returns(Tabs::Tab) }
+    def with_top(other)
+      reducer = Arranging::Solo::Reducer.new(plain_song, title: @source.heading, tune: :top, quick: true)
+      tab = reducer.call(**setting)
+      comparison.better?(tab, planned: other) ? chosen(tab, tune: :top) : other
+    end
+
+    # Notes that a tab was made around a tune that nobody asked for.
+    sig { params(tab: Tabs::Tab, tune: Symbol).returns(Tabs::Tab) }
+    def chosen(tab, tune:)
+      @tune = tune
       @chosen = true
       @found.draft = nil
       tab
@@ -272,10 +327,10 @@ module Mertz
     def reducer
       return finder if @tune == :found
 
-      tune = @tune || :top
+      tune = @tune || (@found.soloist ? :voice : :top)
       # What was heard in a recording is made for a guitar before it gets here.
       most = Grading::Demand.new(song).ceiling if @source.heard && tune == :line
-      Arranging::Solo::Reducer.new(song, title: @source.heading, tune:, most:)
+      Arranging::Solo::Reducer.new(@found.soloist&.leading(song) || song, title: @source.heading, tune:, most:)
     end
 
     # For a tune that has to be found first. quick takes less time to choose a key.
@@ -380,15 +435,32 @@ module Mertz
     def follow(plan) = Arranging::Piano::Arranger.new(song, plan:, title: @source.heading).call
 
     sig { returns(Tabs::Tab) }
-    def as_written
+    def as_written = fingered(transpose: own_key? ? usual_shift : T.must(@transpose))
+
+    sig { params(transpose: T.any(Integer, String)).returns(Tabs::Tab) }
+    def fingered(transpose:)
       Arranging::Converter.call(
         song,
         title: @source.heading,
         tuning: @tuning,
-        transpose: own_key? ? usual_shift : T.must(@transpose),
+        transpose:,
         capo: @capo,
         octaves: !@source.heard
       )
+    end
+
+    # In another octave or key, if much of it doesn't fit where it is. What somebody asked for stays, and so does a
+    # recording, which people play along with.
+    sig { params(written: Tabs::Tab).returns(Tabs::Tab) }
+    def moved_to_fit(written)
+      return written if !@transpose.nil? || @source.heard || Arranging::Height.fits?(written)
+
+      best = Arranging::Height.new(song).best(tuning: written.result.tuning, now: usual_shift)
+      tab = fingered(transpose: best)
+      return written unless Arranging::Height.better?(tab, written)
+
+      @found.refitted = best
+      tab
     end
 
     # Whether it is tried in its own key. Before looking for a tune it is, though any key would do, because
@@ -400,7 +472,7 @@ module Mertz
     # written pitch. Few guitar pieces never go below the open fourth string.
     sig { returns(Integer) }
     def usual_shift
-      high = song.notes.all? { |_, _, pitch| pitch > Guitar::OPEN_D }
+      high = @source.guitar_page || song.notes.all? { |_, _, pitch| pitch > Guitar::OPEN_D }
       high && !@source.heard ? -OCTAVE : 0
     end
 

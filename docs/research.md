@@ -34,7 +34,9 @@ The measurements are in [`corpus/observations`](https://github.com/baweaver/mert
 | A voice that sings should sing on | The rules of voices in [Huron 2001](https://doi.org/10.1525/mp.2001.19.1.1): one voice is heard where notes follow each other without a gap and near in pitch | `Flow` counts the steps of each voice that a tab carries over |
 | A demanding piece stays demanding, and an easy one easy | [Nakamura and Yoshii 2018](https://arxiv.org/abs/1808.05006), who hold the difficulty of a piano reduction where the player wants it | Against the Royal Conservatory's syllabus of 2022, 35 of 40 piano pieces come within a level. The ceiling for a guitar is what three in four of 299 graded guitar pieces stay under, and nine in ten where there are more voices to keep |
 | Chords become two or three notes, and doubled octaves one line | Barrueco's versions of Albéniz, in [Chien 2016](https://scholarsbank.uoregon.edu/server/api/core/bitstreams/101e2f73-c7f3-4342-a057-3ca2aa9584b2/content) | Not measured by itself |
-| A plan is dropped where it carries less than 85% of the top line in its octave, and a found tune carries more | Our own | It was so in 25 of 80 piano pieces |
+| A plan is dropped where it carries less than 85% of the top line in its octave, and a found tune carries more. The same goes for one that sinks half of it by two octaves | Our own | It was so in 25 of 80 piano pieces. 7 of 123 plans sink |
+| Where neither a plan nor a found tune carries 85% of the top line, the highest notes are tried as the tune | Our own | It was so in 7 of 45 piano pieces whose tune is hard to find, and in 4 of those the highest notes carried more: 85 to 97% where it was 72 to 83% |
+| A plan keeps its octave where only the tempo or the loudness changes, unless a passage is long | Our own | In drafts for 453 piano pieces the octave changed at 1109 such places, and does at 113 now |
 | A move of the left hand needs time, by how far it goes and with how many fingers | 299 guitar pieces that examination boards have graded, with 28,000 such moves | Of the moves of each kind, 95 in 100 have at least as much time as Mertz asks for |
 | A left hand needs a rest after 4 new grips in 4 seconds, 6 in 8 or 8 in 16 | The 137 of those pieces from Grade 6 to 8 | 95 in 100 have no more in their busiest passage, and half have no more than 2, 2 and 3, as Mertz fingers them |
 | Moving the hand and holding down more strings are hard | [Song2Guitar](https://archives.ismir.net/ismir2017/paper/000041.pdf): in 50 ratings of ClassTab tabs, they go along with difficulty at 0.55 and 0.51 | Both were in Mertz before |
@@ -62,6 +64,20 @@ The last four count for hardly anything. All of this is about how music is writt
 The data of each tab says where its phrases start and what its character is, so that a program can play it with the [KTH rules](https://doi.org/10.2478/v10053-008-0052-x): phrases that arch, short notes that are shorter, a breath between phrases, and an ending that slows down like a runner. The study only says small, medium or large, so any amounts are a matter of taste.
 
 For recordings, how loud a note is counts too. There it isn't known what the tune is, but two recordings of one song should have the same. Where both have a tune, its notes have the same name 35 times in 100, and 30 with the rule before it, where 13 is luck. Half as many of its steps are wide leaps.
+
+## How a tab is played
+
+| Rule | Source | What of it is ours |
+| --- | --- | --- |
+| The tune is louder than the inner voices, by 7 decibels | [Goebl 2001](https://doi.org/10.1121/1.1376133): in two pieces of Chopin, all of 22 pianists played the tune loudest. Read off his figure 6, the inner voices are 13 to 24 MIDI velocities below it, which his piano made 8 decibels by the formula in [Goebl and Parncutt 2003](https://ofai.at/papers/oefai-tr-2003-11.pdf) | He measured pianos. We know of no such numbers for a guitar |
+| The bass is between the two | Those pianists played it no louder than the inner voices | All of it. A guitar has one string for the harmony where a piano has a hand |
+| A velocity is the square root of a loudness | [Dannenberg 2006](https://www.cs.cmu.edu/~rbd/papers/velocity-icmc2006.pdf), who measured synthesizers | Nothing |
+| The first beat is stressed | [Drake and Palmer 1993](https://doi.org/10.2307/40285574), whose summary says that pianists bring out the meter by loudness, timing or length | That it is loudness, and how much |
+| A crescendo without a goal is one step | Our count of 3,822 hairpins in 202 scores: 2,775 lead to no dynamic, and half are shorter than two thirds of a measure | That it is one step. The 632 that do lead to a louder or softer dynamic go by three steps in the middle, as from *p* to *f* |
+| The end slows down like a runner who stops: the tempo goes with the cube root of the way that is left | [Friberg and Sundberg 1999](https://doi.org/10.1121/1.426687), one of the [KTH rules](https://doi.org/10.2478/v10053-008-0052-x) | How much, and for how long |
+| The thumb brushes over its strings | One finger can't pluck two strings at once | How fast |
+
+We checked all of it with numbers, and nobody has compared it by ear yet. Phrases that arch, and a breath between them, are left out: the phrases that Mertz finds are right too seldom to slow down for.
 
 ## Tried and left out
 

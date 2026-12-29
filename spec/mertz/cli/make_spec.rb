@@ -211,6 +211,63 @@ module Mertz
       end
     end
 
+    describe "what a file doesn't say" do
+      # One of Sor's studies, which begins with an upbeat, as in all of its files.
+      let(:study) { File.binread(File.expand_path("../../../corpus/sor-op35-no14.mid", __dir__)) }
+
+      it "counts a pickup that it finds, unless it is told of another" do
+        with_option(study) do |tab, said|
+          expect(tab).to match(/<measure [^>]*number="0"/)
+          expect(said).to include("Counted a pickup of 1 quarter note", "add --pickup 0")
+          expect(make_tab("--pickup", "0")[1]).not_to include("pickup")
+          expect(File.read("a.musicxml")).not_to match(/<measure [^>]*number="0"/)
+          expect(run("check", "a.mid")[1]).to include("Counted a pickup of 1 quarter note")
+        end
+      end
+
+      it "counts measures from the pickup that it is told of" do
+        with_option(study, "--measures", "1-2") do |found, _|
+          make_tab("--measures", "1-2", "--pickup", "1")
+          expect(tab).to eq(found)
+          make_tab("--measures", "1-2", "--pickup", "0")
+          expect(tab).not_to eq(found)
+        end
+      end
+
+      it "takes what is written high for guitar music, unless it is told to leave it there" do
+        with_option(midi_of([[0, 48, 57], [0, 48, 72], [48, 96, 76]])) do |low, said|
+          expect(said).to include("sounds an octave lower than it is written")
+          expect(make_tab("--transpose", "0")[1]).not_to include("octave lower")
+          expect(tab).not_to eq(low)
+        end
+      end
+
+      it "moves a part for a lower instrument to where it fits, unless it is told to leave it" do
+        cello = [36, 43, 48, 50, 38, 43, 47, 48, 36].each_with_index.map { |pitch, index|
+          [index * 48, index * 48 + 48, pitch]
+        }
+        with_option(midi_of(cello)) do |up, said|
+          expect(said).to include("Moved it up 12 semitones", "add --transpose 0")
+          expect(make_tab("--transpose", "0")[1]).not_to include("Moved it")
+          expect(tab).not_to eq(up)
+        end
+      end
+
+      it "reads a score with the name of a guitar as guitar notation" do
+        name = "<part-list><score-part id='P1'><part-name>Guitar</part-name></score-part></part-list><part "
+        text = score("D3:4", clef: true).document.to_s.sub("<part ", name)
+        in_folder do |folder|
+          Dir.chdir(folder) do
+            File.write("a.musicxml", text)
+            expect(run("a.musicxml", "-o", "a.txt")[1]).to include("sounds an octave lower than it is written")
+            expect(run("chords", "a.musicxml").last).to include("If it isn't, add --no-guitar.")
+            expect(run("chords", "a.musicxml", "--no-guitar").last).to eq("")
+            expect(run("chords", "a.musicxml", "--guitar").last).to eq("")
+          end
+        end
+      end
+    end
+
     it "keeps a song that one of its parts would replace" do
       in_folder do |folder|
         Dir.chdir(folder) do

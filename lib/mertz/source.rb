@@ -56,6 +56,12 @@ module Mertz
     # What was found out about a recording, and how to overrule it.
     const :findings, T::Array[String], default: []
 
+    # The pickup that was found in a MIDI file, in quarter notes, since those don't say.
+    const :found_pickup, T.nilable(Float)
+
+    # Whether it is a score for guitar that doesn't say it sounds an octave lower.
+    const :guitar_page, T::Boolean, default: false
+
     # The score that it comes from, if that has repeats or jumps, and what was done about them.
     const :score, T.nilable(Scores::Score)
     const :repeats, T.nilable(String)
@@ -102,7 +108,7 @@ module Mertz
 
     # With a pickup of so many quarter notes, for a file that doesn't say.
     sig { params(beats: Float).returns(Source) }
-    def with_pickup(beats) = changed(song.with_pickup(beats))
+    def with_pickup(beats) = changed(song.with_pickup(beats), found_pickup: nil)
 
     # In another key signature. The notes stay as they are.
     sig { params(key: Theory::Key).returns(Source) }
@@ -187,7 +193,8 @@ module Mertz
         first, last = [song.measures.first, song.measures.last].map { |measure| T.must(measure).number }
         repeats = T.must(score.route).describe(order, count: T.must(first)..T.must(last))
         credits = Scores::Credits.of(score.document)
-        new(title:, credits:, song:, score:, repeats: [repeats, note].compact.join(" "), whole:)
+        guitar_page = score.guitar_page?
+        new(title:, credits:, song:, guitar_page:, score:, repeats: [repeats, note].compact.join(" "), whole:)
       end
 
       private
@@ -232,7 +239,10 @@ module Mertz
       sig { params(name: String, sections: T::Boolean).returns(Source) }
       def from_midi(name, sections:)
         song = Songs::Midi.read(File.binread(name))
-        sections ? played_in(name, song:) : new(title: title_of(name), song:)
+        return played_in(name, song:) if sections
+
+        found_pickup = Songs::Upbeat.in(song)
+        new(title: title_of(name), song: found_pickup ? song.with_pickup(found_pickup) : song, found_pickup:)
       end
 
       # A score, which says everything itself.
@@ -242,13 +252,18 @@ module Mertz
         route = score.route
         return written_out(score, title: title_of(name), order: route.order) if route
 
-        new(title: title_of(name), credits: Scores::Credits.of(score.document), song: Songs::FromScore.from(score))
+        new(
+          title: title_of(name),
+          credits: Scores::Credits.of(score.document),
+          song: Songs::FromScore.from(score),
+          guitar_page: score.guitar_page?
+        )
       end
 
       sig { params(name: String).returns(String) }
       def title_of(name) = File.basename(name, ".*")
 
-      # What a guitar can't play as it was heard is arranged around its tune. piano says whether to try that model.
+      # piano says whether to try that model.
       sig do
         params(name: String, bpm: T.nilable(Float), meter: T.nilable([Integer, Integer]), piano: T::Boolean)
           .returns(Source)
@@ -262,7 +277,6 @@ module Mertz
           title: heard.title,
           song: parts || heard.song(beats:, beat_type:),
           heard: true,
-          tune: :found,
           guessed_bpm: (heard.bpm unless bpm || parts),
           findings: findings(heard, parts:, missing: piano && !here)
         )
@@ -332,9 +346,26 @@ module Mertz
 
     private
 
-    sig { params(song: Songs::Midi::Song, whole: T.nilable(Songs::Midi::Song)).returns(Source) }
-    def changed(song, whole: self.whole())
-      Source.new(title:, credits:, song:, heard:, tune:, reading:, guessed_bpm:, findings:, repeats:, whole:)
+    sig {
+      params(song: Songs::Midi::Song, whole: T.nilable(Songs::Midi::Song), found_pickup: T.nilable(Float)).returns(
+        Source
+      )
+    }
+    def changed(song, whole: self.whole(), found_pickup: self.found_pickup())
+      Source.new(
+        title:,
+        credits:,
+        song:,
+        heard:,
+        tune:,
+        reading:,
+        guessed_bpm:,
+        findings:,
+        found_pickup:,
+        guitar_page:,
+        repeats:,
+        whole:
+      )
     end
   end
 end

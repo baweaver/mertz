@@ -19,6 +19,20 @@ module Mertz
           expect(described_class.new.call(tab).steps.map { |step| step.ends }).to(eq(tab.steps.map(&:ends)))
         end
 
+        # As in Gounod's Ave Maria: C5 at the eighth fret and E5 at the twelfth, in sixteenths.
+        it "plays on other strings what no hand gets to, though it is played as it was written" do
+          places = [[4, 8], [5, 8], [5, 12]].cycle.first(9)
+          exact = places.each_with_index.to_h { |place, at| [at * 12, [place]] }
+          pitches = {[4, 8] => 67, [5, 8] => 72, [5, 12] => 76}
+          notes = places.each_with_index.map { |place, at| [at * 12, at * 12 + 12, pitches[place]] }
+          song = blank_song.with(tracks: [notes], tempos: [[0.0, 80.0]])
+          constraints = Guitar::Constraints.new(exact:)
+          far = Converter.new(song, title: "x", octaves: false).tab(tuning: "standard", constraints:)
+          near = described_class.new.call(far)
+          expect([far, near].map { |tab| Jumps.any?(tab) }).to(eq([true, false]))
+          expect(near.spans.map(&:last)).to(eq(far.spans.map(&:last)))
+        end
+
         it "plays tremolo, and not for beginners" do
           finish = described_class.new(tremolo: "pami")
           expect(finish.call(tab).steps.size).to(be > tab.steps.size)

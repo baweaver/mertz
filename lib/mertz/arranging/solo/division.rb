@@ -108,20 +108,31 @@ module Mertz
           )
         end
 
-        # What the other hands play where one hand has the tune under a top that only repeats.
+        # What the other hands play where one hand has the tune under a top that only repeats, and nobody sings.
         sig { returns(T::Set[Strike]) }
         def still
           @still ||= T.let(
-            if @kind == :top
-              Voices::StillTop.new(@parts.map { |part| part.map(&:span) }, measures: @measures).others
-            else
-              Set.new
-            end,
+            (passages&.others || []).reject { |tick, _| sung_at?(tick) }.to_set,
             T.nilable(T::Set[Strike])
           )
         end
 
         private
+
+        # Where a hand has the tune. A singer's pianist may have it in the left one between the verses, as in Schubert's
+        # Erlkönig, whose right hand strikes one chord for measures.
+        sig { returns(T.nilable(Voices::StillTop)) }
+        def passages
+          return unless %i[top voice].include?(@kind)
+
+          @passages ||= T.let(
+            Voices::StillTop.new(@parts.map { |part| part.map(&:span) }, measures: @measures),
+            T.nilable(Voices::StillTop)
+          )
+        end
+
+        sig { params(tick: Integer).returns(T::Boolean) }
+        def sung_at?(tick) = singing.any? { |note| note.at?(tick) }
 
         # Every track that has notes.
         sig { returns(T::Array[Line]) }
@@ -135,7 +146,7 @@ module Mertz
         sig { returns(Line) }
         def interludes
           free = played.reject { |note|
-            still.include?([note.start, note.pitch]) || singing.any? { |other| other.at?(note.start) }
+            still.include?([note.start, note.pitch]) || sung_at?(note.start)
           }
           tops = free.group_by(&:start).values.map { |struck| T.must(struck.max_by(&:pitch)) }
           line = T.let([], Line)
@@ -179,9 +190,16 @@ module Mertz
         # Whether a note goes on with the tune, or lies under one that still sounds.
         sig { params(top: Sounding, after: T.nilable(Sounding)).returns(T::Boolean) }
         def tune?(top, after:)
-          return false if sung.any? && top.pitch < TUNE_ABOVE
+          return false if sung.any? && top.pitch < TUNE_ABOVE && !hand_sings?(top.start)
 
           after.nil? || !after.at?(top.start) || after.pitch < top.pitch
+        end
+
+        # Whether one hand has the tune then, which may lie low.
+        sig { params(tick: Integer).returns(T::Boolean) }
+        def hand_sings?(tick)
+          @hands ||= T.let(passages&.call&.map(&:first) || [], T.nilable(T::Array[T::Range[Integer]]))
+          @hands.any? { |time| time.cover?(tick) }
         end
 
         sig { params(note: Sounding).returns(Sounding) }

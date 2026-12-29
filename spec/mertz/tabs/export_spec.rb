@@ -93,6 +93,34 @@ module Mertz
           expect(weak).to be_empty
         end
 
+        # The energy of everything between two seconds.
+        def energy(tab, from, to)
+          samples = Synth.new(tab).to_wav.byteslice(44..).unpack("s<*")
+          expect(samples.map(&:abs).max).to(be < 32_767)
+          samples[(from * Synth::RATE).round...(to * Synth::RATE).round].sum { |sample| sample ** 2 }
+        end
+
+        it "gets louder where the score does" do
+          notes = Array.new(16) { |beat| [beat * BEAT, beat * BEAT + BEAT, 64] }
+          song = blank_song.with(
+            tracks: [notes],
+            dynamics: [[[0, "p"], [2 * BAR, "f"]]],
+            hairpins: [[0, "crescendo"], [2 * BAR, "stop"]]
+          )
+          tab = Arranging::Converter.call(song, title: "x", tuning: "standard")
+          soft, middle, loud = [0, 4, 8].map { |second| energy(tab, second, second + 1) }
+          # Half as loud has a quarter of the energy.
+          expect(loud.fdiv(soft)).to be_within(0.2).of(4)
+          expect(middle).to be_between(1.5 * soft, loud / 1.5)
+        end
+
+        it "brushes over the strings that one finger has to pluck" do
+          chord = [40, 47, 52, 56, 59, 64].map { |pitch| [BAR, 2 * BAR, pitch] }
+          notes = Synth.new(tab_of([[0, BAR, 64], *chord])).instance_variable_get(:@notes).last(6)
+          starts = notes.sort_by(&:pitch).map { |note| (note.start - 4).round(3) }
+          expect(starts).to eq([-0.024, -0.012, 0, 0, 0, 0])
+        end
+
         it "lasts as long as the music" do
           wav = Synth.new(tab).to_wav
           expect(wav[4, 4].unpack1("V")).to eq(wav.bytesize - 8)

@@ -1,6 +1,9 @@
 # typed: strict
 # frozen_string_literal: true
 
+require_relative "piano/spectrum"
+require_relative "piano/intervals"
+
 module Mertz
   module Listening
     # Writes down what somebody plays on a piano, with the model Transkun. It is a download of its own, under the
@@ -74,38 +77,103 @@ module Mertz
         # A stretch starts on a whole moment.
         @step = T.let((STEP / @moment).ceil, Integer)
         @last = T.let((STRETCH / @moment).round, Integer)
+        @heard = T.let(nil, T.nilable(Heard))
       end
 
       # The notes in order of time. samples are at RATE.
       sig { params(samples: T::Array[Float]).returns(T::Array[Note]) }
       def call(samples)
-        before = Array.new((STRETCH - STEP) * RATE, 0.0)
-        sound = before + samples + before
         from = Array.new(KEYS, ((STRETCH - STEP) / @moment).floor)
         lines = Hash.new { |hash, pitch| hash[pitch] = [] }
-        (0...sound.size).step(@step * @spectrum.hop) do |first|
-          stretch = sound[first, STRETCH * RATE] || []
-          stretch += Array.new(STRETCH * RATE - stretch.size, 0.0)
-          hear(stretch, from:, at: first.fdiv(RATE) - (STRETCH - STEP)).each { |note| join(lines[note.pitch], note) }
+        starts(samples).each do |first|
+          hear(answer(samples, first), from:, first:).each { |note| join(lines[note.pitch], note) }
+          # Only the next stretch has these.
+          heard(samples).known.delete_if { |hop, _| hop < first }
         end
 
+        @heard = nil
         lines.values.flat_map { |line| finished(line) }.sort_by { |note| [note.start, note.pitch] }
+      end
+
+      # When it starts to listen anew, in seconds. The first time is before the recording.
+      sig { params(samples: T::Array[Float]).returns(T::Array[Float]) }
+      def times(samples) = starts(samples).map { |first| time_of(first) }
+
+      # The notes of the stretch that starts at one of the times. call with the same samples doesn't hear that again.
+      sig { params(samples: T::Array[Float], time: Float).returns(T::Array[Note]) }
+      def try(samples, time:)
+        first = T.must(starts(samples).min_by { |one| (time_of(one) - time).abs })
+        found = heard(samples).answers[first] = answer(samples, first)
+        hear(found, from: Array.new(KEYS, 0), first:)
       end
 
       private
 
-      # The notes of one stretch. from says where each key goes on, and is set for the next one.
-      sig { params(stretch: T::Array[Float], from: T::Array[Integer], at: Float).returns(T::Array[Note]) }
-      def hear(stretch, from:, at:)
-        rows = @spectrum.call(stretch)
+      # The best notes of a stretch, and what each key is like at each of its moments, as raw numbers.
+      class Answer < T::Struct
+        const :size, Integer
+        const :ways, Intervals::Ways
+        const :states, String
+      end
+
+      # What was worked out for a recording: the powers of its hops, and the model's answers for its stretches.
+      class Heard < T::Struct
+        const :samples, T::Array[Float]
+        const :mean, Float
+        const :known, Spectrum::Known, factory: -> { {} }
+        const :answers, T::Hash[Integer, Answer], factory: -> { {} }
+      end
+
+      # Hops at which the stretches start, counted from the silence before the recording.
+      sig { params(samples: T::Array[Float]).returns(T::Array[Integer]) }
+      def starts(samples)
+        around = 2 * (STRETCH - STEP) * RATE
+        (0...(samples.size + around).fdiv(@spectrum.hop).ceil).step(@step).to_a
+      end
+
+      sig { params(first: Integer).returns(Float) }
+      def time_of(first) = (first * @spectrum.hop).fdiv(RATE) - (STRETCH - STEP)
+
+      sig { params(samples: T::Array[Float]).returns(Heard) }
+      def heard(samples)
+        last = @heard
+        return last if last && last.samples.equal?(samples)
+
+        @heard = Heard.new(samples:, mean: samples.sum(0.0) / [samples.size, 1].max)
+      end
+
+      # From before, if the stretch was tried.
+      sig { params(samples: T::Array[Float], first: Integer).returns(Answer) }
+      def answer(samples, first)
+        heard = heard(samples)
+        kept = heard.answers[first]
+        return kept if kept
+
+        sound = stretch(samples, from: first * @spectrum.hop - (STRETCH - STEP) * RATE)
+        rows = @spectrum.call(sound, at: first, known: heard.known, mean: heard.mean)
         points, states = @model.run(%w[S ctx], {"featuresBatch" => [rows]}, output_type: :ort_value)
         size = rows.size
-        intervals = Intervals.in(raw(points, size * size * KEYS), size:, keys: KEYS, from:)
-        found = intervals.each_with_index.flat_map { |list, key| list.map { |first, last| [key, first, last] } }
-        told = attributes(raw(states, KEYS * size * WIDTH), found, size:)
+        ways = Intervals.ways(raw(points, size * size * KEYS), size:, keys: KEYS)
+        Answer.new(size:, ways:, states: raw(states, KEYS * size * WIDTH))
+      end
+
+      # With silence where there is no recording.
+      sig { params(samples: T::Array[Float], from: Integer).returns(T::Array[Float]) }
+      def stretch(samples, from:)
+        before = [-from, 0].max
+        inside = samples[[from, 0].max, STRETCH * RATE - before] || []
+        Array.new(before, 0.0) + inside + Array.new(STRETCH * RATE - before - inside.size, 0.0)
+      end
+
+      # The notes of one stretch. from says where each key goes on, and is set for the next one.
+      sig { params(answer: Answer, from: T::Array[Integer], first: Integer).returns(T::Array[Note]) }
+      def hear(answer, from:, first:)
+        intervals = answer.ways.follow(from:)
+        found = intervals.each_with_index.flat_map { |list, key| list.map { |start, last| [key, start, last] } }
+        told = attributes(answer.states, found, size: answer.size)
         found.zip(told).group_by { |(key, _, _), _| key }.each { |key, list| from[key] = goes_on(list) }
         (0...KEYS).each { |key| from[key] = 0 if intervals.fetch(key).empty? }
-        notes_of(found.zip(told), at:)
+        notes_of(found.zip(told), at: time_of(first))
       end
 
       # The numbers of an answer as they are, since a Ruby array of forty million would take long.
@@ -215,6 +283,4 @@ module Mertz
 end
 
 require_relative "piano/files"
-require_relative "piano/spectrum"
-require_relative "piano/intervals"
 require_relative "piano/missed"

@@ -13,6 +13,9 @@ module Mertz
 
         Row = T.type_alias { T::Array[Float] }
 
+        # Hop => the power of every window and band there.
+        Known = T.type_alias { T::Hash[Integer, T::Array[Row]] }
+
         # So that silence isn't divided by nothing.
         TINY = 1e-8
 
@@ -34,20 +37,44 @@ module Mertz
         sig { returns(Integer) }
         attr_reader :hop
 
-        # The numbers of all bands and windows, one hop after another.
-        sig { params(samples: Row).returns(T::Array[T::Array[Row]]) }
-        def call(samples)
+        # The numbers of all bands and windows, one hop after another. at is the hop that the samples start at in the
+        # recording. Stretches overlap, so what was worked out for one is in known for the next, by hop. For that, all of
+        # them need the same mean, which is the average sample.
+        sig {
+          params(samples: Row, at: Integer, known: Known, mean: T.nilable(Float)).returns(T::Array[T::Array[Row]])
+        }
+        def call(samples, at: 0, known: {}, mean: nil)
           count = samples.size.fdiv(@hop).ceil + 1
           sound = Array.new(@size / 2, 0.0) + samples
           sound.concat(Array.new((count - 1) * @hop + @size - sound.size, 0.0))
-          mean, spread = measured(sound, count:)
+          average, spread = measured(sound, count:)
+          whole = whole_rows(samples)
           rows = (0...count).to_a
-          side_by_side(rows.each_slice((count.to_f / WORKERS).ceil).to_a) do |some|
-            some.map { |row| banded((sound[row * @hop, @size] || []).map { |sample| (sample - mean) / spread }) }
-          end
+          fresh = rows.reject { |row| whole.cover?(row) && known.key?(at + row) }
+          found = fresh.zip(summed(fresh, sound, mean: mean || average)).to_h
+          # Around the edges there is silence that the recording doesn't have.
+          found.each { |row, powers| known[at + row] = T.must(powers) if whole.cover?(row) }
+          levels(rows.map { |row| found[row] || known.fetch(at + row) }, spread:)
         end
 
         private
+
+        # Those whose windows lie inside of the samples.
+        sig { params(samples: Row).returns(T::Range[Integer]) }
+        def whole_rows(samples)
+          reach = (@size / 2).fdiv(@hop).ceil
+          (reach..samples.size / @hop - reach)
+        end
+
+        # The powers of some rows, by window and band.
+        sig { params(rows: T::Array[Integer], sound: Row, mean: Float).returns(T::Array[T::Array[Row]]) }
+        def summed(rows, sound, mean:)
+          return [] if rows.empty?
+
+          side_by_side(rows.each_slice((rows.size.to_f / WORKERS).ceil).to_a) do |some|
+            some.map { |row| banded((sound[row * @hop, @size] || []).map { |sample| sample - mean }) }
+          end
+        end
 
         # What the block makes of each part, put together. Windows has no fork, and goes one after another.
         sig {
@@ -106,22 +133,30 @@ module Mertz
           [mean, Math.sqrt([(squares - all * mean * mean) / (all - 1), 0.0].max) + TINY]
         end
 
-        # By band, and then by window.
+        # By window, and then by band.
         sig { params(stretch: Row).returns(T::Array[Row]) }
         def banded(stretch)
           seen = @windows.map { |window| stretch.zip(window).map { |sample, share| sample * share.to_f } }
           powers = seen.each_slice(2).flat_map { |one, other| @fourier.powers(T.must(one), T.must(other)) }
-          quiet = Math.log(@least)
-          powers.map { |power| @bands.map { |band| level(power, band, quiet:) } }.transpose
+          powers.map { |power| @bands.map { |band| power_in(power, band) } }
         end
 
-        # From 0 for silence.
-        sig { params(power: T.untyped, band: [Integer, Row], quiet: Float).returns(Float) }
-        def level(power, band, quiet:)
+        sig { params(power: T.untyped, band: [Integer, Row]).returns(Float) }
+        def power_in(power, band)
           first, filter = band
           sum = 0.0
           filter.each_with_index { |share, index| sum += share * power[first + index] }
-          (Math.log(sum / @size + @least) - quiet) / -quiet
+          sum / @size
+        end
+
+        # By band, and then by window, from 0 for silence. spread is what counts as loud.
+        sig { params(rows: T::Array[T::Array[Row]], spread: Float).returns(T::Array[T::Array[Row]]) }
+        def levels(rows, spread:)
+          quiet = Math.log(@least)
+          share = 1 / (spread * spread)
+          rows.map { |windows|
+            windows.map { |bands| bands.map { |sum| (Math.log(sum * share + @least) - quiet) / -quiet } }.transpose
+          }
         end
       end
     end

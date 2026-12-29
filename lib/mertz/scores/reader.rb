@@ -54,10 +54,16 @@ module Mertz
         const :index, Integer
         const :offset, Rational
         const :name, String
+
+        # Which hairpin starts or stops there, since several can go on at once.
+        const :line, String, default: ""
       end
 
       # What each of these does to the place in the measure, times its length.
       STEPS = T.let({"backup" => -1, "forward" => 1}.freeze, T::Hash[String, Integer])
+
+      # Of a quarter note. What is off by less than the shortest note that anybody prints, a 128th, is off by accident.
+      HAIR = T.let(Rational(1, 32), Rational)
 
       # Where a compressed score says which of its files is the score.
       CONTAINER = "META-INF/container.xml"
@@ -136,6 +142,22 @@ module Mertz
       sig { returns(T::Array[[Rational, String]]) }
       def dynamics = @marks.map { |mark| [T.must(@bars[mark.index]).start + mark.offset, mark.name] }
 
+      # Each hairpin: when it starts and stops, in quarter notes, and crescendo or diminuendo.
+      sig { returns(T::Array[[Rational, Rational, String]]) }
+      def hairpins
+        open = T.let({}, T::Hash[String, [Rational, String]])
+        hairpin_ends.filter_map do |mark|
+          time = T.must(@bars[mark.index]).start + mark.offset
+          if mark.name == Songs::Loudness::STOP
+            start, name = open.delete(mark.line)
+            [start, time, name] if start && name && start < time
+          else
+            open[mark.line] = [time, mark.name]
+            nil
+          end
+        end
+      end
+
       # What is printed over the music, such as dolce, and when, in quarter notes.
       sig { returns(T::Array[[Rational, String]]) }
       def words = @words.map { |mark| [T.must(@bars[mark.index]).start + mark.offset, mark.name] }
@@ -150,6 +172,10 @@ module Mertz
       sig { returns(T.nilable(String)) }
       attr_reader :singer
 
+      # Every part that has words.
+      sig { returns(T::Set[String]) }
+      def singers = @singers || Set.new
+
       # When each tempo starts, in quarter notes, and its beats per minute.
       sig { returns(T::Array[[Rational, Float]]) }
       def tempos
@@ -159,7 +185,12 @@ module Mertz
       sig { returns(Integer) }
       def written_shift = @written_shift + (@octave_down ? OCTAVE : 0)
 
-      sig { params(path: String, guitar: T::Boolean).void }
+      # Whether it looks like guitar music that sounds an octave lower than it says.
+      sig { returns(T::Boolean) }
+      def guitar_page? = GuitarPage.new(@document, @raw).guitar?
+
+      # guitar says whether it is guitar music, and with nil it is looked for.
+      sig { params(path: String, guitar: T.nilable(T::Boolean)).void }
       def initialize(path, guitar:)
         @document = T.let(self.class.parse(path), REXML::Document)
         @octave_declared = T.let(false, T::Boolean)
@@ -175,7 +206,7 @@ module Mertz
 
         read(path)
 
-        @octave_down = T.let(guitar && written_high?, T::Boolean)
+        @octave_down = T.let(guitar.nil? ? guitar_page? : guitar && written_high?, T::Boolean)
         @bars = T.let(build_bars, T::Array[Bar])
         @notes = T.let(join_ties, T::Array[Note])
       end
@@ -192,6 +223,7 @@ module Mertz
         @marks = moved(@marks, order:, lasting: -> (name) { Songs::Dynamics::USUAL.key?(name) })
         @tempos = moved(@tempos, order:, lasting: -> (_) { true })
         @words = moved(@words, order:)
+        @hairpin_ends = moved(hairpin_ends, order:)
         @verse = moved(@verse, order:) if @verse
         raw = @raw.group_by(&:index)
         @raw = order.each_with_index.flat_map { |from, index|
@@ -206,6 +238,10 @@ module Mertz
       end
 
       private
+
+      # Where each hairpin starts and stops.
+      sig { returns(T::Array[Mark]) }
+      def hairpin_ends = @hairpin_ends ||= T.let([], T.nilable(T::Array[Mark]))
 
       # Marks in another order of the measures. Going back, the tempo and the loudness are again what they were
       # there. lasting says which marks stay in force until the next.
@@ -261,11 +297,12 @@ module Mertz
       end
 
       # What is printed over the notes, and how fast they go.
-      sig { params(element: REXML::Element, index: Integer, offset: Rational).void }
-      def read_marks(element, index:, offset:)
+      sig { params(element: REXML::Element, index: Integer, offset: Rational, part: String).void }
+      def read_marks(element, index:, offset:, part:)
         if element.name == "direction"
           read_dynamic(element, index:, offset:)
           read_words(element, index:, offset:)
+          read_hairpins(element, index:, offset:, part:)
         end
 
         read_tempo(element, index:, offset:) if %w[direction sound].include?(element.name)
@@ -283,6 +320,16 @@ module Mertz
         said = direction.get_elements("direction-type/words").map { |words| words.text.to_s }
         name = said.join(" ").squeeze(" ").strip
         @words << Mark.new(index:, offset:, name:) unless name.empty?
+      end
+
+      sig { params(direction: REXML::Element, index: Integer, offset: Rational, part: String).void }
+      def read_hairpins(direction, index:, offset:, part:)
+        direction.get_elements("direction-type/wedge").each do |wedge|
+          name = wedge.attributes["type"].to_s
+          next unless name == Songs::Loudness::STOP || Songs::Loudness::WAYS.key?(name)
+
+          hairpin_ends << Mark.new(index:, offset:, name:, line: "#{part} #{wedge.attributes["number"]}")
+        end
       end
 
       # A tempo is on a direction, or stands alone in the measure.
@@ -305,7 +352,7 @@ module Mertz
           # Some files go back further than the measure goes.
           position = [position + length * STEPS.fetch(element.name, 0), 0r].max
           read_attributes(element, setting:) if element.name == "attributes"
-          read_marks(element, index:, offset: position)
+          read_marks(element, index:, offset: position, part:)
           if element.name == "note" && !child(element, name: "grace")
             previous = position unless child(element, name: "chord")
             position = [position, previous + length].max if previous == position
@@ -387,6 +434,7 @@ module Mertz
       sig { params(element: REXML::Element, index: Integer, part: String, offset: Rational).void }
       def read_syllable(element, index:, part:, offset:)
         lyric = child(element, name: "lyric") or return
+        (@singers ||= T.let(Set.new, T.nilable(T::Set[String]))) << part
         return unless (@singer ||= T.let(part, T.nilable(String))) == part
 
         name = children(lyric, name: "text").map { |said| said.text.to_s }.join(" ").strip
@@ -415,7 +463,7 @@ module Mertz
       def build_bars
         start = 0r
         @settings.sort.map do |index, setting|
-          length = T.must(@lengths[index])
+          length = even_length(T.must(@lengths[index]), setting:)
           bar = Bar.new(
             index:,
             number: T.must(@numbers[index]),
@@ -428,6 +476,14 @@ module Mertz
           start += length
           bar
         end
+      end
+
+      # A measure that is only a hair longer or shorter than its meter is as long as its meter. Seven notes in the time
+      # of four don't add up in every file, and then all the barlines after them come before the beat.
+      sig { params(length: Rational, setting: Setting).returns(Rational) }
+      def even_length(length, setting:)
+        full = Rational(Bar::QUARTERS_IN_WHOLE * setting.beats, setting.beat_type)
+        (length - full).abs < HAIR ? full : length
       end
 
       # Whether this looks like guitar music on a treble clef that doesn't say it

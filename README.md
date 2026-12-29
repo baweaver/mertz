@@ -12,7 +12,9 @@ That writes `song-guitar.pdf`. The song can be a [MIDI](https://en.wikipedia.org
 mertz "https://www.youtube.com/watch?v=VIDEO_ID"
 ```
 
-Mertz picks the key, the tuning and every fingering. If a guitar can't play the music as written, as with most piano music, it arranges it: notes may go or move by octaves, and none are added. What hands can't play in time is left out, and Mertz says so.
+Mertz picks the key, the tuning and every fingering. It finds the tune, a pickup that a MIDI file doesn't mention, and guitar notation that sounds an octave lower than it looks. What isn't in the file it says in a line, with the option that overrules it.
+
+If a guitar can't play the music as written, as with most piano music, it arranges it: notes may go or move by octaves, and none are added. What hands can't play in time is left out, and Mertz says so.
 
 ## Install
 
@@ -31,21 +33,36 @@ mertz setup          # only for recordings and MP3 files
 | A file for [MuseScore](https://musescore.org) or [Guitar Pro](https://en.wikipedia.org/wiki/Guitar_Pro) | `mertz song.mid -o song.musicxml` |
 | Something easier | `mertz song.mid --difficulty 4`, from 1 to 10 |
 | Everything that fits on the strings, however hard | `mertz song.mid --difficulty full` |
-| Which fingers to use | They're on the page: p, i, m and a pluck, and V or C V says where the left hand goes |
-| What you need to know to play it well | `mertz song.mid --insights` |
+| A version for each level | `mertz song.mid --levels` |
+| Only a part of it | `mertz song.mid --measures 9-24`, by the numbers on the page if it is a [score with repeats](docs/reference.md#repeats) |
+| Another tempo, or a better rhythm from a recording | Count the beats and add `--bpm 72` |
+| Parts for two guitars | `mertz song.mid --duet` |
 | Exercises for the hardest measures | `mertz song.mid --practice` |
-| Places that sound like mistakes | `mertz song.mid --odd` |
-| A tab from an [orchestra](docs/reference.md#recordings-with-many-instruments) | `mertz recording.mp3 --sections` |
-| A tab from a [piano](docs/reference.md#recordings-with-many-instruments) that is never in time | `mertz recording.mp3 --piano` |
+
+`mertz help` shows these too. The page of the tab says which fingers to use: p, i, m and a pluck, and V or C V says where the left hand goes.
+
+### Overrule what Mertz finds
+
+| If this is wrong | Do this |
+| --- | --- |
+| The tune | `mertz song.mid --tune top`, `--tune found`, or `--tune voice` for the first part. A song with a [singer or a soloist](docs/reference.md#a-singer-or-a-soloist) is arranged around that part anyway |
+| Where the first measure begins | `mertz song.mid --pickup 1`, in quarter notes, or 0 for no pickup |
+| The octave, the key or the tuning | `mertz song.mid --transpose 0` to leave it where it is written, or `--transpose 2 --tuning drop-d` |
+| The arrangement | Edit the [`song-plan.yml`](docs/reference.md#plans) it wrote, and run the same command again |
+| What is in a recording, if it is an [orchestra](docs/reference.md#recordings-with-many-instruments) | `mertz recording.mp3 --sections` |
+| What is in a recording, if it is a [piano](docs/reference.md#recordings-with-many-instruments) that is never in time | `mertz recording.mp3 --piano` |
+
+### More
+
+| To get | Do this |
+| --- | --- |
+| What you need to know to play it well | `mertz song.mid --insights` |
 | [Tremolo](docs/reference.md#tremolo-and-harmonics) on the long notes | `mertz song.mid --tremolo` |
 | [Harmonics](docs/reference.md#tremolo-and-harmonics) for slow, high notes | `mertz song.mid --harmonics` |
-| A version for each level | `mertz song.mid --levels` |
-| The whole tune, over a ringing bass | `mertz song.mid --tune top`, or `--tune voice` for a song |
-| Parts for two guitars | `mertz song.mid --duet` |
 | The parts you can play now | `mertz song.mid --segments` |
-| Only a part of it | `mertz song.mid --measures 9-24`, by the numbers on the page if it is a [score with repeats](docs/reference.md#repeats) |
-| Another arrangement | Edit the [`song-plan.yml`](docs/reference.md#plans) it wrote, and run the same command again. If it wrote none, try `--tune top` or `--transpose 2` |
-| Better rhythm from a recording | Count the beats and add `--bpm 72` |
+| Places that sound like mistakes | `mertz song.mid --odd` |
+
+`mertz help options` lists the rest.
 
 The same input always gives the same tab. If two of these don't go together, Mertz says so before it starts.
 

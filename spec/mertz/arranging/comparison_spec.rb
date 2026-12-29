@@ -20,14 +20,36 @@ module Mertz
         )
       end
 
+      it "has enough where most of the tune is there, and low enough on the neck" do
+        high = tab(*pitches.map { |pitch| pitch + 12 })
+        expect([tab(*pitches), torn, high].map { |one| comparison.enough?(one) }).to eq([true, false, false])
+        expect(comparison.carried?(high)).to be(true)
+      end
+
       it "takes a found tune if it has more of it" do
         expect(comparison.better?(tab(*pitches), planned: torn)).to be(true)
         expect(comparison.better?(torn, planned: tab(*pitches))).to be(false)
       end
 
+      it "takes a found tune if the plan sank two octaves, though it carries no more" do
+        written = pitches.map { |pitch| pitch + 12 }
+        high = described_class.new(blank_song.with(tracks: [line(written), line([40] * 8)]))
+        sunk = tab(*written.map { |pitch| pitch - 24 })
+        expect([high.carried?(sunk), high.better?(tab(*pitches), planned: sunk)]).to eq([false, true])
+        expect(high.better?(tab(*pitches.first(6)), planned: sunk)).to be(false)
+      end
+
       it "keeps what the plan made if the other is too high" do
         high = tab(*pitches.map { |pitch| pitch + 12 })
         expect([described_class.reachable?(high), comparison.better?(high, planned: torn)]).to eq([false, false])
+      end
+
+      it "takes a found tune with a few high notes if the plan tore more than that" do
+        few = tab(*pitches.first(7), 77)
+        comparison = described_class.new(blank_song.with(tracks: [line([*pitches.first(7), 77]), line([40] * 8)]))
+        expect(described_class.reachable?(few)).to be(false)
+        expect(comparison.better?(few, planned: tab(64, 53, 67, 57, 67, 65, 64, 65))).to be(true)
+        expect(comparison.better?(few, planned: tab(*pitches.first(7)))).to be(true)
       end
 
       it "keeps what the plan made if the hand is late in the other" do

@@ -1,15 +1,13 @@
 # Contributing
 
 ```bash
-bundle install
-bin/setup                   # installs the mertz command from this folder
-bundle exec rake hooks      # checks every commit and push
+bin/setup --dev             # the mertz command from this folder, the gems, the hooks and rubyfmt
 bundle exec rake            # types, metrics and specs
 bundle exec rake coverage   # specs, and how much of the code they run
 bundle exec rake format     # the layout of the code
 ```
 
-Specs run on [RSpec](https://rspec.info) and types on [Sorbet](https://sorbet.org), and every method has a signature. [rubyfmt](https://github.com/fables-tales/rubyfmt) does the layout and has to be installed on its own. [SimpleCov](https://github.com/simplecov-ruby/simplecov) counts what the specs run.
+Specs run on [RSpec](https://rspec.info) and types on [Sorbet](https://sorbet.org), and every method has a signature. [rubyfmt](https://forge.external.talenet.org/fable/rubyfmt) does the layout. `bin/setup --dev` gets it from [Homebrew](https://brew.sh), and without that you install it on your own. [SimpleCov](https://github.com/simplecov-ruby/simplecov) counts what the specs run.
 
 A class goes in the [namespace](reference.md#classes) that says what it is for. Its spec has the same path under `spec` as the class has under `lib`.
 

@@ -19,7 +19,7 @@ module Mertz
       extend T::Sig
 
       MODEL = T.let(File.join(Dir.home, ".cache", "mertz", "basic-pitch.onnx"), String)
-      HINT = "Listening::Setup gets it."
+      HINT = "To get it: mertz setup"
 
       # The names that the model gives to what goes in and comes out.
       INPUT = "serving_default_input_2:0"

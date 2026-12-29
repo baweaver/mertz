@@ -5,6 +5,7 @@
 - `mertz song.mid --measures 9-24` writes `song-measures-9-24-guitar.pdf`. It used to write over the tab of the whole song.
 - `-h` and `-v` work, short for `--help` and `--version`.
 - A text file, whatever it is called, is refused with a reason. Mertz used to get ready to listen to it.
+- `mertz setup` gets everything that recordings and MP3 files need, and `mertz setup --check` says what is missing. It shows the commands for other programs before it runs them. `bin/setup` runs it too, and `bin/setup --dev` gets what a contributor needs.
 - `mertz song.mid` keeps the tune of piano music whole more often. Where a plan would lose notes of it, tear it between octaves or find no way to play it, Mertz looks for the tune and puts it over a bass, and says so. Of 80 pieces it does so for 25. They take about ten seconds longer, and have no plan to edit.
 - A text tab of arranged music says how many notes of the original it keeps, and how many are in another octave. It said that none were left out. The PDF counts those that were left out in the same way.
 - A dynamic after the last note of a score no longer ends in an error.

@@ -44,7 +44,9 @@ module Mertz
       it "installs nothing for a library, and says what to add" do
         allow(Gem::Specification).to receive(:find_all_by_name).and_return([])
         without_model do |model|
-          expect { Setup.new(model:).prepare("a.mp3") }.to raise_error(Error, /to your Gemfile: gem "onnxruntime"/)
+          expect { Setup.new(model:).prepare("a.mp3") }.to(
+            raise_error(Error, /to your Gemfile: gem "onnxruntime".*mertz setup/)
+          )
           expect(Common::Programs).not_to have_received(:run)
         end
       end
@@ -94,12 +96,12 @@ module Mertz
         end
       end
 
-      it "says how to install a program, if the source needs it" do
+      it "says what gets a program, if the source needs it" do
         allow(Common::Programs).to receive(:find) { |name| "/bin/#{name}" unless name == "yt-dlp" }
         without_model do |model|
           setup = Setup.new(model:)
           expect { setup.prepare("https://example.com") }
-            .to raise_error(Error, /To get it: brew install yt-dlp/)
+            .to raise_error(Error, /Reading this takes yt-dlp\. To get what is missing: mertz setup/)
           expect { setup.prepare("a.mp3") }.to output(/Downloading/).to_stderr
         end
       end

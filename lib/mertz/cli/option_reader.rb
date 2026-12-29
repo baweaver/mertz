@@ -79,6 +79,7 @@ module Mertz
         difficulty_option(on)
         listening_options(on)
         output_options(on)
+        setup_options(on)
       end
 
       # What the score is, and the guitar it is for.
@@ -294,6 +295,13 @@ module Mertz
           end
 
         on.on("--json", "print JSON") { @options.json = true }
+      end
+
+      # What setup may do.
+      sig { params(on: Switches).void }
+      def setup_options(on)
+        on.on("--yes", "setup installs programs without asking, also with sudo") { @options.yes = true }
+        on.on("--check", "setup only says what is missing") { @options.check = true }
       end
 
       sig { params(text: String).returns(T.any(Integer, String)) }

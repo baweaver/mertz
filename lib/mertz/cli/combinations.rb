@@ -25,7 +25,8 @@ module Mertz
           "blend" => %w[key voices strategy style limit] + BOARD,
           "harmonize" => %w[key],
           "thin" => %w[voices] + BOARD,
-          "scale" => []
+          "scale" => [],
+          "setup" => %w[yes check]
         }.freeze,
         T::Hash[String, T::Array[String]]
       )
@@ -63,7 +64,10 @@ module Mertz
       )
 
       # How many words come after a command that takes more or less than one. compare takes any number.
-      WORDS = T.let({"blend" => 2, "scale" => 2, "compare" => nil}.freeze, T::Hash[String, T.nilable(Integer)])
+      WORDS = T.let(
+        {"blend" => 2, "scale" => 2, "compare" => nil, "setup" => 0}.freeze,
+        T::Hash[String, T.nilable(Integer)]
+      )
 
       # Each of these makes other tabs than the usual one.
       VERSIONS = T.let(%w[levels segments practice duet].freeze, T::Array[String])
@@ -83,6 +87,7 @@ module Mertz
           *LISTENING.product(%w[bpm meter]),
           %w[plan tune],
           %w[plan duet],
+          %w[yes check],
           # Only music that is played as it is written can have a capo, and with one there are no harmonics.
           *[*LISTENING, "plan", "duet", "tremolo", "harmonics"].product(%w[capo])
         ].freeze,

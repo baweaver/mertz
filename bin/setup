@@ -1,7 +1,25 @@
 #!/bin/sh
-# Installs the mertz command from this folder. Safe to run again.
+# Installs the mertz command from this folder, and what it needs for recordings. Safe to run again.
+#
+#   bin/setup         to use it
+#   bin/setup --dev   to work on it too: the gems for the specs, the git hooks and rubyfmt
+#
+# Add --yes to answer every question with yes.
 set -e
 cd "$(dirname "$0")/.."
+
+dev=""
+yes=""
+for word in "$@"; do
+  case "$word" in
+    --dev) dev=1 ;;
+    --yes) yes=1 ;;
+    *)
+      echo "bin/setup takes --dev and --yes, not $word."
+      exit 1
+      ;;
+  esac
+done
 
 if ! ruby -e 'exit(Gem::Version.new(RUBY_VERSION) >= Gem::Version.new("4.0"))' 2>/dev/null; then
   echo "Mertz needs Ruby 4.0 or later, and this is $(ruby --version 2>/dev/null || echo "no Ruby at all")."
@@ -9,10 +27,43 @@ if ! ruby -e 'exit(Gem::Version.new(RUBY_VERSION) >= Gem::Version.new("4.0"))' 2
   exit 1
 fi
 
+# Homebrew has rubyfmt, and other systems don't.
+get_rubyfmt() {
+  command -v rubyfmt >/dev/null && return
+  if ! command -v brew >/dev/null; then
+    echo "The hooks need rubyfmt. Get it from https://forge.external.talenet.org/fable/rubyfmt"
+    return 1
+  fi
+
+  echo "The hooks need rubyfmt. To install it: brew install rubyfmt"
+  answer="$yes"
+  if [ -z "$answer" ] && [ -t 0 ]; then
+    printf "Run this now? [y/N] "
+    read -r answer || answer=""
+  fi
+  case "$answer" in
+    1 | [yY] | [yY][eE][sS]) brew install rubyfmt ;;
+    *) return 1 ;;
+  esac
+}
+
 package="$(mktemp -d)/mertz.gem"
 gem build mertz.gemspec --output "$package" >/dev/null
 gem install "$package"
 
+# Whatever is missing at the end, the rest still gets done.
+status=0
+if [ -n "$dev" ]; then
+  echo
+  { bundle install && bundle exec rake hooks; } || status=1
+  get_rubyfmt || status=1
+fi
+
+echo
+# The one from this folder, since a new command may not be on the PATH yet.
+ruby -Ilib exe/mertz setup ${yes:+--yes} || status=1
+
 echo
 echo "Try it:"
 echo "  mertz corpus/greensleaves.mid"
+exit "$status"

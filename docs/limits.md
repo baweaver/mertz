@@ -5,11 +5,11 @@
 Measured on 17 recordings that `rake corpus:export` synthesizes. Expect less from a microphone in a room.
 
 - **Rhythm:** 46% of the notes land on the right beat when Mertz guesses the tempo, and 94% with `--bpm`. Free playing confuses it most.
-- **Barlines:** without `--sections`, everything is in 4/4 from the first beat unless `--meter` and `--pickup` say otherwise.
-- **One tempo:** a piece with a slow part and a fast part gets a single tempo for both.
+- **Barlines:** without `--sections`, everything is in 4/4 from the first beat unless `--meter` and `--pickup` say otherwise. Mertz could guess the meter, but of 35 recordings that it took for 3/4 only 21 were. Triplets fooled it most, and we'd rather have one mistake that you know about.
+- **Changes of speed:** in 28 recordings of two pieces in a row, Mertz noticed the change in 14, and in 115 others it only spoke up for two, which do change. If it misses one, `--sections` may still find it.
 - **Ringing:** 31% of the notes last more than half as long again as they should. Letting them ring until they fade may do more harm than good: on synthesized recordings their ends were closer before that step, and only real ones can settle it. After a minute and a half it also looks for the fading up to a second early.
 - **Expression:** slides, bends, harmonics and dynamics are lost.
-- **Other instruments:** singers and bands are out of reach. A piano's lowest octave usually goes missing.
+- **Other instruments:** singers and bands are out of reach. Without the model for pianos, a piano's lowest octave usually goes missing.
 
 ## Arrangements
 

@@ -18,6 +18,7 @@ module Mertz
       ["--levels", "--difficulty", "1"],
       ["--segments", "--difficulty", "1"],
       ["--piano", "--bpm", "60"],
+      ["--sections", "--no-piano"],
       ["--sections", "--meter", "3/4"],
       ["--plan", "--tune", "top"],
       ["--plan", "--duet"],
@@ -51,7 +52,7 @@ module Mertz
 
     it "has a use for every option somewhere" do
       options = CLI::Options.new
-      switches = CLI::OptionReader.new(options).parser.to_a.join.scan(/--([a-z]+)/).flatten.uniq
+      switches = CLI::OptionReader.new(options).parser.to_a.join.scan(/--((?:no-)?[a-z]+)/).flatten.uniq
       used = [*described_class::COMMANDS.values.flatten, *described_class::SONG, "json"]
       expect(used - switches).to be_empty
       expect(used).to include("against", "strategy", "rhythm")

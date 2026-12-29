@@ -47,6 +47,7 @@ module Mertz
           harmonics
           sections
           piano
+          no-piano
           beside
           levels
           segments
@@ -84,7 +85,7 @@ module Mertz
           *%w[levels segments].product(%w[difficulty]),
           %w[segments highlight],
           # These find the tempo and the meter of each section.
-          *LISTENING.product(%w[bpm meter]),
+          *LISTENING.product(%w[bpm meter no-piano]),
           %w[plan tune],
           %w[plan duet],
           %w[yes check],

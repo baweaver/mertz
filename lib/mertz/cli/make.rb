@@ -28,8 +28,8 @@ module Mertz
       # What each kind of music has no use for, and why.
       USELESS = T.let(
         {
-          midi: [%w[meter beside], "a MIDI file"],
-          score: [%w[meter beside sections piano], "a score"]
+          midi: [%w[meter beside no-piano], "a MIDI file"],
+          score: [%w[meter beside sections piano no-piano], "a score"]
         }.freeze,
         T::Hash[Symbol, [T::Array[String], String]]
       )
@@ -143,7 +143,7 @@ module Mertz
           elsif @options.piano
             "Listening to #{title}. That takes a few times as long as the music."
           else
-            "Listening to #{title}. That takes a minute or so."
+            "Listening to #{title}. That takes a minute, or a few times as long as the music for a piano or a guitar."
           end
         )
       end
@@ -184,7 +184,7 @@ module Mertz
           {name: suffix.delete_prefix("-"), **numbers(tab)}
         }
         Answer.new(
-          lines: [*lines, *source.repeats, *full_hint(maker), *insights],
+          lines: [*lines, *source.repeats, *source.findings, *full_hint(maker), *insights],
           data: {title: source.title, tabs: data, **listed(insights:)}
         )
       end
@@ -209,7 +209,7 @@ module Mertz
         named = tabs.each.with_index(1).to_h { |tab, number| ["-guitar-#{number}", tab] }
         insights = insights_for(named)
         data = {title: source.title, tabs: tabs.map(&:difficulty), **listed(insights:)}
-        Answer.new(lines: [*lines, *source.repeats, *full_hint(maker), *insights], data:)
+        Answer.new(lines: [*lines, *source.repeats, *source.findings, *full_hint(maker), *insights], data:)
       end
 
       sig { params(path: String, suffix: String).returns(String) }
@@ -390,6 +390,7 @@ module Mertz
         [
           source.repeats,
           *plan_hints(source, maker:),
+          *source.findings,
           ("Left out #{counted(lost, "note")} that no hand can reach." if lost.positive?),
           easier_hint(shed, maker:),
           (slower_hint(maker.slower) unless maker.easy_enough),

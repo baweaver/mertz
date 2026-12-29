@@ -9,7 +9,7 @@ module Mertz
     class Switches
       extend T::Sig
 
-      NAME = T.let(/\A--([a-z]+)/, Regexp)
+      NAME = T.let(/\A--((?:no-)?[a-z]+)/, Regexp)
 
       sig { params(parser: OptionParser, given: T::Set[String]).void }
       def initialize(parser, given:)
@@ -182,9 +182,10 @@ module Mertz
         on.on("--sections", "a recording of many instruments, or one that changes speed") {
           @options.sections = true
         }
-        on.on("--piano", "a recording of a piano and nothing else, which Mertz hears much better than with --sections") {
+        on.on("--piano", "a recording of a piano and nothing else, which takes its time") {
           @options.sections = @options.piano = true
         }
+        on.on("--no-piano", "don't try the model for pianos, which takes longer") { @options.piano = false }
       end
 
       # For recordings that aren't one guitar at one speed.

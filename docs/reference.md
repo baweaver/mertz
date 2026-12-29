@@ -182,11 +182,17 @@ It also says how hard the music is as written, with every note the composer put 
 
 Without it, the first recording takes longer, because the `mertz` command gets the gem and the model then. Only use recordings you're allowed to copy. From Ruby, Mertz gets the model and never installs the gem. Add `gem "onnxruntime"` to your Gemfile.
 
-It does best on one clean guitar or piano. On eight recordings it wasn't fitted to, it [scored 0.91](https://en.wikipedia.org/wiki/F-score) for finding the right notes at the right time, where 1.0 is perfect. Rhythm is weaker: 46% of the notes land on the right beat when it guesses the tempo, and 94% with `--bpm`. Those recordings are synthesized, so expect less from a microphone in a room. `--meter 3/4` and `--pickup 1` move the barlines.
+It does best on one clean guitar or piano. Mertz finds out three things by itself, and says so in a line each:
+
+- **Which model hears it better.** Basic-pitch hears any instrument, and is seldom wrong about what it is sure of. Transkun knows only pianos, and misses less. If `mertz setup` has brought both, Transkun hears the eight busiest seconds first. If it finds 85 in 100 of the notes that basic-pitch is sure of, all notes are from Transkun, and otherwise none. That works for guitars too. `--no-piano` leaves it out, and is much faster, since Transkun takes a few times as long as the music. Without Transkun, Mertz goes on with what is there and downloads nothing.
+- **Whether the speed changes.** If the music goes on at another one for eight seconds or more, each part gets a tempo and a meter of its own, as with `--sections`. With `--bpm` or `--meter` it is all one part.
+- **Whether a guitar can play it as it was heard.** If hands can't reach that, it is arranged around the tune that Mertz finds, and otherwise it stays as it is. `--tune` says where the tune is.
+
+Rhythm is weaker: 46% of the notes land on the right beat when Mertz guesses the tempo, and 94% with `--bpm`. It doesn't guess the meter, [since that was wrong too often](limits.md#recordings): `--meter 3/4` and `--pickup 1` move the barlines.
 
 ## Recordings with many instruments
 
-Mertz hears one guitar at one speed best. `--sections` is for everything else, such as an orchestra, a piano, or a recording that is several pieces of music in a row:
+`--sections` listens for quiet notes too, and looks for the tune, the loudness and the flourishes. Try it on an orchestra or a band:
 
 ```bash
 mertz recording.mp3 --sections --odd
@@ -194,7 +200,7 @@ mertz recording.mp3 --sections --odd
 
 Mertz keeps to what was played. It leaves out what no hand could hold, and moves notes by octaves, as [Hori, Kameoka and Sagayama](https://doi.org/10.2197/ipsjjip.21.264) do. The tune comes first and then the bass.
 
-If there is a piano and nothing else, `--piano` hears it much better than `--sections` alone. In 10 pieces that we played on a computer's piano, 92 of 100 notes that it wrote down were right, where `--sections` got 60, and it wrote down 91 of 100 that were played. Without either option it was 92 and 88, so for a piano that keeps a steady beat you may not need the download. The first time it gets [Transkun](https://huggingface.co/TuesdayCrowd/transkun-onnx) (59 MB), a model that knows only pianos. The idea is by [Yan, Cwitkowitz and Duan](https://proceedings.neurips.cc/paper/2021/hash/ac53fab47b547a0d47b77e424cf119ba-Abstract.html), and this version by [Yan and Duan](https://arxiv.org/abs/2404.09466). It takes a few times as long as the recording.
+`--piano` does the same with the notes of Transkun, for a piano and nothing else. In 10 pieces that we played on a computer's piano, 92 of 100 notes that it wrote down were right, where `--sections` got 60, and it wrote down 91 of 100 that were played. Without an option Mertz uses the same model, and keeps the beat better where there is one. The first time, `--piano` gets [Transkun](https://huggingface.co/TuesdayCrowd/transkun-onnx) (59 MB). The idea is by [Yan, Cwitkowitz and Duan](https://proceedings.neurips.cc/paper/2021/hash/ac53fab47b547a0d47b77e424cf119ba-Abstract.html), and this version by [Yan and Duan](https://arxiv.org/abs/2404.09466). It takes a few times as long as the recording.
 
 ```sh
 mertz recording.mp3 --piano --odd

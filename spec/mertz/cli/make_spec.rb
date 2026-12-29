@@ -169,6 +169,10 @@ module Mertz
       expect(Source).to have_received(:open).with("a.mp3", hash_including(beside: "b.mp3", sections: true))
       make("a.mp3", "", "--piano") { }
       expect(Source).to have_received(:open).with("a.mp3", hash_including(piano: true, install: true))
+      make("a.mp3", "", "--no-piano") { }
+      expect(Source).to have_received(:open).with("a.mp3", hash_including(piano: false, sections: false))
+      make("a.mp3", "") { }
+      expect(Source).to have_received(:open).with("a.mp3", hash_including(piano: nil, sections: false))
       make("a.mp3", "", "--meter", "3/4", "--bpm", "70") { }
       expect(Source).to have_received(:open).with("a.mp3", hash_including(meter: [3, 4], bpm: 70.0))
     end

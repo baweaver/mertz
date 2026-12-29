@@ -72,11 +72,16 @@ RSpec.describe Mertz::CLI do
     # Only the hearing is left out.
     frames = Mertz::Listening.frames_of([[45, 0.5, 1.4], [60, 1.0, 1.9], [64, 1.5, 2.4]])
     allow(Mertz::Listening::Setup).to(receive(:new).and_return(double(prepare: nil)))
-    allow(Mertz::Listening::Transcription).to(receive(:of)) { |_, bpm:|
+    ear = double
+    allow(Mertz::Listening::Piano::Files).to(receive(:new).and_return(double(here?: false)))
+    allow(Mertz::Listening::Listener).to(receive(:new).and_return(ear))
+    allow(ear).to(receive(:call)) { |_, bpm:|
       Mertz::Listening::Transcription.new(frames, title: "a/tune: live", bpm: bpm || 120.0)
     }
     make("a.mp3", "") do |_, printed|
       expect(printed).to(include("Wrote a tune live-guitar.pdf", "try --bpm 60, 240, 80"))
+      expect(printed.scan("mertz setup").size).to(eq(1))
+      expect(run("a.mp3", "--no-piano")[1]).not_to(include("mertz setup"))
       expect(run("a.mp3", "--bpm", "120", "--meter", "3/4")[1]).not_to(include("try --bpm"))
     end
   end

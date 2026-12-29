@@ -102,6 +102,61 @@ module Mertz
         expect(source.reading.grid.time_at(changes.last.first)).to(be_within(2.0).of(10.0))
       end
 
+      describe "without options" do
+        # Eighths for as long as it is said, with a bass on every fourth of them.
+        def eighths(count, length:, from: 0.0)
+          Array.new(count) { |at|
+            [at % 4 == 0 ? 45 : 60 + at % 5, from + at * length, from + (at + 0.9) * length]
+          }
+        end
+
+        def opened(notes, here: false, **options)
+          frames = Listening.frames_of(notes, length: notes.last.last + 0.5)
+          transcription = Listening::Transcription.new(frames, title: "a", bpm: options[:bpm])
+          @listener = double(call: transcription)
+          allow(Listening::Setup).to(receive(:new).and_return(double(prepare: nil)))
+          allow(Listening::Piano::Files).to(receive(:new).and_return(double(here?: here)))
+          allow(Listening::Piano).to(receive(:new).and_return(:model))
+          allow(Listening::Listener).to(receive(:new).and_return(@listener))
+          Source.open("a.mp3", **options)
+        end
+
+        it "gives each part its own tempo where the speed changes, unless somebody counted" do
+          notes = eighths(60, length: 0.28) + eighths(80, length: 0.2, from: 60 * 0.28)
+          source = opened(notes)
+          slow, *, fast = source.song.tempos.map(&:last)
+          expect(fast / slow).to(be_within(0.1).of(0.28 / 0.2))
+          expect(source.findings.last).to(include("changes its speed", "--bpm"))
+          expect(source.guessed_bpm).to(be_nil)
+          expect(opened(notes, bpm: 100.0).song.tempos.size).to(eq(1))
+        end
+
+        it "keeps one tempo where there is one" do
+          source = opened(eighths(120, length: 0.25))
+          expect([source.song.tempos.size, source.findings.size]).to(eq([1, 1]))
+          expect(source.guessed_bpm).not_to(be_nil)
+        end
+
+        it "tries the model for pianos only if it is there and nobody minds" do
+          opened(eighths(30, length: 0.25), here: true)
+          expect(Listening::Listener).to(have_received(:new).with(piano: :model))
+          opened(eighths(30, length: 0.25), here: true, piano: false)
+          expect(Listening::Listener).to(have_received(:new).with(piano: nil))
+        end
+
+        it "says once what mertz setup would bring, and downloads nothing" do
+          expect(opened(eighths(30, length: 0.25)).findings).to(contain_exactly(include("mertz setup", "59 MB")))
+          expect(opened(eighths(30, length: 0.25), piano: false).findings).to(be_empty)
+        end
+
+        it "arranges what no hand could play as it was heard" do
+          wide = Array.new(40) { |at| [[40, 41, 42, 86][at % 4], at / 4 * 1.0, at / 4 * 1.0 + 0.9] }
+          tab = Maker.new(opened(wide)).tab
+          expect(tab.result.dropped).to(be_empty)
+          expect(Arranging::Comparison.reachable?(tab)).to(be(true))
+        end
+      end
+
       # Only the models and the files are left out.
       it "hears another recording beside a piano with the model for all others" do
         random = Random.new(1)

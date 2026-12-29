@@ -90,7 +90,7 @@ module Mertz
       prop :odd, T::Boolean, default: false
       prop :sections, T::Boolean, default: false
       prop :beside, T.nilable(String)
-      prop :piano, T::Boolean, default: false
+      prop :piano, T.nilable(T::Boolean)
       prop :duet, T::Boolean, default: false
       prop :measures, T.nilable(T::Range[Integer])
       prop :meter, T.nilable([Integer, Integer])

@@ -32,14 +32,15 @@ module Mertz
     class OptionReader
       extend T::Sig
 
-      # What makes sense for each number. Six strings have six notes, and a neck joins the body at the twelfth fret.
+      # What makes sense for each number. Six strings have six notes, and a neck joins the body at the twelfth fret. The
+      # tempo is that of Source::TEMPOS.
       RANGES = T.let(
         {
           "stretch" => 0.5..2.0,
           "voices" => 1..6,
           "capo" => 0..12,
           "pickup" => 0..,
-          "bpm" => 1..1000,
+          "bpm" => 10..600,
           "transpose" => -36..36,
           "difficulty" => Grading::Grade::LEVELS,
           "limit" => 1..
@@ -202,7 +203,7 @@ module Mertz
       sig { params(on: Switches).void }
       def version_options(on)
         recording_options(on)
-        on.on("--levels", "an easy version, one of moderate difficulty, and a full one") {
+        on.on("--levels", "an easy version, one about as hard as the music is, and a full one") {
           @options.levels = true
         }
         on.on("--segments", "only the longest parts that are below ABRSM Grade 6") {

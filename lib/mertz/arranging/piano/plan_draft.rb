@@ -29,6 +29,10 @@ module Mertz
           # How Mertz arranges this song. Change what you like and run it again. The same plan
           # always gives the same tab.
           #
+          # tuning     standard, drop-d, or six pitches, such as D2,A2,D3,G3,B3,D4
+          # transpose  semitones that everything moves by
+          # pickup     quarter notes before the first full measure
+          # right      the tracks of the right hand, counted from 0, and left those of the other
           # difficulty the hardest it may be, from 1 to 10. Leave it out for no limit.
           # highlights measures that may be harder, such as 45-52, because they matter most
           # sections   each lasts until the next one starts. from is measure.beat, so 12.1.5

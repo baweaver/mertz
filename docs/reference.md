@@ -8,6 +8,7 @@
 2. It fingers the music as written, trying the usual tunings. Guitar music that is stored at its written pitch, [an octave above where it sounds](https://en.wikipedia.org/wiki/Transposing_instrument#Transposition_at_the_octave), comes down an octave.
 3. If more than 1% of the notes don't fit, or more than 3% of the music lies above the twelfth fret, it arranges the music. It does the same if more than 5% had to change octave and that tore the tune apart. Music on a single track stays as it is, because its hands can't be told apart.
 4. It arranges by a [plan](#plans) first. A plan is easy to play and to change, but it has one octave for each section and takes the top note on the beat for the tune. If less than 85% of the top line, or of what the singer sings, is there and stays in its octave, Mertz looks for the tune and puts it [over a bass](#a-tune-over-a-bass) instead, as with `--tune found`. It keeps the plan if that carries more, or if the other tab is too high or too fast for the left hand and the plan isn't.
+5. Arranged music rings, as under the [pedal](https://en.wikipedia.org/wiki/Sustain_pedal) of a piano. An accompanying note sounds until its string, its finger or the hand is needed elsewhere, a note one or two half steps away is struck, or the measure ends. Only broken chords and measures on one harmony do that. Short notes and walking basses stay dry.
 
 Give `--tuning`, `--transpose`, `--pickup`, `--key` or `--bpm` to overrule it, also where a [plan](#plans) says something else. `--bpm` is one tempo for the whole piece. `--capo` is only for music that is played as written.
 
@@ -20,11 +21,11 @@ Give `--tuning`, `--transpose`, `--pickup`, `--key` or `--bpm` to overrule it, a
 | `.pdf` | Tab with measures, and stems that show the rhythm |
 | `.txt` | Text tab, one column for each note or chord |
 | `.musicxml` | Notation and tab for a notation program |
-| `.json` | A web page or another program that draws or plays it |
-| `.mid` | The notes as the tab plays them |
+| `.json` | A web page or another program that draws or plays it, with every number behind the difficulty |
+| `.mid` | The notes as the tab plays them, and what it says over them as markers |
 | `.wav`, `.mp3` | The tab played on a [synthesized string](https://en.wikipedia.org/wiki/Karplus%E2%80%93Strong_string_synthesis), dry and without a player's touch. MP3 needs [LAME](https://lame.sourceforge.io) or [FFmpeg](https://ffmpeg.org) |
 
-The text tab says how many notes of the original an arrangement keeps, and how many of those are in another octave.
+For arranged music, the text tab says how much of the original it has, such as "Kept from the original: 222 of 282 notes, 162 of them in another octave". A tune that moves down as a whole counts as moved too.
 
 `-o -` prints the text tab instead, and `mertz -` reads a song from standard input.
 
@@ -43,7 +44,7 @@ sections:
   - {from: 14.1, texture: arpeggio, octave: 0, notes: 4, bpm: 138}
 ```
 
-The first run writes the options that you gave it into the plan, such as `--difficulty 4`, and later runs keep to them. An option that you give later goes before the plan and doesn't change it. `--transpose auto` leaves the key to the plan. `--tune` and `--duet` arrange without one, and so does Mertz where a plan would lose the tune. It says so then. With `--measures 9-24` the plan is called `SONG-measures-9-24-plan.yml`, so that it isn't used for the whole song. `--plan FILE` takes another.
+The first run writes the options that you gave it into the plan, such as `--difficulty 4`, and later runs keep to them. An option that you give later goes before the plan and doesn't change it. `--transpose auto` leaves the key to the plan. `--tune` and `--duet` arrange without one, and so does Mertz where a plan would lose the tune. It says so then. With `--measures 9-24` the tab is called `SONG-measures-9-24-guitar.pdf` and the plan `SONG-measures-9-24-plan.yml`, so that neither takes the place of the one for the whole song. `--plan FILE` takes another.
 
 It keeps the whole tune, lets low bells ring on open strings while the hand moves, and thins the chords to what lies near the hand. It takes the top note for the tune, so a tune in the left hand gets lost. Dynamics come from the score: loud passages get full chords, with the bells struck in octaves, and quiet ones stay thin. Tempos come from the score too. Add `bpm_at_end` to a section that speeds up or slows down. Better octaves are up to you.
 
@@ -51,7 +52,9 @@ It keeps the whole tune, lets low bells ring on open strings while the hand move
 
 Under the strings are the letters of the [plucking hand](https://en.wikipedia.org/wiki/Classical_guitar_technique#Fingering_notation): p for the thumb, i for the index, m for the middle and a for the ring finger, from the lowest string up. A measure that goes on with the pattern of the one before it has none. The `.musicxml` file has them on every note, and the fingers of the fretting hand as well.
 
-The thumb takes the basses, higher strings go to fingers further from it, and fingers take turns. Compared with 1,921 notes that people fingered in 38 scores, Mertz agrees about thumb or finger for 90% of them, and about the exact finger for 62%. One finger for each string would get 88% and 55%. The price of the ring finger was picked on these same scores. Where it differs, there is often more than one good answer.
+The plucking thumb takes the basses, higher strings go to fingers further from it, and fingers take turns. Compared with 1,921 notes that people fingered in 38 scores, Mertz agrees about thumb or finger for 90% of them, and about the exact finger for 61%. One finger for each string would get 87% and 55%. The price of the ring finger was picked on these same scores. Where it differs, there is often more than one good answer.
+
+The fretting hand of arranged music is fingered with the whole piece in mind. A finger that holds a note stays on it while others play what comes, the hand moves as little as it can, and a place that comes again gets the same finger. A note ends early only where no hand could hold it, and the tune last of all.
 
 ## Insights
 
@@ -81,7 +84,7 @@ Without `--tune`, the tune is the highest line.
 
 ## A tune over a bass
 
-`--tune` arranges in another way, for songs and for piano pieces with a clear tune. It keeps every note of the tune, lets each bass note ring until the next one, and fits in as much between them as the hand has room for. It tries A, C, D, E and G in standard and drop D tuning and takes the one that keeps the most, unless you give `--transpose` and `--tuning`.
+`--tune` arranges in another way, for songs and for piano pieces with a clear tune. It keeps every note of the tune, lets each bass note ring until the next one, and fits in as much between them as the hand has room for.
 
 | `--tune` | Where it finds the tune |
 | --- | --- |
@@ -90,7 +93,11 @@ Without `--tune`, the tune is the highest line.
 | `found` | The line that moves like a voice, wherever it is. It stays in the frets that suit the piece, and climbs for the high point |
 | `slow` | The highest of the longer notes, over triplets or other quick figures |
 
-A tune changes octave only where it has to, and where it rests if possible. The bass keeps its shape in the same way.
+With `found`, chords that are struck while a note of the tune is held stay out of it, and one hand can sing while the other rocks between two chords. Music that nearly fits a guitar as it is, such as [*Asturias*](https://en.wikipedia.org/wiki/Asturias_(Leyenda)), stays as it is written.
+
+A tune changes octave only where it has to, and where it rests if possible. The bass keeps its shape in the same way. A figure in the accompaniment stays in one octave, the one it was written in if it can, and a note with no room there is left out. What is written high above a tune, such as bells, stays above it.
+
+Unless you give `--transpose` and `--tuning`, Mertz tries the key of the piece and A, C, D, E and G, in standard and drop D tuning. It goes by how many notes stay, how easy they are, how high the tune lies, and how many basses are open strings or too low for the guitar. A home note on an open bass string helps, and so does staying in the key. Open strings help up to a quarter of the notes. Of 37 piano pieces that people arranged for guitar, their key is [among its first three](research.md#in-use) for 29.
 
 `--duet` shares the same notes between two guitars: the tune with a note under it on the beat, and the bass with the rest of the chords. You get a tab for each, such as `song-guitar-1.pdf` and `song-guitar-2.pdf`, and one recording of both if you ask for `.mp3` or `.wav`.
 
@@ -109,7 +116,8 @@ Every tab gets a grade from 1 to 10. Each measure is graded by itself, by grips,
 
 Measures that are easy enough stay as they are. Passages that end up easier than they have to be get notes back. If the notes alone don't get there, Mertz says at what tempo it would be easy enough. It also says where a tab suddenly gets harder, and whether it goes past the twelfth fret.
 
-`--levels` writes up to three versions: a main one that is [as hard as it may be](#how-hard-it-may-be), an easy one at about 2, and a full one. 
+`--levels` writes up to three versions: a main one that is [as hard as it may be](#how-hard-it-may-be), an easy one at about 2, and a full one.
+
 Next to the difficulty comes an estimate of the [ABRSM](https://www.abrsm.org) grade of the whole piece. The two can be far apart: a long, easy song is a lot to learn. The estimate is fitted to 299 pieces for guitar, 49 of them by Bach, that ABRSM, [Trinity](https://www.trinitycollege.com/qualifications/music/grade-exams/classical-guitar), the [Royal Conservatory of Music](https://www.rcmusic.com), the [New Zealand Music Examinations Board](https://nzmeb.org) and [This Is Classical Guitar](https://www.thisisclassicalguitar.com/graded-classical-guitar-sheet-music-and-lessons/) have graded. What counts most is how much your hands have to learn. An arpeggio over a held chord counts as one grip, and a straight scale for less than half of its notes. A measure that is nearly like an earlier one, or has the same shapes at another fret or on other strings, only counts for what is different and a little more. Accidentals, sharps and flats in the key, and difficulty add to that. ABRSM's diplomas count as Grades 9 and 10. It misses by 0.7 grades on average, half a grade for Bach, and by two or more for one piece in twenty. For the easiest pieces it tends to say a grade too much.
 
 `--segments` writes up to three parts of a piece that are below Grade 6, the longest first. Each has eight measures or more and starts and ends where the tune breathes.
@@ -136,13 +144,13 @@ highlights:
 
 It also says how hard the music is as written, with every note the composer put down. Rachmaninoff's Prelude in C sharp minor is an 11 with 17% of its notes out of reach.
 
-`mertz audit tab.musicxml` lists the measures that are hard or impossible to play, and the beats that the left hand can't get to in time. `mertz check song.mid` points out notes in a MIDI file that are likely to be wrong. With `--against tab.txt` it also compares them with someone else's text tab.
+`mertz audit tab.musicxml` lists the measures that are hard or impossible to play, and the beats that the left hand has no time to get to. How long people take for a move comes from the 299 graded pieces, by how far the hand goes and with how many fingers. `mertz check song.mid` points out notes in a MIDI file that are likely to be wrong. With `--against tab.txt` it also compares them with someone else's text tab.
 
 ## Recordings
 
 The first recording takes longer, because the `mertz` command gets a gem and a small model, Spotify's [basic-pitch](https://github.com/spotify/basic-pitch). It needs [FFmpeg](https://ffmpeg.org), and [yt-dlp](https://github.com/yt-dlp/yt-dlp) for web addresses, and says how to install them if they are missing. Only use recordings you're allowed to copy. From Ruby, Mertz gets the model and never installs the gem. Add `gem "onnxruntime"` to your Gemfile.
 
-It does best on one clean guitar or piano. On eight recordings it wasn't fitted to, it [scored 0.91](https://en.wikipedia.org/wiki/F-score) for finding the right notes at the right time, where 1.0 is perfect. Rhythm is weaker: 48% of the notes land on the right beat when it guesses the tempo, and 90% with `--bpm`. Those recordings are synthesized, so expect less from a microphone in a room. `--meter 3/4` and `--pickup 1` move the barlines.
+It does best on one clean guitar or piano. On eight recordings it wasn't fitted to, it [scored 0.91](https://en.wikipedia.org/wiki/F-score) for finding the right notes at the right time, where 1.0 is perfect. Rhythm is weaker: 46% of the notes land on the right beat when it guesses the tempo, and 94% with `--bpm`. Those recordings are synthesized, so expect less from a microphone in a room. `--meter 3/4` and `--pickup 1` move the barlines.
 
 ## Recordings with many instruments
 
@@ -209,13 +217,15 @@ Two things make the score, and neither makes up for the other:
 - **What is right:** the form, the tune, the rhythm and the sound. The questions that count most ask whether a listener could know what comes next, and whether anything comes back.
 - **What is alive:** how much phrases differ from each other, how many different notes a beat has, and how seldom a measure only repeats the rhythm of the last. This counts for two thirds.
 
-The middle of written arrangements is 82, of the same music with mistakes in it 58, and with one figure under all of it 36.
+The middle of written arrangements is 82, of the same music with mistakes in it 58, and with one figure under all of it 36. It is there to find mistakes, and [can be wrong about which version is better](limits.md#musicality).
 
 A tab by itself can't show that a note left the octave it belongs in. So `--odd` also holds the tab against its original, and says how many notes moved the way those around them did. Guitar pieces, once Mertz has fitted them to the strings, get 99 of 100.
 
 ## How hard it may be
 
-With `--levels`, no main version is harder than ABRSM's Grade 8 if the piece can bear it. Mertz takes notes from the hardest measures, or has the accompaniment play on the beats all through, and picks the fuller of the two. If both would cost the piece its tune or its bass, it stays a little harder.
+With `--levels`, no main version is harder than ABRSM's Grade 8 if the piece can bear it. Mertz takes notes from the hardest measures, and then from all of the chords. If that isn't enough, or leaves holes in the accompaniment, it plays on the beats all through. If all of that would cost the piece its tune or its bass, it stays a little harder. From Ruby, `Maker.new(source, hardest: 7.5)` asks for Grade 7.
+
+With `--levels` and `--difficulty`, the left hand of an arrangement gets a rest. Where it needs more than 4 new grips in 4 seconds, 6 in 8 or 8 in 16, Mertz looks for a fingering that stays, and then takes notes from the chords. The tune, the bass at the start of a measure and the rhythm stay. Of the graded pieces from Grade 6 to 8, 95 in 100 have no more than that. The main version also leaves out what there is no time for, if more than one move in 20 comes too soon. Where a tab still asks for too much, Mertz says in which measures, and the `.json` file has the numbers.
 
 Up to there, the main version is about as hard for a guitarist as the music is for the player it was written for. Mertz counts what there is to learn: new notes in full, a figure that comes back in other chords for less, and the same notes again for hardly anything. In 40 piano pieces that the [Royal Conservatory](https://www.rcmusic.com)'s syllabus has a level for, that is right to one level in 35. Speed, stretches and the key told less.
 
@@ -239,7 +249,7 @@ With `--sections`, the recording is asked too, and there are three more answers:
 - **Signal to noise,** in [decibels](https://en.wikipedia.org/wiki/Decibel), compares the notes that the recording has with those that it doesn't. At 10 dB there are ten good notes for each doubtful one.
 - **What is different all through,** such as a tune that lies far below the recording.
 
-`rake oddities` plants mistakes in the corpus and counts how many are found. Stutters and dead space nearly always are. Off notes are found in about one of five and hops in about one of four, because a tab alone rarely shows them. A tune's missing notes are only found in measures that come back, and few in this corpus do.
+`rake oddities` plants mistakes in the corpus and counts how many are found. Stutters and dead space nearly always are. Off notes are found in about one of five and hops in about three of ten, because a tab alone rarely shows them. A tune's missing notes are only found in measures that come back, and few in this corpus do.
 
 ## Theory
 
@@ -278,17 +288,19 @@ They take these options:
 
 | Option | For | What it does |
 | --- | --- | --- |
+| `--key C` | `blend`, `harmonize` | The key that the chords are in |
 | `--melody C5`, `--bass C3` | `voicings` | The highest and the lowest note |
 | `--voices 4` | `voicings`, `blend`, `thin`, `fill` | How many notes a chord has, or how many inner notes to add |
 | `--strategy suspension` | `blend` | Only this way to connect the chords, or several with commas between them |
 | `--style jazz` | `blend` | Only ways of one style |
 | `--chords "G \| C D7 \| G"` | `fill` | The chords to use, instead of those it finds |
 | `--rhythm offbeats` | `fill` | When the inner notes sound: `block`, `beats`, `offbeats` or `broken` |
+| `--limit 3` | `voicings`, `blend`, `keys` | How many results to show |
 | `--guitar` | Scores | The score is guitar music on a plain treble clef, which sounds an octave lower |
 | `--stretch 1.1` | Shapes | The size of the hand |
 | `--tuning drop-d` | Shapes | The tuning |
 
-`fill` and `bass` write MusicXML, and `compare` writes SVG. Shapes read from the sixth string to the first, so `x02x10` is an A minor with the third string left out. Add `--json` for output another program can read.
+`fill` and `bass` write MusicXML. Shapes read from the sixth string to the first, so `x02x10` is an A minor with the third string left out. Add `--json` for output another program can read.
 
 `mertz chords` labels each answer `clear`, `likely` or `unsure`. On 100 movements [kept out of the fitting](https://en.wikipedia.org/wiki/Training,_validation,_and_test_data_sets), those labels agreed with a human analyst 94.5%, 78.1% and 48.4% of the time. `mertz bass` is the weakest tool: 25% of its notes were the composer's own, so use it for ideas.
 

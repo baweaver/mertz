@@ -12,7 +12,7 @@ That writes `song-guitar.pdf`. The song can be a [MIDI](https://en.wikipedia.org
 mertz "https://www.youtube.com/watch?v=VIDEO_ID"
 ```
 
-Mertz picks the key, the tuning and every fingering. If a guitar can't play the music as written, as with most piano music, it arranges it.
+Mertz picks the key, the tuning and every fingering. If a guitar can't play the music as written, as with most piano music, it arranges it: notes may go or move by octaves, and none are added.
 
 ## Install
 

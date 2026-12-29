@@ -3,7 +3,7 @@
 
 module Mertz
   # Makes a guitar tab from any music. What a guitar can play as written stays as it is.
-  # Anything else, such as piano music, is arranged by a plan.
+  # Anything else, such as piano music, is arranged by a plan, or around the tune that is found where a plan would lose it.
   class Maker
     extend T::Sig
 

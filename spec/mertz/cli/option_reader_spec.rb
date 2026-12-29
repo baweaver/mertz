@@ -10,8 +10,9 @@ module Mertz
     end
 
     {
-      %w[--bpm -5] => "--bpm goes from 1 to 1000",
-      %w[--bpm 0] => "--bpm goes from 1 to 1000",
+      %w[--bpm -5] => "--bpm goes from 10 to 600",
+      %w[--bpm 700] => "--bpm goes from 10 to 600",
+      %w[--bpm 0] => "--bpm goes from 10 to 600",
       %w[--capo -3] => "--capo goes from 0 to 12",
       %w[--capo 30] => "--capo goes from 0 to 12",
       %w[--pickup -2] => "--pickup can't be less than 0",

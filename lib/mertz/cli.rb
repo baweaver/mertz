@@ -17,7 +17,7 @@ module Mertz
       mertz SONG            writes SONG-guitar.pdf
 
       SONG is a MIDI file, a MusicXML score, a recording, a video or a web address.
-      For other formats, name the file: -o song.txt, .musicxml, .mid, .mp3 or .wav
+      For other formats, name the file: -o song.txt, .musicxml, .json, .mid, .mp3 or .wav
 
       mertz help            everything else it can do
     TEXT
@@ -25,7 +25,7 @@ module Mertz
     MORE = <<~TEXT
       Checking:
         mertz check SONG.mid [--against TAB.txt]  notes that are likely to be wrong
-        mertz audit TAB.musicxml                  measures that are hard to play
+        mertz audit TAB.musicxml                  measures that are hard to play, and moves with no time for them
         mertz compare A.json B.json -o OUT.svg    tabs of the same music, as a picture
 
       Harmony, for scores in MusicXML (.musicxml, .xml or .mxl):

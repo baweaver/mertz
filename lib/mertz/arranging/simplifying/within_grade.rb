@@ -89,7 +89,7 @@ module Mertz
         def within?(tab, above: 0.0) = grade_of(tab) < @hardest + above - FINISH
 
         # Whether a version with the rhythm of the piece can be within the grade. If one note where the accompaniment moves on
-        # is too much, everything that has more is. In 69 pieces it never was otherwise.
+        # is too much, everything that has more is. In 42 pieces it never was otherwise.
         sig { returns(T::Boolean) }
         def possible? = within?(made(@top, Way.new(least: Shedding::INNER)))
 

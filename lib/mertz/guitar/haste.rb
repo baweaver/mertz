@@ -73,7 +73,7 @@ module Mertz
       # Whether no hand jumps over so many frets in that time.
       sig { params(frets: Integer, ticks: Integer, seconds: Float).returns(T::Boolean).checked(:never) }
       def self.too_far?(frets, ticks:, seconds:)
-        return false if ticks > EIGHTH || seconds > Hand::UNHURRIED_JUMP
+        return false if ticks > EIGHTH || seconds.round(DIGITS) > Hand::UNHURRIED_JUMP
 
         frets > (ticks <= SIXTEENTH ? JUMP_IN_SIXTEENTH : JUMP_IN_EIGHTH)
       end

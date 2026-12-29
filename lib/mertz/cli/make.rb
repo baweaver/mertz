@@ -13,11 +13,17 @@ module Mertz
       # For music whose tune a plan would lose.
       FOUND_TUNE = "Arranged for guitar, around the tune that it found. To change how, try --tune top, --transpose or --tuning."
 
+      # For music whose tune is on top of chords or quick figures, where only the highest notes carry it.
+      TOP_TUNE = "Arranged for guitar, around its highest notes. To change how, try --tune found, --transpose or --tuning."
+
       # For an arrangement that has less in it than would fit on the strings.
       FULL_HINT = "For the full version, however hard it is, add --difficulty full."
 
       # For a plan that was written before there was a playable version.
       PLAYABLE_HINT = "For what hands can play, add --difficulty playable."
+
+      # For what is written high, as guitar music is.
+      LOWERED = "Read as guitar music, which sounds an octave lower than it is written. To leave it up there, add --transpose 0."
 
       # For music that somebody sings or plays over an accompaniment.
       SOLO_PART = "Arranged for guitar, around %s. To look for the tune in every part, try --tune found."
@@ -104,9 +110,14 @@ module Mertz
       def source_from(name)
         source = name == STANDARD ? from_input : opened(name)
         measures, key = @options.measures, @options.key
+        source = source.with_pickup(T.must(@options.pickup)) if pickup_first?(source)
         source = source.passage(measures) if measures
         key ? source.in_key(Theory::Key.parse(key)) : source
       end
+
+      # Whether the pickup has to be set before the measures are counted. A score that is written out has one already.
+      sig { params(source: Source).returns(T::Boolean) }
+      def pickup_first?(source) = !@options.pickup.nil? && !@options.measures.nil? && source.score.nil?
 
       # Whatever comes from standard input, which has no name to say what it is.
       sig { returns(Source) }
@@ -192,7 +203,7 @@ module Mertz
           {name: suffix.delete_prefix("-"), **numbers(tab)}
         }
         Answer.new(
-          lines: [*lines, *source.repeats, *full_hint(maker), *insights],
+          lines: [*lines, *found_out(source, maker:), *full_hint(maker), *insights],
           data: {title: source.title, tabs: data, **listed(insights:)}
         )
       end
@@ -217,7 +228,7 @@ module Mertz
         named = tabs.each.with_index(1).to_h { |tab, number| ["-guitar-#{number}", tab] }
         insights = insights_for(named)
         data = {title: source.title, tabs: tabs.map(&:difficulty), **listed(insights:)}
-        Answer.new(lines: [*lines, *source.repeats, *full_hint(maker), *insights], data:)
+        Answer.new(lines: [*lines, *found_out(source, maker:), *full_hint(maker), *insights], data:)
       end
 
       sig { params(path: String, suffix: String).returns(String) }
@@ -283,7 +294,7 @@ module Mertz
           tuning: @options.tuning || Arranging::Converter::AUTO,
           transpose: @options.transpose,
           capo: @options.capo,
-          pickup: @options.pickup,
+          pickup: (@options.pickup unless pickup_first?(source)),
           bpm: @options.bpm,
           difficulty: @options.difficulty || plan_file(source)&.difficulty,
           highlights: @options.highlights,
@@ -400,7 +411,7 @@ module Mertz
       def remarks(tab, source:, maker:)
         lost, shed = tab.result.dropped.size, tab.shed
         [
-          source.repeats,
+          *found_out(source, maker:),
           *plan_hints(source, maker:),
           ("Left out #{counted(lost, "note")} that no hand can reach." if lost.positive?),
           easier_hint(shed, maker:),
@@ -444,10 +455,34 @@ module Mertz
         path = plan_path(source)
         return ["Followed #{path}."] if maker.follows_plan?
         return [format(SOLO_PART, maker.solo_part)] if maker.solo_part
-        return [FOUND_TUNE] if maker.found_tune?
+        return [maker.top_tune? ? TOP_TUNE : FOUND_TUNE] if maker.found_tune?
         return [] unless maker.draft
 
         ["Arranged for guitar.#{" To change how, edit #{path} and run this again." if path}"]
+      end
+
+      # What Mertz found out about the music that the file doesn't say, and how to overrule it.
+      sig { params(source: Source, maker: Maker).returns(T::Array[String]) }
+      def found_out(source, maker:)
+        [source.repeats, pickup_hint(source, maker:), (LOWERED if maker.lowered?), refit_hint(maker.refitted)].compact
+      end
+
+      # semitones is how far up it went, or nil if it stayed.
+      sig { params(semitones: T.nilable(Integer)).returns(T.nilable(String)) }
+      def refit_hint(semitones)
+        return unless semitones
+
+        "Moved it #{semitones.positive? ? "up" : "down"} #{counted(semitones.abs, "semitone")}, since much of it doesn't fit " \
+          "on the strings where it is written. To leave it there, add --transpose 0."
+      end
+
+      # A plan has its own pickup.
+      sig { params(source: Source, maker: Maker).returns(T.nilable(String)) }
+      def pickup_hint(source, maker:)
+        beats = source.found_pickup
+        return if beats.nil? || @options.pickup || maker.follows_plan?
+
+        pickup_line(beats)
       end
 
       # The first run writes its difficulty into the plan, where it is easily forgotten.

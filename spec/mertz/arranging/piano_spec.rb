@@ -234,6 +234,22 @@ module Mertz
           expect(sections.map(&:octave).uniq).to eq([-1])
         end
 
+        # A tune of 40 quarter notes with some that are so high that one octave down is still past the easy frets.
+        def octave_with(high:, pitch: 91)
+          tune = Array.new(40) { |at| [at * BEAT, (at + 1) * BEAT, at >= 40 - high ? pitch : 74 + at % 3] }
+          bass = Array.new(10) { |at| [at * BAR, (at + 1) * BAR, 40] }
+          song = blank_song.with(tracks: [tune, bass])
+          Plan.parse(PlanDraft.new(song, title: "study", transpose: 0).to_s).sections.map(&:octave)
+        end
+
+        it "doesn't take the tune down two octaves for a few high notes" do
+          expect([octave_with(high: 4), octave_with(high: 5)]).to eq([[-1], [-2]])
+        end
+
+        it "takes it down for a single one that is past the last fret" do
+          expect(octave_with(high: 1, pitch: 97)).to eq([-2])
+        end
+
         it "leaves out a dynamic that comes after the last note" do
           song = SCORE.call(self)
           late = song.with(dynamics: song.tracks.map { [[0, "mf"], [99 * BAR, "p"]] })

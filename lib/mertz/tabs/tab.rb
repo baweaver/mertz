@@ -33,6 +33,15 @@ module Mertz
       # The fingers that play tremolo.
       const :tremolo, String, default: "pami"
 
+      sig { returns(T::Array[Songs::Dynamics::Change]) }
+      def dynamics = cues.filter_map { |cue| cue.dynamic&.then { |name| [cue.tick, name] } }
+
+      sig { returns(T::Array[[Integer, String]]) }
+      def words = cues.filter_map { |cue| cue.words&.then { |said| [cue.tick, said] } }
+
+      sig { returns(T::Array[Songs::Loudness::Hairpin]) }
+      def hairpins = cues.filter_map { |cue| cue.hairpin&.then { |name| [cue.tick, name] } }
+
       # The same with some of it replaced.
       sig { params(lead: T::Hash[Integer, Integer], harmonics: T::Set[Strike], tremolo: String).returns(Markings) }
       def but(lead: self.lead(), harmonics: self.harmonics(), tremolo: self.tremolo())
@@ -230,12 +239,13 @@ module Mertz
       sig { returns(String) }
       def text = Text.new(self).to_s
 
-      # The notes as a player would sound them, in a MIDI file.
+      # The notes as a player would sound them, in a MIDI file. They are as loud as somebody would play them, but in strict
+      # time, since other programs make a page out of it.
       sig { returns(String) }
       def midi
-        dynamics = markings.cues.filter_map { |cue| cue.dynamic&.then { |name| [cue.tick, name] } }
-        words = markings.cues.filter_map { |cue| cue.words&.then { |said| [cue.tick, said] } }
-        Songs::Midi.write(spans, like: song([]).with(dynamics: [dynamics], words:))
+        performance = Performance.new(self)
+        like = song([]).with(dynamics: [markings.dynamics], words: markings.words)
+        Songs::Midi.write(spans, like:) { |tick, pitch| performance.velocity(tick, pitch:) }
       end
 
       # Other notes with the tempos, meters, pickup and key of this tab.

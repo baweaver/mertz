@@ -30,10 +30,18 @@ module Mertz
         against = @options.against
         theirs = Tabs::Reader.read(against) if against
         song = Songs::Midi.read(midi)
-        reader = Judging::Proofreader.new(song, pickup: @options.pickup || 0, theirs:)
+        pickup = Songs::Upbeat.in(song) unless @options.pickup
+        reader = Judging::Proofreader.new(song, pickup: @options.pickup || pickup || 0, theirs:)
+        checked(reader, pickup:)
+      end
+
+      # pickup is one that was found.
+      sig { params(reader: Judging::Proofreader, pickup: T.nilable(Float)).returns(Answer) }
+      def checked(reader, pickup:)
         doubts = reader.doubts
         Answer.new(
           lines: [
+            *(pickup_line(pickup) if pickup),
             *doubt_lines(doubts),
             "#{counted(doubts.size, "doubt")} about #{counted(reader.notes.size, "note")}. Not every one is a mistake."
           ],

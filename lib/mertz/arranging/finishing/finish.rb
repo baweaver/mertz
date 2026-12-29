@@ -23,7 +23,8 @@ module Mertz
           tab = Steady.of(tab)
           tab = Jumps.without(tab).compared(song) if song
           tab = Ringing.of(tab) if arranged
-          tab = Guitar::Fingering.of(tab) if arranged
+          # What is played as it was written keeps its strings, unless no hand gets from one to the next.
+          tab = Guitar::Fingering.of(tab) if arranged || Jumps.any?(tab)
           pattern = tremolo
           tab = Tremolo.new(tab, pattern:).call if pattern && !easy
           harmonics ? Harmonics.new(tab).call : tab

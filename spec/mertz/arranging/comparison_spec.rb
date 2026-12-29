@@ -20,6 +20,12 @@ module Mertz
         )
       end
 
+      it "has enough where most of the tune is there, and low enough on the neck" do
+        high = tab(*pitches.map { |pitch| pitch + 12 })
+        expect([tab(*pitches), torn, high].map { |one| comparison.enough?(one) }).to eq([true, false, false])
+        expect(comparison.carried?(high)).to be(true)
+      end
+
       it "takes a found tune if it has more of it" do
         expect(comparison.better?(tab(*pitches), planned: torn)).to be(true)
         expect(comparison.better?(torn, planned: tab(*pitches))).to be(false)
@@ -29,7 +35,7 @@ module Mertz
         written = pitches.map { |pitch| pitch + 12 }
         high = described_class.new(blank_song.with(tracks: [line(written), line([40] * 8)]))
         sunk = tab(*written.map { |pitch| pitch - 24 })
-        expect([high.carried?(sunk), high.better?(tab(*pitches), planned: sunk)]).to eq([false, true])
+        expect([high.enough?(sunk), high.better?(tab(*pitches), planned: sunk)]).to eq([false, true])
         expect(high.better?(tab(*pitches.first(6)), planned: sunk)).to be(false)
       end
 
@@ -46,9 +52,20 @@ module Mertz
         expect(comparison.better?(few, planned: tab(*pitches.first(7)))).to be(true)
       end
 
-      it "keeps what the plan made if the hand is late in the other" do
-        allow(Guitar::Haste).to receive(:in) { |steps, **| steps.size == 8 ? [1, 2] : [] }
+      it "counts the moments that the hand is late for" do
+        allow(Guitar::Haste).to receive(:in) { |steps, **| steps.size == 8 ? [1, 2, 3, 4, 5] : [] }
         expect(comparison.better?(tab(*pitches), planned: tab(*pitches.first(4)))).to be(false)
+      end
+
+      it "looks no further than a plan that is whole" do
+        whole, short = tab(*pitches), tab(*pitches.first(7))
+        expect([whole, short].map { |one| comparison.enough?(one) }).to eq([true, false])
+      end
+
+      it "takes a lower tune only for one that is torn a good deal more" do
+        low = tab(*pitches.map { |pitch| pitch - 12 })
+        little = tab(*pitches.first(6), 52, 50)
+        expect([little, torn].map { |planned| comparison.better?(low, planned:) }).to eq([false, true])
       end
     end
   end

@@ -269,6 +269,21 @@ module Mertz
       expect(maker.tab.steps.flat_map { |step| step.shape.frets }.max).to be <= 7
     end
 
+    it "compares it with the plan by what it would write of both" do
+      compared = nil
+      allow_any_instance_of(Arranging::Comparison).to(
+        receive(:better?) { |_, found, planned:|
+          compared = [found, planned]
+          true
+        }
+      )
+      tab = Maker.new(arietta).tab
+      found, planned = compared
+      expect(found.result.transpose).to eq(tab.result.transpose)
+      expect(found.steps.map { |step| step.shape.pitches }).to eq(tab.steps.map { |step| step.shape.pitches })
+      expect(planned.steps).not_to eq(found.steps)
+    end
+
     it "arranges where nothing can be held in the octave of a plan" do
       maker = Maker.new(wide, difficulty: :full)
       expect(maker.tab.result.dropped).to eq([])
@@ -277,6 +292,19 @@ module Mertz
 
     it "comes down for an easy tab, since nobody asked for a tune" do
       expect(Maker.new(arietta, difficulty: 2)).to have_attributes(tab: be_a(Tabs::Tab), easy_enough: true)
+    end
+
+    it "tries the highest notes where neither a plan nor a found tune carries enough, and takes them if they do better" do
+      worth = -> (**said) { allow_any_instance_of(Arranging::Comparison).to receive_messages(**said) }
+      worth.call(enough?: false, better?: true, settled?: false)
+      top = Maker.new(arietta, difficulty: :full)
+      expect(top.tab.markings.lead).to eq(Maker.new(arietta, tune: :top, difficulty: :full).tab.markings.lead)
+      expect(top).to have_attributes(found_tune?: true, top_tune?: true, draft: nil)
+
+      worth.call(enough?: false, better?: true, settled?: true)
+      expect(Maker.new(arietta).tap(&:tab)).to have_attributes(found_tune?: true, top_tune?: false)
+      worth.call(enough?: false, better?: false, settled?: false)
+      expect(Maker.new(arietta).tap(&:tab)).to have_attributes(found_tune?: false, top_tune?: false)
     end
 
     it "says how much of the music an arrangement has" do

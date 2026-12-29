@@ -5,80 +5,95 @@ module Mertz
   module Arranging
     module Simplifying
       RSpec.describe WithinGrade do
-        # The first part of a long, busy piece is as hard as all of it, only shorter.
-        let(:full) { version(2) }
-
-        # A tune over a bass, with this many notes to each beat between them, in some of the beats of a measure.
-        def version(between, measures: 40, beats: 0..3)
-          random = Random.new(1)
-          notes = (0...measures * 4).flat_map { |beat|
+        # A tune over a bass on every beat, and a note on the eighths between them.
+        def running(beats: 0...16, bass: true)
+          notes = beats.flat_map { |beat|
             at = beat * BEAT
-            inner = (0...(beats.cover?(beat % 4) ? between : 0)).map { |one|
-              [at + one * 24, at + one * 24 + 24, 55 + random.rand(9)]
-            }
-            [[at, at + 48, 40 + random.rand(9)], [at, at + 48, 67 + random.rand(9)], *inner].uniq { |start, _, pitch|
-              [start, pitch]
-            }
+            [([at, at + 48, 45] if bass), [at, at + 48, 67 + beat % 5], [at + 24, at + 48, 57]].compact
           }
-          tab_of(notes)
+          lead = beats.to_h { |beat| [beat * BEAT, 67 + beat % 5] }
+          song = blank_song.with(tracks: [notes])
+          Converter.new(song, title: "x", octaves: false).tab(
+            tuning: "standard",
+            markings: Tabs::Markings.new(lead:)
+          )
         end
 
-        it "takes the fullest version under Grade 8" do
-          expect(Grading::Abrsm.estimate(full)).to(be >= described_class::HARDEST)
-          short = [version(1, measures: 12), version(0, measures: 12)]
-          allow_any = -> (tab) { described_class.new(tab, most: 3.0) { |_, on_beats| short[on_beats ? 1 : 0] } }
-          expect(allow_any.call(short.first).call).to(equal(short.first))
+        def name_of(way)
+          return :"least#{way.least}" if way.running? && !way.apart
+
+          way.apart ? :"#{way.pace}_in_turns" : way.pace
         end
 
-        it "would rather have an accompaniment on the beats than one with holes in it" do
-          whole, holes, even = version(2, measures: 12), version(2, measures: 12, beats: 0..1), version(0, measures: 12)
-          found = described_class.new(whole, most: 9.0) { |_, on_beats| on_beats ? even : holes }.call
-          expect(found).to(equal(even))
-        end
+        let(:full) { running }
 
-        it "stays below another grade if it is asked to" do
-          fuller, less = version(1, measures: 12), version(0, measures: 12)
-          low = (Grading::Abrsm.estimate(fuller) + Grading::Abrsm.estimate(less)) / 2 + described_class::FINISH
-          found = [{}, {hardest: low}].map { |how|
-            described_class.new(fuller, most: 3.0, **how) { |_, on_beats| on_beats ? less : fuller }.call
+        # Which way is taken where each makes a tab of this grade, and all that were tried. busy are those that give the
+        # hand no rest, and any other way is much too hard.
+        def search(grades, busy: [])
+          tabs = grades.to_h { |name, grade| [name, [running, grade]] }
+          tabs.default = [full, 9.0]
+          allow(Grading::Abrsm).to(receive(:estimate)) { |tab|
+            tabs.values.find { |one, _| one.equal?(tab) }&.last || tabs.default.last
           }
-          expect(found).to(match([equal(fuller), equal(less)]))
+          allow(Settling).to(receive(:needed?)) { |tab| busy.any? { |name| tabs[name].first.equal?(tab) } }
+          tried = []
+          found = described_class
+            .new(full, most: 3.0) { |_, way|
+              tried << name_of(way)
+              tabs[name_of(way)].first
+            }
+            .call
+          [tabs.find { |_, (tab, _)| tab.equal?(found) }&.first, tried.uniq]
         end
 
-        it "takes the rhythm from a passage before it takes the rest from the hand" do
-          whole, thin, even = version(2, measures: 12), version(1, measures: 12), version(0, measures: 12)
-          make = -> (_, on_beats, least) { on_beats ? even : least.zero? ? whole : thin }
-          grade = described_class.new(whole, most: 9.0, &make)
-          allow(grade).to(receive_messages(same_piece?: true, holes?: false))
-          allow(Settling).to(receive(:needed?)) { |tab| !tab.equal?(even) }
-          expect(grade.call).to(equal(even))
+        it "takes the fullest version with the rhythm of the piece that is below the grade" do
+          expect(search({least4: 5.0, least3: 6.0, least2: 6.5, least1: 7.2}).first).to(eq(:least2))
+        end
+
+        it "doesn't make what has more than a version that is too hard" do
+          expect(search({written_in_turns: 6.9})).to(eq([:written_in_turns, %i[least4 written_in_turns]]))
+        end
+
+        it "would rather be half a grade harder than lose the rhythm" do
+          expect(search({least4: 7.6, written_in_turns: 7.4, beats: 6.0}).first).to(eq(:written_in_turns))
+          expect(search({least4: 7.6, written_in_turns: 7.5, beats: 6.0}).first).to(eq(:beats))
+        end
+
+        it "plays on the eighths before it only plays on the beats" do
+          expect(search({eighths_in_turns: 6.0, beats: 5.0}).first).to(eq(:eighths_in_turns))
+        end
+
+        it "gives the hand a rest before anything else" do
+          expect(search({least4: 6.0, beats: 6.5}, busy: [:least4]).first).to(eq(:beats))
+        end
+
+        it "comes as near as it can if nothing is below the grade" do
+          expect(search({written_in_turns: 8.5, beats_in_turns: 7.8}).first).to(eq(:beats_in_turns))
+        end
+
+        # What is taken if every version is the same one, and would be easy enough.
+        def taken(version)
+          allow(Grading::Abrsm).to(receive(:estimate)) { |tab| tab.equal?(version) ? 5.0 : 9.0 }
+          described_class.new(full, most: 3.0) { version }.call
+        end
+
+        it "takes nothing that lost its tune or its bass" do
+          expect(taken(running)).not_to(be_nil)
+          expect(taken(running(beats: 0...12))).to(be_nil)
+          expect(taken(running(bass: false))).to(be_nil)
+        end
+
+        it "stays harder where only the tune could still go" do
+          less = running(beats: 0...15)
+          allow(Grading::Abrsm).to(receive(:estimate)) { |tab| tab.equal?(less) ? 5.0 : 9.0 }
+          found = described_class.new(full, most: 5.0) { |ceiling, _| ceiling < 4.5 ? less : full }.call
+          expect(found).to(equal(full))
         end
 
         it "leaves a little for what the finish adds" do
-          grade = described_class.new(full, most: 9.0) { full }
+          grade = described_class.new(full, most: 9.0, hardest: 8.5) { full }
           allow(Grading::Abrsm).to(receive(:estimate).and_return(8.4, 8.48))
-          expect([grade.within?(version(0, measures: 2)), grade.within?(version(1, measures: 2))]).to(eq([true, false]))
-        end
-
-        it "thins out every chord before it takes the running notes away" do
-          whole, thin, even = version(2), version(1, measures: 12), version(0, measures: 12)
-          make = -> (_, on_beats, least) { on_beats ? even : least == Shedding::DOUBLINGS ? thin : whole }
-          tab = described_class.new(whole, most: 9.0, &make)
-          allow(tab).to(receive_messages(same_piece?: true, holes?: false))
-          expect(tab.call).to(equal(thin))
-        end
-
-        it "would rather have less than a passage that no hand gets through" do
-          fuller, calm = version(1, measures: 12), version(0, measures: 12)
-          allow(Settling).to(receive(:needed?)) { |tab| tab.equal?(fuller) }
-          found = described_class.new(fuller, most: 3.0) { |_, on_beats, _| on_beats ? calm : fuller }.call
-          expect(found).to(equal(calm))
-        end
-
-        it "would rather be too hard than another piece" do
-          bare = tab_of((0...160).map { |beat| [beat * BEAT, beat * BEAT + BEAT, 67 + beat % 5] })
-          found = described_class.new(full, most: 5.0) { |ceiling, _| ceiling > 4.4 ? full : bare }.call
-          expect(found).to(equal(full))
+          expect([running, running].map { |tab| grade.within?(tab) }).to(eq([true, false]))
         end
       end
     end

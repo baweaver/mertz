@@ -14,15 +14,22 @@ module Mertz
     USAGE = <<~TEXT
       Guitar tab from any music.
 
-      mertz SONG            writes SONG-guitar.pdf
+        mertz SONG            writes SONG-guitar.pdf
 
       SONG is a MIDI file, a MusicXML score, a recording, a video or a web address.
-      For other formats, name the file: -o song.txt, .musicxml, .json, .mid, .mp3 or .wav
-
-      mertz help            everything else it can do
+      Mertz finds out what it needs to know, and says what it found.
     TEXT
 
+    # After that, for no words at all.
+    HINT = "\n  mertz help            how to get another tab"
+
     MORE = <<~TEXT
+      mertz setup                  gets what recordings and MP3 files need
+      mertz help options           overrules what Mertz finds, and more for a tab
+      mertz help tools             chords, keys, voicings, and checks of a song or a tab
+    TEXT
+
+    TOOLS = <<~TEXT
       Setting up:
         mertz setup                               get what recordings and MP3 files need
         mertz setup --check                       only say what is missing
@@ -45,13 +52,16 @@ module Mertz
         mertz harmonize "C D E F" --key C         a chord for each note of a bass line
         mertz thin "G2 D3 G3 B3 D4 G4"            what to drop from a chord that is too big
         mertz scale A harmonic_minor              a scale and the chords on it
+
+      -o and --json work here too, and --key, --tuning and --pickup where they make sense.
     TEXT
 
     # Standard input as the name of a song, and standard output as the name of a tab.
     STANDARD = "-"
 
     # What people type first, and what they mean by it.
-    SHORT = T.let({"-h" => "--help", "-v" => "--version"}.freeze, T::Hash[String, String])
+    HELP = "--help"
+    SHORT = T.let({"-h" => HELP, "-v" => "--version"}.freeze, T::Hash[String, String])
 
     # What a command found, for a person and for a program.
     class Answer < T::Struct
@@ -65,7 +75,7 @@ module Mertz
     class Options < T::Struct
       prop :key, T.nilable(String)
       prop :tuning, T.nilable(String)
-      prop :guitar, T::Boolean, default: false
+      prop :guitar, T.nilable(T::Boolean)
       prop :stretch, Float, default: 1.0
       prop :melody, T.nilable(String)
       prop :bass, T.nilable(String)
@@ -153,15 +163,12 @@ module Mertz
 
     sig { params(words: T::Array[String]).returns(Integer) }
     def run(words)
-      options = Options.new
-      parser = OptionReader.new(options).parser
-      command, *arguments = parser.parse(words.map { |word| SHORT.fetch(word, word) })
-      if command.nil? || command == "help"
-        raise Error, "Name a song too, such as: mertz song.mid #{words.join(" ")}" if command.nil? && words.any?
+      words = words.map { |word| SHORT.fetch(word, word) }
+      return help(words) if words.empty? || words.include?(HELP) || words.first == "help"
 
-        puts(command ? parser : USAGE)
-        return 0
-      end
+      options = Options.new
+      command, *arguments = OptionReader.new(options).parser.parse(words)
+      raise Error, "Name a song too, such as: mertz song.mid #{words.join(" ")}" if command.nil?
 
       check(command, options:, arguments:)
       answer = answer_to(command, options:, arguments:)
@@ -170,6 +177,17 @@ module Mertz
     end
 
     private
+
+    # Prints how to use it, for no words at all. Otherwise what most people need, or the rest if it was asked for by its name
+    # or by that of a command.
+    sig { params(words: T::Array[String]).returns(Integer) }
+    def help(words)
+      word = (words - [HELP, "help"]).first.to_s
+      topic = :options if word == "options"
+      topic = :tools if word == "tools" || Combinations::COMMANDS.key?(word)
+      puts(words.empty? ? USAGE + HINT : OptionReader.new(Options.new).help(topic:))
+      0
+    end
 
     # Raises before any work if this can't be what was meant.
     sig { params(command: String, options: Options, arguments: T::Array[String]).void }

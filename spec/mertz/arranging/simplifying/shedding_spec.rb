@@ -61,6 +61,23 @@ module Mertz
           )
         end
 
+        it "keeps the last chord where it is off the beat, at every level" do
+          # The end of Tchaikovsky's Old French Song: a G, and G minor a sixteenth later.
+          song = [
+            [0, BEAT, 45],
+            [0, BEAT, 69],
+            [BEAT, BEAT + 12, 67],
+            *[43, 58, 67].map { |one| [BEAT + 12, BAR, one] }
+          ]
+          tab = tab_of(song)
+          allowance = Allowance.new(tab, ceiling: 10, highlights: [])
+          last = (0..described_class::LAST).to_a.product([true, false]).map { |level, on_beats|
+            shedding = described_class.new(tab, allowance:, keep_height: true, on_beats:, least: level)
+            shedding.call(down: 0).select { |note| note.start == BEAT + 12 }.map(&:pitch).sort
+          }
+          expect(last.uniq).to(eq([[43, 58, 67]]))
+        end
+
         it "lets a third stand on E3, and none lower than D3" do
           expect(left_of([52, 55, 64], level: 0)[0]).to(eq([52, 55, 64]))
           expect(left_of([45, 48, 64], level: 0)[0]).to(eq([45, 64]))
@@ -109,13 +126,14 @@ module Mertz
           expect(shedding.call(down: 0).map(&:pitch).uniq).to(contain_exactly(45, 69, 64))
         end
 
-        # A bell between the beats over a held tune, at a step of shedding.
+        # A bell between the beats over a held tune, and a last note of the tune, at a step of shedding.
         def bells(**options)
           notes = [[0, BAR, 60], *Array.new(4) { |beat| [beat * BEAT + 24, beat * BEAT + 48, 72] }]
           over = notes.drop(1).to_set { |start, _, pitch| [start, pitch] }
+          notes << [BAR, 2 * BAR, 60]
           tab = Converter
             .new(blank_song.with(tracks: [notes]), title: "x", octaves: false)
-            .tab(tuning: "standard", markings: Tabs::Markings.new(lead: {0 => 60}, over:))
+            .tab(tuning: "standard", markings: Tabs::Markings.new(lead: {0 => 60, BAR => 60}, over:))
           allowance = Allowance.new(tab, ceiling: 10, highlights: [])
           described_class.new(tab, allowance:, keep_height: true, **options).call(down: 0).count { |note|
             note.pitch == 72

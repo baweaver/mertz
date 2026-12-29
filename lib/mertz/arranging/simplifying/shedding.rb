@@ -131,6 +131,13 @@ module Mertz
         sig { params(measure: Songs::Measure).returns(Integer) }
         def level_of(measure) = [@levels.fetch(measure, 0), @least].max
 
+        # The same for a moment. What is struck last keeps its top, its bass and its third, so that the piece ends.
+        sig { params(tick: Integer).returns(Integer) }
+        def level_at(tick)
+          level = level_of(@allowance.measure_of(tick))
+          finish?(tick) ? [level, INNER].min : level
+        end
+
         # Whether less is struck in a measure than it has beats.
         sig { params(measure: Songs::Measure).returns(T::Boolean) }
         def still?(measure)
@@ -182,10 +189,13 @@ module Mertz
           bare = both.find { |one| !@calmed.key?(one) && accompanied?(one) }
           return !(@calmed[bare] = BARE).nil? if bare
 
-          weak = both.find { |one| !@allowance.measure_of(one).on_beat?(one) } or return false
+          weak = both.find { |one| !finish?(one) && !@allowance.measure_of(one).on_beat?(one) } or return false
           @calmed[weak] = SILENT
           true
         end
+
+        sig { params(tick: Integer).returns(T::Boolean) }
+        def finish?(tick) = tick == T.must(@tab.steps.last).tick
 
         # Whether a finger is needed there for more than the tune.
         sig { params(tick: Integer).returns(T::Boolean) }
@@ -219,11 +229,13 @@ module Mertz
 
         sig { params(step: Guitar::Step).returns(T::Array[Part]) }
         def parts_of(step)
-          low = step.ends.keys.min
+          low, high = step.ends.keys.minmax
+          top = high if high != low && finish?(step.tick) && !@lead.key?(step.tick)
           first = @tab.measure_at(step.tick).start == step.tick
           step.ends.map do |pitch, stop|
             bass = pitch == low && (pitch < BASS_BELOW || first)
-            Part.new(start: step.tick, stop:, pitch:, role: role_of([step.tick, pitch], bass:))
+            role = pitch == top ? :tune : role_of([step.tick, pitch], bass:)
+            Part.new(start: step.tick, stop:, pitch:, role:)
           end
         end
 
@@ -272,7 +284,7 @@ module Mertz
           return [] if @calmed[tick] == SILENT
 
           kept = under_tune(kept_at(notes, tick:).then { |some| some.empty? ? pulse(notes, tick:) : some }, tick:)
-          return kept.select { |note| TUNE.include?(note.role) } if @stray.include?(tick)
+          return kept.select { |note| TUNE.include?(note.role) } if @stray.include?(tick) && !finish?(tick)
 
           @calmed[tick] == BARE ? bare(kept) : kept
         end
@@ -282,9 +294,9 @@ module Mertz
         # rhythm of its own.
         sig { params(notes: T::Array[Part], tick: Integer).returns(T::Array[Part]) }
         def pulse(notes, tick:)
-          return [] if @on_beats
+          return [] if @on_beats && !finish?(tick)
 
-          stays = @gait.held?(tick) || level_of(@allowance.measure_of(tick)) < BASS_OFF_BEAT
+          stays = @gait.held?(tick) || level_at(tick) < BASS_OFF_BEAT
           stays && notes.none? { |note| TUNE.include?(note.role) } ? notes.max_by(1, &:pitch) : []
         end
 
@@ -326,17 +338,18 @@ module Mertz
         sig { params(notes: T::Array[Part], tick: Integer).returns(T::Array[Part]) }
         def kept_at(notes, tick:)
           measure = @allowance.measure_of(tick)
-          level = level_of(measure)
+          level = level_at(tick)
+          on_beat = measure.on_beat?(tick) || finish?(tick)
           into = tick - measure.start
           tune, bass, line, inner = by_role(notes)
           tune = keep_tune(T.must(tune), level:, into:, measure:)
-          return resolved(tune, bass: T.must(bass), tick:) if @on_beats && !measure.on_beat?(tick)
+          return resolved(tune, bass: T.must(bass), tick:) if @on_beats && !on_beat
 
           bass = keep_bass(T.must(bass), level:, into:, measure:)
           line = [] unless line_stays?(level:, into:, measure:)
           inner = [
             *line,
-            *keep_inner(T.must(inner), around: [*tune, *bass, *line], level:, on_beat: measure.on_beat?(tick))
+            *keep_inner(T.must(inner), around: [*tune, *bass, *line], level:, on_beat:)
           ]
           kept = [*tune, *bass, *with_room(inner, around: tune + bass, measure:)]
           @landings.include?(tick) ? light(kept, measure:) : kept
@@ -408,8 +421,7 @@ module Mertz
         # last of the inner notes, and the last chord keeps it.
         sig { params(notes: T::Array[Part], bass: T.nilable(Integer), level: Integer).returns(T::Array[Part]) }
         def held_third(notes, bass:, level:)
-          finish = T.must(@tab.steps.last).tick
-          lasting = notes.select { |note| note.start == finish || (level < INNER && note.stop - note.start >= BEAT) }
+          lasting = notes.select { |note| finish?(note.start) || (level < INNER && note.stop - note.start >= BEAT) }
           lasting.select { |note| bass && THIRDS.include?((note.pitch - bass) % OCTAVE) }.max_by(1, &:pitch)
         end
 

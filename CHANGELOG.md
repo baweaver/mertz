@@ -28,7 +28,7 @@
 - The left hand is given no jump that nobody makes in the time, such as from fret 1 to fret 8 in a sixteenth, where other strings have the same notes nearer. In 63 songs, 8 measures have one, where it was 24.
 - With `--levels` and `--difficulty`, an arrangement gives the left hand a rest. Where more than 4 chords in 4 seconds, 6 in 8 or 8 in 16 make the hand let go or move in a hurry, Mertz looks for a fingering that stays, and then takes notes from the chords. The tune, the bass at the start of a measure, half steps against them and the rhythm stay. That is what 95 in 100 graded pieces from Grade 6 to 8 have at most. `--levels` prefers a version that is within it, and a line says so when a tab still asks for too much. Music that is played as written is left alone.
 - The main version of `--levels` is as hard for a guitarist as the music is for the player it was written for, up to 5.8 of 10. The ceiling comes from the same graded pieces, and used to be 4.5 for everything. No main version is harder than ABRSM's Grade 8, unless it would lose its tune or its bass.
-- A piece that is past Grade 8 loses notes from its chords before the running notes between the beats. When a piece is made easier, a chord that lasts keeps its third longer, and the last chord keeps it for good. A note that an accompaniment strikes over and over is quieter, and the first to go.
+- A piece that is past Grade 8 loses notes from its chords before the running notes between the beats. When a piece is made easier, a chord that lasts keeps its third longer, and the last chord keeps it for good, with its top and its bass, on the beat or off it. A note that an accompaniment strikes over and over is quieter, and the first to go.
 
 **New commands and options**
 

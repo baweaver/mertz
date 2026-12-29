@@ -23,6 +23,7 @@
 - Jumps that no hand makes are gone where the tune itself leaps, as in *Salut d'amour*, and in music played as written, as in Gounod's *Ave Maria*, which had 27.
 - Up to 1 move in 20 could come too soon for the left hand. Now the notes at those moments go, and the tune stays.
 - A thinned chord could lose its third between a bass and a tune with the same name.
+- A tab says where the tempo starts to change: accel., rit., a tempo, Tempo I, più mosso or meno mosso, and the number that a gradual change ends at. A gradual change had no mark at all. Where a score has words of its own, those are enough.
 
 **Enhancements**
 

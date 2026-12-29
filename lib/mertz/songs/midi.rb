@@ -103,11 +103,13 @@ module Mertz
           highest ? T.must(dynamics[highest]) : []
         end
 
-        # The dynamics and words, to print over a tab.
+        # The dynamics and words, to print over a tab, with those that the tempo asks for.
         sig { returns(T::Array[Tabs::Cue]) }
         def cues
           marks = dynamics_of.map { |tick, dynamic| Tabs::Cue.new(tick:, dynamic:) }
-          [*marks, *words.map { |tick, said| Tabs::Cue.new(tick:, words: said) }].sort_by(&:tick)
+          [*marks, *[*words, *TempoWords.new(self).call].map { |tick, said| Tabs::Cue.new(tick:, words: said) }].sort_by(
+            &:tick
+          )
         end
 
         # The pitch class of the note it is at home on. Music ends there, with that note in the bass. If the

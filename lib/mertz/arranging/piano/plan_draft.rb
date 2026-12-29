@@ -214,9 +214,10 @@ module Mertz
         # Some scores have a dynamic after the last note.
         sig { returns(T::Array[T::Hash[String, String]]) }
         def cues
-          dynamics.select { |tick, _| tick < score.finish }.map { |tick, name|
-            {"at" => score.place_of(tick), "dynamic" => name}
-          }
+          words = Songs::TempoWords.new(@song).call.map { |tick, said| [tick, {"words" => said}] }
+          marks = [*dynamics.map { |tick, name| [tick, {"dynamic" => name}] }, *words]
+          marks = marks.select { |tick, _| tick < score.finish }
+          Common::Sorting.stable_sort_by(marks, &:first).map { |tick, mark| {"at" => score.place_of(tick), **mark} }
         end
 
         sig { returns(TwoHands) }

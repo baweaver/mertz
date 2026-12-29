@@ -19,6 +19,7 @@ module Mertz
 end
 
 require_relative "songs/tempos"
+require_relative "songs/tempo_words"
 require_relative "songs/clock"
 require_relative "songs/measure"
 require_relative "songs/dynamics"

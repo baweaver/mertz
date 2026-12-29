@@ -39,6 +39,7 @@
 - Some pieces lost a large part of their notes because the next easier version was far thinner. There are steps in between now.
 - Hammer-ons and pull-offs in a MusicXML score for guitar were ignored. They are kept where both notes fit on one string.
 - A word or a tempo that a MIDI file has after its last measure no longer stops Mertz with an error.
+- Music that is played as written keeps its octaves. Notes, often the top of a run, went to another octave to save the hand a move.
 
 **Enhancements**
 
@@ -60,6 +61,7 @@
 - Mertz says when it arranges a song anew although an old draft lies next to it.
 - Mertz finds out which model hears a recording better, also with `--bpm`. `--no-piano` turns that off.
 - `--piano` is about twice as fast.
+- The faster a passage goes, the fewer chords an arrangement has. The bass, open strings and single notes imply the rest. Slow passages keep their chords, and the tempo stays.
 
 ## 0.4.0 (2026-12-28)
 

@@ -41,6 +41,9 @@ module Mertz
         # Notes at a moment, on average, that make a section chords.
         CHORDS = 2.5
 
+        # The share of a stretch that is only a few of its notes.
+        FEW = 0.1
+
         NOTES = 3
         NOTES_WHEN_LOUD = 4
 
@@ -238,13 +241,24 @@ module Mertz
           struck >= CHORDS * ticks.size ? "chords" : "arpeggio"
         end
 
-        # As written, or as far down as it takes to stay off the highest frets.
+        # As written, or as far down as it takes to stay off the highest frets. But a few high notes don't send the tune down
+        # two octaves, in among its basses, if there are frets for them after one.
         sig { params(ticks: T::Array[Integer]).returns(Integer) }
         def octave(ticks)
-          highest = T.must(Guitar::Fretboard.parse_tuning(@tuning).last) + Guitar::Hand::LAST_EASY_FRET
-          top = ticks.flat_map { |tick| score.right.fetch(tick, []) }.max
-          over = top ? top + @transpose - highest : 0
-          over.positive? ? -(over.fdiv(OCTAVE).ceil) : 0
+          open = T.must(Guitar::Fretboard.parse_tuning(@tuning).last)
+          frets = ticks.filter_map { |tick| score.right[tick]&.max }.map { |pitch| pitch + @transpose - open }
+          over = (frets.max || 0) - Guitar::Hand::LAST_EASY_FRET
+          return 0 unless over.positive?
+
+          down = over.fdiv(OCTAVE).ceil
+          down > 1 && few_over?(frets.map { |fret| fret - OCTAVE * (down - 1) }) ? 1 - down : -down
+        end
+
+        # Whether hardly any of these lie past the easy frets, and none past the last one.
+        sig { params(frets: T::Array[Integer]).returns(T::Boolean) }
+        def few_over?(frets)
+          over = frets.count { |fret| fret > Guitar::Hand::LAST_EASY_FRET }
+          over <= FEW * frets.size && T.must(frets.max) <= Guitar::Hand::MAX_FRET
         end
       end
     end

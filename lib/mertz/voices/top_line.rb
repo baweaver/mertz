@@ -50,6 +50,13 @@ module Mertz
         places.count { |octaves, pitch| octaves <= SUNK && pitch + OCTAVE <= HIGHEST }.fdiv(places.size)
       end
 
+      # How many octaves the line lies lower than it was written, on average, or 0 if it doesn't.
+      sig { params(tab: Tabs::Tab).returns(Float) }
+      def depth(tab)
+        places = places_in(tab)
+        places.empty? ? 0.0 : [-places.sum(&:first).fdiv(places.size), 0.0].max
+      end
+
       private
 
       sig { params(tab: Tabs::Tab).returns(T::Array[Place]) }

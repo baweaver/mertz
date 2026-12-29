@@ -281,24 +281,30 @@ module Mertz
       end
 
       planned = by_plan
-      planned && comparison.carried?(planned) ? planned : with_found_tune(planned)
+      planned && comparison.enough?(planned) ? planned : with_found_tune(planned)
     end
 
     # Over a bass, with the tune that is found in it, unless what the plan made is better.
     sig { params(planned: T.nilable(Tabs::Tab)).returns(Tabs::Tab) }
     def with_found_tune(planned)
       tab = finder(quick: true).call(**setting)
-      tab = planned && !comparison.better?(tab, planned:) ? planned : chosen(tab, tune: :found)
-      comparison.enough?(tab) ? tab : with_top(tab)
+      kept = planned && tried(planned, found: false)
+      written = tried(tab, found: true)
+      return with_top(planned, written: kept) if planned && kept && !comparison.better?(written, planned: kept)
+
+      with_top(chosen(tab, tune: :found), written:)
     end
 
-    # Over the same bass, with the highest notes for the tune, if those are worth more than what there is. That
-    # happens where the tune lies on top of chords or quick figures, and what moves like a voice is somewhere else.
-    sig { params(other: Tabs::Tab).returns(Tabs::Tab) }
-    def with_top(other)
+    # Over the same bass, with the highest notes for the tune, if that is worth more than a tab that has too little of the
+    # top line. It is where the tune lies on top of chords or quick figures, and what moves like a voice is somewhere
+    # else. written is what would be written of the other tab.
+    sig { params(other: Tabs::Tab, written: Tabs::Tab).returns(Tabs::Tab) }
+    def with_top(other, written:)
+      return other if comparison.settled?(written)
+
       reducer = Arranging::Solo::Reducer.new(plain_song, title: @source.heading, tune: :top, quick: true)
       tab = reducer.call(**setting)
-      comparison.better?(tab, planned: other) ? chosen(tab, tune: :top) : other
+      comparison.better?(tried(tab, found: true), planned: written) ? chosen(tab, tune: :top) : other
     end
 
     # Notes that a tab was made around a tune that nobody asked for.
@@ -308,6 +314,15 @@ module Mertz
       @chosen = true
       @found.draft = nil
       tab
+    end
+
+    # What would be written of a tab, to compare it with another. A hard one may lose its tune where another keeps it.
+    # For a number both are compared as they are.
+    sig { params(tab: Tabs::Tab, found: T::Boolean).returns(Tabs::Tab) }
+    def tried(tab, found:)
+      return tab if @difficulty.is_a?(Integer) || @difficulty == Arranging::FULL
+
+      moved_like(tab, levels_of(tab, placed: found).main)
     end
 
     sig { returns(Arranging::Comparison) }
@@ -356,20 +371,20 @@ module Mertz
     sig { returns(Tabs::Tab) }
     def full = @full ||= T.let(made, T.nilable(Tabs::Tab))
 
-    # Its easier versions. A part of a song may be as hard as the song.
     sig { returns(Arranging::Simplifying::Levels) }
-    def levels_of_full
-      whole = full
-      @levels ||= T.let(
-        Arranging::Simplifying::Levels.new(
-          whole,
-          highlights: @wanted,
-          most: Grading::Demand.new(@source.whole || song).ceiling,
-          hardest: @hardest,
-          keep_height: keep_height?,
-          placed: !@tune.nil?
-        ),
-        T.nilable(Arranging::Simplifying::Levels)
+    def levels_of_full = levels_of(full, placed: !@tune.nil?)
+
+    # The easier versions of a tab, which take a while. A part of a song may be as hard as the song.
+    sig { params(tab: Tabs::Tab, placed: T::Boolean).returns(Arranging::Simplifying::Levels) }
+    def levels_of(tab, placed:)
+      @levels ||= T.let({}.compare_by_identity, T.nilable(T::Hash[Tabs::Tab, Arranging::Simplifying::Levels]))
+      @levels[tab] ||= Arranging::Simplifying::Levels.new(
+        tab,
+        highlights: @wanted,
+        most: Grading::Demand.new(@source.whole || (placed ? plain_song : song)).ceiling,
+        hardest: @hardest,
+        keep_height: keep_height?,
+        placed:
       )
     end
 

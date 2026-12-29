@@ -7,6 +7,7 @@ module Mertz
   #   Fretboard     shapes for one chord, measured in millimeters
   #   Hand          what the left hand can hold, and what it costs to get there
   #   Solver        the cheapest fingering for a whole piece
+  #   Beginnings    what it found for versions that begin alike
   #   ChordChanges  what a change from one grip to the next costs
   #   Fingering     a finger for every note, so that what is held can sound on
   #   Haste         whether the left hand gets there in time
@@ -39,6 +40,7 @@ require_relative "guitar/fretboard"
 require_relative "guitar/hand"
 require_relative "guitar/grips"
 require_relative "guitar/solver"
+require_relative "guitar/beginnings"
 require_relative "guitar/haste"
 require_relative "guitar/patterns"
 require_relative "guitar/plucking"

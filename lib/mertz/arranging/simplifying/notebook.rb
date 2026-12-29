@@ -13,6 +13,7 @@ module Mertz
         def initialize(tab)
           @tab = tab
           @fingered = T.let({}, T::Hash[T::Array[T.untyped], Tabs::Tab])
+          @beginnings = T.let(Guitar::Beginnings.new, Guitar::Beginnings)
           @strains = T.let({}, T::Hash[T::Array[T.untyped], Float])
         end
 
@@ -59,7 +60,8 @@ module Mertz
             title: @tab.title,
             capo: @tab.result.capo,
             hand: Guitar::Hand.yardstick,
-            octaves: false
+            octaves: false,
+            beginnings: @beginnings
           )
         end
       end

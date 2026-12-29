@@ -63,7 +63,7 @@ module Mertz
           @kind = kind
           @measures = T.let(song.measures, T::Array[Songs::Measure])
           lines = snapped
-          @sung = T.let(FIRST_PART.include?(kind) ? T.must(lines.shift).sort_by(&:start) : [], Line)
+          @sung = T.let(FIRST_PART.include?(kind) ? tops(T.must(lines.shift)) : [], Line)
           @parts = T.let(lines, T::Array[Line])
           @played = T.let(lines.flatten.sort_by { |note| [note.start, -note.pitch] }, Line)
         end
@@ -133,6 +133,11 @@ module Mertz
 
         sig { params(tick: Integer).returns(T::Boolean) }
         def sung_at?(tick) = singing.any? { |note| note.at?(tick) }
+
+        # One note at a time. Where a score prints two for a singer to choose from, the higher one is the tune, and the other
+        # is for who doesn't reach it.
+        sig { params(part: Line).returns(Line) }
+        def tops(part) = part.group_by(&:start).sort.map { |_, struck| T.must(struck.max_by(&:pitch)) }
 
         # Every track that has notes.
         sig { returns(T::Array[Line]) }

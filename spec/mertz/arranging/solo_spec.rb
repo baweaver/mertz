@@ -299,6 +299,12 @@ module Mertz
         expect(tune.call(under.first(1))).to eq([72])
       end
 
+      it "takes the higher of two notes that a singer may choose from" do
+        voice = [[0, BEAT, 67], [BEAT, 2 * BEAT, 69], [BEAT, 2 * BEAT, 77], [2 * BEAT, BAR, 76], [2 * BEAT, BAR, 64]]
+        tracks = [voice, [[0, BAR, 48]]]
+        expect(Solo::Division.new(blank_song.with(tracks:), kind: :voice).tune.map(&:pitch)).to eq([67, 77, 76])
+      end
+
       it "stays with the voice where that takes a breath, and not where it rests for longer" do
         chords = Array.new(8) { |at| [at * BEAT, (at + 1) * BEAT, 79] }
         tune = -> (voice) {

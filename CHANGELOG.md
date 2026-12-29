@@ -16,11 +16,19 @@
 - A song with piano no longer loses notes of its tune to the piano, or jumps between octaves in it. In 45 songs 601 of 8,466 notes were missing, and now 3 are.
 - Between verses, a tune in the pianist's left hand is played as the tune, and not the chord that repeats above it, as in *Erlkönig*. That goes for `--tune voice` too.
 - `--duet` and `--tremolo` follow the singer of a song, and not the highest notes.
+- A MIDI file that begins with an upbeat and doesn't say so had every barline in the wrong place. Mertz finds many of these pickups now, as in Rachmaninoff's Prelude op. 3 no. 2.
+- `--pickup` together with `--measures` cut the music at the wrong barlines.
+- Guitar scores on a plain treble clef that go down to a low D were played an octave too high.
+- A part for a cello, or one hand of a pianist, had up to 43 of 100 notes thrown up an octave one by one. All of it moves to where it fits now.
 
 **Enhancements**
 
 - `mertz song.mid` writes what hands can play, and says how many notes it left out for that. `--difficulty full` writes everything that fits on the strings, as before. Music that is played as written stays whole. A plan from an earlier version that sets no difficulty stays full too.
 - A song with one singer, or one instrument over a piano, is arranged around that part by itself. Mertz goes by the names, sounds and words in the file, and says which part it took. `--tune found` looks for the tune in every part instead. Delete the plan that an earlier version drafted for such a song, since a plan goes first.
+- Mertz tries the highest notes as the tune where nothing else carries enough of it.
+- `mertz chords`, `keys`, `fill`, `bass` and `parallels` recognize guitar notation by themselves. `--no-guitar` overrules that.
+- Whatever Mertz finds that a file doesn't say, it says in one line, with the option that overrules it.
+- `mertz --help` is short. The rest is under `mertz help options` and `mertz help tools`.
 - Repeats are written out in the order that they are played, and Mertz says how. `--measures` takes the numbers on the page of the score and plays what comes again once. Plans that an earlier version made for such scores count other measures, so delete them.
 - The tune of an arrangement keeps one octave for longer. It changes for a long passage, sooner where the tune breathes, or where the texture changes.
 - A PDF says where the left hand goes: a Roman numeral where it moves, C for a barre, and the fingers of the first chord there. A line shows how long a note of the tune is held, and silence has rests.

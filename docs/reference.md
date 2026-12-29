@@ -1,16 +1,29 @@
 # Reference
 
-`mertz help` lists every command and option.
+`mertz help` shows what most people need. `mertz help options` has everything else for a tab, and `mertz help tools` the commands for chords, keys and checks.
 
 ## How it decides
 
-1. It reads the song. A MusicXML score also gives the pickup, the meter and the staves, and its [repeats](#repeats) are written out. A recording gives only pitches and times, so the beat is a guess.
-2. It fingers the music as written, trying the usual tunings. Guitar music that is stored at its written pitch, [an octave above where it sounds](https://en.wikipedia.org/wiki/Transposing_instrument#Transposition_at_the_octave), comes down an octave.
-3. If more than 1% of the notes don't fit, or more than 3% of the music lies above the twelfth fret, it arranges the music. It does the same if more than 5% had to change octave and that tore the tune apart. Music on a single track stays as it is, because its hands can't be told apart.
+1. It reads the song. A MusicXML score also gives the pickup, the meter and the staves, and its [repeats](#repeats) are written out. Many MIDI files begin with a [pickup](https://en.wikipedia.org/wiki/Anacrusis) and don't say so, and then every barline is in the wrong place. If the basses, the long notes, the changes of harmony and the full chords all come elsewhere, Mertz moves the barlines there and says so. A recording gives only pitches and times, so the beat is a guess.
+2. It fingers the music as written, trying the usual tunings. Guitar music that is stored at its written pitch, [an octave above where it sounds](https://en.wikipedia.org/wiki/Transposing_instrument#Transposition_at_the_octave), comes down an octave, and Mertz says so. `--transpose 0` leaves it where it is.
+3. If more than 1% of the notes don't fit, or more than 3% of the music lies above the twelfth fret, it arranges the music. It does the same if more than 5% had to change octave and that tore the tune apart. Music on a single track stays as it is, because its hands can't be told apart. If more than a tenth of its notes don't fit there, as in a part for a cello, all of it goes to the octave or the key that suits it, if that is much better. `--transpose 0` leaves it.
 4. If somebody [sings, or plays over a piano](#a-singer-or-a-soloist), it arranges the music around that part, as with `--tune voice`, and says so.
-5. It arranges by a [plan](#plans) first. A plan is easy to play and to change, but it has one octave for each section and takes the top note on the beat for the tune. If less than 85% of the top line is there and stays in its octave, or if most of it had to go down two octaves, Mertz looks for the tune and puts it [over a bass](#a-tune-over-a-bass) instead, as with `--tune found`. It keeps the plan if that carries more, or if the other tab is too fast for the left hand and the plan isn't. Where more than 3% of a tab lies above the twelfth fret, each moment past that costs as much as a missing note of the tune.
+5. It arranges by a [plan](#plans) first. A plan is easy to play and to change, but it has one octave for each section and takes the top note on the beat for the tune. If less than 85% of the top line is there and stays in its octave, or if most of it had to go down two octaves, Mertz looks for the tune and puts it [over a bass](#a-tune-over-a-bass) instead, as with `--tune found`. It keeps the plan if that carries more, or if the other tab is too fast for the left hand and the plan isn't. Where more than 3% of a tab lies above the twelfth fret, each moment past that costs as much as a missing note of the tune. If even the better of the two has less than 85% of the line, Mertz tries `--tune top` as well, and takes that if it carries more. It never chooses `--tune slow`: nothing in the notes tells reliably where that is right.
 6. Arranged music rings, as under the [pedal](https://en.wikipedia.org/wiki/Sustain_pedal) of a piano. An accompanying note sounds until its string, its finger or the hand is needed elsewhere, a note one or two half steps away is struck, or the measure ends. Only broken chords and measures on one harmony do that. Short notes and walking basses stay dry.
 7. It leaves out of an arrangement what hands can't play in time, or what would make it [harder than it may be](#how-hard-it-may-be), and says how many notes that took. An arrangement that is easy enough stays whole. So does music that is played as written, however hard it is, because most of that was written for guitar. `--difficulty full` keeps everything that fits on the strings.
+
+### What it finds by itself
+
+Mertz says each of these in a line, with the option that overrules it. Where it isn't sure, it says nothing and goes by the file.
+
+| What | How it tells | How often that is right | Overrule it |
+| --- | --- | --- | --- |
+| A [pickup](https://en.wikipedia.org/wiki/Anacrusis) that a MIDI file doesn't mention | Basses, long notes, changes of harmony and full chords come in another place of the measure than its barline, at least three of the four most of all there | With the pickup of 117 scores hidden, it found 38 and was never wrong. In 244 scores without one it found none | `--pickup 0`, or another length |
+| Who [sings, or plays over a piano](#a-singer-or-a-soloist) | The name or the sound of the part, or the words under it | Only where the file says so | `--tune top` or `--tune found` |
+| Guitar notation on a plain treble clef, which sounds an octave lower | The name or the sound of the part. Without either, notes more than an octave apart keep sounding together on one staff, down to the open strings | 61 of 61 guitar pieces with a name and 49 of 61 without, and none of 298 other scores | `--transpose 0`, or `--no-guitar` for the tools |
+| Music on one track that doesn't fit where it is written | More than a tenth of its notes are off the strings, and another octave or key at least halves that | It moved 15 of 20 staves for a low or wide part, and none of 122 guitar pieces | `--transpose 0` |
+
+Places that [sound like mistakes](#odd-places) are only listed with `--odd`, because none of them is certain.
 
 Give `--tuning`, `--transpose`, `--pickup`, `--key` or `--bpm` to overrule it, also where a [plan](#plans) says something else. `--bpm` is one tempo for the whole piece. `--capo` is only for music that is played as written.
 
@@ -289,7 +302,7 @@ The harder the music, the more voices stay. From about Grade 6 a tab keeps one l
 
 `--odd` lists what sounds like a mistake in any tab, with its measure: stutters, hiccups, sudden bursts of quick notes, dead space, off notes, muddy low chords, hops in the tune, a tune that disappears, and jagged passages. What a piece does all the time is taken for its style.
 
-Music comes back, often in another octave or a fifth away. Where one measure differs from at least three others like it in one place, and at least three of those agree, `--odd` says that a note is missing, extra, changed or shifted. A composer's own variation looks the same if it changes a single note, so about 5 in 1000 measures of music as it was written are listed too. In 160 pieces, it found 6 of 10 planted mistakes where at least three other measures were alike, and nothing elsewhere. What comes back in the same way is never called an off note.
+Music comes back, often in another octave or a fifth away. Where one measure differs from at least three others like it in one place, and at least three of those agree, `--odd` says that a note is missing, extra, changed or shifted. A composer's own variation looks the same if it changes a single note, so about 5 in 1000 measures of music as it was written are listed too. In 160 pieces, it found 6 of 10 planted mistakes where at least three other measures were alike, and nothing elsewhere. Even where eight or more measures agree, 5 of 752 pieces as they were written had such a place, and only 1 in 100 planted mistakes had so many measures to give it away. What comes back in the same way is never called an off note.
 
 With `--sections`, the recording is asked too, and there are three more answers:
 
@@ -323,7 +336,7 @@ top = Pitch.parse("E4")
 Guitar::Fretboard.new.voicings(Chord.parse("Am"), melody: top).first.to_s # => "Am x02x10"
 ```
 
-From the command line, most of these work on [MusicXML](https://www.musicxml.com) scores (`.musicxml`, `.xml` or `.mxl`). `mertz help` lists them all:
+From the command line, most of these work on [MusicXML](https://www.musicxml.com) scores (`.musicxml`, `.xml` or `.mxl`). `mertz help tools` lists them all:
 
 ```bash
 mertz chords score.musicxml
@@ -344,7 +357,7 @@ They take these options:
 | `--chords "G \| C D7 \| G"` | `fill` | The chords to use, instead of those it finds |
 | `--rhythm offbeats` | `fill` | When the inner notes sound: `block`, `beats`, `offbeats` or `broken` |
 | `--limit 3` | `voicings`, `blend`, `keys` | How many results to show |
-| `--guitar` | Scores | The score is guitar music on a plain treble clef, which sounds an octave lower |
+| `--guitar`, `--no-guitar` | Scores | Whether the score is guitar music on a plain treble clef, which sounds an octave lower. Mertz tells by the name of the part, or by its thumb: notes more than an octave apart that keep sounding together on one staff. It says so where it takes a score for one |
 | `--stretch 1.1` | Shapes | The size of the hand |
 | `--tuning drop-d` | Shapes | The tuning |
 

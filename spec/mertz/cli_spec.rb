@@ -106,7 +106,26 @@ RSpec.describe Mertz::CLI do
   it "shows one way to use it, and the rest when asked" do
     expect(run[1]).to(include("mertz SONG"))
     expect(run[1].lines.size).to(be < 12)
-    expect(run("help")[1]).to(include("mertz SONG", "mertz voicings", "--capo"))
+    expect(run("help")[1]).to(include("mertz SONG", "--difficulty", "mertz help options", "mertz help tools"))
+    expect(run("help")[1]).not_to(include("--tune"))
+    expect(run("a.mid", "--help")).to(eq(run("help")))
+    expect(run("help", "options")[1]).to(include("Overrule what Mertz finds:", "--tune", "--pickup", "--capo"))
+    expect(run("help", "tools")[1]).to(include("mertz voicings", "--melody"))
+    expect(run("chords", "-h")).to(eq(run("help", "tools")))
+  end
+
+  it "explains every option on one of the pages of its help" do
+    pages = [[], ["options"], ["tools"]].map { |topic|
+      run("help", *topic)[1].scan(/^ +(?:-o, )?--(?:\[no-\])?([a-z]+)/).flatten
+    }
+    all = Mertz::CLI::OptionReader
+      .new(Mertz::CLI::Options.new)
+      .parser
+      .help
+      .scan(/^ +(?:-o, )?--(?:\[no-\])?([a-z]+)/)
+      .flatten
+    expect(pages.flatten).to(match_array(all))
+    expect(pages.first.size).to(be < 9)
   end
 
   it "checks a MIDI file for wrong notes" do
@@ -225,10 +244,9 @@ RSpec.describe Mertz::CLI do
   end
 
   it "knows the short names of the two things that people type first" do
-    [%w[-v], %w[-h]].zip([/\Amertz #{Mertz::VERSION}$/, /mertz SONG.*--capo/m]) do |words, printed|
-      asked = -> { Mertz::CLI.run(words) }
-      expect { expect(&asked).to(raise_error(SystemExit)) }.to(output(printed).to_stdout)
-    end
+    asked = -> { Mertz::CLI.run(%w[-v]) }
+    expect { expect(&asked).to(raise_error(SystemExit)) }.to(output(/\Amertz #{Mertz::VERSION}$/).to_stdout)
+    expect(run("-h")).to(eq(run("help")))
   end
 
   it "says what is wrong even when Ruby is told to be quiet" do

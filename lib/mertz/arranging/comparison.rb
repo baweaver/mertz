@@ -53,6 +53,10 @@ module Mertz
         more && in_time?(found, planned:)
       end
 
+      # Whether a tab carries so much, low enough on the neck, that no other is worth trying.
+      sig { params(tab: Tabs::Tab).returns(T::Boolean) }
+      def enough?(tab) = worth(tab) >= CARRIED && !sunk?(tab)
+
       private
 
       # What it carries of the top line. Each moment that is high up the neck, past those that are usual, costs as much

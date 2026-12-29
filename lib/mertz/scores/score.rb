@@ -130,9 +130,9 @@ module Mertz
       attr_reader :written_shift
 
       # Reads MusicXML (.musicxml, .xml or .mxl). guitar: true lowers a plain treble
-      # clef by an octave, since guitar music is written an octave above where it sounds.
+      # clef by an octave, since guitar music is written an octave above where it sounds. nil lowers what looks like it.
       # The measures come as they are printed. For the order in which they are played, see route and played.
-      sig { params(path: String, guitar: T::Boolean, reader: Reader).void }
+      sig { params(path: String, guitar: T.nilable(T::Boolean), reader: Reader).void }
       def initialize(path, guitar: false, reader: Reader.new(path, guitar:))
         @path = path
         @reader = reader
@@ -147,6 +147,10 @@ module Mertz
         @written_shift = T.let(reader.written_shift, Integer)
         @by_bar = T.let(notes_by_bar, T::Array[T::Array[Note]])
       end
+
+      # Whether it looks like guitar music that sounds an octave lower than it says.
+      sig { returns(T::Boolean) }
+      def guitar_page? = @reader.guitar_page?
 
       # How its repeats, endings and jumps are played, if it has any.
       sig { returns(T.nilable(Route)) }

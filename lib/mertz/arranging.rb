@@ -5,6 +5,7 @@ module Mertz
   # Turns a song into a tab for guitar. Notes may go or change octave.
   #
   #   Converter    fingers a song as it is written
+  #   Height       where music that is played as written would fit better
   #   Solo         a tune over a bass that rings
   #   Piano        a piano piece, following a plan
   #   Comparison   which of those carries the tune, and can be played
@@ -27,3 +28,4 @@ require_relative "arranging/finishing"
 require_relative "arranging/solo"
 require_relative "arranging/piano"
 require_relative "arranging/comparison"
+require_relative "arranging/height"

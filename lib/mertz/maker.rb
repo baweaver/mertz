@@ -243,7 +243,7 @@ module Mertz
     sig { returns(Tabs::Tab) }
     def arranged
       planned = by_plan
-      planned && comparison.carried?(planned) ? planned : with_found_tune(planned)
+      planned && comparison.enough?(planned) ? planned : with_found_tune(planned)
     end
 
     # Over a bass, with the tune that is found in it, unless what the plan made is better.

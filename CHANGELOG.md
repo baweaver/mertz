@@ -9,11 +9,15 @@
 - A tempo that hasn't changed isn't printed again, and letters that the PDF's fonts lack no longer turn into question marks.
 - A tab of a score is titled with the name of the piece and its composer. It had the name of the file.
 - Where no fingering reaches the next bass in time, the bass goes to another octave. *Heidenröslein* asked for a jump from fret 14 to fret 3 in a sixteenth, three times.
+- A ritardando or a change of loudness no longer throws the tune of a piano piece up or down an octave and back, as it did in *Träumerei*.
+- A few high notes no longer put a whole piece two octaves down among its own basses, as in Chopin's Waltz in A minor, if Mertz finds a tune that it can play higher.
+- A well kept tune is no longer turned down for a torn one because a few of its notes lie past the twelfth fret, as in Rachmaninoff's Prelude op. 23 no. 6.
 
 **Enhancements**
 
 - `mertz song.mid` writes what hands can play, and says how many notes it left out for that. `--difficulty full` writes everything that fits on the strings, as before. Music that is played as written stays whole. A plan from an earlier version that sets no difficulty stays full too.
 - Repeats are written out in the order that they are played, and Mertz says how. `--measures` takes the numbers on the page of the score and plays what comes again once. Plans that an earlier version made for such scores count other measures, so delete them.
+- The tune of an arrangement keeps one octave for longer. It changes for a long passage, sooner where the tune breathes, or where the texture changes.
 - A PDF says where the left hand goes: a Roman numeral where it moves, C for a barre, and the fingers of the first chord there. A line shows how long a note of the tune is held, and silence has rests.
 - Most tabs take 20 to 45% less time, and are the same note for note. A hard piece takes longer than before, a minute or two, because Mertz looks for the version that hands can play.
 

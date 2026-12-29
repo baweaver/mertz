@@ -20,6 +20,15 @@ module Mertz
         expect([carried(tune), carried(line_of(pitches.map { |pitch| pitch - 12 }))]).to eq([1.0, 1.0])
       end
 
+      it "sank where it is two octaves down, though one would do" do
+        sunk = [12, 30].map { |up|
+          written = line_of(pitches.map { |pitch| pitch + up })
+          down = written.map { |start, stop, pitch| [start, stop, pitch - 24] }
+          described_class.new(blank_song.with(tracks: [written, []]), tracks: [0]).sunk(tab_of(down, octaves: false))
+        }
+        expect(sunk).to eq([1.0, 0.0])
+      end
+
       it "misses what isn't there" do
         expect(carried(tune.drop(2))).to eq(0.75)
       end

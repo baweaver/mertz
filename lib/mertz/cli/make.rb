@@ -216,7 +216,16 @@ module Mertz
       end
 
       sig { params(source: Source).returns(T::Array[String]) }
-      def files(source) = @options.files.any? ? @options.files : ["#{stem(source)}-guitar.pdf"]
+      def files(source)
+        @options.files.any? ? @options.files : ["#{stem(source)}#{part}-guitar.pdf"]
+      end
+
+      # What to add to the name of a song if only a part of it was asked for, so that it doesn't write over the whole.
+      sig { returns(T.nilable(String)) }
+      def part
+        measures = @options.measures
+        "-measures-#{Arranging::Piano::Plan.place_of(measures)}" if measures
+      end
 
       # The plan to go by: the one that was asked for, or the one from the last time. What was heard section by
       # section has other tracks than the plan was made for, and a tune and a duet are arranged without one.
@@ -265,10 +274,9 @@ module Mertz
       # would be taken for that of the next song.
       sig { params(source: Source).returns(T.nilable(String)) }
       def plan_path(source)
-        plan, measures = @options.plan, @options.measures
+        plan = @options.plan
         return plan if plan || @name == STANDARD
 
-        part = "-measures-#{Arranging::Piano::Plan.place_of(measures)}" if measures
         "#{stem(source)}#{part}-plan.yml"
       end
 

@@ -46,6 +46,9 @@ module Mertz
     # Standard input as the name of a song, and standard output as the name of a tab.
     STANDARD = "-"
 
+    # What people type first, and what they mean by it.
+    SHORT = T.let({"-h" => "--help", "-v" => "--version"}.freeze, T::Hash[String, String])
+
     # What a command found, for a person and for a program.
     class Answer < T::Struct
       const :lines, T::Array[String]
@@ -141,7 +144,7 @@ module Mertz
     def run(words)
       options = Options.new
       parser = OptionReader.new(options).parser
-      command, *arguments = parser.parse(words)
+      command, *arguments = parser.parse(words.map { |word| SHORT.fetch(word, word) })
       if command.nil? || command == "help"
         raise Error, "Name a song too, such as: mertz song.mid #{words.join(" ")}" if command.nil? && words.any?
 

@@ -140,6 +140,13 @@ RSpec.describe Mertz::CLI do
     end
   end
 
+  it "doesn't write a part over the tab of the whole song" do
+    make("a.mid", guitar) do
+      run("a.mid", "--measures", "1-1")
+      expect(Dir["*.pdf"]).to(contain_exactly("a-guitar.pdf", "a-measures-1-guitar.pdf"))
+    end
+  end
+
   it "takes some of the measures, in a key and at a tempo" do
     chosen = %w[--measures 1-1 --key Am --bpm 72 -o a.txt -o a.mid.musicxml]
     make("a.mid", guitar, *chosen) do |status, _|
@@ -193,6 +200,13 @@ RSpec.describe Mertz::CLI do
     asked = -> { Mertz::CLI.run(%w[--version]) }
     printed = output("mertz #{Mertz::VERSION}\n").to_stdout
     expect { expect(&asked).to(raise_error(SystemExit)) }.to(printed)
+  end
+
+  it "knows the short names of the two things that people type first" do
+    [%w[-v], %w[-h]].zip([/\Amertz #{Mertz::VERSION}$/, /mertz SONG.*--capo/m]) do |words, printed|
+      asked = -> { Mertz::CLI.run(words) }
+      expect { expect(&asked).to(raise_error(SystemExit)) }.to(output(printed).to_stdout)
+    end
   end
 
   it "says what is wrong even when Ruby is told to be quiet" do

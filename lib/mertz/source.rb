@@ -17,6 +17,11 @@ module Mertz
       %w[.pdf .txt .md .doc .docx .json .yml .svg .png .jpg .jpeg .heic .gp .gp3 .gp4 .gp5 .gpx .mscz .sib .musx].freeze,
       T::Array[String]
     )
+
+    # Bytes that are enough to tell whether a file is something to read, and what is in none of those.
+    LOOKED_AT = 1024
+    NOT_TEXT = T.let(/[\x00-\x08\x0E-\x1F]/, Regexp)
+
     COMMON_TIME = T.let([4, 4].freeze, [Integer, Integer])
 
     const :title, String
@@ -112,7 +117,7 @@ module Mertz
         return :score if SCORES.include?(ending)
         # A MIDI file may have another name, and says itself what it is.
         return :midi if MIDI.include?(ending) || File.binread(name, Songs::Midi::HEADER.size) == Songs::Midi::HEADER
-        return :recording unless OTHERS.include?(ending)
+        return :recording unless OTHERS.include?(ending) || text?(name)
 
         raise(
           Error,
@@ -122,6 +127,13 @@ module Mertz
       end
 
       private
+
+      # Whether it is something to read, whatever its name says. No recording begins with nothing but letters.
+      sig { params(name: String).returns(T::Boolean) }
+      def text?(name)
+        start = File.binread(name, LOOKED_AT).to_s.dup.force_encoding(Encoding::UTF_8).scrub("")
+        !start.empty? && !start.match?(NOT_TEXT)
+      end
 
       # A piano needs no other model by itself, but two recordings are compared by it.
       sig { params(names: T::Array[String], piano: T::Boolean, install: T::Boolean).void }

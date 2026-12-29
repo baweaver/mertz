@@ -117,6 +117,21 @@ module Mertz
       end
     end
 
+    it "doesn't try to hear a text, whatever it is called" do
+      allow(Listening::Setup).to receive(:new)
+      in_folder do |folder|
+        %w[notes.csv notes song.mp3].each do |name|
+          File.write(path = File.join(folder, name), "bar,note\n1,C4 à la carte\n")
+          expect { Source.open(path) }.to raise_error(Error, /isn't music that Mertz can read/)
+        end
+
+        File.binwrite(path = File.join(folder, "sound"), "RIFF\x24\x00\x00\x00WAVEfmt ".b)
+        expect(Source.kind_of(path)).to eq(:recording)
+      end
+
+      expect(Listening::Setup).not_to have_received(:new)
+    end
+
     it "says what it reads when it gets something else, and doesn't try to hear it" do
       allow(Listening::Setup).to receive(:new)
       in_folder do |folder|

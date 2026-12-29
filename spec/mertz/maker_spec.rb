@@ -104,6 +104,55 @@ module Mertz
     end
   end
 
+  RSpec.describe Maker, "with music that asks too much of the hands" do
+    # Sixteenths in broken tenths under a tune in chords.
+    let(:source) {
+      low = [45, 41, 38, 40]
+      left = Array.new(64) { |at| [at * 12, at * 12 + 12, low[at / 16 % 4] + [0, 7, 16, 12][at % 4]] }
+      tune = [76, 81, 79, 77, 74, 76, 72, 71]
+      right = Array.new(32) { |at| [0, 4, 9].map { |under| [at * 24, at * 24 + 24, tune[at % 8] - under] } }
+      tracks = [right.flatten(1), left]
+      song = Songs::Midi::Song.new(tracks:, tempos: [[0.0, 120.0]], meters: [[0, 4, 4]], keys: [[0.0, 0]])
+      Source.new(title: "Study", song:)
+    }
+
+    def late(tab) = Guitar::Haste.in(tab.steps, clock: tab.clock).size
+
+    it "writes what hands can play, and everything when asked" do
+      maker, full = Maker.new(source), Maker.new(source, difficulty: :full)
+      expect(maker.tab.spans).to eq(maker.levels.fetch(:main).spans)
+      expect(maker.tab.spans.size).to be < full.tab.spans.size
+      expect(late(maker.tab)).to be < late(full.tab)
+      expect([maker.fuller?, full.fuller?]).to eq([true, false])
+    end
+
+    it "writes into its plan that it is playable, and takes a plan without a word for full" do
+      drafts = [nil, :full].map { |difficulty| Maker.new(source, difficulty:, tuning: "standard").tap(&:tab).draft }
+      plans = drafts.map { |draft| Arranging::Piano::Plan.parse(draft) }
+      expect(plans.map(&:difficulty)).to eq([:playable, nil])
+      playable, full = plans.map { |plan| Maker.new(source, plan:).tab.spans }
+      expect(playable).to eq(Maker.new(source, tuning: "standard").tab.spans)
+      expect(playable.size).to be < full.size
+      expect(Maker.new(source, plan: plans.first, difficulty: :full).tab.spans).to eq(full)
+    end
+
+    it "lets a part be as hard as the whole" do
+      part = source.excerpt(2..3)
+      expect([part.whole, part.excerpt(1..1).whole]).to all(be(source.song))
+      expect(part.with_pickup(0.0).whole).to be(source.song)
+    end
+
+    it "leaves music alone that is played as it is written" do
+      chords = [[45, 57, 60, 64], [53, 60, 65, 69]]
+      notes = Array.new(64) { |at| chords[at % 2].map { |pitch| [at * 12, at * 12 + 12, pitch] } }.flatten(1)
+      maker = Maker.new(Source.new(title: "Study", song: Songs::Midi.read(midi_of(notes))))
+      expect(maker.tab.spans.map { |start, _, pitch| [start, pitch] }).to(
+        eq(notes.map { |start, _, pitch| [start, pitch] })
+      )
+      expect([maker.tab.shed, maker.fuller?]).to eq([0, false])
+    end
+  end
+
   RSpec.describe Maker, "with a tune that a plan would lose" do
     def source(right, left)
       song = Songs::Midi::Song.new(
@@ -149,7 +198,7 @@ module Mertz
     end
 
     it "arranges where nothing can be held in the octave of a plan" do
-      maker = Maker.new(wide)
+      maker = Maker.new(wide, difficulty: :full)
       expect(maker.tab.result.dropped).to eq([])
       expect(moves(maker.tab, wide)).to eq([-OCTAVE] * 12)
     end

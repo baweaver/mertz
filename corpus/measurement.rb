@@ -44,14 +44,27 @@ module Corpus
     # Whether the notes alone give the key signature.
     const :key_found, T::Boolean
 
+    # Whether something is struck where the music strikes for the last time.
+    const :end_kept, T::Boolean
+
     class << self
       extend T::Sig
 
-      # Every piece as a tab, and some as solos.
+      # Every piece as a tab, some as solos, and what the plain command makes of each.
       sig { returns(T::Array[Measurement]) }
       def all
         solos = PIECES.select { |piece| SOLOS.key?(piece.name) }
-        PIECES.map { |piece| of_tab(piece) } + solos.map { |piece| of_solo(piece) }
+        PIECES.map { |piece| of_tab(piece) } +
+          solos.map { |piece| of_solo(piece) } +
+          PIECES.flat_map { |piece| of_made(piece) }
+      end
+
+      # What a player gets without options, and those of the levels that are another tab.
+      sig { params(piece: Piece).returns(T::Array[Measurement]) }
+      def of_made(piece)
+        maker = piece.maker
+        tabs = {plain: maker.tab, **maker.levels}.to_a.uniq { |_, tab| tab.spans }
+        tabs.map { |level, tab| of_version(tab, piece:, name: "#{piece.name} (#{level})") }
       end
 
       sig { params(piece: Piece).returns(Measurement) }
@@ -79,6 +92,15 @@ module Corpus
       end
 
       private
+
+      # Mertz chose the key itself, and a tune that came down as a whole isn't lost.
+      sig { params(tab: Mertz::Tabs::Tab, piece: Piece, name: String).returns(Measurement) }
+      def of_version(tab, piece:, name:)
+        moved = piece.with(transpose: tab.result.transpose)
+        heard = heard_in(tab)
+        top_kept = percent(moments(moved)) { |tick, pitches| same_name?(pitches.max, among: heard.fetch(tick, [])) }
+        measure(tab, piece: moved, name:, top_kept:)
+      end
 
       # The tune of a solo, transposed: the highest note at each moment, of the voice if there is one.
       sig { params(piece: Piece).returns(T::Array[[Integer, Integer]]) }
@@ -112,7 +134,8 @@ module Corpus
           impossible: report.impossible.size,
           hard: report.hard_grips.size,
           flagged: report.rows.count(&:flagged),
-          key_found: key_found?(piece)
+          key_found: key_found?(piece),
+          end_kept: T.must(tab.steps.last).tick >= T.must(moments(piece).keys.max)
         )
       end
 
@@ -201,6 +224,7 @@ module Corpus
       end
 
       worse << "key_found true -> false" if earlier.key_found && !key_found
+      worse << "end_kept true -> false" if earlier.end_kept && !end_kept
       worse
     end
 
@@ -216,10 +240,11 @@ module Corpus
         hard
         flagged
         key_found
+        end_kept
       ].freeze,
       T::Array[String]
     )
-    NAME_WIDTH = 34
+    NAME_WIDTH = 40
     COLUMN_WIDTH = 11
 
     sig { returns(String) }
@@ -240,7 +265,8 @@ module Corpus
         impossible,
         hard,
         flagged,
-        key_found
+        key_found,
+        end_kept
       ]
       name.ljust(NAME_WIDTH) + values.map { |value| value.to_s.rjust(COLUMN_WIDTH) }.join
     end

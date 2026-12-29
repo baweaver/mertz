@@ -9,6 +9,7 @@
 3. If more than 1% of the notes don't fit, or more than 3% of the music lies above the twelfth fret, it arranges the music. It does the same if more than 5% had to change octave and that tore the tune apart. Music on a single track stays as it is, because its hands can't be told apart.
 4. It arranges by a [plan](#plans) first. A plan is easy to play and to change, but it has one octave for each section and takes the top note on the beat for the tune. If less than 85% of the top line, or of what the singer sings, is there and stays in its octave, Mertz looks for the tune and puts it [over a bass](#a-tune-over-a-bass) instead, as with `--tune found`. It keeps the plan if that carries more, or if the other tab is too high or too fast for the left hand and the plan isn't.
 5. Arranged music rings, as under the [pedal](https://en.wikipedia.org/wiki/Sustain_pedal) of a piano. An accompanying note sounds until its string, its finger or the hand is needed elsewhere, a note one or two half steps away is struck, or the measure ends. Only broken chords and measures on one harmony do that. Short notes and walking basses stay dry.
+6. It leaves out of an arrangement what hands can't play in time, or what would make it [harder than it may be](#how-hard-it-may-be), and says how many notes that took. An arrangement that is easy enough stays whole. So does music that is played as written, however hard it is, because most of that was written for guitar. `--difficulty full` keeps everything that fits on the strings.
 
 Give `--tuning`, `--transpose`, `--pickup`, `--key` or `--bpm` to overrule it, also where a [plan](#plans) says something else. `--bpm` is one tempo for the whole piece. `--capo` is only for music that is played as written.
 
@@ -62,6 +63,7 @@ When Mertz arranges a song by a plan, it writes `SONG-plan.yml` with the choices
 ```yaml
 tuning: drop-d
 transpose: 1
+difficulty: playable
 right: [1, 2]
 left: [3, 4]
 sections:
@@ -70,7 +72,7 @@ sections:
   - {from: 14.1, texture: arpeggio, octave: 0, notes: 4, bpm: 138}
 ```
 
-The first run writes the options that you gave it into the plan, such as `--difficulty 4`, and later runs keep to them. An option that you give later goes before the plan and doesn't change it. `--transpose auto` leaves the key to the plan. `--tune` and `--duet` arrange without one, and so does Mertz where a plan would lose the tune. It says so then. With `--measures 9-24` the tab is called `SONG-measures-9-24-guitar.pdf` and the plan `SONG-measures-9-24-plan.yml`, so that neither takes the place of the one for the whole song. `--plan FILE` takes another.
+The first run writes the options that you gave it into the plan, such as `--difficulty 4`, and later runs keep to them. An option that you give later goes before the plan and doesn't change it. A plan without a `difficulty` has no limit and makes the full version, as plans from Mertz 0.4 and earlier do. Add `difficulty: playable` to it for what hands can play. `--transpose auto` leaves the key to the plan. `--tune` and `--duet` arrange without one, and so does Mertz where a plan would lose the tune. It says so then. With `--measures 9-24` the tab is called `SONG-measures-9-24-guitar.pdf` and the plan `SONG-measures-9-24-plan.yml`, so that neither takes the place of the one for the whole song. `--plan FILE` takes another.
 
 It keeps the whole tune, lets low bells ring on open strings while the hand moves, and thins the chords to what lies near the hand. It takes the top note for the tune, so a tune in the left hand gets lost. Dynamics come from the score: loud passages get full chords, with the bells struck in octaves, and quiet ones stay thin. Tempos come from the score too. Add `bpm_at_end` to a section that speeds up or slows down. Better octaves are up to you.
 
@@ -110,7 +112,7 @@ Without `--tune`, the tune is the highest line.
 
 ## A tune over a bass
 
-`--tune` arranges in another way, for songs and for piano pieces with a clear tune. It keeps every note of the tune, lets each bass note ring until the next one, and fits in as much between them as the hand has room for.
+`--tune` arranges in another way, for songs and for piano pieces with a clear tune. It keeps every note of the tune that hands have time for, and with `--difficulty full` every single one. It lets each bass note ring until the next one, and fits in as much between them as the hand has room for.
 
 | `--tune` | Where it finds the tune |
 | --- | --- |
@@ -142,7 +144,9 @@ Every tab gets a grade from 1 to 10. Each measure is graded by itself, by grips,
 
 Measures that are easy enough stay as they are. Passages that end up easier than they have to be get notes back. If the notes alone don't get there, Mertz says at what tempo it would be easy enough. It also says where a tab suddenly gets harder, and whether it goes past the twelfth fret.
 
-`--levels` writes up to three versions: a main one that is [as hard as it may be](#how-hard-it-may-be), an easy one at about 2, and a full one.
+Without a number, an arrangement is as hard as [the music may be](#how-hard-it-may-be). That is `--difficulty playable`, which you only need where a plan says something else. `--difficulty full` sets no limit and leaves nothing out, so the left hand may not get everywhere in time. 10 isn't the same: it still takes out what there is no time for.
+
+`--levels` writes up to three versions: the main one, which is what you get without options, an easy one at about 2, and a full one. A version that would be much like another is left out. Of music that is played as written, the main version may have less than the plain tab, which has every note.
 
 Next to the difficulty comes an estimate of the [ABRSM](https://www.abrsm.org) grade of the whole piece. The two can be far apart: a long, easy song is a lot to learn. The estimate is fitted to 299 pieces for guitar, 49 of them by Bach, that ABRSM, [Trinity](https://www.trinitycollege.com/qualifications/music/grade-exams/classical-guitar), the [Royal Conservatory of Music](https://www.rcmusic.com), the [New Zealand Music Examinations Board](https://nzmeb.org) and [This Is Classical Guitar](https://www.thisisclassicalguitar.com/graded-classical-guitar-sheet-music-and-lessons/) have graded. What counts most is how much your hands have to learn. An arpeggio over a held chord counts as one grip, and a straight scale for less than half of its notes. A measure that is nearly like an earlier one, or has the same shapes at another fret or on other strings, only counts for what is different and a little more. Accidentals, sharps and flats in the key, and difficulty add to that. ABRSM's diplomas count as Grades 9 and 10. It misses by 0.7 grades on average, half a grade for Bach, and by two or more for one piece in twenty. For the easiest pieces it tends to say a grade too much.
 
@@ -251,11 +255,15 @@ A tab by itself can't show that a note left the octave it belongs in. So `--odd`
 
 ## How hard it may be
 
-With `--levels`, no main version is harder than ABRSM's Grade 8 if the piece can bear it. Mertz takes notes from the hardest measures, and then from all of the chords. If that isn't enough, or leaves holes in the accompaniment, it plays on the beats all through. If all of that would cost the piece its tune or its bass, it stays a little harder. From Ruby, `Maker.new(source, hardest: 7.5)` asks for Grade 7.
+No playable version is harder than ABRSM's Grade 8 if the piece can bear it. Mertz takes notes from the hardest measures, and then from all of the chords. If that isn't enough, or leaves holes in the accompaniment, it plays on the beats all through. If all of that would cost the piece its tune or its bass, it stays a little harder. From Ruby, `Maker.new(source, hardest: 7.5)` asks for Grade 7.
 
-With `--levels` and `--difficulty`, the left hand of an arrangement gets a rest. Where it needs more than 4 new grips in 4 seconds, 6 in 8 or 8 in 16, Mertz looks for a fingering that stays, and then takes notes from the chords. The tune, the bass at the start of a measure and the rhythm stay. Of the graded pieces from Grade 6 to 8, 95 in 100 have no more than that. The main version also leaves out what there is no time for, if more than one move in 20 comes too soon. Where a tab still asks for too much, Mertz says in which measures, and the `.json` file has the numbers.
+A part that you ask for with `--measures` may be as hard as it is in the whole piece. The parts of a `--duet` leave out what one hand can't do as well, and `--difficulty full` keeps it. So does the tab of a recording, with `--piano` or without, if it had to be arranged.
 
-Up to there, the main version is about as hard for a guitarist as the music is for the player it was written for. Mertz counts what there is to learn: new notes in full, a figure that comes back in other chords for less, and the same notes again for hardly anything. In 40 piano pieces that the [Royal Conservatory](https://www.rcmusic.com)'s syllabus has a level for, that is right to one level in 35. Speed, stretches and the key told less.
+Now and then no fingering helps: the tune is at fret 14, and the next bass is at fret 3 a sixteenth later. Then the bass goes to another octave, near the hand or on an open string, in every version.
+
+The left hand of an arrangement gets a rest, except with `--difficulty full`. Where it needs more than 4 new grips in 4 seconds, 6 in 8 or 8 in 16, Mertz looks for a fingering that stays, and then takes notes from the chords. The tune, the bass at the start of a measure and the rhythm stay. Of the graded pieces from Grade 6 to 8, 95 in 100 have no more than that. It also leaves out what there is no time for, if more than one move in 20 comes too soon. Where a tab still asks for too much, Mertz says in which measures, and the `.json` file has the numbers.
+
+Up to there, an arrangement is about as hard for a guitarist as the music is for the player it was written for. Mertz counts what there is to learn: new notes in full, a figure that comes back in other chords for less, and the same notes again for hardly anything. In 40 piano pieces that the [Royal Conservatory](https://www.rcmusic.com)'s syllabus has a level for, that is right to one level in 35. Speed, stretches and the key told less.
 
 A piece of Level 5 may then ask up to about 3.8 of 10 of the hands, one of Level 8 up to 5.1, and none more than 5.8. Those are what most guitar pieces of [the same grade](research.md) ask.
 

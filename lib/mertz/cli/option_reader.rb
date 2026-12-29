@@ -220,15 +220,28 @@ module Mertz
 
       sig { params(on: Switches).void }
       def difficulty_option(on)
-        on.on(
-          "--difficulty N",
-          Integer,
-          "the hardest it may be, 1 to 10; notes are left out to get there"
-        ) { |level| @options.difficulty = within("difficulty", level) }
+        on
+          .on(
+            "--difficulty N",
+            "the hardest it may be, 1 to 10; notes are left out to get there. Or playable, the usual one, or full"
+          ) { |level| @options.difficulty = difficulty_from(level) }
         on.on(
           "--highlight MEASURES",
           "may be harder than that, such as 45-52; repeat for more, or none"
         ) { |place| add_highlight(place) }
+      end
+
+      sig { params(level: String).returns(Arranging::Difficulty) }
+      def difficulty_from(level)
+        words = Arranging::DIFFICULTY_WORDS
+        word = words.find { |one| one.to_s == level }
+        return word if word
+
+        unless level.match?(/\A\d+\z/)
+          raise Error, "--difficulty can be a number from 1 to 10, #{words.join(" or ")}"
+        end
+
+        within("difficulty", level.to_i)
       end
 
       sig { params(place: String).void }

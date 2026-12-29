@@ -22,13 +22,15 @@ module Mertz
       prop :highlights, T::Array[T::Range[Integer]], default: []
       prop :slower, T.nilable(Float)
       prop :draft, T.nilable(String)
+      prop :fuller, T::Boolean, default: false
     end
 
     # A tune is arranged without the plan. Every other setting that is given takes the place of what the plan
     # says, and the rest of it stays. bpm is one tempo for the whole piece, and difficulty the hardest the tab may be, from
-    # 1 to 10. tune is where the tune is, to keep it whole over a ringing bass. highlights are measures that may be
-    # harder. Without them Mertz looks for the high point itself. hardest is the ABRSM grade that the main one of the levels
-    # stays below, such as 7.5 for Grade 7.
+    # 1 to 10. Without it, an arrangement has only what hands can play, as with :playable, and with :full it has everything
+    # that fits on the strings. A plan that sets no limit is full too. tune is where the tune is, to keep it whole over a
+    # ringing bass. highlights are measures that may be harder. Without them Mertz looks for the high point itself. hardest
+    # is the ABRSM grade that a playable tab stays below, such as 7.5 for Grade 7.
     #
     # Raises if the music has no such measures, or the pickup is too long for it.
     sig do
@@ -40,7 +42,7 @@ module Mertz
         capo: Integer,
         pickup: T.nilable(Float),
         bpm: T.nilable(Float),
-        difficulty: T.nilable(Integer),
+        difficulty: T.nilable(Arranging::Difficulty),
         highlights: T.nilable(T::Array[T::Range[Integer]]),
         tune: T.nilable(Symbol),
         hardest: Float,
@@ -76,7 +78,7 @@ module Mertz
       # Whether nobody asked for the way that it takes with a tune.
       @chosen = T.let(false, T::Boolean)
       @finish = T.let(Arranging::Finishing::Finish.new(tremolo:, harmonics:), Arranging::Finishing::Finish)
-      @difficulty = T.let(difficulty || plan&.difficulty, T.nilable(Integer))
+      @difficulty = T.let(difficulty || usual_difficulty(plan), Arranging::Difficulty)
       @wanted = T.let(highlights || plan&.passages, T.nilable(T::Array[T::Range[Integer]]))
       @plan = T.let(plan, T.nilable(Arranging::Piano::Plan))
       @found = T.let(Found.new, Found)
@@ -104,6 +106,10 @@ module Mertz
     sig { returns(T.nilable(String)) }
     def draft = @found.draft
 
+    # Whether there is a fuller version than the tab, of which a hand can't play everything.
+    sig { returns(T::Boolean) }
+    def fuller? = @found.fuller
+
     # Whether it goes by the plan that it was given.
     sig { returns(T::Boolean) }
     def follows_plan? = !@plan.nil?
@@ -114,30 +120,18 @@ module Mertz
 
     # Made the first time, and then remembered.
     sig { returns(Tabs::Tab) }
-    def tab = @tab ||= T.let(finished(eased(made)), T.nilable(Tabs::Tab))
+    def tab = @tab ||= T.let(full.then { |tab| finished(whole? ? tab : eased(tab)) }, T.nilable(Tabs::Tab))
 
     # Name => tab, for players of different levels.
     sig { returns(T::Hash[Symbol, Tabs::Tab]) }
     def levels
-      full = made
-      tabs = Arranging::Simplifying::Levels
-        .new(
-          full,
-          highlights: @wanted,
-          most: Grading::Demand.new(song).ceiling,
-          hardest: @hardest,
-          keep_height: keep_height?,
-          placed: !@tune.nil?
-        )
-        .call
-      tabs.to_h { |name, tab| [name, finished(moved_like(full, tab), easy: name == :easy)] }
+      levels_of_full.call.to_h { |name, tab| [name, finished(moved_like(full, tab), easy: name == :easy)] }
     end
 
     # Measures => tab, for the longest parts that are easy enough. They come from the full
     # version, or from the main one if that is too hard everywhere.
     sig { returns(T::Hash[T::Range[Integer], Tabs::Tab]) }
     def segments
-      full = made
       parts = Teaching::Segments.new(full).call
       if parts.empty?
         parts = Teaching::Segments.new(Arranging::Simplifying::Levels.new(full, highlights: []).main).call
@@ -153,8 +147,8 @@ module Mertz
       refuse_capo
       transpose = @transpose || Arranging::Converter::AUTO
       reducer.duet(tuning: @tuning, transpose:).map do |tab|
-        easier = @difficulty ? eased(tab) : Arranging::Simplifying::Levels.new(tab, highlights: @wanted).main
-        finished(moved_like(tab, easier), arranged: true)
+        levels = Arranging::Simplifying::Levels.new(tab, highlights: @wanted)
+        finished(eased(tab, levels:), arranged: true)
       end
     end
 
@@ -163,8 +157,7 @@ module Mertz
     # With what is left of the source in it, unless it is played as it is written.
     sig { params(tab: Tabs::Tab, easy: T::Boolean, arranged: T::Boolean, source: Source).returns(Tabs::Tab) }
     def finished(tab, easy: false, arranged: @arranged, source: @source)
-      tab = tab.compared(source.song) if arranged || tab.shed.positive?
-      @finish.call(tab, easy:, arranged:).by(@source.composer)
+      @finish.call(tab, easy:, arranged:, song: (source.song if arranged || tab.shed.positive?)).by(@source.composer)
     end
 
     # The tuning and the semitones that somebody asked for, if they did.
@@ -193,6 +186,10 @@ module Mertz
       plan = plan.overruled(**asked, bpm:)
       pickup ? plan.with_pickup(pickup, song: @source.song) : plan
     end
+
+    # A plan that sets no limit has none.
+    sig { params(plan: T.nilable(Arranging::Piano::Plan)).returns(Arranging::Difficulty) }
+    def usual_difficulty(plan) = plan ? plan.difficulty || Arranging::FULL : Arranging::PLAYABLE
 
     # Tremolo needs to know what the tune is.
     sig { params(tremolo: T.nilable(String), plan: T.nilable(Arranging::Piano::Plan)).returns(T.nilable(Symbol)) }
@@ -287,10 +284,46 @@ module Mertz
       Arranging::Solo::Reducer.new(Voices::FoundTune.split(plain_song), title: @source.heading, tune: :line, quick:)
     end
 
-    # Leaves notes out until the tab is under the ceiling, if there is one.
-    sig { params(tab: Tabs::Tab).returns(Tabs::Tab) }
-    def eased(tab)
-      ceiling = @difficulty or return tab
+    # As hard as was asked for.
+    sig { params(tab: Tabs::Tab, levels: Arranging::Simplifying::Levels).returns(Tabs::Tab) }
+    def eased(tab, levels: levels_of_full)
+      ceiling = @difficulty
+      return under(tab, ceiling:) if ceiling.is_a?(Integer)
+      return tab if ceiling == Arranging::FULL
+
+      easier = levels.main
+      @found.fuller ||= easier.spans != tab.spans
+      moved_like(tab, easier)
+    end
+
+    # What a guitar plays as it was written stays whole, unless there is a number to stay under.
+    sig { returns(T::Boolean) }
+    def whole? = !@arranged && !@difficulty.is_a?(Integer)
+
+    # Everything that fits on the strings, however hard it is.
+    sig { returns(Tabs::Tab) }
+    def full = @full ||= T.let(made, T.nilable(Tabs::Tab))
+
+    # Its easier versions. A part of a song may be as hard as the song.
+    sig { returns(Arranging::Simplifying::Levels) }
+    def levels_of_full
+      whole = full
+      @levels ||= T.let(
+        Arranging::Simplifying::Levels.new(
+          whole,
+          highlights: @wanted,
+          most: Grading::Demand.new(@source.whole || song).ceiling,
+          hardest: @hardest,
+          keep_height: keep_height?,
+          placed: !@tune.nil?
+        ),
+        T.nilable(Arranging::Simplifying::Levels)
+      )
+    end
+
+    # Leaves notes out until the tab is under the ceiling.
+    sig { params(tab: Tabs::Tab, ceiling: Integer).returns(Tabs::Tab) }
+    def under(tab, ceiling:)
       @found.highlights = @wanted || [Arranging::Simplifying::Climax.new(tab).measures].compact
       simplifier = Arranging::Simplifying::Simplifier.new(
         tab,
@@ -334,7 +367,7 @@ module Mertz
     sig { returns(T.nilable(Tabs::Tab)) }
     def by_plan
       text = Arranging::Piano::PlanDraft
-        .new(song, title: @source.heading, difficulty: @difficulty, **asked)
+        .new(song, title: @source.title, difficulty: (@difficulty unless @difficulty == Arranging::FULL), **asked)
         .to_s
       tab = follow(Arranging::Piano::Plan.parse(text))
       @found.draft = text

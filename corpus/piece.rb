@@ -49,6 +49,10 @@ module Corpus
       Mertz::Arranging::Converter.call(song, title: full_title, transpose:)
     end
 
+    # What makes the tabs that a player gets, from nothing but the file. It remembers them.
+    sig { returns(Mertz::Maker) }
+    def maker = @maker ||= T.let(Mertz::Maker.new(Mertz::Source.open(File.join(FOLDER, file))), T.nilable(Mertz::Maker))
+
     # As a solo that carries the tune, for one of SOLOS.
     sig { returns(Mertz::Tabs::Tab) }
     def solo

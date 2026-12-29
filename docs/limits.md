@@ -17,6 +17,7 @@ Measured on 17 recordings that `rake corpus:export` synthesizes. Expect less fro
 - **Some piano pieces take longer and get no plan.** Where a plan would lose the tune, Mertz looks for the tune instead. That happens to about a third of them, takes about ten seconds more, and leaves nothing to edit but the options.
 - **Each hand needs its own track.** Piano music on a single track is played as written, with whatever fits.
 - **Repeats are written out.** The tab has no repeat signs, so a song with five verses is five times as long. `--measures` with all of its measures [plays each once](reference.md#repeats). A repeat sign in the middle of a measure, a repeat inside another one, and more than one jump such as D.C. are not followed, and Mertz says so.
+- **Hard pieces take minutes.** Mertz tries many versions to find out what hands can play. Grieg's *Arietta* is easy enough as it is and takes 3 seconds. Rachmaninoff's Prelude in G minor takes about two minutes, and half a minute with `--difficulty full`.
 - **Drafted plans are plain.** Dynamics come from the score. Without any in it, everything is quiet and low.
 
 ## Fingering

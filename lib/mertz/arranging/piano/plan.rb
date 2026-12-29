@@ -56,8 +56,8 @@ module Mertz
         # In semitones.
         const :transpose, Integer, default: 0
 
-        # The hardest the tab may be, from 1 to 10. Notes are left out to get there.
-        const :difficulty, T.nilable(Integer)
+        # The hardest the tab may be, from 1 to 10, or a word for it. Notes are left out to get there. Nil is no limit.
+        const :difficulty, T.nilable(Difficulty)
 
         # Measures that may be harder than that, such as 45-52, because they matter most. Mertz
         # looks for the high point itself if this is left out, and an empty list means none.
@@ -205,9 +205,14 @@ module Mertz
               pickup: fields["pickup"].to_f,
               bells: Array(fields["bells"]).map(&:to_s),
               highlights: fields["highlights"]&.map(&:to_s),
+              difficulty: difficulty_from(fields["difficulty"]),
               cues: Array(fields["cues"]).map { |cue| cue.transform_values(&:to_s) }
             }
           end
+
+          # A number, or one of the words. What is neither fails as a number does.
+          sig { params(value: T.untyped).returns(T.untyped) }
+          def difficulty_from(value) = DIFFICULTY_WORDS.find { |word| word.to_s == value } || value
 
           sig { params(fields: T::Hash[String, T.untyped]).returns(Section) }
           def read_section(fields)
@@ -230,7 +235,10 @@ module Mertz
           def check_numbers(plan)
             levels = Grading::Grade::LEVELS
             level = plan.difficulty
-            raise Error, "difficulty goes from #{levels.begin} to #{levels.end}" if level && !levels.cover?(level)
+            if level.is_a?(Integer) && !levels.cover?(level)
+              raise Error, "difficulty goes from #{levels.begin} to #{levels.end}"
+            end
+
             raise Error, "pickup can't be less than 0" if plan.pickup.negative?
 
             tempos = plan.sections.flat_map { |section| [section.bpm, section.bpm_at_end] }

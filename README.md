@@ -12,7 +12,7 @@ That writes `song-guitar.pdf`. The song can be a [MIDI](https://en.wikipedia.org
 mertz "https://www.youtube.com/watch?v=VIDEO_ID"
 ```
 
-Mertz picks the key, the tuning and every fingering. If a guitar can't play the music as written, as with most piano music, it arranges it: notes may go or move by octaves, and none are added.
+Mertz picks the key, the tuning and every fingering. If a guitar can't play the music as written, as with most piano music, it arranges it: notes may go or move by octaves, and none are added. What hands can't play in time is left out, and Mertz says so.
 
 ## Install
 
@@ -30,6 +30,7 @@ mertz setup          # only for recordings and MP3 files
 | Something you can hear | `mertz song.mid -o song.mp3` |
 | A file for [MuseScore](https://musescore.org) or [Guitar Pro](https://en.wikipedia.org/wiki/Guitar_Pro) | `mertz song.mid -o song.musicxml` |
 | Something easier | `mertz song.mid --difficulty 4`, from 1 to 10 |
+| Everything that fits on the strings, however hard | `mertz song.mid --difficulty full` |
 | Which fingers to use | They're on the page: p, i, m and a pluck, and V or C V says where the left hand goes |
 | What you need to know to play it well | `mertz song.mid --insights` |
 | Exercises for the hardest measures | `mertz song.mid --practice` |

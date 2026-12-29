@@ -25,13 +25,14 @@ module Mertz
         expect([found.title, found.composer]).to eq(["Waltz", "Edvard Grieg"])
       end
 
-      it "stays with a score that has its repeats written out" do
+      it "stays with a score that has its repeats written out, and so does the whole with a part of it" do
         xml = signed("|:", ":|").sub(/<part-list/, "<movement-title>Waltz</movement-title><part-list")
         Tempfile.create(["waltz", ".musicxml"]) do |file|
           file.write(xml)
           file.close
           source = Source.open(file.path)
           expect([source.repeats.nil?, source.heading, source.at_tempo(60.0).heading]).to eq([false, "Waltz", "Waltz"])
+          expect([source.passage(1..1).heading, source.passage(1..1).whole]).to eq(["Waltz", source.song])
         end
       end
 

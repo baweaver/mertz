@@ -38,10 +38,13 @@ bundle exec rake corpus:export   # write the exports
 | `hard` | Hard grips |
 | `flagged` | Measures with a lot of movement |
 | `key_found` | Whether the key found from the notes fits the file's key signature |
+| `end_kept` | Whether something is struck where the music strikes for the last time |
+
+Rows such as `(plain)`, `(main)`, `(easy)` and `(full)` measure what `mertz song.mid` and `mertz song.mid --levels` write. A level that is the same tab as another has no row. In these rows the highest note counts in any octave, because an arrangement may move the tune down as a whole. `impossible` has to be 0 and `end_kept` true in all of them, whatever the baseline says.
 
 A guitarist wrote each guitar piece to be played, so `left_out` and `impossible` have to stay at 0 there. The other numbers may only improve. They come from Mertz's own model of the hand, so they show whether a change made things better or worse by that model. They don't replace playing the result.
 
-The songs and the piano pieces are there as hard cases. The numbers above are for playing them as written. `mertz` arranges them instead, and a test checks that the five piano pieces come out at 4 out of 10 or easier. The key finder is wrong on three pieces, the Bach, the Mertz and the Scriabin. That is recorded in the baseline as it stands.
+The songs and the piano pieces are there as hard cases. The rows without a name in brackets are for playing them as written. `mertz` arranges them instead, and a test checks that the five piano pieces come out at 4 out of 10 or easier. The key finder is wrong on three pieces, the Bach, the Mertz and the Scriabin. That is recorded in the baseline as it stands.
 
 ## Adding a piece
 

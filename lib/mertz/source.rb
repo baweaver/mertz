@@ -54,6 +54,9 @@ module Mertz
     sig { returns(T.nilable(String)) }
     def composer = credits.composer
 
+    # The music that this is a part of. A part may be as hard as it is in the whole.
+    const :whole, T.nilable(Songs::Midi::Song)
+
     # Quarter notes before the first full measure.
     sig { returns(Float) }
     def pickup = song.pickup.fdiv(BEAT)
@@ -67,7 +70,7 @@ module Mertz
       order = route.passage(numbers)
       raise Error, "There are no measures #{numbers.begin}-#{numbers.end}" if order.empty?
 
-      Source.written_out(score, title:, order:, note: route.left_out(numbers, order:))
+      Source.written_out(score, title:, order:, note: route.left_out(numbers, order:), whole: whole || song)
     end
 
     # Some of its measures, as a source of its own.
@@ -77,7 +80,7 @@ module Mertz
       first, last = inside.first, inside.last
       raise Error, "There are no measures #{numbers.begin}-#{numbers.end}" unless first && last
 
-      changed(song.excerpt(from: first.start, to: last.stop))
+      changed(song.excerpt(from: first.start, to: last.stop), whole: whole || song)
     end
 
     # At one tempo throughout, in quarter notes a minute.
@@ -154,16 +157,23 @@ module Mertz
       end
 
       # A score with its measures in the order that they are played.
-      # note is something more to say about it.
+      # note is something more to say about it, and whole the music that it is a part of.
       sig do
-        params(score: Scores::Score, title: String, order: T::Array[Integer], note: T.nilable(String)).returns(Source)
+        params(
+          score: Scores::Score,
+          title: String,
+          order: T::Array[Integer],
+          note: T.nilable(String),
+          whole: T.nilable(Songs::Midi::Song)
+        )
+          .returns(Source)
       end
-      def written_out(score, title:, order:, note: nil)
+      def written_out(score, title:, order:, note: nil, whole: nil)
         song = Songs::FromScore.from(score, order:)
         first, last = [song.measures.first, song.measures.last].map { |measure| T.must(measure).number }
         repeats = T.must(score.route).describe(order, count: T.must(first)..T.must(last))
         credits = Scores::Credits.of(score.document)
-        new(title:, credits:, song:, score:, repeats: [repeats, note].compact.join(" "))
+        new(title:, credits:, song:, score:, repeats: [repeats, note].compact.join(" "), whole:)
       end
 
       private
@@ -285,9 +295,9 @@ module Mertz
 
     private
 
-    sig { params(song: Songs::Midi::Song).returns(Source) }
-    def changed(song)
-      Source.new(title:, credits:, song:, heard:, tune:, reading:, guessed_bpm:, repeats:)
+    sig { params(song: Songs::Midi::Song, whole: T.nilable(Songs::Midi::Song)).returns(Source) }
+    def changed(song, whole: self.whole())
+      Source.new(title:, credits:, song:, heard:, tune:, reading:, guessed_bpm:, repeats:, whole:)
     end
   end
 end

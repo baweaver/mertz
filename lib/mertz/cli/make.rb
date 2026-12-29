@@ -425,10 +425,16 @@ module Mertz
       def plan_hints(source, maker:)
         path = plan_path(source)
         return ["Followed #{path}.", ceiling_hint(source)] if maker.follows_plan?
-        return [FOUND_TUNE] if maker.found_tune?
+        return [FOUND_TUNE] if maker.found_tune? || heard_around_tune?(source, tab: maker.tab)
         return [] unless maker.draft
 
         ["Arranged for guitar.#{" To change how, edit #{path} and run this again." if path}"]
+      end
+
+      # Whether a recording had to be arranged, and nobody said where its tune is.
+      sig { params(source: Source, tab: Tabs::Tab).returns(T::Boolean) }
+      def heard_around_tune?(source, tab:)
+        source.heard && source.tune == :found && @options.tune.nil? && tab.markings.lead.any?
       end
 
       # The first run writes its difficulty into the plan, where it is easily forgotten.

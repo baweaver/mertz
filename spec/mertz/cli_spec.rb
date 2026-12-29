@@ -86,6 +86,20 @@ RSpec.describe Mertz::CLI do
     end
   end
 
+  it "says so if a recording had to be arranged, and only then" do
+    allow(Mertz::Listening::Setup).to(receive(:new).and_return(double(prepare: nil)))
+    allow(Mertz::Listening::Piano::Files).to(receive(:new).and_return(double(here?: false)))
+    hear = -> (chord) {
+      notes = Array.new(24) { |at| [chord[at % 4], at / 4 * 1.0, at / 4 * 1.0 + 0.9] }
+      heard = Mertz::Listening::Transcription.new(Mertz::Listening.frames_of(notes, length: 7.0), title: "a")
+      allow(Mertz::Listening::Listener).to(receive(:new).and_return(double(call: heard)))
+    }
+    hear.call([45, 52, 57, 60])
+    make("a.mp3", "", "-o", "a.txt") { |_, printed| expect(printed).not_to(include("around the tune")) }
+    hear.call([40, 41, 42, 86])
+    make("a.mp3", "", "-o", "a.txt") { |_, printed| expect(printed).to(include("around the tune that it found")) }
+  end
+
   it "shows one way to use it, and the rest when asked" do
     expect(run[1]).to(include("mertz SONG"))
     expect(run[1].lines.size).to(be < 12)

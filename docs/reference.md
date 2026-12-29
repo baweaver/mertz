@@ -22,6 +22,8 @@ Mertz says each of these in a line, with the option that overrules it. Where it 
 | Who [sings, or plays over a piano](#a-singer-or-a-soloist) | The name or the sound of the part, or the words under it | Only where the file says so | `--tune top` or `--tune found` |
 | Guitar notation on a plain treble clef, which sounds an octave lower | The name or the sound of the part. Without either, notes more than an octave apart keep sounding together on one staff, down to the open strings | 61 of 61 guitar pieces with a name and 49 of 61 without, and none of 298 other scores | `--transpose 0`, or `--no-guitar` for the tools |
 | Music on one track that doesn't fit where it is written | More than a tenth of its notes are off the strings, and another octave or key at least halves that | It moved 15 of 20 staves for a low or wide part, and none of 122 guitar pieces | `--transpose 0` |
+| Which model hears a [recording](#recordings) better | One hears a few seconds first, and has to find what the other is sure of | Of 52 synthesized recordings that went to the model for pianos, 48 came out as well as with the other one or better | `--no-piano` |
+| A [recording](#recordings) that goes on at another speed | Its steps keep another length for eight seconds or more | It noticed 14 of 28, and of 115 others it spoke up for two, which do change | `--bpm` |
 
 Places that [sound like mistakes](#odd-places) are only listed with `--odd`, because none of them is certain.
 
@@ -207,11 +209,19 @@ It also says how hard the music is as written, with every note the composer put 
 
 Without it, the first recording takes longer, because the `mertz` command gets the gem and the model then. Only use recordings you're allowed to copy. From Ruby, Mertz gets the model and never installs the gem. Add `gem "onnxruntime"` to your Gemfile.
 
-It does best on one clean guitar or piano. On eight recordings it wasn't fitted to, it [scored 0.91](https://en.wikipedia.org/wiki/F-score) for finding the right notes at the right time, where 1.0 is perfect. Rhythm is weaker: 46% of the notes land on the right beat when it guesses the tempo, and 94% with `--bpm`. Those recordings are synthesized, so expect less from a microphone in a room. `--meter 3/4` and `--pickup 1` move the barlines.
+It does best on one clean guitar or piano. Mertz finds out three things by itself, and says so in a line each:
+
+- **Which model hears it better.** Basic-pitch hears any instrument, and is seldom wrong about what it is sure of. Transkun knows only pianos, and misses less. If `mertz setup` has brought both, Transkun hears the 16 busiest seconds first. If it finds 85 in 100 of the notes that basic-pitch is sure of, it hears the rest, and if that holds for all of it the notes are from Transkun. That works for guitars too. `--no-piano` leaves it out, and is much faster, since Transkun takes about as long as the music. Without Transkun, Mertz goes on with what is there and downloads nothing.
+- **Whether the speed changes.** If the music goes on at another one for eight seconds or more, each part gets a tempo and a meter of its own, as with `--sections`. With `--bpm` or `--meter` it is all one part.
+- **Whether a guitar can play it as it was heard.** If hands can't reach that, it is arranged around the tune that Mertz finds, and otherwise it stays as it is. `--tune` says where the tune is.
+
+We tried this on 91 half minutes of pianos, guitars, songs and orchestras. Of 37 synthesized ones that we kept aside, Mertz finds 86 in 100 notes, and 87 in 100 that it writes down are right. With basic-pitch alone it was 82 and 88. Played as they were heard, 24 of the 91 had measures that no hand can play, and now none has. Expect less from a microphone in a room. On eight recordings of a real piano, Kimiko Ishizaka's [Goldberg Variations](https://archive.org/details/OpenGoldbergVariations), Transkun scores [0.97](https://en.wikipedia.org/wiki/F-score) for finding the right notes at the right time, and basic-pitch 0.92, where 1.0 is perfect.
+
+Rhythm is weaker: 46% of the notes land on the right beat when Mertz guesses the tempo, and 94% with `--bpm`. It doesn't guess the meter, [since that was wrong too often](limits.md#recordings): `--meter 3/4` and `--pickup 1` move the barlines.
 
 ## Recordings with many instruments
 
-Mertz hears one guitar at one speed best. `--sections` is for everything else, such as an orchestra, a piano, or a recording that is several pieces of music in a row:
+`--sections` listens for quiet notes too, and looks for the tune, the loudness and the flourishes. Try it on an orchestra or a band:
 
 ```bash
 mertz recording.mp3 --sections --odd
@@ -219,7 +229,7 @@ mertz recording.mp3 --sections --odd
 
 Mertz keeps to what was played. It leaves out what no hand could hold, and moves notes by octaves, as [Hori, Kameoka and Sagayama](https://doi.org/10.2197/ipsjjip.21.264) do. The tune comes first and then the bass.
 
-If there is a piano and nothing else, `--piano` hears it much better than `--sections` alone. In 10 pieces that we played on a computer's piano, 92 of 100 notes that it wrote down were right, where `--sections` got 60, and it wrote down 91 of 100 that were played. Without either option it was 92 and 88, so for a piano that keeps a steady beat you may not need the download. The first time it gets [Transkun](https://huggingface.co/TuesdayCrowd/transkun-onnx) (59 MB), a model that knows only pianos. The idea is by [Yan, Cwitkowitz and Duan](https://proceedings.neurips.cc/paper/2021/hash/ac53fab47b547a0d47b77e424cf119ba-Abstract.html), and this version by [Yan and Duan](https://arxiv.org/abs/2404.09466). It takes a few times as long as the recording.
+`--piano` does the same with the notes of Transkun, for a piano and nothing else. In 10 pieces that we played on a computer's piano, 92 of 100 notes that it wrote down were right, where `--sections` got 60, and it wrote down 91 of 100 that were played. Without an option Mertz uses the same model, and keeps the beat better where there is one. The first time, `--piano` gets [Transkun](https://huggingface.co/TuesdayCrowd/transkun-onnx) (59 MB). The idea is by [Yan, Cwitkowitz and Duan](https://proceedings.neurips.cc/paper/2021/hash/ac53fab47b547a0d47b77e424cf119ba-Abstract.html), and this version by [Yan and Duan](https://arxiv.org/abs/2404.09466). It takes about as long as the recording.
 
 ```sh
 mertz recording.mp3 --piano --odd

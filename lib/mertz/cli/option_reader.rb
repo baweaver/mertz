@@ -167,11 +167,23 @@ module Mertz
 
       # What is playing in a recording.
       sig { params(on: Switches).void }
-      def recording_options(on)
+      def kinds_of_recording(on)
         on.on("--sections", "a recording of many instruments, or one that changes speed") { @options.sections = true }
-        on.on("--piano", "a recording of a piano and nothing else, which Mertz hears much better than with --sections") {
-          @options.sections = @options.piano = true
-        }
+        on
+          .on(
+            "--[no-]piano",
+            "a recording of a piano and nothing else, which is never in time; or don't try the model for pianos, which takes " \
+              "longer"
+          ) { |piano|
+            @options.piano = piano
+            @options.sections = true if piano
+          }
+      end
+
+      # How to listen to one.
+      sig { params(on: Switches).void }
+      def recording_options(on)
+        kinds_of_recording(on)
         on
           .on("--beside RECORDING", "another recording of the same song, to find the tune and confirm flourishes") { |
               name

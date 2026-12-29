@@ -27,8 +27,10 @@ module Mertz
       # A chord of this many notes stops what rang before it.
       CHORD_SIZE = 3
 
-      sig { params(notes: T::Array[HeardNote], frames: T::Array[Frame]).void }
-      def initialize(notes, frames:)
+      # sure says that the notes end where they are said to, so that only the rolled chords are left to do.
+      sig { params(notes: T::Array[HeardNote], frames: T::Array[Frame], sure: T::Boolean).void }
+      def initialize(notes, frames:, sure: false)
+        @sure = sure
         @notes = T.let(notes.sort_by(&:start), T::Array[HeardNote])
         @frames = frames
       end
@@ -43,7 +45,7 @@ module Mertz
             HeardNote.new(
               pitch: note.pitch,
               start: T.must(chord.first).start,
-              stop: end_of(note, later:),
+              stop: @sure ? note.stop : end_of(note, later:),
               attack: note.attack,
               loudness: note.loudness
             )

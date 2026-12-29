@@ -43,8 +43,8 @@ module Mertz
       # What each kind of music has no use for, and why.
       USELESS = T.let(
         {
-          midi: [%w[meter beside], "a MIDI file"],
-          score: [%w[meter beside sections piano], "a score"]
+          midi: [%w[meter beside no-piano], "a MIDI file"],
+          score: [%w[meter beside sections piano no-piano], "a score"]
         }.freeze,
         T::Hash[Symbol, [T::Array[String], String]]
       )
@@ -135,7 +135,7 @@ module Mertz
       def opened(name)
         kind = Source.kind_of(name)
         useless, what = USELESS[kind]
-        option = useless&.find { |one| @options.given.include?(one) }
+        option = useless&.find { |one| @options.names.include?(one) }
         raise Error, "--#{option} is for recordings, and #{name} is #{what}" if option
 
         ask_for_patience(name, kind:)
@@ -160,9 +160,9 @@ module Mertz
           if kind != :recording
             "Making a tab of #{title}. A long piece takes a minute, and a hard one a few."
           elsif @options.piano
-            "Listening to #{title}. That takes a few times as long as the music."
+            "Listening to #{title}. That takes about as long as the music."
           else
-            "Listening to #{title}. That takes a minute or so."
+            "Listening to #{title}. That takes a minute, or about as long as the music for a piano or a guitar."
           end
         )
       end
@@ -464,7 +464,13 @@ module Mertz
       # What Mertz found out about the music that the file doesn't say, and how to overrule it.
       sig { params(source: Source, maker: Maker).returns(T::Array[String]) }
       def found_out(source, maker:)
-        [source.repeats, pickup_hint(source, maker:), (LOWERED if maker.lowered?), refit_hint(maker.refitted)].compact
+        [
+          source.repeats,
+          *source.findings,
+          pickup_hint(source, maker:),
+          (LOWERED if maker.lowered?),
+          refit_hint(maker.refitted)
+        ].compact
       end
 
       # semitones is how far up it went, or nil if it stayed.

@@ -264,10 +264,10 @@ module Mertz
     end
 
     # Whether it is played as it was written. Nobody has to find the tune of what is guitar music already. A soloist has
-    # to be there as whole as a tune that is looked for.
+    # to be there as whole as a tune that is looked for, and what was heard in a recording has to be in reach of a hand.
     sig { params(written: Tabs::Tab).returns(T::Boolean) }
     def stays?(written)
-      return for_guitar?(written) if @tune == :found || (@tune.nil? && @found.soloist)
+      return for_guitar?(written) if @tune == :found || (@tune.nil? && (@found.soloist || @source.heard))
 
       @tune.nil? && fits?(written)
     end
@@ -279,6 +279,9 @@ module Mertz
         @tune = :voice
         return solo
       end
+
+      # A recording doesn't say which hand played what, so there is no plan, and nothing to compare.
+      return chosen(finder.call(**setting), tune: :found) if song.tracks.count(&:any?) < 2
 
       planned = by_plan
       planned && comparison.enough?(planned) ? planned : with_found_tune(planned)

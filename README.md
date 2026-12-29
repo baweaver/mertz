@@ -12,7 +12,7 @@ That writes `song-guitar.pdf`. The song can be a [MIDI](https://en.wikipedia.org
 mertz "https://www.youtube.com/watch?v=VIDEO_ID"
 ```
 
-Mertz picks the key, the tuning and every fingering. It finds the tune, a pickup that a MIDI file doesn't mention, and guitar notation that sounds an octave lower than it looks. What isn't in the file it says in a line, with the option that overrules it.
+Mertz picks the key, the tuning, and which finger goes on which fret. It finds the tune, a pickup that a MIDI file doesn't mention, and guitar notation that sounds an octave lower than it looks. What isn't in the file it says in a line, with the option that overrules it.
 
 If a guitar can't play the music as written, as with most piano music, it arranges it: notes may go or move by octaves, and none are added. What hands can't play in time is left out, and Mertz says so.
 
@@ -86,4 +86,4 @@ It takes the options of [`Maker`](docs/reference.md#classes), such as `tuning: "
 - [Contributing](docs/contributing.md)
 - [Credits](docs/reference.md#credits)
 
-It is named after [Johann Kaspar Mertz](https://en.wikipedia.org/wiki/Johann_Kaspar_Mertz), whose guitar pieces it learned its fingerings from. [MIT license](LICENSE.txt).
+It is named after [Johann Kaspar Mertz](https://en.wikipedia.org/wiki/Johann_Kaspar_Mertz), whose guitar pieces taught it where a hand goes. [MIT license](LICENSE.txt).

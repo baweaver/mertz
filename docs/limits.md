@@ -26,7 +26,7 @@ Measured on 17 recordings that `rake corpus:export` synthesizes. Expect less fro
 - **Less is left of some pieces than their rhythm needs.** Of a running accompaniment in triplets or sixteenths, a version below Grade 7 may have only the eighth notes or the beats, as in Fauré's *Mandoline*. `--difficulty full` has all of it.
 - **Drafted plans are plain.** Dynamics and hairpins come from the score. Without any in it, everything is quiet and low.
 
-## Fingering
+## Frets and fingers
 
 - **Low positions:** on 35 tabs of Mertz's music, which its prices were learned from, Mertz picks the same string as the person 85% of the time. Always taking the lowest fret scores 96%. Up the neck, where that rule is always wrong, Mertz is right 57% of the time.
 - **Held notes:** in music that is played as written, a note may ring longer than its finger can stay. That is so at 457 of 2963 moments of such music in the corpus. Let go of the old note there. Arranged music ends it for you.

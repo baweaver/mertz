@@ -97,9 +97,9 @@ It keeps the whole tune, lets low bells ring on open strings while the hand move
 
 Under the strings are the letters of the [plucking hand](https://en.wikipedia.org/wiki/Classical_guitar_technique#Fingering_notation): p for the thumb, i for the index, m for the middle and a for the ring finger, from the lowest string up. A measure that goes on with the pattern of the one before it has none. The `.musicxml` file has them on every note, and the fingers of the fretting hand as well.
 
-The plucking thumb takes the basses, higher strings go to fingers further from it, and fingers take turns. Compared with 1,921 notes that people fingered in 38 scores, Mertz agrees about thumb or finger for 90% of them, and about the exact finger for 61%. One finger for each string would get 87% and 55%. The price of the ring finger was picked on these same scores. Where it differs, there is often more than one good answer.
+The plucking thumb takes the basses, higher strings go to fingers further from it, and fingers take turns. Compared with 1,921 notes that people wrote fingers for in 38 scores, Mertz agrees about thumb or finger for 90% of them, and about the exact finger for 61%. One finger for each string would get 87% and 55%. The price of the ring finger was picked on these same scores. Where it differs, there is often more than one good answer.
 
-The fretting hand of arranged music is fingered with the whole piece in mind. A finger that holds a note stays on it while others play what comes, the hand moves as little as it can, and a place that comes again gets the same finger. A note ends early only where no hand could hold it, and the tune last of all.
+The fingers of the fretting hand in arranged music are chosen with the whole piece in mind. A finger that holds a note stays on it while others play what comes, the hand moves as little as it can, and a place that comes again gets the same finger. A note ends early only where no hand could hold it, and the tune last of all.
 
 ## Slurs
 
@@ -326,9 +326,9 @@ At least nine in ten notes of the tune stay, and eight in ten basses on strong b
 
 A part that you ask for with `--measures` may be as hard as it is in the whole piece. The parts of a `--duet` leave out what one hand can't do as well, and `--difficulty full` keeps it. So does the tab of a recording, with `--piano` or without, if it had to be arranged.
 
-Now and then no fingering helps: the tune is at fret 14, and the next bass is at fret 3 a sixteenth later. Then the bass goes to another octave, near the hand or on an open string, in every version. If the jump is the tune's own, because a pianist ended a phrase and struck the next note two octaves higher, the note that ends it goes to the octave of its neighbors. Music that is played as written keeps its notes and gets other strings.
+Now and then no choice of frets helps: the tune is at fret 14, and the next bass is at fret 3 a sixteenth later. Then the bass goes to another octave, near the hand or on an open string, in every version. If the jump is the tune's own, because a pianist ended a phrase and struck the next note two octaves higher, the note that ends it goes to the octave of its neighbors. Music that is played as written keeps its notes and gets other strings.
 
-The left hand of an arrangement gets a rest, except with `--difficulty full`. Where it needs more than 4 new grips in 4 seconds, 6 in 8 or 8 in 16, Mertz looks for a fingering that stays, and then takes notes from the chords. The tune, the bass at the start of a measure and the rhythm stay. Of the graded pieces from Grade 6 to 8, 95 in 100 have no more than that. It [slurs](#slurs) what is too quick to pluck, and leaves out what there is still no time for: all through the piece if more than one move in 20 comes too soon, and otherwise only where it happens. The tune stays there even if it comes too soon. Where a tab still asks for too much, Mertz says in which measures, and the `.json` file has the numbers.
+The left hand of an arrangement gets a rest, except with `--difficulty full`. Where it needs more than 4 new grips in 4 seconds, 6 in 8 or 8 in 16, Mertz looks for a way to play it that stays, and then takes notes from the chords. The tune, the bass at the start of a measure and the rhythm stay. Of the graded pieces from Grade 6 to 8, 95 in 100 have no more than that. It [slurs](#slurs) what is too quick to pluck, and leaves out what there is still no time for: all through the piece if more than one move in 20 comes too soon, and otherwise only where it happens. The tune stays there even if it comes too soon. Where a tab still asks for too much, Mertz says in which measures, and the `.json` file has the numbers.
 
 Up to there, an arrangement is about as hard for a guitarist as the music is for the player it was written for. Mertz counts what there is to learn: new notes in full, a figure that comes back in other chords for less, and the same notes again for hardly anything. In 40 piano pieces that the [Royal Conservatory](https://www.rcmusic.com)'s syllabus has a level for, that is right to one level in 35. Speed, stretches and the key told less.
 
@@ -431,7 +431,7 @@ Tabs::Export.write(tab, path: "piece.pdf")
 | [`Scores`](../lib/mertz/scores.rb) | Scores in MusicXML |
 | [`Songs`](../lib/mertz/songs.rb) | Music as notes in time, and MIDI |
 | [`Voices`](../lib/mertz/voices.rb) | Which notes of a song belong together: the tune, inner voices, phrases |
-| [`Guitar`](../lib/mertz/guitar.rb) | The fretboard, the hands and the fingering |
+| [`Guitar`](../lib/mertz/guitar.rb) | The fretboard, the hands, and which finger goes where |
 | [`Tabs`](../lib/mertz/tabs.rb) | A finished tab as text, PDF, MusicXML, JSON and sound |
 | [`Harmonizing`](../lib/mertz/harmonizing.rb) | Finds the chords of a score, and adds a bass or inner notes |
 | [`Listening`](../lib/mertz/listening.rb) | Turns a recording into a song |

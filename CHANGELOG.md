@@ -8,7 +8,7 @@
 - A PDF shows the meter and the tempo. It had no meter at all, and most had no tempo.
 - A tempo that hasn't changed isn't printed again, and letters that the PDF's fonts lack no longer turn into question marks.
 - A tab of a score is titled with the name of the piece and its composer. It had the name of the file.
-- Where no fingering reaches the next bass in time, the bass goes to another octave. *Heidenröslein* asked for a jump from fret 14 to fret 3 in a sixteenth, three times.
+- Where no choice of frets reaches the next bass in time, the bass goes to another octave. *Heidenröslein* asked for a jump from fret 14 to fret 3 in a sixteenth, three times.
 - A ritardando or a change of loudness no longer throws the tune of a piano piece up or down an octave and back, as it did in *Träumerei*.
 - A few high notes no longer put a whole piece two octaves down among its own basses, as in Chopin's Waltz in A minor, if Mertz finds a tune that it can play higher.
 - A well kept tune is no longer turned down for a torn one because a few of its notes lie past the twelfth fret, as in Rachmaninoff's Prelude op. 23 no. 6.
@@ -83,10 +83,10 @@
 
 **The left hand and difficulty**
 
-- The left hand of arranged music is fingered with the whole piece in mind. A finger that holds a note stays on it while others play what comes, where it used to be asked to do both. The hand moves as little as it can, fingers do not hop to another string when a free one is near, and a place that comes again gets the same finger. A note ends early only when no hand could hold it, and the tune last of all.
-- The left hand has time for its moves. How long people get for one comes from 299 graded guitar pieces, by how far it goes and with how many fingers. Mertz looks for a fingering that keeps to it, and `--levels` leaves out what no fingering has time for: always in the lighter versions, and in the main one if more than 1 move in 20 comes too soon. In Chopin's "Wrong Note" étude that was 53 places.
+- The fingers of the left hand in arranged music are chosen with the whole piece in mind. A finger that holds a note stays on it while others play what comes, where it used to be asked to do both. The hand moves as little as it can, fingers do not hop to another string when a free one is near, and a place that comes again gets the same finger. A note ends early only when no hand could hold it, and the tune last of all.
+- The left hand has time for its moves. How long people get for one comes from 299 graded guitar pieces, by how far it goes and with how many fingers. Mertz looks for a way to play it that keeps to it, and `--levels` leaves out what no way of playing has time for: always in the lighter versions, and in the main one if more than 1 move in 20 comes too soon. In Chopin's "Wrong Note" étude that was 53 places.
 - The left hand is given no jump that nobody makes in the time, such as from fret 1 to fret 8 in a sixteenth, where other strings have the same notes nearer. In 63 songs, 8 measures have one, where it was 24.
-- With `--levels` and `--difficulty`, an arrangement gives the left hand a rest. Where more than 4 chords in 4 seconds, 6 in 8 or 8 in 16 make the hand let go or move in a hurry, Mertz looks for a fingering that stays, and then takes notes from the chords. The tune, the bass at the start of a measure, half steps against them and the rhythm stay. That is what 95 in 100 graded pieces from Grade 6 to 8 have at most. `--levels` prefers a version that is within it, and a line says so when a tab still asks for too much. Music that is played as written is left alone.
+- With `--levels` and `--difficulty`, an arrangement gives the left hand a rest. Where more than 4 chords in 4 seconds, 6 in 8 or 8 in 16 make the hand let go or move in a hurry, Mertz looks for a way to play it that stays, and then takes notes from the chords. The tune, the bass at the start of a measure, half steps against them and the rhythm stay. That is what 95 in 100 graded pieces from Grade 6 to 8 have at most. `--levels` prefers a version that is within it, and a line says so when a tab still asks for too much. Music that is played as written is left alone.
 - The main version of `--levels` is as hard for a guitarist as the music is for the player it was written for, up to 5.8 of 10. The ceiling comes from the same graded pieces, and used to be 4.5 for everything. No main version is harder than ABRSM's Grade 8, unless it would lose its tune or its bass.
 - A piece that is past Grade 8 loses notes from its chords before the running notes between the beats. When a piece is made easier, a chord that lasts keeps its third longer, and the last chord keeps it for good, with its top and its bass, on the beat or off it. A note that an accompaniment strikes over and over is quieter, and the first to go.
 
@@ -117,7 +117,7 @@
 
 **Faster**
 
-- The `mertz` command takes a third to two thirds less time. It doesn't check types while it runs, and the searches for fingerings only build what they keep. It also turns on [YJIT](https://docs.ruby-lang.org/en/master/jit/yjit_md.html), which makes it about half again as fast.
+- The `mertz` command takes a third to two thirds less time. It doesn't check types while it runs, and the searches for frets and fingers only build what they keep. It also turns on [YJIT](https://docs.ruby-lang.org/en/master/jit/yjit_md.html), which makes it about half again as fast.
 - A long, busy piece is arranged at least twice as fast. `--levels` takes about a quarter of the time on a study that took 35 seconds, because Mertz remembers how to play what is left of a tab and how hard it is.
 
 **Options that did nothing**
@@ -134,7 +134,7 @@
 - In 6/8, `--duet`, `--tune slow` and plans count two beats in a measure, not three. Beats are counted from the barline, and are dotted in 6/8, also for what is left out of an easier version.
 - Two hands that play different rhythms at once share one grid, so no note is written at a time that is in neither of them.
 - An excerpt in a meter such as 5/8 keeps every note where it is.
-- A note ends when its string is struck again, also by the thumb in `--tremolo`, and where the fingering moved the next note there. A tune in tremolo rings on through the strokes of the thumb.
+- A note ends when its string is struck again, also by the thumb in `--tremolo`, and where the choice of frets moved the next note there. A tune in tremolo rings on through the strokes of the thumb.
 - A dynamic after the last note of a score no longer ends in an error, and a score with thousands of accents, such as a concerto with its orchestra, no longer in a stack error.
 - `--duet` says so if there is only a tune and nothing for a second guitar. It used to crash.
 - `mertz fill --chords` writes three chords in a measure of 4/4 as triplets. They used to come early and short. It refuses a number of chords that it can't write, such as five.
@@ -187,7 +187,7 @@
 - `--key` and `--bpm` also overrule what a MIDI file or a score says.
 - Words over the music in a score, such as dolce, are printed over the tab.
 - Under a ceiling, a high phrase comes down as a whole, and only if it goes past the fifteenth fret or stays past the twelfth. Passages with room to spare get notes back.
-- A figure that comes back is fingered the same way each time, if that costs little.
+- A figure that comes back gets the same frets and fingers each time, if that costs little.
 - The left hand of a piano piece jumps between octaves less.
 - Mertz says where a tab suddenly gets harder, and whether it goes past the twelfth fret.
 

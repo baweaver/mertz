@@ -107,6 +107,7 @@ module Mertz
           @calmed = T.let({}, T::Hash[Integer, Integer])
           @stray = T.let(Set.new, T::Set[Integer])
           @gait = T.let(gait, Voices::Gait)
+          @density = T.let(Density.new(tab), Density)
         end
 
         # Everything that stays, with the tune down by some semitones where the music isn't a highlight.
@@ -116,6 +117,14 @@ module Mertz
             beneath(keep(notes, tick:), down: @allowance.highlight_at(@allowance.measure_of(tick)) ? 0 : down)
           }
         end
+
+        # Whether there are more grips somewhere than there is time for.
+        sig { returns(T::Boolean) }
+        def dense? = @density.implied.any?
+
+        # Everything but what those grips can do without.
+        sig { returns(T::Array[Part]) }
+        def sparse = parts.flat_map { |tick, notes| implied?(tick) ? implied(notes, tick:) : notes }
 
         # Notes before anything went.
         sig { returns(Integer) }
@@ -293,6 +302,7 @@ module Mertz
           return kept.select { |note| TUNE.include?(note.role) } if @stray.include?(tick) && !finish?(tick)
 
           kept = in_turn(kept, tick:) if @way.apart
+          kept = implied(kept, tick:) if implied?(tick)
           @calmed[tick] == BARE ? bare(kept) : kept
         end
 
@@ -306,6 +316,23 @@ module Mertz
           return tune if tune.any? && !harmonies.include?(tick)
 
           tune + most_telling(others, bass: sounding(tick, roles: %i[bass])&.pitch)
+        end
+
+        sig { params(tick: Integer).returns(T::Boolean) }
+        def implied?(tick) = @density.implied.include?(tick) && !finish?(tick)
+
+        # What says the most about a chord where there is no time for a grip: the tune, the bass that a measure begins with and
+        # what costs no finger. Where the tune is silent it is the bass of a beat, or else the note that tells the most.
+        sig { params(notes: T::Array[Part], tick: Integer).returns(T::Array[Part]) }
+        def implied(notes, tick:)
+          measure = @allowance.measure_of(tick)
+          open, fretted = notes.partition { |note| @tab.tuning.include?(note.pitch) }
+          bass = fretted.select { |note| note.role == :bass }
+          staying = fretted.select { |note| TUNE.include?(note.role) } + (measure.start == tick ? bass : [])
+          return open + staying if staying.any?
+          return open + bass if bass.any? && measure.on_beat?(tick)
+
+          open + most_telling(fretted, bass: sounding(tick - 1, roles: %i[bass])&.pitch)
         end
 
         # Where a chord is struck for the first time since the last strong beat.

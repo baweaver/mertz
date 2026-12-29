@@ -18,7 +18,7 @@ Give `--tuning`, `--transpose`, `--pickup`, `--key` or `--bpm` to overrule it, a
 
 | Extension | What you get |
 | --- | --- |
-| `.pdf` | Tab with measures, and stems that show the rhythm |
+| `.pdf` | [Tab with measures](#on-the-page), and stems that show the rhythm |
 | `.txt` | Text tab, one column for each note or chord |
 | `.musicxml` | Notation and tab for a notation program |
 | `.json` | A web page or another program that draws or plays it, with every number behind the difficulty |
@@ -26,6 +26,15 @@ Give `--tuning`, `--transpose`, `--pickup`, `--key` or `--bpm` to overrule it, a
 | `.wav`, `.mp3` | The tab played on a [synthesized string](https://en.wikipedia.org/wiki/Karplus%E2%80%93Strong_string_synthesis), dry and without a player's touch. MP3 needs [LAME](https://lame.sourceforge.io) or [FFmpeg](https://ffmpeg.org) |
 
 For arranged music, the text tab says how much of the original it has, such as "Kept from the original: 222 of 282 notes, 162 of them in another octave". A tune that moves down as a whole counts as moved too.
+
+### On the page
+
+- **At the top:** the title and the composer, if the score names them. Otherwise the title is the name of the file. The fonts that every PDF reader has are for western Europe, so Cyrillic is spelled in Latin letters, and other scripts are left out.
+- **Meter and tempo:** at the start, and where they change. A file that gives no tempo is played at 120, and the page says so.
+- **V:** the left hand moves to [fifth position](https://en.wikipedia.org/wiki/Position_(string_instruments)), with the first finger at fret 5. The small numbers before the frets are the fingers of the first chord there. First position isn't marked at the start.
+- **C V and ½C V:** a [barre](https://en.wikipedia.org/wiki/Barre_chord) at fret 5, over five or six strings or over fewer.
+- **A line after a note:** hold it. Only notes of the tune have one, and what rings into a measure where nothing is plucked at first.
+- **p, i, m and a:** thumb, index, middle and ring finger of the plucking hand. A measure that is plucked like the one before has no letters.
 
 `-o -` prints the text tab instead, and `mertz -` reads a song from standard input.
 

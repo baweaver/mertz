@@ -171,12 +171,17 @@ module Mertz
         # A bass where nothing else goes on. Without it there would be silence.
         sig { returns(T::Set[Strike]) }
         def alone
-          times = @tune.map(&:start)
-          bass = @support.bass.select { |note|
-            near = times[times.bsearch_index { |start| start > note.start - BEAT } || times.size]
-            near.nil? || near >= note.start + BEAT
-          }
-          bass.to_set { |note| [note.start, note.pitch] }
+          @alone ||= T.let(
+            begin
+              times = @tune.map(&:start)
+              bass = @support.bass.select { |note|
+                near = times.bsearch { |start| start > note.start - BEAT }
+                near.nil? || near >= note.start + BEAT
+              }
+              bass.to_set { |note| [note.start, note.pitch] }
+            end,
+            T.nilable(T::Set[Strike])
+          )
         end
 
         # The notes between that belong to a voice of their own.

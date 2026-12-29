@@ -4,7 +4,10 @@
 module Mertz
   module Harmonizing
     RSpec.describe Blender do
-      let(:blender) { Blender.new }
+      # One for all of them. It remembers the voicings of each chord, and most of these ask for the same few.
+      before(:context) { @blender = Blender.new }
+
+      attr_reader :blender
 
       def blend(from, to, **options) = blender.blend(from: chord(from), to: chord(to), **options)
 

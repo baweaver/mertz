@@ -75,6 +75,28 @@ module Mertz
         const :cut, T::Array[Held], default: []
       end
 
+      # A shape for a chord, what it costs more than the one that the solver chose, its open strings, and the ways to
+      # put fingers on it.
+      class Option < T::Struct
+        const :shape, Hand::Shape
+        const :price, Float
+        const :open, T::Array[Integer]
+        const :ways, T::Array[T::Array[Held]]
+      end
+
+      # What a path costs with one more chord. There are thousands of these for each chord, and only the few dozen that
+      # stay become paths.
+      class Arrival < T::Struct
+        const :path, Path
+        const :shape, Hand::Shape
+        const :fingers, T::Array[Held]
+        const :total, Float
+        const :holding, T::Array[Held]
+        const :cut, T::Array[Held]
+        const :seat, T.nilable(Integer)
+        const :hand, T.nilable(Integer)
+      end
+
       sig { params(tab: Tabs::Tab, stay: T::Boolean).returns(Tabs::Tab) }
       def self.of(tab, stay: false) = new(tab, stay:).call
 
@@ -97,21 +119,46 @@ module Mertz
 
       sig { params(paths: T::Array[Path], step: Step).returns(T::Array[Path]) }
       def advance(paths, step:)
-        options = shapes_for(step).flat_map { |shape, price|
-          ways(shape.places).map { |way| [shape, price, held(way, step:)] }
-        }
-        found = paths.flat_map { |path|
-          options.map { |shape, price, fingers| go(path, step:, shape:, price:, fingers:) }
-        }
-        ways = found.sort_by(&:total).uniq { |path| hand_of(path) }.group_by { |path| T.must(path.shape).places }
-        ways.values.flat_map { |same| same.first(KEPT) }
+        options = options_for(step)
+        found = paths.flat_map { |path| options.flat_map { |option| arrivals(path, option:, tick: step.tick) } }
+        cheapest(found, shapes: options.size).map { |arrival| arrived(arrival, step:) }
       end
 
-      # Two paths that agree in this go on alike.
-      sig { params(path: Path).returns(T::Array[T.untyped]).checked(:never) }
-      def hand_of(path)
-        holding = path.holding.map { |one| [one.finger, one.string, one.fret] }
-        [holding, path.seat, path.spots.transform_values { |spot| spot.first(2) }]
+      # A few for each place, without those that go on like a cheaper one. It stops once every shape has enough.
+      sig { params(found: T::Array[Arrival], shapes: Integer).returns(T::Array[Arrival]).checked(:never) }
+      def cheapest(found, shapes:)
+        seen = T.let(Set.new, T::Set[T::Array[T.untyped]])
+        kept = T.let({}, T::Hash[T::Array[Place], T::Array[Arrival]])
+        found.sort_by(&:total).each do |arrival|
+          next unless seen.add?(hand_of(arrival))
+
+          same = kept[arrival.shape.places] ||= []
+          same << arrival if same.size < KEPT
+          break if kept.size == shapes && kept.values.all? { |some| some.size == KEPT }
+        end
+
+        kept.values.flatten(1)
+      end
+
+      # Two arrivals that agree in this go on alike.
+      sig { params(arrival: Arrival).returns(T::Array[T.untyped]).checked(:never) }
+      def hand_of(arrival)
+        holding = arrival.holding.map { |one| [one.finger, one.string, one.fret] }
+        spots = arrival.path.spots.transform_values { |spot| spot.first(2) }
+        arrival.fingers.each { |one| spots[one.finger] = [one.string, one.fret] }
+        [holding, arrival.seat, spots]
+      end
+
+      sig { params(step: Step).returns(T::Array[Option]) }
+      def options_for(step)
+        shapes_for(step).map { |shape, price|
+          Option.new(
+            shape:,
+            price:,
+            open: open_strings(shape),
+            ways: ways(shape.places).map { |way| held(way, step:) }
+          )
+        }
       end
 
       # The places to try for a chord, with what each costs more than the one that the solver chose.
@@ -162,23 +209,38 @@ module Mertz
         place[1] < BASS_STRINGS ? BASS : OTHER
       end
 
-      # One more step along a path.
-      sig {
-        params(path: Path, step: Step, shape: Hand::Shape, price: Float, fingers: T::Array[Held])
-          .returns(Path)
-          .checked(:never)
-      }
-      def go(path, step:, shape:, price:, fingers:)
-        tick = step.tick
-        kept, cut = keep(sounding(path, shape:, tick:), fingers:, open: open_strings(shape))
-        holding = kept + fingers
-        seat = holding.empty? ? path.seat : Grasp.seat(holding)
+      # Every way to finger a chord in one shape after a path. What depends on the shape alone is only asked once.
+      sig { params(path: Path, option: Option, tick: Integer).returns(T::Array[Arrival]).checked(:never) }
+      def arrivals(path, option:, tick:)
+        shape = option.shape
+        still, choked = sounding(path, shape:, tick:), choked(path, shape:, tick:)
         hand, rush = rushed(path, shape:, tick:)
-        total = path.total + price + rush + lost(cut + choked(path, shape:, tick:), tick:) + moved(path, seat:, tick:)
-        total += Grasp.cost(holding) + fingers.sum(0.0) { |one| hop(path, one:, tick:) }
-        strings = path.strings.reject { |_, one| cut.include?(one) }.merge(struck(step, shape:, fingers:))
-        after = {previous: path, shape: printed(shape, fingers:), total:, holding:, cut:, seat:, hand:, strings:}
-        Path.new(**after, **touched(path, tick:, shape:, fingers:))
+        before = path.total + option.price + rush
+        option.ways.map do |fingers|
+          kept, cut = keep(still, fingers:, open: option.open)
+          holding = kept + fingers
+          seat = holding.empty? ? path.seat : Grasp.seat(holding)
+          total = before + lost(cut + choked, tick:) + moved(path, seat:, tick:)
+          total += Grasp.cost(holding) + fingers.sum(0.0) { |one| hop(path, one:, tick:) }
+          Arrival.new(path:, shape:, fingers:, total:, holding:, cut:, seat:, hand:)
+        end
+      end
+
+      # The path that it becomes.
+      sig { params(arrival: Arrival, step: Step).returns(Path) }
+      def arrived(arrival, step:)
+        path, shape, fingers, cut = arrival.path, arrival.shape, arrival.fingers, arrival.cut
+        Path.new(
+          previous: path,
+          shape: printed(shape, fingers:),
+          total: arrival.total,
+          holding: arrival.holding,
+          cut:,
+          seat: arrival.seat,
+          hand: arrival.hand,
+          strings: path.strings.reject { |_, one| cut.include?(one) }.merge(struck(step, shape:, fingers:)),
+          **touched(path, tick: step.tick, shape:, fingers:)
+        )
       end
 
       # String => what is struck there, with a finger or without.
@@ -232,6 +294,8 @@ module Mertz
           .checked(:never)
       }
       def keep(still, fingers:, open:)
+        return [still, []] if still.empty?
+
         kept = T.let([], T::Array[Held])
         still.sort_by { |one| [-one.worth, -one.stop] }.each do |one|
           kept << one if Grasp.holds?([*kept, one, *fingers], open:)

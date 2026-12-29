@@ -115,10 +115,16 @@ module Mertz
 
       # One way to play a moment. octaved counts notes put in another octave.
       class Option < T::Struct
+        extend T::Sig
+
         const :shape, Hand::Shape
         const :ends, T::Hash[Integer, Integer]
         const :octaved, Integer, default: 0
         const :price, Float, default: 0.0
+
+        # What it costs wherever the hand comes from.
+        sig { returns(Float).checked(:never) }
+        def own_cost = shape.cost + price
       end
 
       # A path through the piece so far, linked back to where it came from.
@@ -144,6 +150,23 @@ module Mertz
 
         # Voice => whether its last note was played.
         prop :singing, T::Hash[Integer, T::Boolean], default: {}
+
+        # Every path that led to this one, from the start of the piece, and this one.
+        sig { returns(T::Array[Path]) }
+        def whole
+          paths = T.let([], T::Array[Path])
+          path = T.let(self, T.nilable(Path))
+          while path&.step
+            paths.unshift(path)
+            path = path.previous
+          end
+
+          paths
+        end
+
+        # What it costs that voices start or stop. Each is whether its note is played now.
+        sig { params(voices: T::Hash[Integer, T::Boolean]).returns(Float) }
+        def stutter(voices) = STUTTER * voices.count { |voice, sung| singing.fetch(voice, sung) != sung }
 
         # String => when it stops, once a step is struck.
         sig { params(step: Step).returns(T::Hash[Integer, Integer]) }
@@ -457,9 +480,8 @@ module Mertz
       end
       def advance(paths, tick:, chord:, options:)
         approaches = paths.map { |path| approach(path, tick:, chord:) }
-        arrivals = options.flat_map { |option| arrivals_at(option, approaches:, tick:) }
         following = Common::Sorting
-          .stable_sort_by(arrivals, &:total)
+          .stable_sort_by(arrivals(options, approaches:, tick:), &:total)
           .first(@beam)
           .map { |path| with_ringing(path, tick:) }
 
@@ -476,7 +498,7 @@ module Mertz
       def without(path, tick:, spare:)
         silent = voices_at(tick, ends: {})
         copy = path.dup
-        copy.total += spare.sum { |pitch| @constraints.soft.fetch([tick, pitch]) } + stutter(path, silent)
+        copy.total += spare.sum { |pitch| @constraints.soft.fetch([tick, pitch]) } + path.stutter(silent)
         copy.singing = path.singing.merge(silent)
         copy
       end
@@ -496,6 +518,22 @@ module Mertz
         )
       end
 
+      # The ways into all the options that can be among the cheapest. No move costs less than nothing, and the paths
+      # come in order of their cost. So after the first that is too dear by itself, the others needn't be tried.
+      sig {
+        params(options: T::Array[Option], approaches: T::Array[Approach], tick: Integer).returns(T::Array[Path])
+      }
+      def arrivals(options, approaches:, tick:)
+        cheapest = T.let([], T::Array[Float])
+        options.flat_map do |option|
+          most = cheapest.fetch(@beam - 1, Float::INFINITY)
+          near = approaches.take_while { |approach| approach.path.total + option.own_cost <= most }
+          found = arrivals_at(option, approaches: near, tick:)
+          cheapest = [*cheapest, *found.map(&:total)].min(@beam)
+          found
+        end
+      end
+
       # The cheapest way into an option for each place the hand could end up.
       sig do
         params(
@@ -507,11 +545,11 @@ module Mertz
           .checked(:never)
       end
       def arrivals_at(option, approaches:, tick:)
-        own_cost = option.shape.cost + option.price
+        own_cost = option.own_cost
         voices = voices_at(tick, ends: option.ends)
         best = T.let({}, T::Hash[T.nilable(Integer), [Float, Float, Approach]])
         approaches.each do |approach|
-          broken = stutter(approach.path, voices)
+          broken = approach.path.stutter(voices)
           landings(option.shape, approach:, tick:).each do |hand, cost|
             total = approach.path.total + own_cost + cost + broken
             known = best[hand]
@@ -523,12 +561,6 @@ module Mertz
           step = Step.new(tick:, ends: option.ends, shape: option.shape, cost:)
           Path.new(total:, step:, octaved: option.octaved, hand:, previous: approach.path)
         end
-      end
-
-      # What it costs that voices start or stop.
-      sig { params(path: Path, voices: T::Hash[Integer, T::Boolean]).returns(Float) }
-      def stutter(path, voices)
-        STUTTER * voices.count { |voice, sung| path.singing.fetch(voice, sung) != sung }
       end
 
       # Voice => whether its note at a moment is one of these.
@@ -629,7 +661,7 @@ module Mertz
           .returns(Result)
       end
       def finish(last, dropped:, moved:, count:)
-        paths = paths_to(last)
+        paths = last.whole
         steps = paths.map { |path| T.must(path.step) }
         octaved = paths.to_h { |path| [T.must(path.step).tick, path.octaved] }
         release(steps)
@@ -649,19 +681,6 @@ module Mertz
       sig { params(steps: T::Array[Step], dropped: Float, moved: Float).returns(Float) }
       def score_of(steps, dropped:, moved:)
         steps.sum(&:cost) / [1, steps.size].max + DROPPED * dropped + MOVED * moved
-      end
-
-      # Every path that led to this one, from the start of the piece.
-      sig { params(last: Path).returns(T::Array[Path]) }
-      def paths_to(last)
-        paths = T.let([], T::Array[Path])
-        path = T.let(last, T.nilable(Path))
-        while path&.step
-          paths.unshift(path)
-          path = path.previous
-        end
-
-        paths
       end
 
       # Stops writing a note as ringing once the hand has to leave it: its string is

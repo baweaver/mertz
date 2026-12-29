@@ -67,10 +67,13 @@ module Mertz
         load <= BEND ? load : BEND + GIVE * Math.log(1 + (load - BEND) / GIVE)
       end
 
-      sig { params(steps: T::Array[Guitar::Step], clock: Songs::Clock).returns(Grade) }
-      def self.for(steps, clock:)
+      # A slurred note spares the plucking hand a stroke, and nothing else.
+      sig {
+        params(steps: T::Array[Guitar::Step], clock: Songs::Clock, slurs: T::Set[Strike]).returns(Grade)
+      }
+      def self.for(steps, clock:, slurs: Set.new)
         costs = costs_of(steps, clock:)
-          .zip(Guitar::ChordChanges.costs(steps, clock:), plucking(steps, clock:))
+          .zip(Guitar::ChordChanges.costs(steps, clock:), plucking(steps, clock:, slurs:))
           .map { |cost, change, pluck| cost + T.must(change) + T.must(pluck) }
         jumps = jumps_of(steps, clock:)
         seconds = [1.0, clock.seconds_at(T.must(steps.last).tick) - clock.seconds_at(T.must(steps.first).tick)].max
@@ -126,9 +129,11 @@ module Mertz
         (struck.empty? ? inside : struck).map { |_, cost, _| T.must(cost) }
       end
 
-      sig { params(steps: T::Array[Guitar::Step], clock: Songs::Clock).returns(T::Array[Float]) }
-      def self.plucking(steps, clock:)
-        Guitar::Plucking.new.call(steps, clock:).map { |pluck| PLUCKING * pluck.cost }
+      sig {
+        params(steps: T::Array[Guitar::Step], clock: Songs::Clock, slurs: T::Set[Strike]).returns(T::Array[Float])
+      }
+      def self.plucking(steps, clock:, slurs:)
+        Guitar::Plucking.new.call(steps, clock:, slurs:).map { |pluck| PLUCKING * pluck.cost }
       end
 
       # What most of the moments cost at most.

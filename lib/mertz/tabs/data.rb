@@ -62,7 +62,7 @@ module Mertz
       def haste
         passage = Guitar::Grips.new(@tab.steps, clock: @tab.clock).busiest
         {
-          hurried: Guitar::Haste.in(@tab.steps, clock: @tab.clock).size,
+          hurried: Guitar::Haste.of(@tab).size,
           busiest: passage &&
             {
               measures: [passage.start, passage.stop].map { |tick| @tab.measure_at(tick).number },
@@ -101,7 +101,7 @@ module Mertz
         inside = @tab.steps.group_by { |step| @tab.measure_at(step.tick).number }
         @tab.measures.map { |measure|
           steps = inside[measure.number]
-          steps ? Grading::Grade.for(steps, clock: @tab.clock).strain.round(1).to_f : 0.0
+          steps ? @tab.grade_of(steps).strain.round(1).to_f : 0.0
         }
       end
 
@@ -143,26 +143,26 @@ module Mertz
         {number: measure.number, start: measure.start, stop: measure.stop, meter: measure.meter}
       end
 
-      # Each note with what to print for it, which finger frets it and which one plucks it. The
-      # tune is marked where Mertz knows it.
       sig { params(step: Guitar::Step).returns(Data) }
-      def step(step)
-        pluck = @tab.plucks[step.tick]
-        notes = step.shape.places.map do |place|
-          pitch, string, fret = place
-          {
-            string:,
-            fret:,
-            pitch:,
-            stop: step.ends.fetch(pitch),
-            label: (@tab.fret_label(place, tick: step.tick) if @tab.harmonic?(place, tick: step.tick)),
-            finger: step.shape.fingers[string],
-            pluck: (pluck.finger(string) if pluck && pluck.grasp.key?(string)),
-            tune: (true if @tab.markings.lead[step.tick] == pitch)
-          }.compact
-        end
+      def step(step) = {at: step.tick, notes: step.shape.places.map { |place| note(place, step:) }}
 
-        {at: step.tick, notes:}
+      # A note with what to print for it, which finger frets it and which one plucks it, or how the left hand slurs into
+      # it. The tune is marked where Mertz knows it.
+      sig { params(place: Guitar::Place, step: Guitar::Step).returns(Data) }
+      def note(place, step:)
+        pitch, string, fret = place
+        tick, pluck = step.tick, @tab.plucks[step.tick]
+        {
+          string:,
+          fret:,
+          pitch:,
+          stop: step.ends.fetch(pitch),
+          label: (@tab.fret_label(place, tick:) if @tab.harmonic?(place, tick:)),
+          finger: step.shape.fingers[string],
+          pluck: (pluck.finger(string) if pluck && pluck.grasp.key?(string)),
+          slur: @tab.slur(place, tick:),
+          tune: (true if @tab.markings.lead[tick] == pitch)
+        }.compact
       end
     end
   end

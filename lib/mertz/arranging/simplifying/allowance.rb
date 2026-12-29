@@ -107,7 +107,7 @@ module Mertz
 
         # Where the hand has no time to get to.
         sig { params(tab: Tabs::Tab).returns(T::Array[Integer]) }
-        def rushed(tab) = Guitar::Haste.in(tab.steps, clock: tab.clock)
+        def rushed(tab) = Guitar::Haste.of(tab)
 
         # What a table allows under the ceiling of a measure.
         sig { params(table: T::Hash[Float, Integer], measure: Songs::Measure).returns(Integer) }

@@ -9,9 +9,11 @@ module Mertz
       class Notebook
         extend T::Sig
 
+        # Where the tune is known, quick steps may be slurred.
         sig { params(tab: Tabs::Tab).void }
         def initialize(tab)
           @tab = tab
+          @slurs = T.let(tab.markings.lead.any?, T::Boolean)
           @fingered = T.let({}, T::Hash[T::Array[T.untyped], Tabs::Tab])
           @beginnings = T.let(Guitar::Beginnings.new, Guitar::Beginnings)
           @strains = T.let({}, T::Hash[T::Array[T.untyped], Float])
@@ -30,12 +32,14 @@ module Mertz
             .returns(Tabs::Tab)
         }
         def fingered(spans, lead:, shed:, calm: {}, soft: {})
-          @fingered[[spans, lead, calm, soft]] ||= converter(spans).tab(
-            tuning: @tab.result.tuning,
-            constraints: Guitar::Constraints.new(held: lead.to_set, tune: lead.to_set, calm:, soft:),
-            markings: marked(lead),
-            shed:
-          )
+          @fingered[[spans, lead, calm, soft]] ||= converter(spans)
+            .tab(
+              tuning: @tab.result.tuning,
+              constraints: Guitar::Constraints.new(held: lead.to_set, tune: lead.to_set, calm:, soft:),
+              markings: marked(lead),
+              shed:
+            )
+            .slurred
         end
 
         # How hard some moments in a row are. The same grips at the same times are as hard in any version.
@@ -59,7 +63,7 @@ module Mertz
             @tab.song(spans),
             title: @tab.title,
             capo: @tab.result.capo,
-            hand: Guitar::Hand.yardstick,
+            hand: @slurs ? Guitar::Hand.slurring : Guitar::Hand.yardstick,
             octaves: false,
             beginnings: @beginnings
           )

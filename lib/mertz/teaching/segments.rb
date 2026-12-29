@@ -53,7 +53,7 @@ module Mertz
         size = [Grading::Spikes::WINDOW, measures.size].min
         measures.each_cons(size).all? do |few|
           inside = few.flat_map { |measure| @steps.fetch(measure, []) }
-          inside.empty? || Grading::Grade.for(inside, clock: @tab.clock).strain <= HARDEST
+          inside.empty? || @tab.grade_of(inside).strain <= HARDEST
         end
       end
     end

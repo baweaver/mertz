@@ -258,14 +258,20 @@ module Mertz
         # The hand to compare fingerings with. Its weights never change.
         sig { returns(Hand) }
         def yardstick = @yardstick ||= T.let(new(DEFAULT_WEIGHTS), T.nilable(Hand))
+
+        # The same hand, for music that it may slur.
+        sig { returns(Hand) }
+        def slurring = @slurring ||= T.let(new(DEFAULT_WEIGHTS, slurs: true), T.nilable(Hand))
       end
 
       sig { returns(T::Hash[Symbol, Float]) }
       attr_reader :weights
 
-      sig { params(weights: T::Hash[Symbol, Float]).void }
-      def initialize(weights)
+      # With slurs a quick step on one string costs nothing more if a finger can make it without a pluck.
+      sig { params(weights: T::Hash[Symbol, Float], slurs: T::Boolean).void }
+      def initialize(weights, slurs: false)
         @weights = weights
+        @slurs = slurs
         @shapes = T.let({}, T::Hash[T::Array[T.untyped], T::Array[Shape]])
       end
 
@@ -616,7 +622,9 @@ module Mertz
       # What it costs to have too little time.
       sig { params(from: Shape, to: Shape, frets: Integer, seconds: Float).returns(Float).checked(:never) }
       def haste(from:, to:, frets:, seconds:)
-        Haste.too_fast?(from:, to:, frets: frets.abs, seconds:) ? weight(:haste) : 0.0
+        return 0.0 unless Haste.too_fast?(from:, to:, frets: frets.abs, seconds:)
+
+        @slurs && Slurs.joins?(from:, to:, seconds:) ? 0.0 : weight(:haste)
       end
 
       # How many ways a move is out of reach: too wide for one hand, or too far to jump.

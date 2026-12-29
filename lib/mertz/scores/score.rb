@@ -73,13 +73,16 @@ module Mertz
       const :staff, String
       const :voice, String
 
+      # Whether it is a hammer-on or a pull-off in guitar music.
+      const :slurred, T::Boolean, default: false
+
       sig { returns(Integer) }
       def midi = pitch.midi
 
       # The same note, held for longer.
       sig { params(by: Rational).returns(Note) }
       def extended(by:)
-        Note.new(pitch:, onset:, duration: duration + by, bar:, part:, staff:, voice:)
+        Note.new(pitch:, onset:, duration: duration + by, bar:, part:, staff:, voice:, slurred:)
       end
 
       sig { returns(Rational) }

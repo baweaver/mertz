@@ -78,6 +78,27 @@ module Mertz
           expect(main.markings.lead).to eq(lead)
         end
 
+        describe "with a run that is too quick to pluck" do
+          # A scale in sixteenths, up and down.
+          let(:full) {
+            run = [72, 74, 76, 77, 79, 81, 83, 84]
+            notes = Array.new(64) { |at| [at * 12, (at + 1) * 12, (run + run.reverse)[at % 16]] }
+            song = blank_song.with(tracks: [notes], tempos: [[0.0, 130.0]])
+            lead = notes.to_h { |start, _, pitch| [start, pitch] }
+            Converter
+              .new(song, title: "x", octaves: false)
+              .tab(tuning: "standard", markings: Tabs::Markings.new(lead:))
+          }
+
+          it "slurs it, and so keeps it" do
+            main = Levels.new(full, most: 9.0, placed: true).main
+            expect(main.markings.slurs).not_to(be_empty)
+            expect(main.markings.lead.size).to(be > 0.8 * full.markings.lead.size)
+            expect(Guitar::Haste.of(main)).to(be_empty)
+            expect(Guitar::Haste.in(main.steps, clock: main.clock)).not_to(be_empty)
+          end
+        end
+
         it "gives one version of what is easy already" do
           easy = tab_of([[0, 48, 45], [48, 96, 60], [96, 144, 57]])
           expect(Levels.new(easy).call.keys).to eq([:main])

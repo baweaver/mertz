@@ -375,7 +375,7 @@ module Mertz
 
     # Everything that fits on the strings, however hard it is.
     sig { returns(Tabs::Tab) }
-    def full = @full ||= T.let(made, T.nilable(Tabs::Tab))
+    def full = @full ||= T.let(made.slurred, T.nilable(Tabs::Tab))
 
     sig { returns(Arranging::Simplifying::Levels) }
     def levels_of_full = levels_of(full, placed: !@tune.nil?)

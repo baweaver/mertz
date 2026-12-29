@@ -21,6 +21,9 @@ module Mertz
       # The highest note that can be a bass: the open third string.
       HIGHEST_BASS = 55
 
+      # A note that the left hand slurs, next to a plucked one. It is a matter of taste.
+      SLURRED = 0.7
+
       # Next to the first beat of a measure. Drake and Palmer found that pianists bring out the meter. How much louder that
       # makes the strong beats is a matter of taste.
       # https://doi.org/10.2307/40285574
@@ -58,7 +61,9 @@ module Mertz
 
       # Next to a note of the tune on the first beat, which has 1. Whatever makes a single note softer goes here.
       sig { params(tick: Integer, pitch: Integer).returns(Float) }
-      def share(tick, pitch:) = part(tick, pitch:) * stress(tick)
+      def share(tick, pitch:)
+        part(tick, pitch:) * stress(tick) * (@tab.slurs.key?([tick, pitch]) ? SLURRED : 1.0)
+      end
 
       sig { params(tick: Integer, pitch: Integer).returns(Float) }
       def part(tick, pitch:)

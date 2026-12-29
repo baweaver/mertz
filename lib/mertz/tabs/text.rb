@@ -19,11 +19,16 @@ module Mertz
       # Room for the name of a string.
       LABEL_WIDTH = 2
 
+      SLURS = T.let({Tab::HAMMER_ON => "h", Tab::PULL_OFF => "p"}.freeze, T::Hash[String, String])
+
       # A chord to print. frets are by string, hand is where the hand is by then.
       class Column < T::Struct
         const :measure, Integer
         const :frets, T::Hash[Integer, String]
         const :hand, T.nilable(Integer)
+
+        # String => h or p, for a note that comes from the one before it without a pluck.
+        const :slurs, T::Hash[Integer, String], default: {}
       end
 
       # Six strings of tab as they grow to the right, with measure numbers above and hand
@@ -42,6 +47,7 @@ module Mertz
 
         sig { params(column: Column).void }
         def add(column)
+          @rows = @rows.each_with_index.map { |row, string| slurred(row, sign: column.slurs[string]) }
           start_measure(column.measure) if column.measure != @measure
           show_hand(column.hand) if column.hand && column.hand != @hand
           size = T.must(column.frets.values.map(&:size).max) + 1
@@ -54,6 +60,10 @@ module Mertz
         def to_s = [@numbers, *@rows.reverse.map { |row| "#{row}|" }, @positions].join("\n")
 
         private
+
+        # In place of the dash before the note, such as 3h5. At the start of a line there is none.
+        sig { params(row: String, sign: T.nilable(String)).returns(String) }
+        def slurred(row, sign:) = sign && row.end_with?("-") ? "#{row[...-1]}#{sign}" : row
 
         sig { params(number: Integer).void }
         def start_measure(number)
@@ -104,8 +114,16 @@ module Mertz
           "Hardest bars: #{hardest_measures.join(", ")}",
           *tempos,
           *changes,
-          "Columns are note onsets, not evenly spaced time. p = hand position.\n"
+          "Columns are note onsets, not evenly spaced time. #{legend}\n"
         ]
+      end
+
+      # What the letters mean. A p between two frets is another than the one below the strings.
+      sig { returns(String) }
+      def legend
+        return "p = hand position." if @tab.slurs.empty?
+
+        "p below the strings = hand position.\nBetween two frets: h = hammer-on, p = pull-off."
       end
 
       # Where the tempo changes, such as "14 Agitato 132".
@@ -176,7 +194,8 @@ module Mertz
           Column.new(
             measure: @tab.measure_at(step.tick).number,
             frets: step.shape.places.to_h { |place| [place[1], @tab.fret_label(place, tick: step.tick)] },
-            hand:
+            hand:,
+            slurs: step.shape.places.to_h { |place| [place[1], SLURS[@tab.slur(place, tick: step.tick).to_s]] }.compact
           )
         end
       end

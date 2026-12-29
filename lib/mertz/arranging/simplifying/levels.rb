@@ -143,12 +143,13 @@ module Mertz
         end
 
         # Whether too many moves in the full version come too soon, in music with a tune that is known. However easy the
-        # rest is, a hand doesn't get there, and in the other versions what it has no time for is gone.
+        # rest is, a hand doesn't get there, and in the other versions what it has no time for is slurred or gone. Slurs don't
+        # count here, since they may not get all of it.
         sig { returns(T::Boolean) }
         def hurried?
           return false if @full.markings.lead.empty?
 
-          Guitar::Haste.of(@full).size > MOST_HURRIED * @full.steps.size
+          Guitar::Haste.in(@full.steps, clock: @full.clock).size > MOST_HURRIED * @full.steps.size
         end
 
         # Whether the full version spends too long high up the neck.

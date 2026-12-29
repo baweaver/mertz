@@ -138,7 +138,7 @@ Every tab gets a grade from 1 to 10. Each measure is graded by itself, by grips,
 1. Phrases of the tune that go past the fifteenth fret, or have more than a quarter of their notes past the twelfth, come down an octave, each as a whole. With a ceiling of 1 or 2 the limit is fret 3 or 5
 2. Notes that double another one
 3. All but one note between the tune and the bass, keeping the third or the seventh
-4. What is left between them, first off the beat and then on it
+4. What is left between them, first off the beat and then on it, but for the third where a chord is new
 5. The bass off the beat, then on weak beats, then everywhere but the first beat
 6. The quickest notes of the tune
 
@@ -255,7 +255,14 @@ A tab by itself can't show that a note left the octave it belongs in. So `--odd`
 
 ## How hard it may be
 
-No playable version is harder than ABRSM's Grade 8 if the piece can bear it. Mertz takes notes from the hardest measures, and then from all of the chords. If that isn't enough, or leaves holes in the accompaniment, it plays on the beats all through. If all of that would cost the piece its tune or its bass, it stays a little harder. From Ruby, `Maker.new(source, hardest: 7.5)` asks for Grade 7.
+A playable version aims below ABRSM's Grade 7, if the piece can bear it. One that is there already stays as it is. For the others Mertz has several ways, and takes the first that is easy enough:
+
+1. All chords lose what they have twice, then all but one inner note, the third or the seventh first, and in the end what lies between the tune and the bass. A chord keeps its third where it is new.
+2. The tune and its accompaniment take turns. They are struck together on the strong beats, and between those only one of them is. No moment goes, so a running figure still runs. This one may be up to half a grade harder than the rest, because a figure is known by its rhythm.
+3. The accompaniment only plays on the eighth notes, and then on the beats, with whole chords or in turns.
+4. The hardest measures lose more, though not from the tune.
+
+At least nine in ten notes of the tune stay, and eight in ten basses on strong beats. Where all of that isn't enough, as in Rachmaninoff's Prelude in G minor, the tab stays harder. From Ruby, `Maker.new(source, hardest: 8.5)` asks for Grade 8, and `hardest: 6.0` for less than Grade 6.
 
 A part that you ask for with `--measures` may be as hard as it is in the whole piece. The parts of a `--duet` leave out what one hand can't do as well, and `--difficulty full` keeps it. So does the tab of a recording, with `--piano` or without, if it had to be arranged.
 

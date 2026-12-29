@@ -88,17 +88,27 @@ module Mertz
         def main
           @main ||= T.let(
             begin
-              found = high? || hurried? ? main_of(easier) : main_of([[@full], easier].lazy.flat_map(&:itself))
-              grade = WithinGrade.new(@full, most: @most, hardest: @hardest) { |ceiling, on_beats, least|
-                simplified(ceiling, highlights: @highlights, on_beats:, least:, beginner: false)
+              grade = WithinGrade.new(@full, most: @most, hardest: @hardest) { |ceiling, way|
+                simplified(ceiling, highlights: @highlights, way:, beginner: false)
               }
-              rested(grade.within?(found) ? found : grade.call || found)
+              # Nobody has to make the fullest version to see that it is too hard.
+              found = fullest if whole? || grade.possible?
+
+              rested(found && grade.within?(found) ? found : grade.call || found || fullest)
             end,
             T.nilable(Tabs::Tab)
           )
         end
 
         private
+
+        # The fullest that the hands can do.
+        sig { returns(Tabs::Tab) }
+        def fullest = whole? ? @full : main_of(easier)
+
+        # Whether that is the full version itself.
+        sig { returns(T::Boolean) }
+        def whole? = @whole ||= T.let(!high? && !hurried? && main?(@full), T.nilable(T::Boolean))
 
         # A version whose left hand never has to take too many new grips in a row. If it can't be had from this one, one
         # that has less in it is better. The versions of Simplifier are like that already, so this is about the full one.
@@ -164,16 +174,15 @@ module Mertz
           params(
             ceiling: Numeric,
             highlights: T::Array[T::Range[Integer]],
-            on_beats: T::Boolean,
-            least: Integer,
+            way: Way,
             beginner: T::Boolean
           )
             .returns(Tabs::Tab)
         }
-        def simplified(ceiling, highlights:, on_beats: false, least: 0, beginner: ceiling.to_f < Allowance::FREE)
+        def simplified(ceiling, highlights:, way: Way.new, beginner: ceiling.to_f < Allowance::FREE)
           keep_height = @keep_height || (@placed && !beginner)
-          how = {ceiling: ceiling.to_f, highlights:, keep_height:, on_beats:, least:}
-          @versions[how.values] ||= Simplifier.new(@full, **how, notebook: @notebook).call
+          how = {ceiling: ceiling.to_f, highlights:, keep_height:}
+          @versions[[*how.values, way.serialize]] ||= Simplifier.new(@full, **how, way:, notebook: @notebook).call
         end
 
         # The fullest that is easy enough, or else the easiest that keeps the tune, or the one that

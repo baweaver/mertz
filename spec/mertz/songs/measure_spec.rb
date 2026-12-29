@@ -19,6 +19,14 @@ module Mertz
         expect(second.on_beat?(96)).to(be(false))
       end
 
+      it "has a strong beat in the middle if there is a beat" do
+        four, three = [4, 3].map { |beats| described_class.count([[0, beats, 4]], finish: BEAT).first }
+        strong = [four, three].map { |measure|
+          (0...measure.stop).step(24).select { |tick| measure.on_strong_beat?(tick) }
+        }
+        expect(strong).to(eq([[0, 2 * BEAT], [0]]))
+      end
+
       it "finds the measure of a tick, or the last one" do
         measures = described_class.count([[0, 4, 4]], finish: 400)
         expect([0, 191, 192, 5000].map { |tick| described_class.at(measures, tick:).number }).to(eq([1, 1, 2, 3]))

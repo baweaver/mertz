@@ -30,7 +30,8 @@ module Mertz
     # 1 to 10. Without it, an arrangement has only what hands can play, as with :playable, and with :full it has everything
     # that fits on the strings. A plan that sets no limit is full too. tune is where the tune is, to keep it whole over a
     # ringing bass. highlights are measures that may be harder. Without them Mertz looks for the high point itself. hardest
-    # is the ABRSM grade that a playable tab stays below, such as 7.5 for Grade 7.
+    # is the ABRSM grade that a playable tab stays below, such as 8.5 for Grade 8. With the rhythm that was written it may be
+    # half a grade more.
     #
     # Raises if the music has no such measures, or the pickup is too long for it.
     sig do

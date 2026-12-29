@@ -37,8 +37,8 @@ Give `--tuning`, `--transpose`, `--pickup`, `--key` or `--bpm` to overrule it, a
 | `.txt` | Text tab, one column for each note or chord |
 | `.musicxml` | Notation and tab for a notation program |
 | `.json` | A web page or another program that draws or plays it, with every number behind the difficulty |
-| `.mid` | The notes as the tab plays them, and what it says over them as markers |
-| `.wav`, `.mp3` | The tab played on a [synthesized string](https://en.wikipedia.org/wiki/Karplus%E2%80%93Strong_string_synthesis), dry and without a player's touch. MP3 needs [LAME](https://lame.sourceforge.io) or [FFmpeg](https://ffmpeg.org) |
+| `.mid` | The notes as the tab plays them, [each as loud as a player would](#how-it-sounds), in strict time. What the tab says over them is there as markers |
+| `.wav`, `.mp3` | The tab played on a [synthesized string](https://en.wikipedia.org/wiki/Karplus%E2%80%93Strong_string_synthesis), [as a guitarist would play it](#how-it-sounds). MP3 needs [LAME](https://lame.sourceforge.io) or [FFmpeg](https://ffmpeg.org) |
 
 For arranged music, the text tab says how much of the original it has, such as "Kept from the original: 222 of 282 notes, 162 of them in another octave". A tune that moves down as a whole counts as moved too.
 
@@ -249,6 +249,20 @@ Before that, Mertz listens by these rules:
 - **Notes are evened out.** They end on a sixteenth, and a note of the tune that nearly reaches the next one is joined to it.
 - **The loudness of the recording becomes dynamics,** with what is usual in it as *mf*.
 - **What sounds wrong is mended,** by taking notes away or moving them.
+
+## How it sounds
+
+A recording or a MIDI file of a tab is played by these rules. They change neither a note nor the page.
+
+- **The tune is loudest,** at 100%, then the bass at 67%, and the notes between them are softest at 45%. A note that the accompaniment strikes over and over is softer still. Where nobody knows the tune, and before a singer comes in, the highest note takes its place. The second guitar of a duet has no tune.
+- **Hairpins and words such as *cresc.* and *dim.* are followed step by step** to the next dynamic. If they lead to none, it gets one step louder or softer, as from *p* to *mp*. A word goes on for four measures at the most.
+- **The first beat of a measure is a little louder** than the other beats, by 0.6 decibels, and than what is between them, by 1.2.
+- **A thumb that plays several strings brushes over them,** 12 thousandths of a second for each, and arrives on the beat.
+- **The last measure slows down** to three quarters of the tempo, unless the piece changes its tempo near the end by itself.
+
+The last two are only in `.wav` and `.mp3`. A `.mid` keeps strict time, because notation programs make a page out of it, and a late note would be printed as one. Read by Mertz again, it has the dynamics that were printed, and not the difference between the tune and the rest.
+
+A PDF draws the hairpins over the strings if there is room between the words, and a `.musicxml` has all of them. A guitar has one loudness at a time, so where two staves of a score each have a hairpin, the one that starts first counts. [Where the numbers come from](research.md#how-a-tab-is-played) is a mixture of studies and taste.
 
 ## Character
 

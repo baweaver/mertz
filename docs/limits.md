@@ -9,6 +9,7 @@ Measured on 17 recordings that `rake corpus:export` synthesizes. Expect less fro
 - **One tempo:** a piece with a slow part and a fast part gets a single tempo for both.
 - **Ringing:** 31% of the notes last more than half as long again as they should. Letting them ring until they fade may do more harm than good: on synthesized recordings their ends were closer before that step, and only real ones can settle it. After a minute and a half it also looks for the fading up to a second early.
 - **Expression:** slides, bends, harmonics and dynamics are lost.
+- **The numbers above are from an even touch.** Those recordings were made before Mertz [played the tune louder](reference.md#how-it-sounds) than the rest.
 - **Other instruments:** singers and bands are out of reach. A piano's lowest octave usually goes missing.
 
 ## Arrangements
@@ -19,7 +20,7 @@ Measured on 17 recordings that `rake corpus:export` synthesizes. Expect less fro
 - **Each hand needs its own track.** Piano music on a single track is played as written, with whatever fits, in the octave or key where most of it does.
 - **Repeats are written out.** The tab has no repeat signs, so a song with five verses is five times as long. `--measures` with all of its measures [plays each once](reference.md#repeats). A repeat sign in the middle of a measure, a repeat inside another one, and more than one jump such as D.C. are not followed, and Mertz says so.
 - **Hard pieces take minutes.** Mertz tries many versions to find out what hands can play. Grieg's *Arietta* is easy enough as it is and takes 3 seconds. Rachmaninoff's Prelude in G minor takes about two minutes, and half a minute with `--difficulty full`.
-- **Drafted plans are plain.** Dynamics come from the score. Without any in it, everything is quiet and low.
+- **Drafted plans are plain.** Dynamics and hairpins come from the score. Without any in it, everything is quiet and low.
 
 ## Fingering
 

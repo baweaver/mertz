@@ -239,10 +239,13 @@ module Mertz
       sig { returns(String) }
       def text = Text.new(self).to_s
 
-      # The notes as a player would sound them, in a MIDI file.
+      # The notes as a player would sound them, in a MIDI file. They are as loud as somebody would play them, but in strict
+      # time, since other programs make a page out of it.
       sig { returns(String) }
       def midi
-        Songs::Midi.write(spans, like: song([]).with(dynamics: [markings.dynamics], words: markings.words))
+        performance = Performance.new(self)
+        like = song([]).with(dynamics: [markings.dynamics], words: markings.words)
+        Songs::Midi.write(spans, like:) { |tick, pitch| performance.velocity(tick, pitch:) }
       end
 
       # Other notes with the tempos, meters, pickup and key of this tab.

@@ -8,7 +8,7 @@ module Mertz
   module Tabs
     # Plays a finished tab on a plucked string made from arithmetic (Karplus and
     # Strong's method), so no recorded samples or sound fonts are involved. It
-    # shows how the tab sounds, note for note, without a player's touch.
+    # has the notes of the tab, as loud as in a Performance and at its Pace.
     # https://doi.org/10.2307/3680062
     class Synth
       extend T::Sig
@@ -25,11 +25,9 @@ module Mertz
       # Seconds that any note sounds.
       LONGEST = 7.0
 
-      # Loudness, where 1.0 is fff.
-      USUAL_LOUDNESS = 0.8
-
-      # As a share of the tune.
-      ACCOMPANIMENT = 0.62
+      # Seconds from one string to the next where the thumb brushes over several. The last one is on the beat, with the
+      # fingers. How fast is a matter of taste.
+      BRUSH = 0.012
 
       # The string.
 
@@ -78,10 +76,13 @@ module Mertz
       # others play along.
       sig { params(tab: Tab, others: T::Array[Tab]).void }
       def initialize(tab, others: [])
+        @pace = T.let(Pace.new([tab, *others]), Pace)
         @notes = T.let(
           [tab, *others].flat_map { |part|
-            drones = Voices::Drones.of(part)
-            part.steps.flat_map { |step| sounding(step, tab: part, drones:) }
+            # Whoever plays along with a tune has none.
+            tune = part.equal?(tab) || tab.markings.lead.empty?
+            performance = Performance.new(part, tune:)
+            part.steps.flat_map { |step| sounding(step, tab: part, performance:) }
           },
           T::Array[SoundingNote]
         )
@@ -107,28 +108,28 @@ module Mertz
 
       private
 
-      sig { params(step: Guitar::Step, tab: Tab, drones: T::Set[Strike]).returns(T::Array[SoundingNote]) }
-      def sounding(step, tab:, drones:)
-        start = tab.clock.seconds_at(step.tick)
-        lead = tab.markings.lead
-        tune = lead.empty? ? step.shape.pitches.max : lead[step.tick]
-        step.shape.pitches.map do |pitch|
-          length = tab.clock.seconds_at(step.ends.fetch(pitch)) - start
-          part = pitch == tune ? 1.0 : ACCOMPANIMENT
-          part *= Voices::Drones::QUIETER if drones.include?([step.tick, pitch])
+      sig { params(step: Guitar::Step, tab: Tab, performance: Performance).returns(T::Array[SoundingNote]) }
+      def sounding(step, tab:, performance:)
+        beat = @pace.seconds_at(step.tick)
+        early = brushed(step, tab:)
+        step.shape.places.map do |pitch, string, _|
+          start = [beat - early.fetch(string, 0.0), 0.0].max
           SoundingNote.new(
             start:,
-            length:,
+            length: @pace.seconds_at(step.ends.fetch(pitch)) - start,
             pitch:,
-            loudness: loudness_at(step.tick, tab:) * part
+            loudness: performance.loudness(step.tick, pitch:)
           )
         end
       end
 
-      sig { params(tick: Integer, tab: Tab).returns(Float) }
-      def loudness_at(tick, tab:)
-        dynamic = tab.markings.cues.select { |cue| cue.tick <= tick }.filter_map(&:dynamic).last
-        dynamic ? Engraver::LOUDNESS.fetch(dynamic) / 100.0 : USUAL_LOUDNESS
+      # String => how many seconds before the beat it sounds, for those that the thumb brushes over. One finger can't
+      # pluck two strings at once.
+      sig { params(step: Guitar::Step, tab: Tab).returns(T::Hash[Integer, Float]) }
+      def brushed(step, tab:)
+        grasp = tab.plucks[step.tick]&.grasp || {}
+        strings = grasp.select { |_, finger| finger == Guitar::Plucking::THUMB }.keys.sort
+        strings.each_with_index.to_h { |string, index| [string, (strings.size - 1 - index) * BRUSH] }
       end
 
       sig { returns(T::Array[Float]) }

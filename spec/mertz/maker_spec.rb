@@ -89,6 +89,14 @@ module Mertz
       expect([maker.tab.result.transpose, maker.solo_part]).to eq([2, "Voice"])
     end
 
+    it "gives the singer's part to the first of two guitars, and to a tremolo" do
+      first, = Maker.new(song).duet
+      told, = Maker.new(source(%w[Voice Piano Piano], [voice, right, left]), tune: :voice).duet
+      expect(first.text).to eq(told.text)
+      maker = Maker.new(song, tremolo: "pami", bpm: 60.0)
+      expect([maker.tab.markings.tremolo, maker.solo_part]).to eq(%w[pami Voice])
+    end
+
     it "keeps to what it is told: another tune, or a plan" do
       expect(Maker.new(song, tune: :top).tap(&:tab).solo_part).to be_nil
       plan = Arranging::Piano::Plan.parse(Arranging::Piano::PlanDraft.new(song.song, title: "x").to_s)

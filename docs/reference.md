@@ -105,7 +105,7 @@ Mertz reads all of this from the tab, so it can't tell you about tone, phrasing 
 mertz song.mid --tremolo pimi
 ```
 
-Without `--tune`, the tune is the highest line.
+Without `--tune`, the tune is the part of a [soloist](#a-singer-or-a-soloist), or else the highest line.
 
 `--harmonics` turns notes from the eighth fret up that last half a second or more into [harmonics](https://en.wikipedia.org/wiki/Guitar_harmonics), where the hand can reach them. On the page `<12>` means to touch the open string at the twelfth fret, and frets 5 and 7 work too. `3<15>` is an artificial harmonic: hold the third fret, touch the string at the fifteenth with the index finger of the plucking hand, and pluck with another finger. Those take a second or more. A tab with a capo has none.
 
@@ -127,7 +127,7 @@ Without `--tune`, a song is arranged as with `--tune voice` if the file says tha
 - One part is a singer's. It is called Voice, Singstimme, Chant, Soprano or the like, has the sound of a [choir or a voice](https://en.wikipedia.org/wiki/General_MIDI#Ensemble), or has the words in a score. A piano or a guitar plays too.
 - Or one part is an instrument with a line of its own, such as a violin or a flute, and only a piano, an organ or a harp plays with it.
 
-It doesn't matter which track that is. Where the soloist rests, the piano has the tune. Mertz names the part that it chose. For the tune in every part add `--tune found`, or `--tune top` for the highest notes. A [plan](#plans) from an earlier run is still followed, so delete `song-plan.yml` to try this on a song that has one.
+It doesn't matter which track that is. Where the soloist rests, the piano has the tune, also where that is in the left hand under chords that repeat, as in Schubert's [*Erlkönig*](https://en.wikipedia.org/wiki/Erlk%C3%B6nig_(Schubert)). `--duet` and `--tremolo` take the same tune. Mertz names the part that it chose. For the tune in every part add `--tune found`, or `--tune top` for the highest notes. A [plan](#plans) from an earlier run is still followed, so delete `song-plan.yml` to try this on a song that has one.
 
 How a part looks doesn't count, since a guitar piece with a track for each voice looks the same. Two singers, a choir, a string quartet and a piano for four hands have no soloist, and neither has a file that doesn't say who plays.
 

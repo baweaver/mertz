@@ -82,7 +82,7 @@ module Mertz
       @difficulty = T.let(difficulty || plan&.difficulty, T.nilable(Integer))
       @wanted = T.let(highlights || plan&.passages, T.nilable(T::Array[T::Range[Integer]]))
       @plan = T.let(plan, T.nilable(Arranging::Piano::Plan))
-      @found = T.let(Found.new(soloist: (Voices::Soloist.in(@source.song) unless @tune || plan)), Found)
+      @found = T.let(Found.new(soloist: (Voices::Soloist.in(@source.song) unless tune || source.tune || plan)), Found)
       check_places
     end
 
@@ -201,9 +201,13 @@ module Mertz
       pickup ? plan.with_pickup(pickup, song: @source.song) : plan
     end
 
-    # Tremolo needs to know what the tune is.
+    # Tremolo needs to know what the tune is. A soloist has it, or else it is on top.
     sig { params(tremolo: T.nilable(String), plan: T.nilable(Arranging::Piano::Plan)).returns(T.nilable(Symbol)) }
-    def usual_tune(tremolo, plan:) = tremolo && !plan ? :top : nil
+    def usual_tune(tremolo, plan:)
+      return if tremolo.nil? || plan
+
+      Voices::Soloist.in(@source.song) ? :voice : :top
+    end
 
     # What was heard in a recording was counted at its tempo already.
     sig { params(source: Source, bpm: T.nilable(Float)).returns(Source) }
@@ -294,7 +298,7 @@ module Mertz
     def reducer
       return finder if @tune == :found
 
-      tune = @tune || :top
+      tune = @tune || (@found.soloist ? :voice : :top)
       # What was heard in a recording is made for a guitar before it gets here.
       most = Grading::Demand.new(song).ceiling if @source.heard && tune == :line
       Arranging::Solo::Reducer.new(@found.soloist&.leading(song) || song, title: @source.heading, tune:, most:)

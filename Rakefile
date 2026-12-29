@@ -3,7 +3,7 @@
 require "bundler/gem_tasks"
 require "rspec/core/rake_task"
 
-RSpec::Core::RakeTask.new(:spec)
+RSpec::Core::RakeTask.new(:spec) { |specs| specs.ruby_opts = "--yjit" }
 
 desc("Check the types with Sorbet")
 task(:types) { sh("srb", "tc") }

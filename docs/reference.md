@@ -35,6 +35,7 @@ For arranged music, the text tab says how much of the original it has, such as "
 - **V:** the left hand moves to [fifth position](https://en.wikipedia.org/wiki/Position_(string_instruments)), with the first finger at fret 5. The small numbers before the frets are the fingers of the first chord there. First position isn't marked at the start.
 - **C V and ½C V:** a [barre](https://en.wikipedia.org/wiki/Barre_chord) at fret 5, over five or six strings or over fewer.
 - **A line after a note:** hold it. Only notes of the tune have one, and what rings into a measure where nothing is plucked at first.
+- **An arc over two frets:** a [slur](#slurs). Only the first note is plucked.
 - **p, i, m and a:** thumb, index, middle and ring finger of the plucking hand. A measure that is plucked like the one before has no letters.
 
 `-o -` prints the text tab instead, and `mertz -` reads a song from standard input.
@@ -83,6 +84,16 @@ Under the strings are the letters of the [plucking hand](https://en.wikipedia.or
 The plucking thumb takes the basses, higher strings go to fingers further from it, and fingers take turns. Compared with 1,921 notes that people fingered in 38 scores, Mertz agrees about thumb or finger for 90% of them, and about the exact finger for 61%. One finger for each string would get 87% and 55%. The price of the ring finger was picked on these same scores. Where it differs, there is often more than one good answer.
 
 The fretting hand of arranged music is fingered with the whole piece in mind. A finger that holds a note stays on it while others play what comes, the hand moves as little as it can, and a place that comes again gets the same finger. A note ends early only where no hand could hold it, and the tune last of all.
+
+## Slurs
+
+In a slur the left hand sounds a note by itself. For a [hammer-on](https://en.wikipedia.org/wiki/Hammer-on) a finger comes down on a string that still sounds. For a [pull-off](https://en.wikipedia.org/wiki/Pull-off) it leaves the string to a lower finger that is there already, or to the open string. A plucked note needs both hands at the same moment, and for a quick step up on one string there is no time for that. A hammer-on sounds when its finger lands.
+
+Mertz slurs where notes come between 0.08 and 0.15 seconds apart, on one string and at most three frets from each other, with nothing else struck at the second one. One hand has to reach both along with everything that it holds. There are at most three notes to a pluck, and the pluck goes on the beat or the half of it if there is time. The left hand is as quick as it was, so a shift needs all of its time and speed counts the same. Only the plucking gets easier in the [difficulty](#difficulty).
+
+In a PDF and in a notation program a slur is an arc. In text it is `3h5` or `5p3`, and the `p` below the strings still means the position. In MIDI and sound a slurred note is a little softer.
+
+Music without a tune that Mertz knows, such as a guitar piece that is played as it is written, only has the slurs that it came with. Those are read from a MusicXML score that calls them hammer-ons and pull-offs. An arc alone may also be a phrase, so it doesn't count. The ones that end up on two strings are left out.
 
 ## Insights
 
@@ -261,7 +272,7 @@ A part that you ask for with `--measures` may be as hard as it is in the whole p
 
 Now and then no fingering helps: the tune is at fret 14, and the next bass is at fret 3 a sixteenth later. Then the bass goes to another octave, near the hand or on an open string, in every version.
 
-The left hand of an arrangement gets a rest, except with `--difficulty full`. Where it needs more than 4 new grips in 4 seconds, 6 in 8 or 8 in 16, Mertz looks for a fingering that stays, and then takes notes from the chords. The tune, the bass at the start of a measure and the rhythm stay. Of the graded pieces from Grade 6 to 8, 95 in 100 have no more than that. It also leaves out what there is no time for, if more than one move in 20 comes too soon. Where a tab still asks for too much, Mertz says in which measures, and the `.json` file has the numbers.
+The left hand of an arrangement gets a rest, except with `--difficulty full`. Where it needs more than 4 new grips in 4 seconds, 6 in 8 or 8 in 16, Mertz looks for a fingering that stays, and then takes notes from the chords. The tune, the bass at the start of a measure and the rhythm stay. Of the graded pieces from Grade 6 to 8, 95 in 100 have no more than that. It [slurs](#slurs) what is too quick to pluck, and leaves out what there is still no time for, if more than one move in 20 comes too soon. Where a tab still asks for too much, Mertz says in which measures, and the `.json` file has the numbers.
 
 Up to there, an arrangement is about as hard for a guitarist as the music is for the player it was written for. Mertz counts what there is to learn: new notes in full, a figure that comes back in other chords for less, and the same notes again for hardly anything. In 40 piano pieces that the [Royal Conservatory](https://www.rcmusic.com)'s syllabus has a level for, that is right to one level in 35. Speed, stretches and the key told less.
 

@@ -42,7 +42,7 @@
 **Enhancements**
 
 - `mertz song.mid` writes what hands can play, and says how many notes it left out for that. `--difficulty full` writes everything that fits on the strings, as before. Music that is played as written stays whole. A plan from an earlier version that sets no difficulty stays full too.
-- A song with one singer, or one instrument over a piano, is arranged around that part by itself. Mertz goes by the names, sounds and words in the file, and says which part it took. `--tune found` looks for the tune in every part instead. Delete the plan that an earlier version drafted for such a song, since a plan goes first.
+- A song with one singer, or one instrument over a piano, is arranged around that part by itself. Mertz goes by the names, sounds and words in the file, and says which part it took. `--tune found` looks for the tune in every part instead. A plan that you have edited still goes first.
 - Mertz tries the highest notes as the tune where nothing else carries enough of it.
 - `mertz chords`, `keys`, `fill`, `bass` and `parallels` recognize guitar notation by themselves. `--no-guitar` overrules that.
 - Whatever Mertz finds that a file doesn't say, it says in one line, with the option that overrules it.

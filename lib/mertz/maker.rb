@@ -439,12 +439,21 @@ module Mertz
     # Nil if no hand can play what the draft asks for.
     sig { returns(T.nilable(Tabs::Tab)) }
     def by_plan
-      text = Arranging::Piano::PlanDraft
+      draft = Arranging::Piano::PlanDraft
         .new(song, title: @source.title, difficulty: (@difficulty unless @difficulty == Arranging::FULL), **asked)
-        .to_s
-      tab = follow(Arranging::Piano::Plan.parse(text))
-      @found.draft = text
+      texts = [draft.to_s, draft.by_phrase].compact
+      made = texts.filter_map { |text| followed(text)&.then { |tab| [text, tab] } }
+      best = made.size > 1 ? made.max_by { |_, tab| comparison.worth(tried(tab, found: false)) } : made.first
+      @found.draft, tab = best
       tab
+    rescue Error
+      nil
+    end
+
+    # Nil if no hand can play it.
+    sig { params(text: String).returns(T.nilable(Tabs::Tab)) }
+    def followed(text)
+      follow(Arranging::Piano::Plan.parse(text))
     rescue Error
       nil
     end

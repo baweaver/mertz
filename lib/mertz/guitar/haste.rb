@@ -141,7 +141,7 @@ module Mertz
         strings = landing.map { |place| place[1] }
         kept = from.places.reject { |place| strings.include?(place[1]) || place[2].zero? }
         together = [*kept, *to.places.select { |place| place[2].positive? }].uniq.sort
-        return landing.size if spread(from, to) > Hand::MAX_SPAN || Hand.yardstick.finger(together).nil?
+        return landing.size if spread(from, to) > Hand::MAX_SPAN || Hand.yardstick.finger(together, usual: true).nil?
 
         landing.count { |place|
           from.places.any? { |other| other[1] == place[1] && other[2].between?(1, place[2]) }

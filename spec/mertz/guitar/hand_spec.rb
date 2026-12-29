@@ -10,6 +10,14 @@ module Mertz
         expect(Hand.fitted.grip(shape.places, fingers: shape.fingers, barre: shape.barre)).to eq(0)
       end
 
+      # B minor without its G string, and a seventh over an octave.
+      it "uses the little finger where the ring finger can't reach" do
+        grips = [[[47, 1, 2], [54, 2, 4], [61, 4, 2]], [[60, 2, 10], [66, 4, 7], [74, 5, 10]]]
+        expect(grips.map { |places| described_class.fitted.finger(places)&.fingers }).to(
+          eq([{1 => 1, 4 => 2, 2 => 4}, {4 => 1, 2 => 3, 5 => 4}])
+        )
+      end
+
       it "can't stretch seven frets" do
         expect(Hand.fitted.finger(places("1 x x x x 8"))).to be_nil
       end

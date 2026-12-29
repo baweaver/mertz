@@ -32,6 +32,10 @@ module Mertz
         # What it costs, and the octave of each stretch so far.
         Path = T.type_alias { [Integer, T::Array[Integer]] }
 
+        # The ticks where a phrase of the tune starts.
+        sig { returns(T::Set[Integer]) }
+        attr_reader :breaths
+
         # notes are those of the right hand.
         sig { params(notes: T::Array[Span], measures: T::Array[Songs::Measure]).void }
         def initialize(notes, measures:)

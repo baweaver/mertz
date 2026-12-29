@@ -239,9 +239,9 @@
   },
   {
     "name": "schumann-ich-grolle-nicht (solo)",
-    "difficulty": 5,
+    "difficulty": 4,
     "top_kept": 100,
-    "bass_kept": 40,
+    "bass_kept": 41,
     "notes_kept": 45,
     "left_out": 0,
     "octaved": 0,
@@ -506,7 +506,7 @@
   {
     "name": "scriabin-etude-op2-no1 (easy)",
     "difficulty": 2,
-    "top_kept": 83,
+    "top_kept": 82,
     "bass_kept": 18,
     "notes_kept": 38,
     "left_out": 0,

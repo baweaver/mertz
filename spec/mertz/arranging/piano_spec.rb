@@ -234,6 +234,18 @@ module Mertz
           expect(sections.map(&:octave).uniq).to eq([-1])
         end
 
+        # Phrases of eight notes with a rest after each, the second half of them an octave higher.
+        it "has another draft that comes down only where the tune is high" do
+          tune = Array.new(64) { |at|
+            [at * BEAT, at * BEAT + (at % 8 == 7 ? EIGHTH : BEAT), (at < 32 ? 67 : 79) + at % 3]
+          }
+          song = blank_song.with(tracks: [tune, Array.new(16) { |at| [at * BAR, (at + 1) * BAR, 40] }])
+          draft = PlanDraft.new(song, title: "study", transpose: 0)
+          octaves = [draft.to_s, draft.by_phrase].map { |text| Plan.parse(text).sections.map(&:octave) }
+          expect(octaves).to eq([[-1], [0, -1]])
+          expect(draft.like?(Plan.parse(draft.by_phrase))).to be(true)
+        end
+
         # A tune of 40 quarter notes with some that are so high that one octave down is still past the easy frets.
         def octave_with(high:, pitch: 91)
           tune = Array.new(40) { |at| [at * BEAT, (at + 1) * BEAT, at >= 40 - high ? pitch : 74 + at % 3] }

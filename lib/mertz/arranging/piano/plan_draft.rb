@@ -29,6 +29,9 @@ module Mertz
           def like?(other) = bpm == other.bpm && written_like?(other)
         end
 
+        # A stretch and its octave.
+        Placed = T.type_alias { [Stretch, Integer] }
+
         SHIFTS = T.let(-5..6, T::Range[Integer])
 
         # What a key is worth: for the keynote or its fifth on an open bass string, for the
@@ -94,17 +97,28 @@ module Mertz
           )
           @tuning = T.let(tuning, String)
           @transpose = T.let(transpose, Integer)
+          @by_phrase = T.let(false, T::Boolean)
         end
 
         # The plan as a file, with a note about each setting.
         sig { returns(String) }
         def to_s = HEADER + yaml
 
+        # The other draft, which may change the octave between any two phrases and not only where the tempo or the loudness
+        # changes. Nil if that comes to the same.
+        sig { returns(T.nilable(String)) }
+        def by_phrase
+          @by_phrase = true
+          other = to_s
+          @by_phrase = false
+          other unless other == to_s
+        end
+
         # Whether a plan is this draft, or the one that Mertz 0.4 made of the song. Highlights only stand in a plan if somebody
         # asked for them, or for a ceiling.
         sig { params(plan: Plan).returns(T::Boolean) }
         def like?(plan)
-          plan.highlights.nil? && [yaml, earlier].any? { |draft| alike?(plan, Plan.parse(draft)) }
+          plan.highlights.nil? && [to_s, by_phrase, earlier].compact.any? { |draft| alike?(plan, Plan.parse(draft)) }
         end
 
         private
@@ -113,13 +127,13 @@ module Mertz
         sig { returns(String) }
         def earlier
           yaml(
-            octaves: stretches.map { |stretch| -octaves_over(frets_in(stretch.ticks)) },
+            parts: stretches.map { |stretch| [stretch, -octaves_over(frets_in(stretch.ticks))] },
             cues: cues.select { |cue| cue.key?("dynamic") }
           )
         end
 
-        sig { params(octaves: T::Array[Integer], cues: T::Array[T::Hash[String, String]]).returns(String) }
-        def yaml(octaves: self.octaves(), cues: self.cues())
+        sig { params(parts: T::Array[Placed], cues: T::Array[T::Hash[String, String]]).returns(String) }
+        def yaml(parts: placed, cues: self.cues())
           fields = {
             "title" => @title,
             "tuning" => @tuning,
@@ -128,7 +142,7 @@ module Mertz
             "pickup" => @song.pickup.fdiv(BEAT),
             "right" => @right,
             "left" => @left,
-            "sections" => sections(octaves),
+            "sections" => sections(parts),
             "bells" => [],
             "cues" => cues
           }
@@ -181,10 +195,10 @@ module Mertz
           totals
         end
 
-        # A new section wherever the tempo changes, or chords get loud or quiet.
-        sig { params(octaves: T::Array[Integer]).returns(T::Array[T::Hash[String, T.untyped]]) }
-        def sections(octaves)
-          stretches.zip(octaves).map do |stretch, octave|
+        # A new section wherever the tempo or the octave changes, or chords get loud or quiet.
+        sig { params(parts: T::Array[Placed]).returns(T::Array[T::Hash[String, T.untyped]]) }
+        def sections(parts)
+          parts.map do |stretch, octave|
             {
               "from" => score.place_of(stretch.start),
               "texture" => stretch.texture,
@@ -207,22 +221,54 @@ module Mertz
           )
         end
 
-        # The octave of each stretch. The tune isn't torn where only the tempo or the loudness changes.
+        # The stretches with an octave for each, cut where that changes. Grieg's Homesickness comes back an octave higher in
+        # the middle of one, and that is no reason to have it low from the start.
+        sig { returns(T::Array[Placed]) }
+        def placed
+          phrases
+            .zip(octaves)
+            .slice_when { |(one, low), (other, high)| low != high || !one.like?(other) }
+            .map do |same|
+              first, octave = same.fetch(0)
+              [first.with(ticks: same.flat_map { |phrase, _| phrase.ticks }), octave]
+            end
+        end
+
+        # The octave of each phrase. The tune isn't torn where only the tempo or the loudness changes.
         sig { returns(T::Array[Integer]) }
         def octaves
-          parts = [nil, *stretches].zip(stretches).filter_map { |before, stretch|
-            next unless stretch
+          parts = [nil, *phrases].zip(phrases).filter_map { |before, phrase|
+            next unless phrase
 
             SteadyOctaves::Part.new(
-              start: stretch.start,
-              moments: stretch.ticks.count { |tick| score.right.key?(tick) },
-              octave: octave(stretch.ticks),
-              new_texture: !before&.written_like?(stretch)
+              start: phrase.start,
+              moments: phrase.ticks.count { |tick| score.right.key?(tick) },
+              octave: octave(phrase.ticks),
+              new_texture: !before&.written_like?(phrase)
             )
           }
-          snapped = @song.snapped
-          notes = @right.flat_map { |track| T.must(snapped[track]) }
-          SteadyOctaves.new(notes, measures: score.measures).call(parts)
+          steady.call(parts)
+        end
+
+        # The stretches, or shorter ones that end where the tune breathes.
+        sig { returns(T::Array[Stretch]) }
+        def phrases
+          return stretches unless @by_phrase
+
+          @phrases ||= T.let(
+            stretches.flat_map { |stretch|
+              stretch.ticks.slice_before { |tick| steady.breaths.include?(tick) }.map { |ticks| stretch.with(ticks:) }
+            },
+            T.nilable(T::Array[Stretch])
+          )
+        end
+
+        sig { returns(SteadyOctaves) }
+        def steady
+          @steady ||= T.let(
+            SteadyOctaves.new(@right.flat_map { |track| T.must(@song.snapped[track]) }, measures: score.measures),
+            T.nilable(SteadyOctaves)
+          )
         end
 
         sig { returns(T::Array[Stretch]) }

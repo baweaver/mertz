@@ -277,9 +277,10 @@ module Mertz
 
       # --- holding a chord ---------------------------------------------------------
 
-      # Fingers a chord, or returns nil if this hand can't hold it.
-      sig { params(places: T::Array[Place], max_span: Integer).returns(T.nilable(Shape)) }
-      def finger(places, max_span: MAX_SPAN)
+      # Fingers a chord, or returns nil if this hand can't hold it. usual leaves out the grips that need another finger than
+      # the one for their fret: a player can choose one, but they are no choice for Mertz.
+      sig { params(places: T::Array[Place], max_span: Integer, usual: T::Boolean).returns(T.nilable(Shape)) }
+      def finger(places, max_span: MAX_SPAN, usual: false)
         stopped = places
           .select { |_, _, fret| fret.positive? }
           .map { |_, string, fret| [fret, string] }
@@ -291,8 +292,7 @@ module Mertz
         return if span > max_span
 
         barre = barre_for(stopped, opens:)
-        fingers = assign_fingers(stopped, barre:) or return
-        return unless comfortable?(stopped, fingers:)
+        fingers = fingers_for(stopped, barre:, usual:) or return
 
         Shape.new(places:, fingers:, barre:, cost: price(places, fingers:, barre:, span:))
       end
@@ -312,7 +312,7 @@ module Mertz
       def shapes_for(pitches, tuning:, capo: 0, max_span: MAX_SPAN)
         @shapes[[pitches, tuning, capo, max_span]] ||= begin
           found = arrangements(pitches, tuning:, capo:).filter_map { |places|
-            finger(places, max_span:)
+            finger(places, max_span:, usual: true)
           }
           Common::Sorting.stable_sort_by(found, &:cost).first(MOST_SHAPES)
         end
@@ -547,6 +547,40 @@ module Mertz
         fingers = barred.to_h { |_, string| [string, 1] }
         rest.zip(numbers) { |(_, string), number| fingers[string] = T.must(number) }
         fingers
+      end
+
+      # One finger to a fret, or others where those can't reach.
+      sig do
+        params(stopped: T::Array[[Integer, Integer]], barre: Integer, usual: T::Boolean).returns(
+          T.nilable(T::Hash[Integer, Integer])
+        )
+      end
+      def fingers_for(stopped, barre:, usual:)
+        fingers = assign_fingers(stopped, barre:) or return
+        return fingers if comfortable?(stopped, fingers:)
+
+        other_fingers(stopped, barre:) unless usual
+      end
+
+      # With one finger to a fret, a wide grip can end up on fingers that are next to each other. B minor without its G,
+      # x24x2, needs the little finger and not the ring finger.
+      sig do
+        params(stopped: T::Array[[Integer, Integer]], barre: Integer).returns(
+          T.nilable(T::Hash[Integer, Integer])
+        )
+      end
+      def other_fingers(stopped, barre:)
+        low = T.must(stopped.first).first
+        barred, rest = stopped.partition { |fret, _| barre.positive? && fret == low }
+        held = barred.to_h { |_, string| [string, 1] }
+        ((barre.positive? ? 2 : 1)..FINGERS)
+          .to_a
+          .combination(rest.size)
+          .lazy
+          .map { |numbers|
+            held.merge(rest.each_with_index.to_h { |(_, string), index| [string, numbers.fetch(index)] })
+          }
+          .find { |fingers| comfortable?(stopped, fingers:) }
       end
 
       # Fingers can't cross, and neighbors can only stretch so far.

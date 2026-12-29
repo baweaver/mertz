@@ -4,6 +4,8 @@
 
 **Fixed**
 
+- A piano piece whose tune comes back an octave higher, such as *Homesickness*, no longer starts an octave too low because of it. Mertz tries the tune in one octave for each part and in one for each phrase, and keeps what carries it better.
+- A grip that you choose may use the little finger where the ring finger can't reach. Mertz said that nobody can hold `x24x2`.
 - A first ending no longer runs straight into the second. MusicXML scores with repeats, endings, D.C., D.S., Coda or Fine were read as if those weren't there.
 - A PDF shows the meter and the tempo. It had no meter at all, and most had no tempo.
 - A tempo that hasn't changed isn't printed again, and letters that the PDF's fonts lack no longer turn into question marks.

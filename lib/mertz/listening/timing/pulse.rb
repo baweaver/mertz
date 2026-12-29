@@ -26,7 +26,7 @@ module Mertz
         ANOTHER = 0.045
         FEWEST = 9
 
-        # Another speed goes on for at least so many seconds. In 100 recordings that keep to one, there was none.
+        # Another speed goes on for at least so many seconds. In 113 recordings that keep to one, there was none.
         LASTING = 8.0
 
         # How strictly the steps keep to their length, and the shortest and longest of them.

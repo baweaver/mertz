@@ -50,6 +50,12 @@ module Mertz
         expect(model.asked).to(eq([8]))
       end
 
+      it "stays with the recognizer if that model loses its way later on" do
+        model = piano(played.select { |_, start, _| start < 10 })
+        heard = described_class.new(recognizer:, piano: model).call("a.mp3")
+        expect([heard.surer, model.asked]).to(eq([false, [8, 20]]))
+      end
+
       it "asks nobody about a handful of notes" do
         few = hearing(sure.first(5))
         model = piano(played)

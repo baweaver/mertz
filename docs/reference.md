@@ -184,7 +184,7 @@ Without it, the first recording takes longer, because the `mertz` command gets t
 
 It does best on one clean guitar or piano. Mertz finds out three things by itself, and says so in a line each:
 
-- **Which model hears it better.** Basic-pitch hears any instrument, and is seldom wrong about what it is sure of. Transkun knows only pianos, and misses less. If `mertz setup` has brought both, Transkun hears the eight busiest seconds first. If it finds 85 in 100 of the notes that basic-pitch is sure of, all notes are from Transkun, and otherwise none. That works for guitars too. `--no-piano` leaves it out, and is much faster, since Transkun takes a few times as long as the music. Without Transkun, Mertz goes on with what is there and downloads nothing.
+- **Which model hears it better.** Basic-pitch hears any instrument, and is seldom wrong about what it is sure of. Transkun knows only pianos, and misses less. If `mertz setup` has brought both, Transkun hears the eight busiest seconds first. If it finds 85 in 100 of the notes that basic-pitch is sure of, it hears the rest, and if that holds for all of it the notes are from Transkun. That works for guitars too. `--no-piano` leaves it out, and is much faster, since Transkun takes a few times as long as the music. Without Transkun, Mertz goes on with what is there and downloads nothing.
 - **Whether the speed changes.** If the music goes on at another one for eight seconds or more, each part gets a tempo and a meter of its own, as with `--sections`. With `--bpm` or `--meter` it is all one part.
 - **Whether a guitar can play it as it was heard.** If hands can't reach that, it is arranged around the tune that Mertz finds, and otherwise it stays as it is. `--tune` says where the tune is.
 

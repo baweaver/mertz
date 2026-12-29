@@ -7,8 +7,8 @@ module Mertz
     #
     # The recognizer hears any instrument, and what it is sure of is nearly always there. The model for pianos misses
     # less and hears lower, if the instrument is one that it can follow. So it hears a few seconds first. If the notes
-    # that the recognizer is sure of are in what it hears, it gets the rest too. That it isn't a piano doesn't matter:
-    # it hears a guitar as well as that.
+    # that the recognizer is sure of are in what it hears, it gets the rest too, and has to pass once more with that. A
+    # harpsichord fooled it for eight seconds. That it isn't a piano doesn't matter: it hears a guitar as well as that.
     class Listener
       extend T::Sig
 
@@ -56,9 +56,20 @@ module Mertz
 
         samples = recording.samples
         tried = heard(samples[(from * Piano::RATE).round, (TRIED * Piano::RATE).round] || [])
-        return if some.count { |note| among?(tried, note, from:) } < SHARED * some.size
+        return unless shared?(tried, sure: some, from:)
 
-        heard(samples)
+        all = heard(samples)
+        all if shared?(all, sure:)
+      end
+
+      # Whether enough of what is sure is among the others. from is where those begin, in seconds.
+      sig { params(others: T::Array[HeardNote], sure: T::Array[HeardNote], from: Float).returns(T::Boolean) }
+      def shared?(others, sure:, from: 0.0)
+        near = others.group_by(&:pitch)
+        found = sure.count { |note|
+          near.fetch(note.pitch, []).any? { |other| (other.start + from - note.start).abs <= CLOSE }
+        }
+        found >= SHARED * sure.size
       end
 
       # Where the seconds with the most notes begin.
@@ -67,11 +78,6 @@ module Mertz
         starts = sure.map(&:start)
         first = starts.max_by { |from| starts.count { |start| start.between?(from, from + TRIED - LEAD) } } || 0.0
         [first - LEAD, 0.0].max
-      end
-
-      sig { params(tried: T::Array[HeardNote], note: HeardNote, from: Float).returns(T::Boolean) }
-      def among?(tried, note, from:)
-        tried.any? { |one| one.pitch == note.pitch && (one.start + from - note.start).abs <= CLOSE }
       end
 
       sig { params(samples: T::Array[Float]).returns(T::Array[HeardNote]) }

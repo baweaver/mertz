@@ -12,6 +12,7 @@ module Mertz
   #   ShortestList  the few options that everybody can do with
   #   Surroundings  a list in which every place sees what is around it
   #   Programs      other programs, such as ffmpeg
+  #   Installer     the program that installs others, such as Homebrew
   module Common
   end
 end
@@ -24,3 +25,4 @@ require_relative "common/cheapest_path"
 require_relative "common/shortest_list"
 require_relative "common/surroundings"
 require_relative "common/programs"
+require_relative "common/installer"

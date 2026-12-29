@@ -4,7 +4,7 @@
 module Mertz
   module Listening
     # Gets what listening needs and Mertz can't include: a gem, a model and two programs.
-    # It gets the model by itself the first time, and the gem if it may. It says how to install the others.
+    # It gets the model by itself the first time, and the gem if it may. For the programs there is mertz setup.
     class Setup
       extend T::Sig
 
@@ -12,10 +12,14 @@ module Mertz
       GEM = "onnxruntime"
       VERSIONS = "~> 0.11"
 
+      # What there is to download. The gem has another size on each system, and this is the largest.
+      GEM_SIZE = "13 MB"
+      MODEL_SIZE = "230 KB"
+
       # What to do about it where Mertz is only a library.
       ADD_GEM = T.let(
         "Hearing a recording takes the gem #{GEM}. Add this to your Gemfile: gem \"#{GEM}\". " \
-          "Without a Gemfile, run: gem install #{GEM}",
+          "Without a Gemfile, run: mertz setup",
         String
       )
 
@@ -26,17 +30,6 @@ module Mertz
 
       # The first reads recordings, and the second fetches them from the web.
       PROGRAMS = T.let(%w[ffmpeg yt-dlp].freeze, T::Array[String])
-
-      # Program that installs others => how to ask it.
-      INSTALLERS = T.let(
-        {
-          "brew" => "brew install",
-          "apt-get" => "sudo apt-get install",
-          "dnf" => "sudo dnf install",
-          "pacman" => "sudo pacman -S"
-        }.freeze,
-        T::Hash[String, String]
-      )
 
       # install says whether it may install the gem.
       sig { params(model: String, install: T::Boolean).void }
@@ -53,24 +46,41 @@ module Mertz
         missing = needed.reject { |name| Common::Programs.find(name) }
         raise Error, advice(missing) if missing.any?
 
-        add_gem unless gem?
-        add_model unless piano || model.here?
+        first_gem unless gem?
+        first_model unless piano || model?
       end
-
-      private
 
       sig { returns(T::Boolean) }
       def gem? = Gem::Specification.find_all_by_name(GEM).any?
 
+      sig { returns(T::Boolean) }
+      def model? = model.here?
+
       sig { void }
       def add_gem
-        raise Error, ADD_GEM unless @install
-
-        warn("The first recording takes longer. Installing #{GEM}, which hears the notes.")
         # The first gem command on the PATH may belong to another Ruby.
         arguments = ["-S", "gem", "install", GEM, "--version", VERSIONS]
         Common::Programs.run(Gem.ruby, arguments, purpose: "install #{GEM}")
         Gem.refresh
+      end
+
+      sig { void }
+      def add_model = model.get
+
+      private
+
+      sig { void }
+      def first_gem
+        raise Error, ADD_GEM unless @install
+
+        warn("The first recording takes longer. Installing #{GEM} (#{GEM_SIZE}), which hears the notes.")
+        add_gem
+      end
+
+      sig { void }
+      def first_model
+        warn("Downloading the basic-pitch model (#{MODEL_SIZE}) to #{@model}.")
+        add_model
       end
 
       sig { returns(Download) }
@@ -78,18 +88,9 @@ module Mertz
         Download.new(name: "the basic-pitch model", address: ADDRESS, checksum: CHECKSUM, path: @model)
       end
 
-      sig { void }
-      def add_model
-        warn("Downloading the basic-pitch model (230 KB) to #{@model}.")
-        model.get
-      end
-
-      # Each system has its own way to install programs.
       sig { params(programs: T::Array[String]).returns(String) }
       def advice(programs)
-        installer = INSTALLERS.keys.find { |name| Common::Programs.find(name) }
-        command = installer ? INSTALLERS.fetch(installer) : "with your package manager, install"
-        "Reading this takes #{programs.join(" and ")}. To get it: #{command} #{programs.join(" ")}"
+        "Reading this takes #{programs.join(" and ")}. To get what is missing: mertz setup"
       end
     end
   end

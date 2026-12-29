@@ -36,7 +36,7 @@ module Mertz
           end
 
           if kind_of(path) == ".mp3" && !mp3?
-            raise Error, "MP3 needs the program lame or ffmpeg. Install one, or write .wav instead."
+            raise Error, "MP3 needs the program lame or ffmpeg. To get one: mertz setup. Or write .wav instead."
           end
 
           check_place(path)

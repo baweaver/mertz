@@ -20,6 +20,7 @@ You need [Ruby](https://www.ruby-lang.org/en/documentation/installation/) 4.0 or
 
 ```bash
 gem install mertz
+mertz setup          # only for recordings and MP3 files
 ```
 
 ## Change the result

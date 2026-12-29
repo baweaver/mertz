@@ -27,4 +27,5 @@ RSpec.configure do |config|
 
   config.include(ScoreHelpers)
   config.include(TabHelpers)
+  config.include(ProgramHelpers)
 end

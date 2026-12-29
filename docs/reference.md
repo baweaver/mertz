@@ -148,7 +148,9 @@ It also says how hard the music is as written, with every note the composer put 
 
 ## Recordings
 
-The first recording takes longer, because the `mertz` command gets a gem and a small model, Spotify's [basic-pitch](https://github.com/spotify/basic-pitch). It needs [FFmpeg](https://ffmpeg.org), and [yt-dlp](https://github.com/yt-dlp/yt-dlp) for web addresses, and says how to install them if they are missing. Only use recordings you're allowed to copy. From Ruby, Mertz gets the model and never installs the gem. Add `gem "onnxruntime"` to your Gemfile.
+`mertz setup` gets everything that recordings and MP3 files need: [FFmpeg](https://ffmpeg.org), [yt-dlp](https://github.com/yt-dlp/yt-dlp) for web addresses, the gem [onnxruntime](https://github.com/ankane/onnxruntime-ruby), and the models [basic-pitch](https://github.com/spotify/basic-pitch) and [Transkun](https://huggingface.co/TuesdayCrowd/transkun-onnx). It downloads up to 75 MB, and shows the commands for the two programs before it runs them. With `--yes` it runs them without asking, also with `sudo`. With `--check` it only looks, and its exit status is 1 if something is missing.
+
+Without it, the first recording takes longer, because the `mertz` command gets the gem and the model then. Only use recordings you're allowed to copy. From Ruby, Mertz gets the model and never installs the gem. Add `gem "onnxruntime"` to your Gemfile.
 
 It does best on one clean guitar or piano. On eight recordings it wasn't fitted to, it [scored 0.91](https://en.wikipedia.org/wiki/F-score) for finding the right notes at the right time, where 1.0 is perfect. Rhythm is weaker: 46% of the notes land on the right beat when it guesses the tempo, and 94% with `--bpm`. Those recordings are synthesized, so expect less from a microphone in a room. `--meter 3/4` and `--pickup 1` move the barlines.
 

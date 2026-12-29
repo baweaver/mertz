@@ -9,6 +9,10 @@ module Mertz
         extend T::Sig
 
         ADDRESS = "https://huggingface.co/TuesdayCrowd/transkun-onnx/resolve/main"
+
+        # All of them together.
+        SIZE = "59 MB"
+
         CHECKSUMS = T.let(
           {
             "transkun.onnx" => "6d6960ecbce5c3d51051ebc1ebdeec4d3018ea6cfd360fb1ae96359aa7a075a3",
@@ -25,16 +29,26 @@ module Mertz
           @folder = folder
         end
 
+        # Only the first piano has to wait.
         sig { void }
         def prepare
-          missing = downloads.reject(&:here?)
-          return if missing.empty?
+          return if here?
 
-          warn("Downloading Transkun, which hears pianos (59 MB), to #{@folder}.")
-          missing.each(&:get)
+          warn("Downloading Transkun, which hears pianos (#{SIZE}), to #{@folder}.")
+          get
         end
 
+        sig { returns(T::Boolean) }
+        def here? = missing.empty?
+
+        # Those that are whole already stay.
+        sig { void }
+        def get = missing.each(&:get)
+
         private
+
+        sig { returns(T::Array[Download]) }
+        def missing = downloads.reject(&:here?)
 
         sig { returns(T::Array[Download]) }
         def downloads

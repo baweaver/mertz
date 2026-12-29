@@ -23,6 +23,10 @@ module Mertz
     TEXT
 
     MORE = <<~TEXT
+      Setting up:
+        mertz setup                               get what recordings and MP3 files need
+        mertz setup --check                       only say what is missing
+
       Checking:
         mertz check SONG.mid [--against TAB.txt]  notes that are likely to be wrong
         mertz audit TAB.musicxml                  measures that are hard to play, and moves with no time for them
@@ -53,6 +57,9 @@ module Mertz
     class Answer < T::Struct
       const :lines, T::Array[String]
       const :data, T.untyped
+
+      # The exit status.
+      const :status, Integer, default: 0
     end
 
     class Options < T::Struct
@@ -92,6 +99,8 @@ module Mertz
       prop :limit, T.nilable(Integer)
       prop :files, T::Array[String], default: []
       prop :json, T::Boolean, default: false
+      prop :yes, T::Boolean, default: false
+      prop :check, T::Boolean, default: false
 
       # The names of those that were given, such as "json".
       prop :given, T::Set[String], factory: -> { Set.new }
@@ -105,11 +114,12 @@ require_relative "cli/command"
 require_relative "cli/analysis"
 require_relative "cli/writing"
 require_relative "cli/checking"
+require_relative "cli/preparing"
 require_relative "cli/make"
 
 module Mertz
   class CLI
-    GROUPS = T.let([Analysis, Writing, Checking].freeze, T::Array[T.class_of(Command)])
+    GROUPS = T.let([Analysis, Writing, Checking, Preparing].freeze, T::Array[T.class_of(Command)])
 
     # What the system adds to a message: the function that failed, and what for.
     SYSTEM_CALL = T.let(/\A(?<problem>.+?) @ \w+ - (?<path>.+)\z/m, Regexp)
@@ -155,7 +165,7 @@ module Mertz
       check(command, options:, arguments:)
       answer = answer_to(command, options:, arguments:)
       puts(options.json ? JSON.pretty_generate(answer.data) : answer.lines)
-      0
+      answer.status
     end
 
     private

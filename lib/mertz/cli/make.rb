@@ -28,6 +28,12 @@ module Mertz
       # With these the plan from the last time stays out of it.
       WITHOUT_PLAN = T.let(Set["sections", "piano", "beside", "tune", "duet"].freeze, T::Set[String])
 
+      # Options that a plan has in it afterwards.
+      DECIDING = T.let(
+        Set["tuning", "transpose", "pickup", "key", "bpm", "difficulty", "highlight"].freeze,
+        T::Set[String]
+      )
+
       # What each kind of music has no use for, and why.
       USELESS = T.let(
         {
@@ -56,8 +62,7 @@ module Mertz
 
         tab = maker.tab
         wrote = write(tab, source:)
-        plan, draft = plan_path(source), maker.draft
-        File.write(plan, draft) if plan && draft
+        maker.draft&.then { |draft| plan_file(source)&.write(draft, asked: @options.given & DECIDING) }
         whole_answer(tab, source:, said: [*wrote, *remarks(tab, source:, maker:)])
       end
 
@@ -242,12 +247,16 @@ module Mertz
       # The plan to go by: the one that was asked for, or the one from the last time. What was heard section by
       # section has other tracks than the plan was made for, and a tune and a duet are arranged without one.
       sig { params(source: Source).returns(T.nilable(Arranging::Piano::Plan)) }
-      def plan_for(source)
-        path = plan_path(source)
-        return unless path
-        return Arranging::Piano::Plan.load(path) if @options.plan
+      def plan_for(source) = plan_file(source)&.plan
 
-        Arranging::Piano::Plan.load(path) if File.file?(path) && !@options.given.intersect?(WITHOUT_PLAN)
+      # The file that the plan is in, or will be.
+      sig { params(source: Source).returns(T.nilable(PlanFile)) }
+      def plan_file(source)
+        named = @options.plan
+        path = plan_path(source)
+        return if path.nil? || (named.nil? && @options.given.intersect?(WITHOUT_PLAN))
+
+        @plan_file ||= T.let(PlanFile.new(path, source:, named: !named.nil?), T.nilable(PlanFile))
       end
 
       # Highlights are an exception to a ceiling, so there has to be one.
@@ -276,7 +285,7 @@ module Mertz
           capo: @options.capo,
           pickup: @options.pickup,
           bpm: @options.bpm,
-          difficulty: @options.difficulty,
+          difficulty: @options.difficulty || plan_file(source)&.difficulty,
           highlights: @options.highlights,
           tune: @options.tune,
           tremolo: @options.tremolo,
@@ -422,11 +431,18 @@ module Mertz
       sig { params(maker: Maker).returns(T::Boolean) }
       def arranged?(maker) = maker.found_tune? || !maker.draft.nil?
 
-      # Which plan the tab goes by, or what else it was arranged by.
+      # What it was arranged by, and what became of the plan from the last time.
       sig { params(source: Source, maker: Maker).returns(T::Array[T.nilable(String)]) }
       def plan_hints(source, maker:)
+        remark = plan_file(source)&.remark(draft: maker.draft)
+        [*way_hints(source, maker:), ceiling_hint(source), remark]
+      end
+
+      # Which plan the tab goes by, or what else it was arranged by.
+      sig { params(source: Source, maker: Maker).returns(T::Array[T.nilable(String)]) }
+      def way_hints(source, maker:)
         path = plan_path(source)
-        return ["Followed #{path}.", ceiling_hint(source)] if maker.follows_plan?
+        return ["Followed #{path}."] if maker.follows_plan?
         return [format(SOLO_PART, maker.solo_part)] if maker.solo_part
         return [FOUND_TUNE] if maker.found_tune?
         return [] unless maker.draft
@@ -437,9 +453,12 @@ module Mertz
       # The first run writes its difficulty into the plan, where it is easily forgotten.
       sig { params(source: Source).returns(T.nilable(String)) }
       def ceiling_hint(source)
-        level = plan_for(source)&.difficulty
-        return if @options.difficulty || level == Arranging::PLAYABLE
-        return "#{plan_path(source)} has no difficulty, so this is the full version. #{PLAYABLE_HINT}" if level.nil?
+        plan = plan_for(source)
+        level = plan ? plan.difficulty || Arranging::FULL : plan_file(source)&.difficulty
+        return if @options.difficulty || level.nil? || level == Arranging::PLAYABLE
+        if level == Arranging::FULL
+          return "#{plan_path(source)} has no difficulty, so this is the full version. #{PLAYABLE_HINT}"
+        end
 
         "#{plan_path(source)} asks for difficulty #{level}. For another, add --difficulty or change it there."
       end

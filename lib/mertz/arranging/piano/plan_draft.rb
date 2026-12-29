@@ -94,7 +94,20 @@ module Mertz
 
         # The plan as a file, with a note about each setting.
         sig { returns(String) }
-        def to_s
+        def to_s = HEADER + yaml(octaves:)
+
+        # Whether a plan is this draft, or the one that Mertz 0.4 and earlier made of the song. Those put each section in the
+        # octave that suits it alone. Highlights only stand in a plan if somebody asked for them, or for a ceiling.
+        sig { params(plan: Plan).returns(T::Boolean) }
+        def like?(plan)
+          earlier = stretches.map { |stretch| octave(stretch.ticks) }
+          plan.highlights.nil? && [octaves, earlier].any? { |some| alike?(plan, Plan.parse(yaml(octaves: some))) }
+        end
+
+        private
+
+        sig { params(octaves: T::Array[Integer]).returns(String) }
+        def yaml(octaves:)
           fields = {
             "title" => @title,
             "tuning" => @tuning,
@@ -103,14 +116,30 @@ module Mertz
             "pickup" => @song.pickup.fdiv(BEAT),
             "right" => @right,
             "left" => @left,
-            "sections" => sections,
+            "sections" => sections(octaves),
             "bells" => [],
             "cues" => cues
           }
-          HEADER + YAML.dump(fields.compact)
+          YAML.dump(fields.compact)
         end
 
-        private
+        # The title and the difficulty don't change what is decided.
+        sig { params(one: Plan, other: Plan).returns(T::Boolean) }
+        def alike?(one, other)
+          said = [one, other].map { |plan|
+            [
+              plan.tuning,
+              plan.transpose,
+              plan.pickup,
+              plan.right,
+              plan.left,
+              plan.bells,
+              plan.cues,
+              *plan.sections.map(&:serialize)
+            ]
+          }
+          said.first == said.last
+        end
 
         # The tuning and key that suit the bass best, without moving the music far.
         sig { params(tunings: T::Array[String], shifts: T::Array[Integer]).returns([String, Integer]) }
@@ -141,8 +170,8 @@ module Mertz
         end
 
         # A new section wherever the tempo changes, or chords get loud or quiet.
-        sig { returns(T::Array[T::Hash[String, T.untyped]]) }
-        def sections
+        sig { params(octaves: T::Array[Integer]).returns(T::Array[T::Hash[String, T.untyped]]) }
+        def sections(octaves)
           stretches.zip(octaves).map do |stretch, octave|
             {
               "from" => score.place_of(stretch.start),

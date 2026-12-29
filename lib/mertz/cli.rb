@@ -115,6 +115,7 @@ require_relative "cli/analysis"
 require_relative "cli/writing"
 require_relative "cli/checking"
 require_relative "cli/preparing"
+require_relative "cli/plan_file"
 require_relative "cli/make"
 
 module Mertz

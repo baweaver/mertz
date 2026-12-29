@@ -59,7 +59,7 @@ A MIDI file has no repeat signs, and its measures are counted from the start. `c
 
 ## Plans
 
-When Mertz arranges a song by a plan, it writes `SONG-plan.yml` with the choices that no rule makes well. Edit it and run the same command again. Delete it to start over. It is [YAML](https://yaml.org), and the top of the file explains each setting. This one is for a piano piece with four tracks, and yours has other numbers:
+When Mertz arranges a song by a plan, it writes `SONG-plan.yml` with the choices that no rule makes well. Edit it and run the same command again, and Mertz follows it. A plan that nobody changed doesn't bind it: a newer version may arrange the song in a better way, and says so if it does. It knows its own plans by a [checksum](https://en.wikipedia.org/wiki/Checksum) in the last line, or, from Mertz 0.4, by drafting the same plan again. Delete an edited one to start over. It is [YAML](https://yaml.org), and the top of the file explains each setting. This one is for a piano piece with four tracks, and yours has other numbers:
 
 ```yaml
 tuning: drop-d
@@ -73,7 +73,7 @@ sections:
   - {from: 14.1, texture: arpeggio, octave: 0, notes: 4, bpm: 138}
 ```
 
-The first run writes the options that you gave it into the plan, such as `--difficulty 4`, and later runs keep to them. An option that you give later goes before the plan and doesn't change it. A plan without a `difficulty` has no limit and makes the full version, as plans from Mertz 0.4 and earlier do. Add `difficulty: playable` to it for what hands can play. `--transpose auto` leaves the key to the plan. `--tune` and `--duet` arrange without one, and so does Mertz where a plan would lose the tune. It says so then. With `--measures 9-24` the tab is called `SONG-measures-9-24-guitar.pdf` and the plan `SONG-measures-9-24-plan.yml`, so that neither takes the place of the one for the whole song. `--plan FILE` takes another.
+The first run writes the options that you gave it into the plan, such as `--difficulty 4`, and later runs keep to them, whether you edit the plan or not. An option that you give later goes before the plan and doesn't change it. An edited plan without a `difficulty` has no limit and makes the full version, as those from Mertz 0.4 and earlier do. Add `difficulty: playable` to it for what hands can play. `--transpose auto` leaves the key to the plan. `--tune` and `--duet` arrange without one, and so does Mertz where a plan would lose the tune. It says so then. With `--measures 9-24` the tab is called `SONG-measures-9-24-guitar.pdf` and the plan `SONG-measures-9-24-plan.yml`, so that neither takes the place of the one for the whole song. `--plan FILE` takes another.
 
 It keeps the whole tune, lets low bells ring on open strings while the hand moves, and thins the chords to what lies near the hand. It takes the top note for the tune, so a tune in the left hand gets lost. Dynamics come from the score: loud passages get full chords, with the bells struck in octaves, and quiet ones stay thin. Tempos come from the score too. Add `bpm_at_end` to a section that speeds up or slows down. The tune keeps its octave through a change of tempo or loudness, and only changes it for a longer passage, first of all where it breathes, or where the texture changes. Better octaves are up to you.
 
@@ -129,7 +129,7 @@ Without `--tune`, a song is arranged as with `--tune voice` if the file says tha
 - One part is a singer's. It is called Voice, Singstimme, Chant, Soprano or the like, has the sound of a [choir or a voice](https://en.wikipedia.org/wiki/General_MIDI#Ensemble), or has the words in a score. A piano or a guitar plays too.
 - Or one part is an instrument with a line of its own, such as a violin or a flute, and only a piano, an organ or a harp plays with it.
 
-It doesn't matter which track that is. Where the soloist rests, the piano has the tune, also where that is in the left hand under chords that repeat, as in Schubert's [*Erlkönig*](https://en.wikipedia.org/wiki/Erlk%C3%B6nig_(Schubert)). `--duet` and `--tremolo` take the same tune. Mertz names the part that it chose. For the tune in every part add `--tune found`, or `--tune top` for the highest notes. A [plan](#plans) from an earlier run is still followed, so delete `song-plan.yml` to try this on a song that has one.
+It doesn't matter which track that is. Where the soloist rests, the piano has the tune, also where that is in the left hand under chords that repeat, as in Schubert's [*Erlkönig*](https://en.wikipedia.org/wiki/Erlk%C3%B6nig_(Schubert)). `--duet` and `--tremolo` take the same tune. Mertz names the part that it chose. For the tune in every part add `--tune found`, or `--tune top` for the highest notes. A [plan](#plans) from an earlier run is only followed if you edited it.
 
 How a part looks doesn't count, since a guitar piece with a track for each voice looks the same. Two singers, a choir, a string quartet and a piano for four hands have no soloist, and neither has a file that doesn't say who plays.
 

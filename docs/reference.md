@@ -8,7 +8,7 @@
 2. It fingers the music as written, trying the usual tunings. Guitar music that is stored at its written pitch, [an octave above where it sounds](https://en.wikipedia.org/wiki/Transposing_instrument#Transposition_at_the_octave), comes down an octave, and Mertz says so. `--transpose 0` leaves it where it is.
 3. If more than 1% of the notes don't fit, or more than 3% of the music lies above the twelfth fret, it arranges the music. It does the same if more than 5% had to change octave and that tore the tune apart. Music on a single track stays as it is, because its hands can't be told apart. If more than a tenth of its notes don't fit there, as in a part for a cello, all of it goes to the octave or the key that suits it, if that is much better. `--transpose 0` leaves it. What stays as it is keeps its octaves, and the hand moves for them. A note only goes to another octave where the hand has no time to get to it, and hardly ever out of the middle of a run.
 4. If somebody [sings, or plays over a piano](#a-singer-or-a-soloist), it arranges the music around that part, as with `--tune voice`, and says so.
-5. It arranges by a [plan](#plans) first. A plan is easy to play and to change, but it has one octave for each section and takes the top note on the beat for the tune. If less than 85% of the top line is there and stays in its octave, or if most of it had to go down two octaves, Mertz looks for the tune and puts it [over a bass](#a-tune-over-a-bass) instead, as with `--tune found`. It keeps the plan if that carries more, or if the other tab is too fast for the left hand and the plan isn't. Where more than 3% of a tab lies above the twelfth fret, each moment past that costs as much as a missing note of the tune. If even the better of the two has less than 85% of the line, Mertz tries `--tune top` as well, and takes that if it carries more. It never chooses `--tune slow`: nothing in the notes tells reliably where that is right.
+5. It arranges by a [plan](#plans) first. A plan is easy to play and to change, but it has one octave for each section and takes the top note on the beat for the tune. Unless the plan is nearly whole, Mertz also looks for the tune and puts it [over a bass](#a-tune-over-a-bass), as with `--tune found`, and takes the better of the two, as each would be written with its notes thinned for the hands. What counts is how much of the top line is there and stays in its octave. A note that is missing or starts in another octave than the one before it costs as much as a moment above the twelfth fret or one that the left hand gets to too late, past the 3% and 5% that are usual. Each octave that the tune lies lower than it was written costs as much as a fifth of its notes, so a bright tune only comes down if the other is badly torn. If even the better of the two has less than 85% of the line, Mertz tries `--tune top` as well, and takes that if it is worth more. It never chooses `--tune slow`: nothing in the notes tells reliably where that is right.
 6. Arranged music rings, as under the [pedal](https://en.wikipedia.org/wiki/Sustain_pedal) of a piano. An accompanying note sounds until its string, its finger or the hand is needed elsewhere, a note one or two half steps away is struck, or the measure ends. Only broken chords and measures on one harmony do that. Short notes and walking basses stay dry.
 7. It leaves out of an arrangement what hands can't play in time, or what would make it [harder than it may be](#how-hard-it-may-be), and says how many notes that took. An arrangement that is easy enough stays whole. So does music that is played as written, however hard it is, because most of that was written for guitar. `--difficulty full` keeps everything that fits on the strings.
 
@@ -37,8 +37,8 @@ Give `--tuning`, `--transpose`, `--pickup`, `--key` or `--bpm` to overrule it, a
 | `.txt` | Text tab, one column for each note or chord |
 | `.musicxml` | Notation and tab for a notation program |
 | `.json` | A web page or another program that draws or plays it, with every number behind the difficulty |
-| `.mid` | The notes as the tab plays them, and what it says over them as markers |
-| `.wav`, `.mp3` | The tab played on a [synthesized string](https://en.wikipedia.org/wiki/Karplus%E2%80%93Strong_string_synthesis), dry and without a player's touch. MP3 needs [LAME](https://lame.sourceforge.io) or [FFmpeg](https://ffmpeg.org) |
+| `.mid` | The notes as the tab plays them, [each as loud as a player would](#how-it-sounds), in strict time. What the tab says over them is there as markers |
+| `.wav`, `.mp3` | The tab played on a [synthesized string](https://en.wikipedia.org/wiki/Karplus%E2%80%93Strong_string_synthesis), [as a guitarist would play it](#how-it-sounds). MP3 needs [LAME](https://lame.sourceforge.io) or [FFmpeg](https://ffmpeg.org) |
 
 For arranged music, the text tab says how much of the original it has, such as "Kept from the original: 222 of 282 notes, 162 of them in another octave". A tune that moves down as a whole counts as moved too.
 
@@ -88,7 +88,7 @@ sections:
 
 The first run writes the options that you gave it into the plan, such as `--difficulty 4`, and later runs keep to them. An option that you give later goes before the plan and doesn't change it. A plan without a `difficulty` has no limit and makes the full version, as plans from Mertz 0.4 and earlier do. Add `difficulty: playable` to it for what hands can play. `--transpose auto` leaves the key to the plan. `--tune` and `--duet` arrange without one, and so does Mertz where a plan would lose the tune. It says so then. With `--measures 9-24` the tab is called `SONG-measures-9-24-guitar.pdf` and the plan `SONG-measures-9-24-plan.yml`, so that neither takes the place of the one for the whole song. `--plan FILE` takes another.
 
-It keeps the whole tune, lets low bells ring on open strings while the hand moves, and thins the chords to what lies near the hand. It takes the top note for the tune, so a tune in the left hand gets lost. Dynamics come from the score: loud passages get full chords, with the bells struck in octaves, and quiet ones stay thin. Tempos come from the score too. Add `bpm_at_end` to a section that speeds up or slows down. The tune keeps its octave through a change of tempo or loudness, and only changes it for a longer passage, first of all where it breathes, or where the texture changes. Better octaves are up to you.
+It keeps the whole tune, lets low bells ring on open strings while the hand moves, and thins the chords to what lies near the hand. It takes the top note for the tune, so a tune in the left hand gets lost. Dynamics come from the score: loud passages get full chords, with the bells struck in octaves, and quiet ones stay thin. Tempos come from the score too. Add `bpm_at_end` to a section that speeds up or slows down. The tune keeps its octave through a change of tempo or loudness, and only changes it for a longer passage, first of all where it breathes, or where the texture changes. It goes two octaves down only where more than a tenth of a passage would still lie past the fourteenth fret after one, or a note past the last fret. Better octaves are up to you.
 
 ## Fingers
 
@@ -249,6 +249,20 @@ Before that, Mertz listens by these rules:
 - **Notes are evened out.** They end on a sixteenth, and a note of the tune that nearly reaches the next one is joined to it.
 - **The loudness of the recording becomes dynamics,** with what is usual in it as *mf*.
 - **What sounds wrong is mended,** by taking notes away or moving them.
+
+## How it sounds
+
+A recording or a MIDI file of a tab is played by these rules. They change neither a note nor the page.
+
+- **The tune is loudest,** at 100%, then the bass at 67%, and the notes between them are softest at 45%. A note that the accompaniment strikes over and over is softer still. Where nobody knows the tune, and before a singer comes in, the highest note takes its place. The second guitar of a duet has no tune.
+- **Hairpins and words such as *cresc.* and *dim.* are followed step by step** to the next dynamic. If they lead to none, it gets one step louder or softer, as from *p* to *mp*. A word goes on for four measures at the most.
+- **The first beat of a measure is a little louder** than the other beats, by 0.6 decibels, and than what is between them, by 1.2.
+- **A thumb that plays several strings brushes over them,** 12 thousandths of a second for each, and arrives on the beat.
+- **The last measure slows down** to three quarters of the tempo, unless the piece changes its tempo near the end by itself.
+
+The last two are only in `.wav` and `.mp3`. A `.mid` keeps strict time, because notation programs make a page out of it, and a late note would be printed as one. Read by Mertz again, it has the dynamics that were printed, and not the difference between the tune and the rest.
+
+A PDF draws the hairpins over the strings if there is room between the words, and a `.musicxml` has all of them. A guitar has one loudness at a time, so where two staves of a score each have a hairpin, the one that starts first counts. [Where the numbers come from](research.md#how-a-tab-is-played) is a mixture of studies and taste.
 
 ## Character
 

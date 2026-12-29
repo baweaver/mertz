@@ -117,6 +117,10 @@ module Mertz
       sig { returns(T::Array[[Rational, String]]) }
       attr_reader :dynamics
 
+      # When each hairpin starts and stops, in quarter notes, and crescendo or diminuendo.
+      sig { returns(T::Array[[Rational, Rational, String]]) }
+      attr_reader :hairpins
+
       # What is printed over the music, and when, in quarter notes.
       sig { returns(T::Array[[Rational, String]]) }
       attr_reader :words
@@ -141,6 +145,7 @@ module Mertz
         @bars = T.let(reader.bars, T::Array[Bar])
         @tempos = T.let(reader.tempos, T::Array[[Rational, Float]])
         @dynamics = T.let(reader.dynamics, T::Array[[Rational, String]])
+        @hairpins = T.let(reader.hairpins, T::Array[[Rational, Rational, String]])
         @words = T.let(reader.words, T::Array[[Rational, String]])
         @singer = T.let(reader.singer, T.nilable(String))
         @verse = T.let(reader.verse, T::Array[[Rational, String]])

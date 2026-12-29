@@ -17,9 +17,18 @@ module Mertz
       # harder to play and carried little more.
       CARRIED = 0.85
 
-      # The share of the top line that may sink two octaves before the tune has. In 123 plans for piano music seven are
-      # past it, as a rule for a few high notes, and the other 116 have less than half.
-      SUNK = 0.5
+      # What a plan has to be worth, by all that counts but its height, so that nobody looks for another tab. In 86 plans that
+      # carried less than 95% or lay low, asking from 0.95 down left the better tab lying 3 times. With 0.9 it was 19 times,
+      # and with 0.85 28 times.
+      ENOUGH = 0.95
+
+      # And how much of its tune may sink two octaves.
+      FEW_SUNK = 0.2
+
+      # What each octave costs that the tune lies lower on average than it was written, in shares of the tune that are gone or
+      # torn. That is our own judgement: a tune with every note in its place an octave down is worth as much as a bright one
+      # that is torn in a fifth of its notes.
+      LOWER = 0.2
 
       # The share of the moments past the neck joint that hardly any guitar music has. None of 122 pieces has more than
       # one in a hundred.
@@ -31,9 +40,9 @@ module Mertz
         @carried = T.let({}.compare_by_identity, T::Hash[Tabs::Tab, Float])
       end
 
-      # Whether most of the top line is there, in its octave, and didn't sink.
+      # Whether most of the top line is there, in its octave.
       sig { params(tab: Tabs::Tab).returns(T::Boolean) }
-      def carried?(tab) = carried(tab) >= CARRIED && !sunk?(tab)
+      def carried?(tab) = carried(tab) >= CARRIED
 
       # Whether hardly any of it is high up the neck.
       sig { params(tab: Tabs::Tab).returns(T::Boolean) }
@@ -45,32 +54,38 @@ module Mertz
         tab.steps.count { |step| (step.shape.frets.max || 0) > Guitar::NECK_JOINT }.fdiv([tab.steps.size, 1].max)
       end
 
-      # Whether a found tune is worth more than what the plan made, or enough where the other sank. That the hand gets
-      # there comes first.
-      sig { params(found: Tabs::Tab, planned: Tabs::Tab).returns(T::Boolean) }
-      def better?(found, planned:)
-        more = worth(found) > worth(planned) || (sunk?(planned) && worth(found) >= CARRIED)
-        more && in_time?(found, planned:)
-      end
+      # Whether what a plan made is so good that it isn't worth the time to look for the tune.
+      sig { params(planned: Tabs::Tab).returns(T::Boolean) }
+      def enough?(planned) = playable(planned) >= ENOUGH && top_line.sunk(planned) <= FEW_SUNK
 
-      # Whether a tab carries so much, low enough on the neck, that no other is worth trying.
+      # Whether a tab carries so much, within reach, that the highest notes aren't worth trying as the tune.
       sig { params(tab: Tabs::Tab).returns(T::Boolean) }
-      def enough?(tab) = worth(tab) >= CARRIED && !sunk?(tab)
+      def settled?(tab) = playable(tab) >= CARRIED
+
+      # Whether a found tune is worth more than what the plan made.
+      sig { params(found: Tabs::Tab, planned: Tabs::Tab).returns(T::Boolean) }
+      def better?(found, planned:) = worth(found) > worth(planned)
+
+      # What a tab is worth, to compare it with another of the same music. 1 is every note of the tune in its place, and
+      # nothing out of reach.
+      sig { params(tab: Tabs::Tab).returns(Float) }
+      def worth(tab) = playable(tab) - LOWER * top_line.depth(tab)
 
       private
 
-      # What it carries of the top line. Each moment that is high up the neck, past those that are usual, costs as much
-      # as a note that is gone or torn.
+      # What it carries of the top line. Each moment that is high up the neck, or that the left hand gets to too late,
+      # costs as much as a note that is gone or torn, past those that are usual.
       sig { params(tab: Tabs::Tab).returns(Float) }
-      def worth(tab) = carried(tab) - [Comparison.high(tab) - MOST_HIGH, 0].max
+      def playable(tab)
+        high = [Comparison.high(tab) - MOST_HIGH, 0].max
+        late = [hurried(tab) - Simplifying::Levels::MOST_HURRIED, 0].max
+        carried(tab) - high - late
+      end
 
       sig { params(tab: Tabs::Tab).returns(Float) }
       def carried(tab)
         @carried[tab] ||= top_line.carried(tab)
       end
-
-      sig { params(tab: Tabs::Tab).returns(T::Boolean) }
-      def sunk?(tab) = top_line.sunk(tab) > SUNK
 
       sig { returns(Voices::TopLine) }
       def top_line
@@ -80,16 +95,9 @@ module Mertz
         )
       end
 
-      # Whether the left hand gets there, or is late no more often than in the other.
-      sig { params(found: Tabs::Tab, planned: Tabs::Tab).returns(T::Boolean) }
-      def in_time?(found, planned:)
-        late = hurried(found)
-        late <= Simplifying::Levels::MOST_HURRIED || late <= hurried(planned)
-      end
-
       # The share of the moments that the left hand gets to too late.
       sig { params(tab: Tabs::Tab).returns(Float) }
-      def hurried(tab) = Guitar::Haste.in(tab.steps, clock: tab.clock).size.fdiv(tab.steps.size)
+      def hurried(tab) = Guitar::Haste.in(tab.steps, clock: tab.clock).size.fdiv([tab.steps.size, 1].max)
     end
   end
 end

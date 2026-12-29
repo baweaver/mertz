@@ -76,6 +76,34 @@ module Mertz
       end
     end
 
+    RSpec.describe "a score with hairpins" do
+      def wedge(type, number: 1)
+        "<direction><direction-type><wedge type='#{type}' number='#{number}'/></direction-type></direction>"
+      end
+
+      def hairpins(*measures)
+        opening = "<attributes><divisions>1</divisions></attributes>"
+        body = measures.map.with_index { |inside, index| "<measure>#{opening if index.zero?}#{inside}</measure>" }
+        FromScore.from(score_from("<score-partwise><part id='P1'>#{body.join}</part></score-partwise>")).hairpins
+      end
+
+      let(:note) { "<note><pitch><step>C</step><octave>4</octave></pitch><duration>2</duration></note>" }
+
+      it "knows where each starts and stops" do
+        found = hairpins(
+          note + wedge("crescendo") + note,
+          note + wedge("stop") + wedge("diminuendo") + note + wedge("stop")
+        )
+        expect(found).to eq([[96, "crescendo"], [288, "diminuendo"], [384, "stop"]])
+      end
+
+      it "has one at a time, of two together the longer" do
+        both = wedge("crescendo") + wedge("diminuendo", number: 2)
+        found = hairpins(both + note + wedge("stop") + note + wedge("stop", number: 2), wedge("crescendo") + note)
+        expect(found).to eq([[0, "diminuendo"], [192, "stop"]])
+      end
+    end
+
     RSpec.describe "a score with its repeats written out" do
       def open_text(text)
         in_folder do |folder|

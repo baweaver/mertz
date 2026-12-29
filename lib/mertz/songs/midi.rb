@@ -53,6 +53,9 @@ module Mertz
         # Tick, and what a score says there, such as dolce.
         const :words, T::Array[[Integer, String]], default: []
 
+        # Where the score gets gradually louder or softer.
+        const :hairpins, T::Array[Loudness::Hairpin], default: []
+
         # Who plays each track, if the file says anything about it.
         const :players, T::Array[Player], default: []
 
@@ -78,7 +81,9 @@ module Mertz
 
         # The same song with other notes in its tracks.
         sig { params(tracks: T::Array[T::Array[[Tick, Tick, Integer]]]).returns(Song) }
-        def with_tracks(tracks) = Song.new(tracks:, tempos:, meters:, pickup:, origin:, keys:, dynamics:, words:)
+        def with_tracks(tracks)
+          Song.new(tracks:, tempos:, meters:, pickup:, origin:, keys:, dynamics:, words:, hairpins:)
+        end
 
         # With a pickup of another length, in quarter notes.
         sig { params(beats: Numeric).returns(Song) }
@@ -103,11 +108,15 @@ module Mertz
           highest ? T.must(dynamics[highest]) : []
         end
 
-        # The dynamics and words, to print over a tab.
+        # The dynamics, words and hairpins, to print over a tab, with the words that the tempo asks for.
         sig { returns(T::Array[Tabs::Cue]) }
         def cues
           marks = dynamics_of.map { |tick, dynamic| Tabs::Cue.new(tick:, dynamic:) }
-          [*marks, *words.map { |tick, said| Tabs::Cue.new(tick:, words: said) }].sort_by(&:tick)
+          said = [*words, *TempoWords.new(self).call].map { |tick, words| Tabs::Cue.new(tick:, words:) }
+          Common::Sorting.stable_sort_by(
+            [*marks, *said, *hairpins.map { |tick, hairpin| Tabs::Cue.new(tick:, hairpin:) }],
+            &:tick
+          )
         end
 
         # The pitch class of the note it is at home on. Music ends there, with that note in the bass. If the
@@ -150,12 +159,34 @@ module Mertz
         # With another key signature, in sharps or minus flats.
         sig { params(sharps: Integer).returns(Song) }
         def in_key(sharps)
-          Song.new(tracks:, tempos:, meters:, pickup:, origin:, dynamics:, words:, players:, keys: [[0.0, sharps]])
+          Song.new(
+            tracks:,
+            tempos:,
+            meters:,
+            pickup:,
+            origin:,
+            dynamics:,
+            words:,
+            hairpins:,
+            players:,
+            keys: [[0.0, sharps]]
+          )
         end
 
         sig { params(bpm: Float).returns(Song) }
         def at_tempo(bpm)
-          Song.new(tracks:, tempos: [[0.0, bpm]], meters:, pickup:, origin:, dynamics:, words:, players:, keys:)
+          Song.new(
+            tracks:,
+            tempos: [[0.0, bpm]],
+            meters:,
+            pickup:,
+            origin:,
+            dynamics:,
+            words:,
+            hairpins:,
+            players:,
+            keys:
+          )
         end
 
         # The part between two ticks, as a song of its own.
@@ -170,6 +201,7 @@ module Mertz
             keys: Midi.cut(keys, from:, to:).map { |tick, sharps| [tick.to_f, sharps] },
             dynamics: dynamics.map { |changes| Midi.cut(changes, from:, to:) },
             words: Midi.cut(words, from:, to:),
+            hairpins: Midi.cut(hairpins, from:, to:),
             players:
           )
         end
@@ -210,6 +242,10 @@ module Mertz
       SETTING = 0
       STOPPING = 1
       STARTING = 2
+
+      # LilyPond signs its files, and so does Mertz.
+      LILYPOND = "LilyPond"
+      MERTZ = "Written by Mertz"
 
       # Ticks between two grid lines, and how much better triplets must fit to win.
 
@@ -324,22 +360,35 @@ module Mertz
       # scale is how many of our ticks one of the file's is worth.
       sig { params(track: MIDI::Track, scale: Float).returns(T::Array[Dynamics::Change]) }
       def dynamics_in(track, scale:)
+        return written_in(track, scale:) if signed?(track.sequence, by: MERTZ)
+
         starts = track.events.grep(MIDI::NoteOn).reject { |event| event.channel == PERCUSSION }
         struck = starts.group_by(&:time_from_start).map do |time, together|
           [(time * scale).round, together.map(&:velocity).max]
         end
 
-        names = lilypond?(track.sequence) ? Dynamics::LILYPOND : Dynamics::USUAL
+        names = signed?(track.sequence, by: LILYPOND) ? Dynamics::LILYPOND : Dynamics::USUAL
         Dynamics.changes(struck.sort, scale: names)
       end
 
-      # LilyPond signs its files.
-      sig { params(sequence: MIDI::Sequence).returns(T::Boolean) }
-      def lilypond?(sequence)
-        events = sequence.tracks.flat_map(&:events).grep(MIDI::MetaEvent)
-        texts = events.select { |event| event.meta_type == MIDI::META_TEXT }
-        texts.any? { |event| event.data_as_str.include?("LilyPond") }
+      # What Mertz wrote down in a file of its own. There the tune is louder than the rest, which says nothing about the
+      # dynamics.
+      sig { params(track: MIDI::Track, scale: Float).returns(T::Array[Dynamics::Change]) }
+      def written_in(track, scale:)
+        texts_in(track).filter_map { |event|
+          name = event.data_as_str
+          [(event.time_from_start * scale).round, name] if Dynamics::USUAL.key?(name)
+        }
       end
+
+      # Whether a program put its name in the file.
+      sig { params(sequence: MIDI::Sequence, by: String).returns(T::Boolean) }
+      def signed?(sequence, by:)
+        sequence.tracks.any? { |track| texts_in(track).any? { |event| event.data_as_str.include?(by) } }
+      end
+
+      sig { params(track: MIDI::Track).returns(T::Array[MIDI::MetaEvent]) }
+      def texts_in(track) = track.events.grep(MIDI::MetaEvent).select { |event| event.meta_type == MIDI::META_TEXT }
 
       # The events of one kind, each with its time in our own ticks.
       sig do
@@ -416,13 +465,21 @@ module Mertz
       sig { params(ticks: T::Array[Tick], grid: Integer).returns(Float) }
       def misfit(ticks, grid:) = ticks.sum { |tick| (tick - nearest_line(tick, grid:)).abs }.to_f
 
-      # A file with one track, with the tempo, meter, pickup, key, dynamics and words of another song.
-      sig { params(notes: T::Array[Span], like: Song).returns(String) }
-      def write(notes, like:)
+      # A file with one track, with the tempo, meter, pickup, key, dynamics and words of another song. The block says how
+      # hard a note is struck. Without it, that goes by the dynamics alone.
+      sig do
+        params(
+          notes: T::Array[Span],
+          like: Song,
+          velocity: T.nilable(T.proc.params(tick: Integer, pitch: Integer).returns(Integer))
+        )
+          .returns(String)
+      end
+      def write(notes, like:, &velocity)
         sequence = MIDI::Sequence.new
         sequence.ppqn = BEAT
         track = MIDI::Track.new(sequence)
-        track.events = events_for(notes, like:)
+        track.events = events_for(notes, like:, velocity:)
         track.recalc_delta_from_times
         sequence.tracks << track
         file = StringIO.new("".b)
@@ -431,16 +488,24 @@ module Mertz
       end
 
       # Everything that happens, in the order it has to be written.
-      sig { params(notes: T::Array[Span], like: Song).returns(T::Array[MIDI::Event]) }
-      def events_for(notes, like:)
-        events = settings_for(like)
+      sig do
+        params(
+          notes: T::Array[Span],
+          like: Song,
+          velocity: T.nilable(T.proc.params(tick: Integer, pitch: Integer).returns(Integer))
+        )
+          .returns(T::Array[MIDI::Event])
+      end
+      def events_for(notes, like:, velocity:)
+        events = settings_for(like) + (velocity ? texts_for(like) : [])
         changes = like.dynamics_of
+        velocity ||= -> (tick, _) { velocity_at(tick, changes:) }
         notes = released(notes)
         events += notes.map { |_, stop, pitch|
           [[stop, STOPPING, pitch], MIDI::NoteOff.new(0, pitch, 0)]
         }
         events += notes.map { |start, _, pitch|
-          [[start, STARTING, pitch], MIDI::NoteOn.new(0, pitch, velocity_at(start, changes:))]
+          [[start, STARTING, pitch], MIDI::NoteOn.new(0, pitch, velocity.call(start, pitch))]
         }
         events.sort_by(&:first).map do |(tick, _, _), event|
           event.time_from_start = tick
@@ -476,6 +541,14 @@ module Mertz
         short = [type, length.denominator].max
         opening = [0, (length * short).to_i, short]
         [opening, *song.meters.drop(1), [song.pickup, beats, type]].uniq(&:first).sort
+      end
+
+      # Who wrote the file, and its dynamics by name, since the velocities also say which note is the tune.
+      sig { params(song: Song).returns(T::Array[[[Integer, Integer, Integer], MIDI::Event]]) }
+      def texts_for(song)
+        [[0, MERTZ], *song.dynamics_of].map { |tick, said|
+          [[tick, SETTING, 4], MIDI::MetaEvent.new(MIDI::META_TEXT, said.b)]
+        }
       end
 
       # What a player is told, where it is told. Most programs show a marker over the notes.

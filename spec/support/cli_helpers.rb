@@ -31,7 +31,7 @@ module CLIHelpers
   # Too low and too wide for a guitar.
   def piano(measures: 2)
     beats = 4 * measures
-    right = Array.new(beats) { |index| [index * 48, (index + 1) * 48, 76 + index % 3] }
+    right = Array.new(beats) { |index| [index * 48, (index + 1) * 48, 74 + index % 3] }
     chords = Array.new(beats) { |index|
       [52, 55, 60, 64, 67, 72].map { |pitch| [index * 48, index * 48 + 48, pitch] }
     }

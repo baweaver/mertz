@@ -3,8 +3,7 @@
 
 module Mertz
   module Tabs
-    # Where the arcs of slurs go in a line of music: each from the note before to the slurred one, over their string. One
-    # that goes over the end of a line is in both, first up to the margin and then to its note.
+    # The arcs of the slurs in a tab: each from the note before to the slurred one, over their string.
     class Arcs
       extend T::Sig
 
@@ -17,16 +16,45 @@ module Mertz
         const :string, Integer
       end
 
-      # slurs are those of a tab.
-      sig { params(slurs: T::Hash[Strike, [Integer, Guitar::Place]]).void }
-      def initialize(slurs)
-        @slurs = slurs
+      sig { params(tab: Tab).void }
+      def initialize(tab)
+        @tab = tab
+        # When and where each starts => what it is.
+        @starts = T.let(
+          tab.slurs.to_h { |(tick, pitch), from|
+            place = tab.shapes.fetch(tick).places.find { |one| one.first == pitch }
+            [from, T.must(tab.slur(T.must(place), tick:))]
+          },
+          T::Hash[[Integer, Guitar::Place], String]
+        )
       end
 
-      # places are where the onsets of the line are, by their ticks, and right is where it ends.
+      # What stops and what starts at a note, in the words of MusicXML, such as ["stop", "hammer-on"].
+      sig { params(place: Guitar::Place, tick: Integer).returns(T::Array[[String, String]]) }
+      def at(place, tick:)
+        into, following = @tab.slur(place, tick:), @starts[[tick, place]]
+        found = T.let([], T::Array[[String, String]])
+        found << ["stop", into] if into
+        found << ["start", following] if following
+        found
+      end
+
+      # Draws those in a line of music. y is where its lowest string is.
+      sig { params(system: Page::System, pen: Pen, y: Float).void }
+      def draw(system, pen:, y:)
+        places = system.placed.flat_map { |box, left|
+          box.onsets.map { |onset| [onset.tick, left + onset.x * system.scale] }
+        }
+        on(places.to_h, right: system.right).each { |arc|
+          pen.slur(arc.from, to: arc.to, y: y + arc.string * Page::STRING_GAP)
+        }
+      end
+
+      # places are where the onsets of a line are, by their ticks, and right is where it ends. An arc that goes over the
+      # end of a line is in both, first up to the margin and then to its note.
       sig { params(places: T::Hash[Integer, Float], right: Float).returns(T::Array[Arc]) }
       def on(places, right:)
-        @slurs.filter_map do |(tick, _), (start, place)|
+        @tab.slurs.filter_map do |(tick, _), (start, place)|
           from, to = places[start], places[tick]
           next unless from || to
 

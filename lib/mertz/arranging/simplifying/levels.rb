@@ -38,8 +38,7 @@ module Mertz
         # how hard the main version may be, and keep_height leaves the tune in its octave. With placed somebody
         # chose the octave of each phrase with a view to all of them, and only a beginner's version changes that.
         # In 83 instrumental pieces the phrases that came down one by one made 1 in 5 of the changes of octave.
-        # hardest is the ABRSM grade that the main version stays below, if the piece can bear it. slurs is whether quick
-        # steps may be slurred.
+        # hardest is the ABRSM grade that the main version stays below, if the piece can bear it.
         sig {
           params(
             full: Tabs::Tab,
@@ -47,8 +46,7 @@ module Mertz
             most: Float,
             hardest: Float,
             keep_height: T::Boolean,
-            placed: T::Boolean,
-            slurs: T::Boolean
+            placed: T::Boolean
           )
             .void
         }
@@ -58,16 +56,14 @@ module Mertz
           most: MAIN,
           hardest: WithinGrade::HARDEST,
           keep_height: false,
-          placed: false,
-          slurs: true
+          placed: false
         )
-          @full = T.let(slurs ? full : full.plucked, Tabs::Tab)
-          @slurs = slurs
+          @full = full
           @keep_height = keep_height
           @placed = placed
           @most = most
           @hardest = hardest
-          @notebook = T.let(Notebook.new(@full, slurs:), Notebook)
+          @notebook = T.let(Notebook.new(full), Notebook)
           # What was simplified already, by how. The search for the main version comes back to the same ones.
           @versions = T.let({}, T::Hash[T::Array[T.untyped], Tabs::Tab])
           @highlights = T.let(
@@ -88,60 +84,32 @@ module Mertz
         end
 
         # The fullest that is easy enough, or as near as it gets, and within the grade if the piece can bear it.
-        #
-        # Slurs keep notes, and a few more notes can be what puts a version over the grade. The next one that is under it
-        # may have lost its whole figure. So where much is gone, or it is still too hard, it also tries without them, and
-        # takes the fuller one of those that aren't too hard.
         sig { returns(Tabs::Tab) }
         def main
           @main ||= T.let(
-            [fullest, *(without_slurs if doubtful?(fullest))].max_by { |tab| [fits?(tab) ? 1 : 0, tab.spans.size] },
+            begin
+              grade = WithinGrade.new(@full, most: @most, hardest: @hardest) { |ceiling, way|
+                simplified(ceiling, highlights: @highlights, way:, beginner: false)
+              }
+              # Nobody has to make the fullest version to see that it is too hard.
+              found = fullest if whole? || grade.possible?
+
+              calm = rested(found && grade.within?(found) ? found : grade.call || found || fullest)
+              Settling.new(calm, notebook: @notebook).unhurried
+            end,
             T.nilable(Tabs::Tab)
           )
         end
 
         private
 
-        # Whether a version is too hard, or has lost much of what the hands could do, in music with something to slur.
-        sig { params(tab: Tabs::Tab).returns(T::Boolean) }
-        def doubtful?(tab)
-          return false unless @slurs
-
-          top = simplified(@most - Allowance::HALF_LEVEL, highlights: @highlights)
-          top.markings.slurs.any? && (!fits?(tab) || tab.spans.size < NOTES_KEPT * top.spans.size)
-        end
-
-        # Whether the hands can do it, and it is within the grade.
-        sig { params(tab: Tabs::Tab).returns(T::Boolean) }
-        def fits?(tab) = strain(tab) <= @most && within_grade.within?(tab)
-
-        sig { returns(WithinGrade) }
-        def within_grade
-          @within_grade ||= T.let(
-            WithinGrade.new(@full, most: @most, hardest: @hardest) { |ceiling, on_beats, least|
-              simplified(ceiling, highlights: @highlights, on_beats:, least:, beginner: false)
-            },
-            T.nilable(WithinGrade)
-          )
-        end
-
+        # The fullest that the hands can do.
         sig { returns(Tabs::Tab) }
-        def without_slurs
-          setting = {most: @most, hardest: @hardest, keep_height: @keep_height, placed: @placed}
-          Levels.new(@full, highlights: @highlights, slurs: false, **setting).main
-        end
+        def fullest = whole? ? @full : main_of(easier)
 
-        # The best with slurs, or without them if they aren't wanted.
-        sig { returns(Tabs::Tab) }
-        def fullest
-          @fullest ||= T.let(
-            begin
-              found = high? || hurried? ? main_of(easier) : main_of([[@full], easier].lazy.flat_map(&:itself))
-              rested(within_grade.within?(found) ? found : within_grade.call || found)
-            end,
-            T.nilable(Tabs::Tab)
-          )
-        end
+        # Whether that is the full version itself.
+        sig { returns(T::Boolean) }
+        def whole? = @whole ||= T.let(!high? && !hurried? && main?(@full), T.nilable(T::Boolean))
 
         # A version whose left hand never has to take too many new grips in a row. If it can't be had from this one, one
         # that has less in it is better. The versions of Simplifier are like that already, so this is about the full one.
@@ -155,8 +123,7 @@ module Mertz
         end
 
         # Whether too many moves in the full version come too soon, in music with a tune that is known. However easy the
-        # rest is, a hand doesn't get there, and in the other versions what it has no time for is slurred or gone. Slurs don't
-        # count here, since they may not get all of it.
+        # rest is, a hand doesn't get there, and in the other versions what it has no time for is gone.
         sig { returns(T::Boolean) }
         def hurried?
           return false if @full.markings.lead.empty?
@@ -208,16 +175,15 @@ module Mertz
           params(
             ceiling: Numeric,
             highlights: T::Array[T::Range[Integer]],
-            on_beats: T::Boolean,
-            least: Integer,
+            way: Way,
             beginner: T::Boolean
           )
             .returns(Tabs::Tab)
         }
-        def simplified(ceiling, highlights:, on_beats: false, least: 0, beginner: ceiling.to_f < Allowance::FREE)
+        def simplified(ceiling, highlights:, way: Way.new, beginner: ceiling.to_f < Allowance::FREE)
           keep_height = @keep_height || (@placed && !beginner)
-          how = {ceiling: ceiling.to_f, highlights:, keep_height:, on_beats:, least:}
-          @versions[how.values] ||= Simplifier.new(@full, **how, notebook: @notebook).call
+          how = {ceiling: ceiling.to_f, highlights:, keep_height:}
+          @versions[[*how.values, way.serialize]] ||= Simplifier.new(@full, **how, way:, notebook: @notebook).call
         end
 
         # The fullest that is easy enough, or else the easiest that keeps the tune, or the one that

@@ -49,8 +49,8 @@ module Mertz
         # The most notes in a chord, up to each ceiling.
         MOST_NOTES = T.let({2.0 => 3, 5.0 => 4, 10.0 => 5}.freeze, T::Hash[Float, Integer])
 
-        # The most where the accompaniment only plays on the beats, so that it stays light.
-        ON_BEATS = 3
+        # The most where the accompaniment has another rhythm than the one that was written, so that it stays light.
+        LIGHT = 3
 
         # In ticks: a bass this short only leads to the next one.
         GRACE = 12
@@ -83,16 +83,18 @@ module Mertz
         BARE = 1
         SILENT = 2
 
-        # With keep_height the tune stays in the octave it is in. With on_beats what
-        # accompanies it only plays on the beats, all through the piece. least is what every measure sheds, however
-        # easy it is.
+        # With keep_height the tune stays in the octave it is in. way is for the whole piece, and the levels come on top.
         sig {
-          params(tab: Tabs::Tab, allowance: Allowance, keep_height: T::Boolean, on_beats: T::Boolean, least: Integer)
+          params(
+            tab: Tabs::Tab,
+            allowance: Allowance,
+            keep_height: T::Boolean,
+            way: Way
+          )
             .void
         }
-        def initialize(tab, allowance:, keep_height:, on_beats: false, least: 0)
-          @least = least
-          @on_beats = on_beats
+        def initialize(tab, allowance:, keep_height:, way: Way.new)
+          @way = way
           @tab = tab
           @allowance = allowance
           @keep_height = keep_height
@@ -129,7 +131,7 @@ module Mertz
         end
 
         sig { params(measure: Songs::Measure).returns(Integer) }
-        def level_of(measure) = [@levels.fetch(measure, 0), @least].max
+        def level_of(measure) = [@levels.fetch(measure, 0), @way.least].max
 
         # The same for a moment. What is struck last keeps its top, its bass and its third, so that the piece ends.
         sig { params(tick: Integer).returns(Integer) }
@@ -193,6 +195,10 @@ module Mertz
           @calmed[weak] = SILENT
           true
         end
+
+        # Whether something may accompany the tune there.
+        sig { params(tick: Integer).returns(T::Boolean) }
+        def plays?(tick) = @way.plays?(tick, measure: @allowance.measure_of(tick))
 
         sig { params(tick: Integer).returns(T::Boolean) }
         def finish?(tick) = tick == T.must(@tab.steps.last).tick
@@ -263,7 +269,7 @@ module Mertz
         # plays on the beats, what is over it does too.
         sig { params(notes: T::Array[Part]).returns(T::Array[T::Array[Part]]) }
         def by_role(notes)
-          top = @on_beats ? TUNE - [:over] : TUNE
+          top = @way.running? ? TUNE : TUNE - [:over]
           [top, %i[bass], [:line, *(TUNE - top)], %i[inner]].map { |roles|
             notes.select { |note| roles.include?(note.role) }
           }
@@ -286,15 +292,49 @@ module Mertz
           kept = under_tune(kept_at(notes, tick:).then { |some| some.empty? ? pulse(notes, tick:) : some }, tick:)
           return kept.select { |note| TUNE.include?(note.role) } if @stray.include?(tick) && !finish?(tick)
 
+          kept = in_turn(kept, tick:) if @way.apart
           @calmed[tick] == BARE ? bare(kept) : kept
         end
 
+        # Between the strong beats either the tune is struck or one note that accompanies it, whichever is there. A chord
+        # that only comes after the bass, as in a waltz, leaves the tune the note that tells the most about it.
+        sig { params(notes: T::Array[Part], tick: Integer).returns(T::Array[Part]) }
+        def in_turn(notes, tick:)
+          return notes if finish?(tick) || @allowance.measure_of(tick).on_strong_beat?(tick)
+
+          tune, others = notes.partition { |note| TUNE.include?(note.role) }
+          return tune if tune.any? && !harmonies.include?(tick)
+
+          tune + most_telling(others, bass: sounding(tick, roles: %i[bass])&.pitch)
+        end
+
+        # Where a chord is struck for the first time since the last strong beat.
+        sig { returns(T::Set[Integer]) }
+        def harmonies
+          @harmonies ||= T.let(
+            begin
+              chords = parts.select { |_, notes|
+                notes.any? { |note| !TUNE.include?(note.role) && note.role != :bass }
+              }
+              chords.keys.uniq { |tick| strong_before(tick) }.to_set
+            end,
+            T.nilable(T::Set[Integer])
+          )
+        end
+
+        # The last strong beat by then.
+        sig { params(tick: Integer).returns(Integer) }
+        def strong_before(tick)
+          measure = @allowance.measure_of(tick)
+          middle = measure.start + measure.length / 2
+          measure.on_strong_beat?(middle) && tick >= middle ? middle : measure.start
+        end
+
         # A chord thins out to one note before its moment goes, since a running accompaniment is known by its rhythm. Under
-        # a note that the tune only holds it always stays: it is all that moves. An accompaniment on the beats has a
-        # rhythm of its own.
+        # a note that the tune only holds it always stays: it is all that moves.
         sig { params(notes: T::Array[Part], tick: Integer).returns(T::Array[Part]) }
         def pulse(notes, tick:)
-          return [] if @on_beats && !finish?(tick)
+          return [] unless plays?(tick) || finish?(tick)
 
           stays = @gait.held?(tick) || level_at(tick) < BASS_OFF_BEAT
           stays && notes.none? { |note| TUNE.include?(note.role) } ? notes.max_by(1, &:pitch) : []
@@ -343,7 +383,7 @@ module Mertz
           into = tick - measure.start
           tune, bass, line, inner = by_role(notes)
           tune = keep_tune(T.must(tune), level:, into:, measure:)
-          return resolved(tune, bass: T.must(bass), tick:) if @on_beats && !on_beat
+          return resolved(tune, bass: T.must(bass), tick:) unless plays?(tick) || finish?(tick)
 
           bass = keep_bass(T.must(bass), level:, into:, measure:)
           line = [] unless line_stays?(level:, into:, measure:)
@@ -403,7 +443,7 @@ module Mertz
         end
         def keep_inner(notes, around:, level:, on_beat:)
           bass = around.map(&:pitch).min
-          third = on_beat ? held_third(notes, bass: around.find { |note| note.role == :bass }&.pitch, level:) : []
+          third = on_beat ? kept_third(notes, around:, level:) : []
           return third if level >= INNER || (level >= INNER_OFF_BEAT && !on_beat)
 
           notes = new_names(notes, around:) | third if level >= DOUBLINGS
@@ -417,12 +457,24 @@ module Mertz
           notes.reject { |note| names.include?(note.pitch % OCTAVE) || drones?(note) }
         end
 
-        # The third of a chord that lasts, without which nobody can tell whether it is major or minor. It goes with the
-        # last of the inner notes, and the last chord keeps it.
-        sig { params(notes: T::Array[Part], bass: T.nilable(Integer), level: Integer).returns(T::Array[Part]) }
-        def held_third(notes, bass:, level:)
-          lasting = notes.select { |note| finish?(note.start) || (level < INNER && note.stop - note.start >= BEAT) }
-          lasting.select { |note| bass && THIRDS.include?((note.pitch - bass) % OCTAVE) }.max_by(1, &:pitch)
+        # The third of a chord, without which nobody can tell whether it is major or minor. It goes after the other inner
+        # notes if it lasts. Where the whole piece has less in its chords, so does the third of a new one, and one without
+        # which only one name would be left. The last chord keeps it.
+        sig { params(notes: T::Array[Part], around: T::Array[Part], level: Integer).returns(T::Array[Part]) }
+        def kept_third(notes, around:, level:)
+          bass = around.find { |note| note.role == :bass }&.pitch or return []
+          thirds = notes.select { |note| THIRDS.include?((note.pitch - bass) % OCTAVE) }
+          thirds = thirds.select { |note| finish?(note.start) || telling_there?(note, around:, level:) }
+          thirds.max_by(1, &:pitch)
+        end
+
+        sig { params(third: Part, around: T::Array[Part], level: Integer).returns(T::Boolean) }
+        def telling_there?(third, around:, level:)
+          return true if level < INNER && third.stop - third.start >= BEAT
+          return false if level > INNER || level > @way.least
+
+          one_name = around.size > 1 && around.map { |note| note.pitch % OCTAVE }.uniq.one?
+          one_name || harmonies.include?(third.start)
         end
 
         sig { params(note: Part).returns(T::Boolean) }
@@ -435,7 +487,7 @@ module Mertz
             .returns(T::Array[Part])
         end
         def with_room(notes, around:, measure:)
-          most = @on_beats ? ON_BEATS : @allowance.up_to(MOST_NOTES, measure:)
+          most = @way.running? ? @allowance.up_to(MOST_NOTES, measure:) : LIGHT
           chosen = T.let([], T::Array[Part])
           ranked(notes, around:).each do |note|
             others = around + chosen

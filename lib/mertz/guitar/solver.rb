@@ -6,10 +6,47 @@ module Mertz
     # One moment of a finished fingering: what is held, until when each pitch rings,
     # and what it cost to get there.
     class Step < T::Struct
+      extend T::Sig
+
       const :tick, Integer
       const :ends, T::Hash[Integer, Integer]
       const :shape, Hand::Shape
       const :cost, Float
+
+      # A copy whose notes can end elsewhere. Another version may begin with the same step.
+      sig { returns(Step) }
+      def apart = Step.new(tick:, ends: ends.dup, shape:, cost:)
+
+      # Stops writing a note as ringing once the hand has to leave it: its string is
+      # needed again, or the next shape is out of reach of its fret.
+      sig { params(steps: T::Array[Step]).void }
+      def self.release(steps)
+        steps.each_with_index do |step, index|
+          step.shape.places.each do |pitch, string, fret|
+            later = steps.drop(index + 1).take_while { |following|
+              following.tick < step.ends.fetch(pitch)
+            }
+            leaving = later.find { |following|
+              following.shape.strings.include?(string) ||
+                out_of_reach?(fret, shape: following.shape)
+            }
+            step.ends[pitch] = leaving.tick if leaving
+          end
+        end
+      end
+
+      sig { params(fret: Integer, shape: Hand::Shape).returns(T::Boolean) }
+      def self.out_of_reach?(fret, shape:)
+        low, high = shape.lowest, shape.highest
+        return false unless fret.positive? && low && high
+
+        T.must(
+          Hand::FRET_MM[[high, fret].max]
+        ) -
+          T.must(Hand::FRET_MM[[low, fret].min]) > Hand::MAX_SPAN
+      end
+
+      private_class_method :out_of_reach?
     end
 
     # What the solver has to respect.
@@ -49,6 +86,16 @@ module Mertz
 
       # The measures that the pins refer to.
       const :measures, T::Array[Songs::Measure], default: []
+
+      # All that they say about a moment with these notes.
+      sig { params(tick: Integer, pitches: T::Array[Integer]).returns(T::Array[T.untyped]) }
+      def at(tick, pitches)
+        notes = pitches.map { |pitch|
+          strike = [tick, pitch]
+          [held.include?(strike), tune.include?(strike), soft[strike], voices[strike]]
+        }
+        [notes, calm[tick], calm.empty?, usual[tick], exact[tick], pin_at(tick)]
+      end
 
       sig { params(tick: Integer).returns(T.nilable(T.any(Integer, Symbol))) }
       def pin_at(tick)
@@ -202,7 +249,8 @@ module Mertz
         const :tune_string, T.nilable(Integer)
       end
 
-      # octaves allows notes to change octave when that keeps the hand in place.
+      # octaves allows notes to change octave when that keeps the hand in place. beginnings is for whoever fingers
+      # versions of the same piece with the same hand, tuning and tempo.
       sig do
         params(
           clock: Songs::Clock,
@@ -213,7 +261,8 @@ module Mertz
           beam: Integer,
           constraints: Constraints,
           hand: Hand,
-          octaves: T::Boolean
+          octaves: T::Boolean,
+          beginnings: Beginnings
         )
           .void
       end
@@ -226,7 +275,8 @@ module Mertz
         beam: BEAM,
         constraints: Constraints.new,
         hand: Hand.fitted,
-        octaves: true
+        octaves: true,
+        beginnings: Beginnings.new
       )
         @clock = clock
         @tuning_name = tuning
@@ -238,6 +288,7 @@ module Mertz
         @constraints = constraints
         @hand = hand
         @octaves = octaves
+        @beginnings = beginnings
         @anew = T.let({}, T::Hash[T::Array[T.untyped], T::Boolean])
         @lowest = T.let(T.must(@tuning.first) + capo, Integer)
         @highest = T.let(T.must(@tuning.last) + Hand::MAX_FRET, Integer)
@@ -247,19 +298,34 @@ module Mertz
       def solve(notes)
         fitted = notes.map { |start, stop, pitch| [start, stop, fit_range(pitch + @transpose)] }
         moved = notes.count { |_, _, pitch| outside?(pitch + @transpose) }
-        dropped = T.let([], T::Array[Strike])
-        paths = T.let([Path.new(total: 0.0)], T::Array[Path])
-        chords_in(fitted).each do |tick, chord|
-          chord, shapes, gone = playable_at(tick, chord:)
-          dropped.concat(gone.map { |pitch| [tick, pitch] })
-          options = options_for(tick, chord:, shapes:)
-          paths = advance(paths, tick:, chord:, options:) if chord.any?
-        end
-
+        parts = chords_in(fitted)
+          .map { |tick, chord| [tick, chord, @constraints.at(tick, chord.keys)] }
+          .each_slice(Beginnings::PART)
+          .to_a
+        paths, dropped = @beginnings.through(parts, [[Path.new(total: 0.0)], []]) { |part, state|
+          part.reduce(state) { |(before, gone), (tick, chord)| onward(before, tick:, chord:, dropped: gone) }
+        }
         finish(T.must(paths.min_by(&:total)), dropped:, moved:, count: notes.size)
       end
 
       private
+
+      # The ways to play it up to and with a moment, and all that no hand could play by then.
+      sig do
+        params(
+          paths: T::Array[Path],
+          tick: Integer,
+          chord: T::Hash[Integer, Integer],
+          dropped: T::Array[Strike]
+        )
+          .returns(Beginnings::State)
+      end
+      def onward(paths, tick:, chord:, dropped:)
+        chord, shapes, gone = playable_at(tick, chord:)
+        options = options_for(tick, chord:, shapes:)
+        paths = advance(paths, tick:, chord:, options:) if chord.any?
+        [paths, dropped + gone.map { |pitch| [tick, pitch] }]
+      end
 
       # What a hand can play of a chord, in which shapes, and what it had to leave out. There are no shapes yet for one that
       # may be thinned.
@@ -669,9 +735,9 @@ module Mertz
       end
       def finish(last, dropped:, moved:, count:)
         paths = last.whole
-        steps = paths.map { |path| T.must(path.step) }
+        steps = paths.map { |path| T.must(path.step).apart }
         octaved = paths.to_h { |path| [T.must(path.step).tick, path.octaved] }
-        release(steps)
+        Step.release(steps)
         Result.new(
           tuning: @tuning_name,
           capo: @capo,
@@ -688,35 +754,6 @@ module Mertz
       sig { params(steps: T::Array[Step], dropped: Float, moved: Float).returns(Float) }
       def score_of(steps, dropped:, moved:)
         steps.sum(&:cost) / [1, steps.size].max + DROPPED * dropped + MOVED * moved
-      end
-
-      # Stops writing a note as ringing once the hand has to leave it: its string is
-      # needed again, or the next shape is out of reach of its fret.
-      sig { params(steps: T::Array[Step]).void }
-      def release(steps)
-        steps.each_with_index do |step, index|
-          step.shape.places.each do |pitch, string, fret|
-            later = steps.drop(index + 1).take_while { |following|
-              following.tick < step.ends.fetch(pitch)
-            }
-            leaving = later.find { |following|
-              following.shape.strings.include?(string) ||
-                out_of_reach?(fret, shape: following.shape)
-            }
-            step.ends[pitch] = leaving.tick if leaving
-          end
-        end
-      end
-
-      sig { params(fret: Integer, shape: Hand::Shape).returns(T::Boolean) }
-      def out_of_reach?(fret, shape:)
-        low, high = shape.lowest, shape.highest
-        return false unless fret.positive? && low && high
-
-        T.must(
-          Hand::FRET_MM[[high, fret].max]
-        ) -
-          T.must(Hand::FRET_MM[[low, fret].min]) > Hand::MAX_SPAN
       end
     end
   end

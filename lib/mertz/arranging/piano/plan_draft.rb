@@ -10,6 +10,25 @@ module Mertz
       class PlanDraft
         extend T::Sig
 
+        # Moments of one tempo and loudness. full says whether they are loud chords.
+        class Stretch < T::Struct
+          extend T::Sig
+
+          const :ticks, T::Array[Integer]
+          const :bpm, Float
+          const :texture, String
+          const :full, T::Boolean
+
+          sig { returns(Integer) }
+          def start = T.must(ticks.first)
+
+          sig { params(other: Stretch).returns(T::Boolean) }
+          def written_like?(other) = [texture, full] == [other.texture, other.full]
+
+          sig { params(other: Stretch).returns(T::Boolean) }
+          def like?(other) = bpm == other.bpm && written_like?(other)
+        end
+
         SHIFTS = T.let(-5..6, T::Range[Integer])
 
         # What a key is worth: for the keynote or its fifth on an open bass string, for the
@@ -44,7 +63,8 @@ module Mertz
           #   full     true for loud chords that reach down to the open strings
           #   bpm      quarter notes per minute. Add bpm_at_end to speed up or slow down
           # bells      low chords to play as a single bass, such as [45.1, 46.1]
-          # cues       such as {at: 14.1, dynamic: mf, words: Agitato}
+          # cues       such as {at: 14.1, dynamic: mf, words: Agitato}. hairpin is crescendo,
+          #            diminuendo or stop
         TEXT
 
         # It picks the tuning and the semitones to move by, unless they are given.
@@ -124,24 +144,48 @@ module Mertz
         # A new section wherever the tempo changes, or chords get loud or quiet.
         sig { returns(T::Array[T::Hash[String, T.untyped]]) }
         def sections
-          stretches = split.chunk_while { |one, other| one.drop(1) == other.drop(1) }
-          stretches.map do |same|
-            ticks = same.flat_map(&:first)
-            _, bpm, texture, full = T.must(same.first)
+          stretches.zip(octaves).map do |stretch, octave|
             {
-              "from" => score.place_of(T.must(ticks.first)),
-              "texture" => texture,
-              "octave" => octave(ticks),
-              "notes" => full ? NOTES_WHEN_LOUD : NOTES,
-              "full" => full,
-              "bpm" => bpm.round
+              "from" => score.place_of(stretch.start),
+              "texture" => stretch.texture,
+              "octave" => octave,
+              "notes" => stretch.full ? NOTES_WHEN_LOUD : NOTES,
+              "full" => stretch.full,
+              "bpm" => stretch.bpm.round
             }
           end
         end
 
-        # Stretches of one tempo and loudness: their ticks, tempo, texture, and whether they
-        # are loud chords.
-        sig { returns(T::Array[[T::Array[Integer], Float, String, T::Boolean]]) }
+        # Those of split, without a cut where nothing changes.
+        sig { returns(T::Array[Stretch]) }
+        def stretches
+          @stretches ||= T.let(
+            split.chunk_while { |one, other| one.like?(other) }.map { |same|
+              T.must(same.first).with(ticks: same.flat_map(&:ticks))
+            },
+            T.nilable(T::Array[Stretch])
+          )
+        end
+
+        # The octave of each stretch. The tune isn't torn where only the tempo or the loudness changes.
+        sig { returns(T::Array[Integer]) }
+        def octaves
+          parts = [nil, *stretches].zip(stretches).filter_map { |before, stretch|
+            next unless stretch
+
+            SteadyOctaves::Part.new(
+              start: stretch.start,
+              moments: stretch.ticks.count { |tick| score.right.key?(tick) },
+              octave: octave(stretch.ticks),
+              new_texture: !before&.written_like?(stretch)
+            )
+          }
+          snapped = @song.snapped
+          notes = @right.flat_map { |track| T.must(snapped[track]) }
+          SteadyOctaves.new(notes, measures: score.measures).call(parts)
+        end
+
+        sig { returns(T::Array[Stretch]) }
         def split
           starts = [*@song.tempos.map { |tick, _| tick.round }, *dynamics.map(&:first)].uniq.sort
           pieces = score.ticks.slice_when { |one, other|
@@ -150,7 +194,7 @@ module Mertz
           pieces.map do |ticks|
             first = ticks.first
             texture = texture(ticks)
-            [ticks, tempo_at(first), texture, texture == "chords" && loud?(first)]
+            Stretch.new(ticks:, bpm: tempo_at(first), texture:, full: texture == "chords" && loud?(first))
           end
         end
 
@@ -171,8 +215,12 @@ module Mertz
         # Some scores have a dynamic after the last note.
         sig { returns(T::Array[T::Hash[String, String]]) }
         def cues
-          dynamics.select { |tick, _| tick < score.finish }.map { |tick, name|
-            {"at" => score.place_of(tick), "dynamic" => name}
+          marks = dynamics.map { |tick, name| [tick, "dynamic", name] }
+          hairpins = @song.hairpins.map { |tick, name| [tick, "hairpin", name] }
+          words = Songs::TempoWords.new(@song).call.map { |tick, said| [tick, "words", said] }
+          inside = [*marks, *hairpins, *words].select { |tick, _, _| tick < score.finish }
+          Common::Sorting.stable_sort_by(inside, &:first).map { |tick, kind, name|
+            {"at" => score.place_of(tick), kind => name}
           }
         end
 

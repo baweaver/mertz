@@ -8,10 +8,12 @@ module Mertz
   #   Kept       how much of the song an arrangement has
   #   Text, Page, Engraver, Data, Synth
   #              a tab as text, PDF, MusicXML, JSON and sound
+  #   Performance, Pace
+  #              how loud and when each note sounds if a guitarist plays it
   #   Export     writes a tab to a file of any of those kinds
   #   Contour    tabs of the same music next to each other, as a picture
-  #   LeftHand, Signs, Holding
-  #              what a page says about positions, meters and tempos, and how long to hold a note
+  #   LeftHand, Signs, Holding, Hairpins
+  #              what a page says about positions, meters and tempos, how long to hold a note, and where it gets louder
   #   Pen, Lettering
   #              the signs of notation in a PDF, and which letters it has
   #   Reader     reads the text tab that people type
@@ -32,8 +34,11 @@ require_relative "tabs/left_hand"
 require_relative "tabs/signs"
 require_relative "tabs/holding"
 require_relative "tabs/arcs"
+require_relative "tabs/hairpins"
 require_relative "tabs/page"
 require_relative "tabs/reader"
+require_relative "tabs/performance"
+require_relative "tabs/pace"
 require_relative "tabs/synth"
 require_relative "tabs/export"
 require_relative "tabs/contour"

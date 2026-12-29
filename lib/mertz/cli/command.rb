@@ -41,6 +41,13 @@ module Mertz
       sig { params(number: Integer, name: String).returns(String) }
       def counted(number, name) = "#{number} #{name}#{"s" unless number == 1}"
 
+      # What was found about the start of a MIDI file.
+      sig { params(beats: Float).returns(String) }
+      def pickup_line(beats)
+        "Counted a pickup of #{beat_name(beats)} #{beats > 1 ? "quarter notes" : "quarter note"}, which the file doesn't " \
+          "mention. For none, add --pickup 0."
+      end
+
       # The argument at a place on the command line. what says what it should be.
       sig { params(index: Integer, what: String).returns(String) }
       def argument(index, what:)
@@ -51,8 +58,18 @@ module Mertz
           )
       end
 
+      # At the pitch where it sounds. What was found out goes beside the answer, which a program may read.
       sig { returns(Scores::Score) }
-      def score = Scores::Score.new(argument(0, what: "a score"), guitar: @options.guitar)
+      def score
+        found = Scores::Score.new(argument(0, what: "a score"), guitar: @options.guitar)
+        if @options.guitar.nil? && found.guitar_page?
+          $stderr.puts(
+            "Read as guitar notation, which sounds an octave lower than it is written. If it isn't, add --no-guitar."
+          )
+        end
+
+        found
+      end
 
       sig { returns(Guitar::Fretboard) }
       def board = @board ||= T.let(

@@ -71,6 +71,7 @@ module Mertz
       sig { returns(T::Array[Songs::Measure]) }
       attr_reader :measures
 
+      # beginnings is for whoever fingers versions of the same music, one after the other.
       sig do
         params(
           song: Songs::Midi::Song,
@@ -79,7 +80,8 @@ module Mertz
           fixes: T::Array[Fix],
           hand: Guitar::Hand,
           max_span: Integer,
-          octaves: T::Boolean
+          octaves: T::Boolean,
+          beginnings: T.nilable(Guitar::Beginnings)
         )
           .void
       end
@@ -90,18 +92,17 @@ module Mertz
         fixes: [],
         hand: Guitar::Hand.fitted,
         max_span: Guitar::Hand::MAX_SPAN,
-        octaves: true
+        octaves: true,
+        beginnings: nil
       )
-        unless (0...Guitar::Hand::MAX_FRET).cover?(capo)
-          raise Error, "a capo goes on a fret up to #{Guitar::Hand::MAX_FRET - 1}, or 0 for none"
-        end
-
+        check_capo(capo)
         @song = song
         @title = title
         @capo = capo
         @hand = hand
         @max_span = max_span
         @octaves = octaves
+        @beginnings = beginnings
         notes, grids = song.quantised
         @grids = T.let(grids, Songs::Grids)
         @measures = T.let(song.measures(finish: T.must(notes.map { |_, stop, _| stop }.max)), T::Array[Songs::Measure])
@@ -173,6 +174,13 @@ module Mertz
 
       private
 
+      sig { params(capo: Integer).void }
+      def check_capo(capo)
+        return if (0...Guitar::Hand::MAX_FRET).cover?(capo)
+
+        raise Error, "a capo goes on a fret up to #{Guitar::Hand::MAX_FRET - 1}, or 0 for none"
+      end
+
       # The dynamics, words and slurs that came with the song.
       sig { params(transpose: Integer).returns(Tabs::Markings) }
       def printed(transpose)
@@ -197,7 +205,8 @@ module Mertz
           constraints: @song.slurs.empty? ? constraints : constraints.with(slurs: slurs(transpose)),
           hand: @hand,
           max_span: @max_span,
-          octaves: @octaves
+          octaves: @octaves,
+          beginnings: @beginnings || Guitar::Beginnings.new
         )
       end
 

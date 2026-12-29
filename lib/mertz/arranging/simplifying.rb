@@ -8,10 +8,11 @@ module Mertz
     #   Simplifier  leaves notes out until a tab is under a ceiling
     #   Allowance   how hard each part of it may be, and how hard it is
     #   Shedding    which notes go, and in which order
+    #   Way         how to have less of a piece all through
     #   Settling    a rest for the left hand where it has too many new grips in a row
     #   Notebook    what was worked out already, so that nothing is worked out twice
     #   Levels      a tab for easy, middling and advanced players
-    #   WithinGrade a version that is no harder than Grade 8
+    #   WithinGrade a version that stays below a grade
     #   Climax      the high point, which may stay harder
     #   Height      phrases that lie too high up the neck
     module Simplifying
@@ -23,6 +24,7 @@ require_relative "simplifying/climax"
 require_relative "simplifying/height"
 require_relative "simplifying/notebook"
 require_relative "simplifying/allowance"
+require_relative "simplifying/way"
 require_relative "simplifying/shedding"
 require_relative "simplifying/settling"
 require_relative "simplifying/simplifier"

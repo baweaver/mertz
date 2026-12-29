@@ -79,7 +79,7 @@ module Mertz
         end
 
         describe "with a run that is too quick to pluck" do
-          # Three notes of a scale on each beat, up and down.
+          # A scale in sixteenths, up and down.
           let(:full) {
             run = [72, 74, 76, 77, 79, 81, 83, 84]
             notes = Array.new(64) { |at| [at * 12, (at + 1) * 12, (run + run.reverse)[at % 16]] }
@@ -90,20 +90,12 @@ module Mertz
               .tab(tuning: "standard", markings: Tabs::Markings.new(lead:))
           }
 
-          it "slurs it, and plucks fewer notes without slurs" do
-            main, plain = [true, false].map { |slurs| Levels.new(full, most: 9.0, placed: true, slurs:).main }
+          it "slurs it, and so keeps it" do
+            main = Levels.new(full, most: 9.0, placed: true).main
             expect(main.markings.slurs).not_to(be_empty)
-            expect(plain.markings.slurs).to(be_empty)
-            expect(main.spans.size).to(be > plain.spans.size)
-            expect([main, plain].flat_map { |tab| Guitar::Haste.of(tab) }).to(be_empty)
-          end
-
-          it "does without them where that keeps more" do
-            levels = Levels.new(full, most: 9.0, placed: true)
-            allow(levels).to(receive(:fullest).and_return(full.excerpt(1..2)))
-            expect(levels.main.spans.size).to(
-              eq(Levels.new(full, most: 9.0, placed: true, slurs: false).main.spans.size)
-            )
+            expect(main.markings.lead.size).to(be > 0.8 * full.markings.lead.size)
+            expect(Guitar::Haste.of(main)).to(be_empty)
+            expect(Guitar::Haste.in(main.steps, clock: main.clock)).not_to(be_empty)
           end
         end
 

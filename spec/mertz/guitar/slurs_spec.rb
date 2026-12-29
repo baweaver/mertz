@@ -126,7 +126,8 @@ module Mertz
           sequence = MIDI::Sequence.new
           sequence.read(StringIO.new(finished.midi))
           loud = sequence.tracks.flat_map(&:events).grep(MIDI::NoteOn).map(&:velocity)
-          expect(loud.uniq.minmax).to(eq([56, 80]))
+          # The second and the third are as far from the beat.
+          expect(loud[-3].fdiv(loud[-2])).to(be_within(0.02).of(Math.sqrt(Tabs::Performance::SLURRED)))
         end
       end
 

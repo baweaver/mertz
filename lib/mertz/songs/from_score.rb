@@ -21,7 +21,9 @@ module Mertz
           keys: [[0.0, T.must(score.bars.first).fifths]],
           dynamics: Array.new(staves.size) { dynamics(score) },
           words: score.words.map { |onset, said| [(onset * BEAT).round, said] }.uniq,
-          slurs: score.notes.select(&:slurred).to_set { |note| [(note.onset * BEAT).round, note.midi] }
+          slurs: slurs(score),
+          hairpins: hairpins(score),
+          players: staves.map { |notes| player(score, part: T.must(notes.first).part) }
         )
       end
 
@@ -33,12 +35,43 @@ module Mertz
         staves.sort_by { |(part, staff), _| [order.index(part) || 0, staff] }.map(&:last)
       end
 
+      # What the score says about a part. It counts the sounds of MIDI from 1.
+      sig { params(score: Scores::Score, part: String).returns(Player) }
+      def self.player(score, part:)
+        about = score.document.root.get_elements("part-list/score-part").find { |one| one.attributes["id"] == part }
+        name, sound = %w[part-name midi-instrument/midi-program].map { |path| about&.elements&.[](path)&.text }
+        Player.new(name:, sound: sound&.to_i&.pred, words: score.singers.include?(part))
+      end
+
+      # The notes that a guitarist slurs.
+      sig { params(score: Scores::Score).returns(T::Set[Strike]) }
+      def self.slurs(score)
+        score.notes.select(&:slurred).to_set { |note| [(note.onset * BEAT).round, note.midi] }
+      end
+
       # The printed dynamics that this can also play and print. Each voice may repeat them.
       sig { params(score: Scores::Score).returns(T::Array[Dynamics::Change]) }
       def self.dynamics(score)
         known = score.dynamics.select { |_, name| Dynamics::USUAL.key?(name) }
         placed = known.map { |onset, name| [(onset * BEAT).round, name] }
         Dynamics.merged(placed.sort.uniq(&:first))
+      end
+
+      # One hairpin after another. A guitar has one loudness, so where the hands or the parts have their own, the one that
+      # starts first counts, and of two together the longer one.
+      sig { params(score: Scores::Score).returns(T::Array[Loudness::Hairpin]) }
+      def self.hairpins(score)
+        free = 0r
+        found = T.let([], T::Array[Loudness::Hairpin])
+        score.hairpins.sort_by { |start, stop, _| [start, -stop] }.each do |start, stop, name|
+          next if start < free
+
+          found.pop if start == free && found.any?
+          found << [(start * BEAT).round, name] << [(stop * BEAT).round, Loudness::STOP]
+          free = stop
+        end
+
+        found
       end
 
       # The length of an opening measure that is shorter than its meter, in quarter notes.

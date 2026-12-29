@@ -61,6 +61,7 @@ module Mertz
           origin: song.origin,
           dynamics: [song.dynamics_of],
           words: song.words,
+          hairpins: song.hairpins,
           keys: song.keys,
           over:,
           figure: strands.figure.to_set { |place| spans.fetch(place).then { |start, _, pitch| [start, pitch] } }

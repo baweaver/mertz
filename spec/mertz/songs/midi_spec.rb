@@ -28,6 +28,14 @@ module Mertz
         end
       end
 
+      it "says who plays, by the name of a track and the sound of its channel, and forgets neither in a copy" do
+        named = [0xff, 0x03, 5, *"Voice".bytes]
+        song = described_class.read(file(named, [0xc0, 53]))
+        copies = [song, song.with_pickup(1), song.at_tempo(90.0), song.in_key(2), song.excerpt(from: 0, to: 48)]
+        players = copies.flat_map { |copy| copy.players.map { |player| [player.name, player.sound] } }
+        expect(players.uniq).to(eq([["Voice", 53]]))
+      end
+
       it "takes no notice of a tempo of 0" do
         song = described_class.read(file([0xff, 0x51, 3, 0, 0, 0]))
         expect(song.tempos).to(eq([[0.0, Midi::DEFAULT_TEMPO]]))
@@ -92,6 +100,15 @@ module Mertz
         expect(read.meters).to eq([[0, 1, 4], [48, 3, 4]])
         expect(read.keys).to eq([[0.0, -3]])
         expect(Midi.read(Midi.write(notes, like: like.with(tracks: [notes]))).dynamics).to eq(like.dynamics)
+      end
+
+      it "takes the tune over its accompaniment for no dynamic in a file of its own" do
+        # The tune rests in every other measure.
+        notes = Array.new(8) { |bar| [[bar * BAR, bar * BAR + BAR, 45], [bar * BAR, bar * BAR + BAR, 72]] }
+        notes = notes.each_with_index.flat_map { |both, bar| both.first(1 + bar % 2) }
+        like = blank_song.with(tracks: [notes], dynamics: [[[0, "p"]]])
+        file = Midi.write(notes, like:) { |_, pitch| pitch == 72 ? 80 : 40 }
+        expect(Midi.read(file).dynamics).to eq([[[0, "p"]]])
       end
 
       it "says over the notes what the words say" do

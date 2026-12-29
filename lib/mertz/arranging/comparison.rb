@@ -37,20 +37,28 @@ module Mertz
 
       # Whether hardly any of it is high up the neck.
       sig { params(tab: Tabs::Tab).returns(T::Boolean) }
-      def self.reachable?(tab)
-        high = tab.steps.count { |step| (step.shape.frets.max || 0) > Guitar::NECK_JOINT }
-        high <= MOST_HIGH * tab.steps.size
+      def self.reachable?(tab) = high(tab) <= MOST_HIGH
+
+      # The share of the moments past the neck joint.
+      sig { params(tab: Tabs::Tab).returns(Float) }
+      def self.high(tab)
+        tab.steps.count { |step| (step.shape.frets.max || 0) > Guitar::NECK_JOINT }.fdiv([tab.steps.size, 1].max)
       end
 
-      # Whether a found tune is worth more than what the plan made: it carries more, or enough where the other sank.
-      # Being playable comes first.
+      # Whether a found tune is worth more than what the plan made, or enough where the other sank. That the hand gets
+      # there comes first.
       sig { params(found: Tabs::Tab, planned: Tabs::Tab).returns(T::Boolean) }
       def better?(found, planned:)
-        more = carried(found) > carried(planned) || (sunk?(planned) && carried?(found))
-        more && Comparison.reachable?(found) && in_time?(found, planned:)
+        more = worth(found) > worth(planned) || (sunk?(planned) && worth(found) >= CARRIED)
+        more && in_time?(found, planned:)
       end
 
       private
+
+      # What it carries of the top line. Each moment that is high up the neck, past those that are usual, costs as much
+      # as a note that is gone or torn.
+      sig { params(tab: Tabs::Tab).returns(Float) }
+      def worth(tab) = carried(tab) - [Comparison.high(tab) - MOST_HIGH, 0].max
 
       sig { params(tab: Tabs::Tab).returns(Float) }
       def carried(tab)

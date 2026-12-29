@@ -7,9 +7,10 @@
 1. It reads the song. A MusicXML score also gives the pickup, the meter and the staves, and its [repeats](#repeats) are written out. A recording gives only pitches and times, so the beat is a guess.
 2. It fingers the music as written, trying the usual tunings. Guitar music that is stored at its written pitch, [an octave above where it sounds](https://en.wikipedia.org/wiki/Transposing_instrument#Transposition_at_the_octave), comes down an octave.
 3. If more than 1% of the notes don't fit, or more than 3% of the music lies above the twelfth fret, it arranges the music. It does the same if more than 5% had to change octave and that tore the tune apart. Music on a single track stays as it is, because its hands can't be told apart.
-4. It arranges by a [plan](#plans) first. A plan is easy to play and to change, but it has one octave for each section and takes the top note on the beat for the tune. If less than 85% of the top line, or of what the singer sings, is there and stays in its octave, or if most of it had to go down two octaves, Mertz looks for the tune and puts it [over a bass](#a-tune-over-a-bass) instead, as with `--tune found`. It keeps the plan if that carries more, or if the other tab is too fast for the left hand and the plan isn't. Where more than 3% of a tab lies above the twelfth fret, each moment past that costs as much as a missing note of the tune.
-5. Arranged music rings, as under the [pedal](https://en.wikipedia.org/wiki/Sustain_pedal) of a piano. An accompanying note sounds until its string, its finger or the hand is needed elsewhere, a note one or two half steps away is struck, or the measure ends. Only broken chords and measures on one harmony do that. Short notes and walking basses stay dry.
-6. It leaves out of an arrangement what hands can't play in time, or what would make it [harder than it may be](#how-hard-it-may-be), and says how many notes that took. An arrangement that is easy enough stays whole. So does music that is played as written, however hard it is, because most of that was written for guitar. `--difficulty full` keeps everything that fits on the strings.
+4. If somebody [sings, or plays over a piano](#a-singer-or-a-soloist), it arranges the music around that part, as with `--tune voice`, and says so.
+5. It arranges by a [plan](#plans) first. A plan is easy to play and to change, but it has one octave for each section and takes the top note on the beat for the tune. If less than 85% of the top line is there and stays in its octave, or if most of it had to go down two octaves, Mertz looks for the tune and puts it [over a bass](#a-tune-over-a-bass) instead, as with `--tune found`. It keeps the plan if that carries more, or if the other tab is too fast for the left hand and the plan isn't. Where more than 3% of a tab lies above the twelfth fret, each moment past that costs as much as a missing note of the tune.
+6. Arranged music rings, as under the [pedal](https://en.wikipedia.org/wiki/Sustain_pedal) of a piano. An accompanying note sounds until its string, its finger or the hand is needed elsewhere, a note one or two half steps away is struck, or the measure ends. Only broken chords and measures on one harmony do that. Short notes and walking basses stay dry.
+7. It leaves out of an arrangement what hands can't play in time, or what would make it [harder than it may be](#how-hard-it-may-be), and says how many notes that took. An arrangement that is easy enough stays whole. So does music that is played as written, however hard it is, because most of that was written for guitar. `--difficulty full` keeps everything that fits on the strings.
 
 Give `--tuning`, `--transpose`, `--pickup`, `--key` or `--bpm` to overrule it, also where a [plan](#plans) says something else. `--bpm` is one tempo for the whole piece. `--capo` is only for music that is played as written.
 
@@ -106,7 +107,7 @@ Mertz reads all of this from the tab, so it can't tell you about tone, phrasing 
 mertz song.mid --tremolo pimi
 ```
 
-Without `--tune`, the tune is the highest line.
+Without `--tune`, the tune is the part of a [soloist](#a-singer-or-a-soloist), or else the highest line.
 
 `--harmonics` turns notes from the eighth fret up that last half a second or more into [harmonics](https://en.wikipedia.org/wiki/Guitar_harmonics), where the hand can reach them. On the page `<12>` means to touch the open string at the twelfth fret, and frets 5 and 7 work too. `3<15>` is an artificial harmonic: hold the third fret, touch the string at the fifteenth with the index finger of the plucking hand, and pluck with another finger. Those take a second or more. A tab with a capo has none.
 
@@ -120,6 +121,17 @@ Without `--tune`, the tune is the highest line.
 | `top` | The highest note at each moment |
 | `found` | The line that moves like a voice, wherever it is. It stays in the frets that suit the piece, and climbs for the high point |
 | `slow` | The highest of the longer notes, over triplets or other quick figures |
+
+### A singer or a soloist
+
+Without `--tune`, a song is arranged as with `--tune voice` if the file says that one part has the tune and the others accompany it:
+
+- One part is a singer's. It is called Voice, Singstimme, Chant, Soprano or the like, has the sound of a [choir or a voice](https://en.wikipedia.org/wiki/General_MIDI#Ensemble), or has the words in a score. A piano or a guitar plays too.
+- Or one part is an instrument with a line of its own, such as a violin or a flute, and only a piano, an organ or a harp plays with it.
+
+It doesn't matter which track that is. Where the soloist rests, the piano has the tune, also where that is in the left hand under chords that repeat, as in Schubert's [*Erlkönig*](https://en.wikipedia.org/wiki/Erlk%C3%B6nig_(Schubert)). `--duet` and `--tremolo` take the same tune. Mertz names the part that it chose. For the tune in every part add `--tune found`, or `--tune top` for the highest notes. A [plan](#plans) from an earlier run is still followed, so delete `song-plan.yml` to try this on a song that has one.
+
+How a part looks doesn't count, since a guitar piece with a track for each voice looks the same. Two singers, a choir, a string quartet and a piano for four hands have no soloist, and neither has a file that doesn't say who plays.
 
 With `found`, chords that are struck while a note of the tune is held stay out of it, and one hand can sing while the other rocks between two chords. Music that nearly fits a guitar as it is, such as [*Asturias*](https://en.wikipedia.org/wiki/Asturias_(Leyenda)), stays as it is written.
 

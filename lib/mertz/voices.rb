@@ -6,6 +6,7 @@ module Mertz
   #
   #   LeadVoice   the tune in a heap of notes
   #   FoundTune   the tune of a piece that nobody says it of
+  #   Soloist     the part that the others accompany
   #   BrokenChords  notes that run through a chord under or over a tune
   #   RockingChords  a hand that goes back and forth between two chords over a tune
   #   HeldNotes   what is struck while a note of the tune is held
@@ -43,6 +44,7 @@ require_relative "voices/rocking_chords"
 require_relative "voices/held_notes"
 require_relative "voices/strands"
 require_relative "voices/found_tune"
+require_relative "voices/soloist"
 require_relative "voices/rolls"
 require_relative "voices/trills"
 require_relative "voices/top_line"

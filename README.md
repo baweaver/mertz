@@ -40,7 +40,7 @@ mertz setup          # only for recordings and MP3 files
 | [Tremolo](docs/reference.md#tremolo-and-harmonics) on the long notes | `mertz song.mid --tremolo` |
 | [Harmonics](docs/reference.md#tremolo-and-harmonics) for slow, high notes | `mertz song.mid --harmonics` |
 | A version for each level | `mertz song.mid --levels` |
-| The whole tune, over a ringing bass | `mertz song.mid --tune top`, or `--tune voice` for a song |
+| The whole tune, over a ringing bass | `mertz song.mid --tune top`. A song with a [singer or a soloist](docs/reference.md#a-singer-or-a-soloist) is arranged around that part anyway |
 | Parts for two guitars | `mertz song.mid --duet` |
 | The parts you can play now | `mertz song.mid --segments` |
 | Only a part of it | `mertz song.mid --measures 9-24`, by the numbers on the page if it is a [score with repeats](docs/reference.md#repeats) |

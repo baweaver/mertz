@@ -195,6 +195,10 @@ module Mertz
       sig { returns(T::Array[Note]) }
       def sung = notes.select { |note| note.part == @singer }.sort_by(&:onset).uniq(&:onset)
 
+      # Every part that has words.
+      sig { returns(T::Set[String]) }
+      def singers = @reader.singers
+
       # Where the words pause: when the syllable after a comma, a full stop and the like is sung.
       sig { returns(T::Array[Rational]) }
       def pauses

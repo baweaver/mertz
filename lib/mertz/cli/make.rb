@@ -19,6 +19,9 @@ module Mertz
       # For a plan that was written before there was a playable version.
       PLAYABLE_HINT = "For what hands can play, add --difficulty playable."
 
+      # For music that somebody sings or plays over an accompaniment.
+      SOLO_PART = "Arranged for guitar, around %s. To look for the tune in every part, try --tune found."
+
       # What a file name shouldn't have in it.
       AWKWARD = T.let(%r{[/\\:*?"<>|\x00-\x1f]+}, Regexp)
 
@@ -424,6 +427,7 @@ module Mertz
       def plan_hints(source, maker:)
         path = plan_path(source)
         return ["Followed #{path}.", ceiling_hint(source)] if maker.follows_plan?
+        return [format(SOLO_PART, maker.solo_part)] if maker.solo_part
         return [FOUND_TUNE] if maker.found_tune?
         return [] unless maker.draft
 

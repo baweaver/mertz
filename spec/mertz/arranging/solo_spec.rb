@@ -248,6 +248,22 @@ module Mertz
         expect(tab.steps.flat_map { |step| step.shape.pitches }).to include(67)
       end
 
+      it "takes the tune of the left hand between two verses, and leaves the voice alone" do
+        verse = [[0, BAR, 69]]
+        again = [[4 * BAR, 5 * BAR, 71]]
+        chords = Array.new(20) { |at| [at * BEAT + 24, (at + 1) * BEAT, 67] }
+        low = [50, 49, 50, 52, 54, 55, 57, 59, 59, 57, 55, 54, 52, 54, 55, 57].cycle.first(40).each_with_index.map { |
+            pitch,
+            at
+          |
+          [at * 24, (at + 1) * 24, pitch]
+        }
+        voices = Solo::Division.new(blank_song.with(tracks: [verse + again, chords, low]), kind: :voice)
+        between = low.select { |start, _, _| start.between?(BAR, 4 * BAR - 1) }
+        expect(voices.tune.map(&:pitch)).to eq([69, *between.map(&:last), 71])
+        expect(voices.still.map(&:first)).to all(be_between(BAR, 4 * BAR))
+      end
+
       it "puts chords under such a tune that would lie too high over it" do
         chords = Array.new(8) { |at| [at * BEAT + 24, (at + 1) * BEAT, 76] }
         tune = [62, 61, 62, 64, 66, 67, 69, 71, 71, 69, 67, 66, 64, 66, 67, 69].each_with_index.map { |pitch, at|

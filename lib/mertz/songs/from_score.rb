@@ -20,7 +20,8 @@ module Mertz
           pickup: (pickup(score) * BEAT).round,
           keys: [[0.0, T.must(score.bars.first).fifths]],
           dynamics: Array.new(staves.size) { dynamics(score) },
-          words: score.words.map { |onset, said| [(onset * BEAT).round, said] }.uniq
+          words: score.words.map { |onset, said| [(onset * BEAT).round, said] }.uniq,
+          players: staves.map { |notes| player(score, part: T.must(notes.first).part) }
         )
       end
 
@@ -30,6 +31,14 @@ module Mertz
         order = score.document.root.get_elements("part").map { |part| part.attributes["id"] }
         staves = score.notes.group_by { |note| [note.part, note.staff] }
         staves.sort_by { |(part, staff), _| [order.index(part) || 0, staff] }.map(&:last)
+      end
+
+      # What the score says about a part. It counts the sounds of MIDI from 1.
+      sig { params(score: Scores::Score, part: String).returns(Player) }
+      def self.player(score, part:)
+        about = score.document.root.get_elements("part-list/score-part").find { |one| one.attributes["id"] == part }
+        name, sound = %w[part-name midi-instrument/midi-program].map { |path| about&.elements&.[](path)&.text }
+        Player.new(name:, sound: sound&.to_i&.pred, words: score.singers.include?(part))
       end
 
       # The printed dynamics that this can also play and print. Each voice may repeat them.

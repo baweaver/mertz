@@ -28,6 +28,14 @@ module Mertz
         end
       end
 
+      it "says who plays, by the name of a track and the sound of its channel, and forgets neither in a copy" do
+        named = [0xff, 0x03, 5, *"Voice".bytes]
+        song = described_class.read(file(named, [0xc0, 53]))
+        copies = [song, song.with_pickup(1), song.at_tempo(90.0), song.in_key(2), song.excerpt(from: 0, to: 48)]
+        players = copies.flat_map { |copy| copy.players.map { |player| [player.name, player.sound] } }
+        expect(players.uniq).to(eq([["Voice", 53]]))
+      end
+
       it "takes no notice of a tempo of 0" do
         song = described_class.read(file([0xff, 0x51, 3, 0, 0, 0]))
         expect(song.tempos).to(eq([[0.0, Midi::DEFAULT_TEMPO]]))

@@ -53,6 +53,9 @@ module Mertz
         # Tick, and what a score says there, such as dolce.
         const :words, T::Array[[Integer, String]], default: []
 
+        # Who plays each track, if the file says anything about it.
+        const :players, T::Array[Player], default: []
+
         sig { returns(T::Array[[Tick, Tick, Integer]]) }
         def notes = tracks.flatten(1)
 
@@ -147,12 +150,12 @@ module Mertz
         # With another key signature, in sharps or minus flats.
         sig { params(sharps: Integer).returns(Song) }
         def in_key(sharps)
-          Song.new(tracks:, tempos:, meters:, pickup:, origin:, dynamics:, words:, keys: [[0.0, sharps]])
+          Song.new(tracks:, tempos:, meters:, pickup:, origin:, dynamics:, words:, players:, keys: [[0.0, sharps]])
         end
 
         sig { params(bpm: Float).returns(Song) }
         def at_tempo(bpm)
-          Song.new(tracks:, tempos: [[0.0, bpm]], meters:, pickup:, origin:, dynamics:, words:, keys:)
+          Song.new(tracks:, tempos: [[0.0, bpm]], meters:, pickup:, origin:, dynamics:, words:, players:, keys:)
         end
 
         # The part between two ticks, as a song of its own.
@@ -166,7 +169,8 @@ module Mertz
             origin: (first_beat - from) % BEAT,
             keys: Midi.cut(keys, from:, to:).map { |tick, sharps| [tick.to_f, sharps] },
             dynamics: dynamics.map { |changes| Midi.cut(changes, from:, to:) },
-            words: Midi.cut(words, from:, to:)
+            words: Midi.cut(words, from:, to:),
+            players:
           )
         end
 
@@ -190,6 +194,9 @@ module Mertz
       PERCUSSION = 9
 
       VELOCITY = 80
+
+      # Where a track says what it is called, and what plays it.
+      NAMES = T.let([MIDI::META_SEQ_NAME, MIDI::META_INSTRUMENT].freeze, T::Array[Integer])
 
       # A file with more ticks in a quarter note than this counts time like a film, in frames.
       MOST_IN_QUARTER = 0x7fff
@@ -286,8 +293,22 @@ module Mertz
           tempos: tempos.empty? ? [[0.0, DEFAULT_TEMPO]] : tempos.uniq.sort,
           meters: meters.empty? ? [DEFAULT_METER] : meters.uniq.sort,
           keys: keys.empty? ? [DEFAULT_KEY] : keys.uniq.sort,
-          dynamics: sequence.tracks.map { |track| dynamics_in(track, scale:) }
+          dynamics: sequence.tracks.map { |track| dynamics_in(track, scale:) },
+          players: players_in(sequence)
         )
+      end
+
+      # Who plays each track. A sound belongs to a channel, so the left hand of a piano often only has the one
+      # that is chosen in the track of the right.
+      sig { params(sequence: MIDI::Sequence).returns(T::Array[Player]) }
+      def players_in(sequence)
+        sounds = sequence.tracks.flat_map(&:events).grep(MIDI::ProgramChange).group_by(&:channel)
+        sequence.tracks.map do |track|
+          channel = track.events.grep(MIDI::NoteOn).first&.channel
+          names = track.events.grep(MIDI::MetaEvent).select { |event| NAMES.include?(event.meta_type) }
+          name = names.map { |event| event.data_as_str.dup.force_encoding(Encoding::UTF_8).scrub }.uniq.join(" ")
+          Player.new(name:, sound: sounds[channel]&.first&.program)
+        end
       end
 
       sig { params(sequence: MIDI::Sequence).returns(T::Array[[Integer, Integer, Integer]]) }

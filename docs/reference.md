@@ -188,6 +188,8 @@ It does best on one clean guitar or piano. Mertz finds out three things by itsel
 - **Whether the speed changes.** If the music goes on at another one for eight seconds or more, each part gets a tempo and a meter of its own, as with `--sections`. With `--bpm` or `--meter` it is all one part.
 - **Whether a guitar can play it as it was heard.** If hands can't reach that, it is arranged around the tune that Mertz finds, and otherwise it stays as it is. `--tune` says where the tune is.
 
+We tried this on 83 half minutes of pianos, guitars, songs and orchestras, and kept every other one aside. In those, Mertz finds 85 of 100 notes and 90 of 100 that it writes down are right. With basic-pitch alone it was 79 and 89. Hands can play 36 of the 41 tabs, where it was 15. Nearly all of them were synthesized, so expect less from a microphone in a room. On eight recordings of a real piano, Kimiko Ishizaka's [Goldberg Variations](https://archive.org/details/OpenGoldbergVariations), Transkun scores [0.97](https://en.wikipedia.org/wiki/F-score) for finding the right notes at the right time, and basic-pitch 0.92, where 1.0 is perfect.
+
 Rhythm is weaker: 46% of the notes land on the right beat when Mertz guesses the tempo, and 94% with `--bpm`. It doesn't guess the meter, [since that was wrong too often](limits.md#recordings): `--meter 3/4` and `--pickup 1` move the barlines.
 
 ## Recordings with many instruments

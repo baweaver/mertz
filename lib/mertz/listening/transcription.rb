@@ -51,7 +51,7 @@ module Mertz
         @notes = T.let(surer || NoteFinder.find(frames), T::Array[HeardNote])
         raise Error, "#{title}: no notes heard" if @notes.empty?
 
-        @phrased = T.let(surer || Phrasing.new(@notes, frames:).notes, T::Array[HeardNote])
+        @phrased = T.let(Phrasing.new(@notes, frames:, sure: @surer).notes, T::Array[HeardNote])
         finder = BeatFinder.new(@notes, bpm:)
         @bpm = T.let(finder.bpm, Float)
         @beats = T.let(finder.beats, T::Array[Float])

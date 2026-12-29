@@ -17,6 +17,10 @@ module Mertz
       # harder to play and carried little more.
       CARRIED = 0.85
 
+      # The share of the top line that may sink two octaves before the tune has. In 123 plans for piano music seven are
+      # past it, as a rule for a few high notes, and the other 116 have less than half.
+      SUNK = 0.5
+
       # The share of the moments past the neck joint that hardly any guitar music has. None of 122 pieces has more than
       # one in a hundred.
       MOST_HIGH = 0.03
@@ -27,29 +31,42 @@ module Mertz
         @carried = T.let({}.compare_by_identity, T::Hash[Tabs::Tab, Float])
       end
 
-      # Whether most of the top line is there, in its octave.
+      # Whether most of the top line is there, in its octave, and didn't sink.
       sig { params(tab: Tabs::Tab).returns(T::Boolean) }
-      def carried?(tab) = carried(tab) >= CARRIED
+      def carried?(tab) = carried(tab) >= CARRIED && !sunk?(tab)
 
       # Whether hardly any of it is high up the neck.
       sig { params(tab: Tabs::Tab).returns(T::Boolean) }
-      def self.reachable?(tab)
-        high = tab.steps.count { |step| (step.shape.frets.max || 0) > Guitar::NECK_JOINT }
-        high <= MOST_HIGH * tab.steps.size
+      def self.reachable?(tab) = high(tab) <= MOST_HIGH
+
+      # The share of the moments past the neck joint.
+      sig { params(tab: Tabs::Tab).returns(Float) }
+      def self.high(tab)
+        tab.steps.count { |step| (step.shape.frets.max || 0) > Guitar::NECK_JOINT }.fdiv([tab.steps.size, 1].max)
       end
 
-      # Whether a found tune is worth more than what the plan made. Being playable comes first.
+      # Whether a found tune is worth more than what the plan made, or enough where the other sank. That the hand gets
+      # there comes first.
       sig { params(found: Tabs::Tab, planned: Tabs::Tab).returns(T::Boolean) }
       def better?(found, planned:)
-        carried(found) > carried(planned) && Comparison.reachable?(found) && in_time?(found, planned:)
+        more = worth(found) > worth(planned) || (sunk?(planned) && worth(found) >= CARRIED)
+        more && in_time?(found, planned:)
       end
 
       private
+
+      # What it carries of the top line. Each moment that is high up the neck, past those that are usual, costs as much
+      # as a note that is gone or torn.
+      sig { params(tab: Tabs::Tab).returns(Float) }
+      def worth(tab) = carried(tab) - [Comparison.high(tab) - MOST_HIGH, 0].max
 
       sig { params(tab: Tabs::Tab).returns(Float) }
       def carried(tab)
         @carried[tab] ||= top_line.carried(tab)
       end
+
+      sig { params(tab: Tabs::Tab).returns(T::Boolean) }
+      def sunk?(tab) = top_line.sunk(tab) > SUNK
 
       sig { returns(Voices::TopLine) }
       def top_line

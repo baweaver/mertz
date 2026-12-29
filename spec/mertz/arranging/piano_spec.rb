@@ -224,6 +224,16 @@ module Mertz
           expect(maker.draft).to include("sections:")
         end
 
+        it "keeps the tune in its octave through a ritardando" do
+          tune = Array.new(64) { |at| [at * BEAT, (at + 1) * BEAT, [10, 50].include?(at) ? 81 : 67 + at % 3] }
+          bass = Array.new(16) { |at| [at * BAR, (at + 1) * BAR, 40] }
+          slower = [[0.0, 90.0], [30.0 * BEAT, 80.0], [32.0 * BEAT, 70.0], [34.0 * BEAT, 90.0]]
+          song = blank_song.with(tracks: [tune, bass], tempos: slower)
+          sections = Plan.parse(PlanDraft.new(song, title: "study", transpose: 0).to_s).sections
+          expect(sections.map(&:bpm)).to eq([90, 80, 70, 90])
+          expect(sections.map(&:octave).uniq).to eq([-1])
+        end
+
         it "leaves out a dynamic that comes after the last note" do
           song = SCORE.call(self)
           late = song.with(dynamics: song.tracks.map { [[0, "mf"], [99 * BAR, "p"]] })

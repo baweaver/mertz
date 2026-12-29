@@ -207,6 +207,19 @@ module Mertz
       expect(Maker.new(arietta, difficulty: 2)).to have_attributes(tab: be_a(Tabs::Tab), easy_enough: true)
     end
 
+    it "tries the highest notes where neither a plan nor a found tune carries enough, and takes them if they do better" do
+      worth = -> (**said) { allow_any_instance_of(Arranging::Comparison).to receive_messages(**said) }
+      worth.call(enough?: false, better?: true)
+      top = Maker.new(arietta, difficulty: :full)
+      expect(top.tab.markings.lead).to eq(Maker.new(arietta, tune: :top, difficulty: :full).tab.markings.lead)
+      expect(top).to have_attributes(found_tune?: true, top_tune?: true, draft: nil)
+
+      worth.call(enough?: true, better?: true)
+      expect(Maker.new(arietta).tap(&:tab)).to have_attributes(found_tune?: true, top_tune?: false)
+      worth.call(enough?: false, better?: false, carried?: false)
+      expect(Maker.new(arietta).tap(&:tab)).to have_attributes(found_tune?: false, top_tune?: false)
+    end
+
     it "says how much of the music an arrangement has" do
       expect(Maker.new(arietta).tab.text).to match(/Kept from the original: \d+ of 48 notes/)
       guitar = Source.new(title: "Study", song: Songs::Midi.read(midi_of([[0, 48, 45], [48, 96, 64]])))

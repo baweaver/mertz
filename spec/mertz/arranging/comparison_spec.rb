@@ -20,6 +20,12 @@ module Mertz
         )
       end
 
+      it "has enough where most of the tune is there, and low enough on the neck" do
+        high = tab(*pitches.map { |pitch| pitch + 12 })
+        expect([tab(*pitches), torn, high].map { |one| comparison.enough?(one) }).to eq([true, false, false])
+        expect(comparison.carried?(high)).to be(true)
+      end
+
       it "takes a found tune if it has more of it" do
         expect(comparison.better?(tab(*pitches), planned: torn)).to be(true)
         expect(comparison.better?(torn, planned: tab(*pitches))).to be(false)

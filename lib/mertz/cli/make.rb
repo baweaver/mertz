@@ -13,6 +13,9 @@ module Mertz
       # For music whose tune a plan would lose.
       FOUND_TUNE = "Arranged for guitar, around the tune that it found. To change how, try --tune top, --transpose or --tuning."
 
+      # For music whose tune is on top of chords or quick figures, where only the highest notes carry it.
+      TOP_TUNE = "Arranged for guitar, around its highest notes. To change how, try --tune found, --transpose or --tuning."
+
       # For an arrangement that has less in it than would fit on the strings.
       FULL_HINT = "For the full version, however hard it is, add --difficulty full."
 
@@ -432,7 +435,7 @@ module Mertz
       def plan_hints(source, maker:)
         path = plan_path(source)
         return ["Followed #{path}.", ceiling_hint(source)] if maker.follows_plan?
-        return [FOUND_TUNE] if maker.found_tune?
+        return [maker.top_tune? ? TOP_TUNE : FOUND_TUNE] if maker.found_tune?
         return [] unless maker.draft
 
         ["Arranged for guitar.#{" To change how, edit #{path} and run this again." if path}"]

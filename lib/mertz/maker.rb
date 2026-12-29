@@ -127,6 +127,10 @@ module Mertz
     sig { returns(T.nilable(Integer)) }
     def refitted = (@found.refitted unless @arranged)
 
+    # Whether the tune that it chose is the highest notes, and not one that moves like a voice.
+    sig { returns(T::Boolean) }
+    def top_tune? = @chosen && @tune == :top
+
     # Made the first time, and then remembered.
     sig { returns(Tabs::Tab) }
     def tab = @tab ||= T.let(full.then { |tab| finished(whole? ? tab : eased(tab)) }, T.nilable(Tabs::Tab))
@@ -259,9 +263,23 @@ module Mertz
     sig { params(planned: T.nilable(Tabs::Tab)).returns(Tabs::Tab) }
     def with_found_tune(planned)
       tab = finder(quick: true).call(**setting)
-      return planned if planned && !comparison.better?(tab, planned:)
+      tab = planned && !comparison.better?(tab, planned:) ? planned : chosen(tab, tune: :found)
+      comparison.enough?(tab) ? tab : with_top(tab)
+    end
 
-      @tune = :found
+    # Over the same bass, with the highest notes for the tune, if those are worth more than what there is. That
+    # happens where the tune lies on top of chords or quick figures, and what moves like a voice is somewhere else.
+    sig { params(other: Tabs::Tab).returns(Tabs::Tab) }
+    def with_top(other)
+      reducer = Arranging::Solo::Reducer.new(plain_song, title: @source.heading, tune: :top, quick: true)
+      tab = reducer.call(**setting)
+      comparison.better?(tab, planned: other) ? chosen(tab, tune: :top) : other
+    end
+
+    # Notes that a tab was made around a tune that nobody asked for.
+    sig { params(tab: Tabs::Tab, tune: Symbol).returns(Tabs::Tab) }
+    def chosen(tab, tune:)
+      @tune = tune
       @chosen = true
       @found.draft = nil
       tab

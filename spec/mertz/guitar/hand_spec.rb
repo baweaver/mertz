@@ -13,6 +13,11 @@ module Mertz
       it "can't stretch seven frets" do
         expect(Hand.fitted.finger(places("1 x x x x 8"))).to be_nil
       end
+
+      # Solver leaves out what is too dear already, and that is only right as long as no move makes a path cheaper.
+      it "has no weight below zero" do
+        expect([Hand.fitted, Hand.yardstick].flat_map { |hand| hand.weights.values }).to all(be >= 0)
+      end
     end
   end
 end

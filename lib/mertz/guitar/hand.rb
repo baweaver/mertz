@@ -400,8 +400,10 @@ module Mertz
       end
       def chord_jump(from:, to:, shape:, seconds:)
         frets = (to - from).abs - 1
+        return 0.0 unless frets.positive?
+
         fingers = shape.fingers.values.uniq.size - 1
-        return 0.0 unless frets.positive? && fingers.positive?
+        return 0.0 unless fingers.positive?
 
         rush = UNHURRIED_JUMP / [seconds, FASTEST_JUMP].max
         weight(:chord_jump) * frets * fingers * rush ** 2

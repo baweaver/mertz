@@ -111,30 +111,56 @@ module Mertz
 
       sig { returns(Tabs::Tab) }
       def call
-        paths = @tab.steps.reduce([Path.new]) { |found, step| advance(found, step:) }
+        steps = @tab.steps
+        paths = steps.each_with_index.reduce([Path.new]) { |found, (step, index)|
+          advance(found, step:, following: steps[index + 1])
+        }
         @tab.replaced(written(T.must(paths.min_by(&:total)))).slurred(fingers: true)
       end
 
       private
 
-      sig { params(paths: T::Array[Path], step: Step).returns(T::Array[Path]) }
-      def advance(paths, step:)
+      sig { params(paths: T::Array[Path], step: Step, following: T.nilable(Step)).returns(T::Array[Path]) }
+      def advance(paths, step:, following:)
         options = options_for(step)
         found = paths.flat_map { |path| options.flat_map { |option| arrivals(path, option:, tick: step.tick) } }
-        cheapest(found, shapes: options.size).map { |arrival| arrived(arrival, step:) }
+        kept = if slurs_on?(step, following:)
+          cheapest(found) { |arrival| [arrival.shape.places, arrival.fingers.map(&:finger)] }
+        else
+          cheapest(found, kinds: options.size) { |arrival| arrival.shape.places }
+        end
+
+        kept.map { |arrival| arrived(arrival, step:) }
       end
 
-      # A few for each place, without those that go on like a cheaper one. It stops once every shape has enough.
-      sig { params(found: T::Array[Arrival], shapes: Integer).returns(T::Array[Arrival]).checked(:never) }
-      def cheapest(found, shapes:)
+      # Whether the next note may be slurred from this one. Then it matters which finger is on it.
+      sig { params(step: Step, following: T.nilable(Step)).returns(T::Boolean) }
+      def slurs_on?(step, following:)
+        return false if following.nil? || @tab.markings.lead.empty?
+
+        Slurs.joins?(from: step.shape, to: following.shape, seconds: seconds(step.tick, following.tick))
+      end
+
+      # A few of each kind, without those that go on like a cheaper one. The block says of what kind one is. It stops once
+      # every kind has enough, if anybody knows how many there are.
+      sig {
+        params(
+          found: T::Array[Arrival],
+          kinds: T.nilable(Integer),
+          kind: T.proc.params(arrival: Arrival).returns(T::Array[T.untyped])
+        )
+          .returns(T::Array[Arrival])
+          .checked(:never)
+      }
+      def cheapest(found, kinds: nil, &kind)
         seen = T.let(Set.new, T::Set[T::Array[T.untyped]])
-        kept = T.let({}, T::Hash[T::Array[Place], T::Array[Arrival]])
+        kept = T.let({}, T::Hash[T::Array[T.untyped], T::Array[Arrival]])
         found.sort_by(&:total).each do |arrival|
           next unless seen.add?(hand_of(arrival))
 
-          same = kept[arrival.shape.places] ||= []
+          same = kept[kind.call(arrival)] ||= []
           same << arrival if same.size < KEPT
-          break if kept.size == shapes && kept.values.all? { |some| some.size == KEPT }
+          break if kept.size == kinds && kept.values.all? { |some| some.size == KEPT }
         end
 
         kept.values.flatten(1)

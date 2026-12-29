@@ -74,8 +74,6 @@ module Mertz
       BAR_LINE = 0.6
       FINAL_LINE = 2.0
       FINAL_GAP = 3
-      STEM = 0.7
-      BEAM = 1.6
 
       # A held note, and how far from the notes at both its ends the line stays.
       HOLD_LINE = 1.1
@@ -84,13 +82,6 @@ module Mertz
       # The rhythm under the strings.
       STEM_START = 7
       STEM_LENGTH = 14
-
-      # Half notes have shorter stems.
-      HALF_NOTE_CUT = 7
-      BEAM_GAP = 3
-
-      # A beam that reaches no other note.
-      STUB = 4
       EIGHTHS_IN_COMPOUND_BEAT = 3
 
       TITLE_SIZE = 16
@@ -98,84 +89,16 @@ module Mertz
       FACTS_SIZE = 9
       FRET_SIZE = 8
       SMALL_SIZE = 7
-      DOT_SIZE = 10
       PLUCKING_SIZE = 6
       NUMBER_SIZE = 6
       FINGER_SIZE = 5
 
+      # What the letters over slurs mean, and how far below the title that is said.
+      SLURS = "h = hammer-on, p = pull-off"
+      LEGEND = 27
+
       # For a title in letters that can't be printed.
       NO_TITLE = "Guitar tab"
-
-      # An onset, how long until the next one, and where it goes in its measure.
-      class Onset < T::Struct
-        const :tick, Integer
-        const :length, Integer
-        const :places, T::Array[Guitar::Place]
-        const :x, Float
-      end
-
-      # A measure with its onsets laid out. lead is where its time begins.
-      class Box < T::Struct
-        extend T::Sig
-
-        const :measure, Songs::Measure
-        const :onsets, T::Array[Onset]
-        const :lead, Float
-        const :width, Float
-        const :rests, T::Array[Holding::Rest]
-
-        # Where a moment of it is, between the onsets around it.
-        sig { params(tick: Integer).returns(Float) }
-        def x_at(tick)
-          places = [[measure.start, lead], *onsets.map { |onset| [onset.tick, onset.x] }, [measure.stop, width]]
-          index = places.rindex { |at, _| at <= tick } || 0
-          at, x = T.must(places[index])
-          following, far = places[index + 1]
-          return x if following.nil? || far.nil? || following == at
-
-          x + (far - x) * (tick - at).fdiv(following - at)
-        end
-
-        # Where the first note from a moment on is.
-        sig { params(tick: Integer).returns(Float) }
-        def note_x(tick) = onsets.find { |onset| onset.tick >= tick }&.x || lead
-      end
-
-      # Something to print above the strings. bpm comes with a note before it.
-      class Word < T::Struct
-        const :said, String
-        const :x, Float
-        const :size, Integer
-        const :style, Symbol, default: :normal
-        const :bpm, T.nilable(Integer)
-      end
-
-      # A line of music with each measure in its place, and the words in the two rows above it.
-      class System < T::Struct
-        extend T::Sig
-
-        const :placed, T::Array[[Box, Float]]
-        const :near, T::Array[Word]
-        const :far, T::Array[Word]
-        const :hairpins, T::Array[Hairpins::Part]
-        const :scale, Float
-        const :right, Float
-        const :last, T::Boolean
-
-        # The extra room that it needs.
-        sig { returns(Float) }
-        def raised = far.any? ? TEMPO_ROW : 0.0
-
-        # From the strings to the middle of its hairpins.
-        sig { returns(Float) }
-        def hairpin_row = far.any? ? HAIRPIN_ROW + BESIDE_WORDS : HAIRPIN_ROW
-      end
-
-      # A stem under one onset.
-      class Stem < T::Struct
-        const :x, Float
-        const :value, NoteValue
-      end
 
       sig { params(tab: Tab).void }
       def initialize(tab)
@@ -187,6 +110,7 @@ module Mertz
         @hands = T.let(LeftHand.marks(tab.steps), T::Hash[Integer, LeftHand::Mark])
         @holding = T.let(Holding.new(tab), Holding)
         @hairpins = T.let(Hairpins.new(tab), Hairpins)
+        @arcs = T.let(Arcs.new(tab), Arcs)
 
         # The top string of the line being drawn.
         @y = T.let(0.0, Float)
@@ -311,6 +235,7 @@ module Mertz
         end
 
         @pen.text(facts.join("   "), x: middle, y: @y - TITLE_SIZE, size: FACTS_SIZE, centered: true)
+        @pen.text(SLURS, x: middle, y: @y - LEGEND, size: SMALL_SIZE, style: :italic, centered: true) if @tab.slurs.any?
         @y -= HEADER_HEIGHT
       end
 
@@ -339,20 +264,37 @@ module Mertz
       sig { params(boxes: T::Array[Box], last: T::Boolean).returns(System) }
       def system_of(boxes, last:)
         scale = scale_for(boxes, last:)
-        left = MARGIN + LABEL_WIDTH.to_f
-        placed = boxes.map { |box|
-          [box, left].tap { left += box.width * scale }
-        }
+        placed, right = placed_in(boxes, scale:)
         near, far = words_above(placed, scale:)
+        arcs = @arcs.on(placed, scale:, right:)
         System.new(
           placed:,
           near:,
           far:,
+          arcs:,
+          lift: Arcs.lift(arcs, over: stretches(near, placed:)),
           hairpins: @hairpins.parts(placed, words: far, scale:) { |word| width_of(word) },
           scale:,
-          right: left,
+          right:,
           last:
         )
+      end
+
+      # Where each measure starts, and where the last one ends.
+      sig { params(boxes: T::Array[Box], scale: Float).returns([T::Array[[Box, Float]], Float]) }
+      def placed_in(boxes, scale:)
+        left = MARGIN + LABEL_WIDTH.to_f
+        placed = boxes.map { |box|
+          [box, left].tap { left += box.width * scale }
+        }
+        [placed, left]
+      end
+
+      # Where words and the numbers of measures are, next to the strings.
+      sig { params(near: T::Array[Word], placed: T::Array[[Box, Float]]).returns(T::Array[Hairpins::Stretch]) }
+      def stretches(near, placed:)
+        near.map { |word| [word.x, word.x + width_of(word)] } +
+          placed.map { |_, left| [left - NUMBER_SIZE, left + NUMBER_SIZE] }
       end
 
       # Closer together if that saves a page.
@@ -381,12 +323,13 @@ module Mertz
         draw_strings(MARGIN + LABEL_WIDTH, right: system.right)
         system.placed.each { |box, left|
           bar_line(left)
+          draw_number(box.measure, left:, y: @y + system.near_row)
           draw_box(box, left:, scale: system.scale)
         }
-        Arcs.new(@tab).draw(system, pen: @pen, y: bottom)
+        system.arcs.each { |arc| Arcs.draw(arc, pen: @pen, y: bottom) }
         system.last ? final_bar_line(system.right) : bar_line(system.right)
-        system.near.each { |word| draw_word(word, y: @y + SMALL_SIZE - 1) }
-        system.far.each { |word| draw_word(word, y: @y + SMALL_SIZE + TEMPO_ROW - 1) }
+        system.near.each { |word| draw_word(word, y: @y + system.near_row) }
+        system.far.each { |word| draw_word(word, y: @y + system.far_row) }
         system.hairpins.each { |part| Hairpins.draw(part, pen: @pen, y: @y + system.hairpin_row) }
         @y -= height
       end
@@ -511,7 +454,6 @@ module Mertz
 
       sig { params(box: Box, left: Float, scale: Float).void }
       def draw_box(box, left:, scale:)
-        draw_number(box.measure, left:)
         draw_meter(box.measure, left:)
         draw_holds(box, left:, scale:)
         box.onsets.each { |onset| draw_frets(onset, x: left + onset.x * scale) }
@@ -525,20 +467,19 @@ module Mertz
       def draw_beats(box, left:, scale:)
         beats = box.onsets.group_by { |onset| (onset.tick - box.measure.start) / beat_of(box.measure) }
         beats.each_value do |beat|
-          draw_rhythm(
-            beat.map { |onset|
-              Stem.new(x: left + onset.x * scale, value: NoteValue.nearest(sounding(onset, box:)))
-            }
-          )
+          stems = beat.map { |onset|
+            Beams::Stem.new(x: left + onset.x * scale, value: NoteValue.nearest(sounding(onset, box:)))
+          }
+          Beams.new(stems, foot: stem_foot).draw(@pen)
         end
       end
 
       # Over the barline, where no note is.
-      sig { params(measure: Songs::Measure, left: Float).void }
-      def draw_number(measure, left:)
+      sig { params(measure: Songs::Measure, left: Float, y: Float).void }
+      def draw_number(measure, left:, y:)
         return unless measure.number.positive?
 
-        @pen.text(measure.number.to_s, x: left, y: @y + SMALL_SIZE - 1, size: NUMBER_SIZE, centered: true)
+        @pen.text(measure.number.to_s, x: left, y:, size: NUMBER_SIZE, centered: true)
       end
 
       # Two numbers, one in each half of the strings.
@@ -639,41 +580,6 @@ module Mertz
 
       sig { returns(Float) }
       def stem_foot = bottom - STEM_START - PLUCKING_ROW - STEM_LENGTH
-
-      # Stems hang below the strings, joined by beams inside a beat.
-      sig { params(stems: T::Array[Stem]).void }
-      def draw_rhythm(stems)
-        foot = stem_foot
-        stems.each_with_index do |stem, index|
-          value = stem.value
-          next if value.name == "whole"
-
-          top = foot + STEM_LENGTH - (value.name == "half" ? HALF_NOTE_CUT : 0)
-          @pen.line(from: [stem.x, top], to: [stem.x, foot], width: STEM)
-          @pen.text(".", x: stem.x + 2, y: foot + 1, size: DOT_SIZE, style: :bold) if value.dotted
-          (1..value.flags).each { |level|
-            draw_beam(stems, index:, level:, y: foot + (level - 1) * BEAM_GAP)
-          }
-        end
-
-        return if stems.none? { |stem| stem.value.triplet }
-
-        middle = (T.must(stems.first).x + T.must(stems.last).x) / 2
-        @pen.text("3", x: middle, y: foot - SMALL_SIZE, size: SMALL_SIZE, centered: true)
-      end
-
-      # Joins a stem to the next one. A stem with no neighbor at this level gets a stub.
-      sig { params(stems: T::Array[Stem], index: Integer, level: Integer, y: Float).void }
-      def draw_beam(stems, index:, level:, y:)
-        x = T.must(stems[index]).x
-        following = stems[index + 1]
-        previous = stems[index - 1] if index.positive?
-        if following && following.value.flags >= level
-          @pen.line(from: [x, y], to: [following.x, y], width: BEAM)
-        elsif previous.nil? || previous.value.flags < level
-          @pen.line(from: [x, y], to: [previous ? x - STUB : x + STUB, y], width: BEAM)
-        end
-      end
     end
   end
 end

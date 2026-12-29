@@ -16,11 +16,26 @@ module Mertz
         T.unsafe(plain).send(:but, result: plain.result.fingered(steps), markings: Markings.new(slurs: strikes))
       }
 
+      # A line of music in points, with these onsets by their ticks.
+      def line(places)
+        onsets = places.map { |tick, x| Page::Onset.new(tick:, length: 12, places: [], x:) }
+        [[Page::Box.new(measure: tab.measures.first, onsets:, lead: 0.0, width: 100.0, rests: []), 0.0]]
+      end
+
+      def arcs_in(places) = described_class.new(tab).on(line(places), scale: 1.0, right: 100.0)
+
       it "draws a slur over the end of a line in both lines" do
-        arcs = described_class.new(tab)
-        found = -> (places) { arcs.on(places, right: 100.0).map { |arc| [arc.from, arc.to, arc.string] } }
-        expect(found.({0 => 10.0, 12 => 20.0, 24 => 90.0})).to(eq([[10.0, 20.0, 4], [90.0, 100.0, 4]]))
-        expect(found.({36 => 70.0})).to(eq([[70.0 - Arcs::CUT, 70.0, 4]]))
+        found = arcs_in({0 => 10.0, 12 => 20.0, 24 => 90.0}).map { |arc| [arc.from, arc.to, arc.string, arc.letter] }
+        expect(found).to(eq([[11.0, 19.0, 4, "h"], [91.0, 100.0, 4, "p"]]))
+        expect(arcs_in({36 => 70.0}).map(&:to)).to(eq([69.0]))
+      end
+
+      it "makes room above the strings only where something stands over an arc" do
+        arcs = arcs_in({0 => 10.0, 12 => 20.0})
+        expect(described_class.lift(arcs, over: [[15.0, 18.0]])).to(be > 3)
+        expect(described_class.lift(arcs, over: [[30.0, 40.0]])).to(eq(0.0))
+        low = arcs.map { |arc| arc.with(string: 2) }
+        expect(described_class.lift(low, over: [[15.0, 18.0]])).to(eq(0.0))
       end
 
       it "says what starts and stops at a note" do

@@ -49,7 +49,7 @@ For arranged music, the text tab says how much of the original it has, such as "
 - **V:** the left hand moves to [fifth position](https://en.wikipedia.org/wiki/Position_(string_instruments)), with the first finger at fret 5. The small numbers before the frets are the fingers of the first chord there. First position isn't marked at the start.
 - **C V and ½C V:** a [barre](https://en.wikipedia.org/wiki/Barre_chord) at fret 5, over five or six strings or over fewer.
 - **A line after a note:** hold it. Only notes of the tune have one, and what rings into a measure where nothing is plucked at first.
-- **An arc over two frets:** a [slur](#slurs). Only the first note is plucked.
+- **An arc over two frets, with h or p on it:** a [slur](#slurs), as a hammer-on or a pull-off. Only the first note is plucked.
 - **p, i, m and a:** thumb, index, middle and ring finger of the plucking hand. A measure that is plucked like the one before has no letters.
 
 `-o -` prints the text tab instead, and `mertz -` reads a song from standard input.

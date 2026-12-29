@@ -88,7 +88,8 @@ module Mertz
           LOOKS.times do
             break if late.empty?
 
-            calmer = fingered(@tab, soft: in_haste(late))
+            # Once more without prices, so that what went is counted.
+            calmer = fingered(fingered(@tab, soft: in_haste(late)))
             still = late_in(calmer)
             break if still.size >= late.size || passages(calmer).size > passages(@tab).size
 

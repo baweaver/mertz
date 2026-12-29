@@ -59,6 +59,7 @@ module Mertz
           expect(Guitar::Haste.in(easy.steps, clock: easy.clock).size).to(be < late.size)
           expect(easy.markings.lead).to(eq(tab.markings.lead))
           expect(easy.steps.map(&:tick)).to(include(*tab.markings.lead.keys))
+          expect(easy.shed).to(eq(tab.spans.size - easy.spans.size))
         end
 
         it "leaves a tab alone that has time for everything" do

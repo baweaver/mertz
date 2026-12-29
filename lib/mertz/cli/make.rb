@@ -13,6 +13,9 @@ module Mertz
       # For music whose tune a plan would lose.
       FOUND_TUNE = "Arranged for guitar, around the tune that it found. To change how, try --tune top, --transpose or --tuning."
 
+      # For music that somebody sings or plays over an accompaniment.
+      SOLO_PART = "Arranged for guitar, around %s. To look for the tune in every part, try --tune found."
+
       # What a file name shouldn't have in it.
       AWKWARD = T.let(%r{[/\\:*?"<>|\x00-\x1f]+}, Regexp)
 
@@ -399,6 +402,7 @@ module Mertz
       def plan_hints(source, maker:)
         path = plan_path(source)
         return ["Followed #{path}.", ceiling_hint(source)] if maker.follows_plan?
+        return [format(SOLO_PART, maker.solo_part)] if maker.solo_part
         return [FOUND_TUNE] if maker.found_tune?
         return [] unless maker.draft
 

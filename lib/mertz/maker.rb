@@ -302,7 +302,7 @@ module Mertz
 
     # Everything that fits on the strings, however hard it is.
     sig { returns(Tabs::Tab) }
-    def full = @full ||= T.let(made, T.nilable(Tabs::Tab))
+    def full = @full ||= T.let(made.slurred, T.nilable(Tabs::Tab))
 
     # Its easier versions. A part of a song may be as hard as the song.
     sig { returns(Arranging::Simplifying::Levels) }

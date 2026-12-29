@@ -29,12 +29,14 @@ module Mertz
             .returns(Tabs::Tab)
         }
         def fingered(spans, lead:, shed:, calm: {}, soft: {})
-          @fingered[[spans, lead, calm, soft]] ||= converter(spans).tab(
-            tuning: @tab.result.tuning,
-            constraints: Guitar::Constraints.new(held: lead.to_set, tune: lead.to_set, calm:, soft:),
-            markings: marked(lead),
-            shed:
-          )
+          @fingered[[spans, lead, calm, soft]] ||= converter(spans)
+            .tab(
+              tuning: @tab.result.tuning,
+              constraints: Guitar::Constraints.new(held: lead.to_set, tune: lead.to_set, calm:, soft:),
+              markings: marked(lead),
+              shed:
+            )
+            .slurred
         end
 
         # How hard some moments in a row are. The same grips at the same times are as hard in any version.
@@ -58,7 +60,7 @@ module Mertz
             @tab.song(spans),
             title: @tab.title,
             capo: @tab.result.capo,
-            hand: Guitar::Hand.yardstick,
+            hand: @tab.markings.lead.empty? ? Guitar::Hand.yardstick : Guitar::Hand.slurring,
             octaves: false
           )
         end

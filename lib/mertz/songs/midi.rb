@@ -53,6 +53,9 @@ module Mertz
         # Tick, and what a score says there, such as dolce.
         const :words, T::Array[[Integer, String]], default: []
 
+        # The hammer-ons and pull-offs of guitar music.
+        const :slurs, T::Set[Strike], factory: -> { Set.new }
+
         sig { returns(T::Array[[Tick, Tick, Integer]]) }
         def notes = tracks.flatten(1)
 
@@ -75,7 +78,17 @@ module Mertz
 
         # The same song with other notes in its tracks.
         sig { params(tracks: T::Array[T::Array[[Tick, Tick, Integer]]]).returns(Song) }
-        def with_tracks(tracks) = Song.new(tracks:, tempos:, meters:, pickup:, origin:, keys:, dynamics:, words:)
+        def with_tracks(tracks) = Song.new(
+          tracks:,
+          tempos:,
+          meters:,
+          pickup:,
+          origin:,
+          keys:,
+          dynamics:,
+          words:,
+          slurs:
+        )
 
         # With a pickup of another length, in quarter notes.
         sig { params(beats: Numeric).returns(Song) }
@@ -147,12 +160,12 @@ module Mertz
         # With another key signature, in sharps or minus flats.
         sig { params(sharps: Integer).returns(Song) }
         def in_key(sharps)
-          Song.new(tracks:, tempos:, meters:, pickup:, origin:, dynamics:, words:, keys: [[0.0, sharps]])
+          Song.new(tracks:, tempos:, meters:, pickup:, origin:, dynamics:, words:, slurs:, keys: [[0.0, sharps]])
         end
 
         sig { params(bpm: Float).returns(Song) }
         def at_tempo(bpm)
-          Song.new(tracks:, tempos: [[0.0, bpm]], meters:, pickup:, origin:, dynamics:, words:, keys:)
+          Song.new(tracks:, tempos: [[0.0, bpm]], meters:, pickup:, origin:, dynamics:, words:, slurs:, keys:)
         end
 
         # The part between two ticks, as a song of its own.
@@ -166,7 +179,8 @@ module Mertz
             origin: (first_beat - from) % BEAT,
             keys: Midi.cut(keys, from:, to:).map { |tick, sharps| [tick.to_f, sharps] },
             dynamics: dynamics.map { |changes| Midi.cut(changes, from:, to:) },
-            words: Midi.cut(words, from:, to:)
+            words: Midi.cut(words, from:, to:),
+            slurs: slurs.select { |tick, _| tick.between?(from, to - 1) }.to_set { |tick, pitch| [tick - from, pitch] }
           )
         end
 
@@ -190,6 +204,9 @@ module Mertz
       PERCUSSION = 9
 
       VELOCITY = 80
+
+      # The loudness of a note that no finger plucks, as a share. It is a matter of taste.
+      SLURRED = 0.7
 
       # A file with more ticks in a quarter note than this counts time like a film, in frames.
       MOST_IN_QUARTER = 0x7fff
@@ -395,13 +412,14 @@ module Mertz
       sig { params(ticks: T::Array[Tick], grid: Integer).returns(Float) }
       def misfit(ticks, grid:) = ticks.sum { |tick| (tick - nearest_line(tick, grid:)).abs }.to_f
 
-      # A file with one track, with the tempo, meter, pickup, key, dynamics and words of another song.
-      sig { params(notes: T::Array[Span], like: Song).returns(String) }
-      def write(notes, like:)
+      # A file with one track, with the tempo, meter, pickup, key, dynamics and words of another song. soft are notes
+      # that sound without a pluck.
+      sig { params(notes: T::Array[Span], like: Song, soft: T::Set[Strike]).returns(String) }
+      def write(notes, like:, soft: Set.new)
         sequence = MIDI::Sequence.new
         sequence.ppqn = BEAT
         track = MIDI::Track.new(sequence)
-        track.events = events_for(notes, like:)
+        track.events = events_for(notes, like:, soft:)
         track.recalc_delta_from_times
         sequence.tracks << track
         file = StringIO.new("".b)
@@ -410,8 +428,8 @@ module Mertz
       end
 
       # Everything that happens, in the order it has to be written.
-      sig { params(notes: T::Array[Span], like: Song).returns(T::Array[MIDI::Event]) }
-      def events_for(notes, like:)
+      sig { params(notes: T::Array[Span], like: Song, soft: T::Set[Strike]).returns(T::Array[MIDI::Event]) }
+      def events_for(notes, like:, soft: Set.new)
         events = settings_for(like)
         changes = like.dynamics_of
         notes = released(notes)
@@ -419,7 +437,9 @@ module Mertz
           [[stop, STOPPING, pitch], MIDI::NoteOff.new(0, pitch, 0)]
         }
         events += notes.map { |start, _, pitch|
-          [[start, STARTING, pitch], MIDI::NoteOn.new(0, pitch, velocity_at(start, changes:))]
+          velocity = velocity_at(start, changes:)
+          velocity = (velocity * SLURRED).round if soft.include?([start, pitch])
+          [[start, STARTING, pitch], MIDI::NoteOn.new(0, pitch, velocity)]
         }
         events.sort_by(&:first).map do |(tick, _, _), event|
           event.time_from_start = tick

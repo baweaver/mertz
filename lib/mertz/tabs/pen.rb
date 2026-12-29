@@ -31,6 +31,12 @@ module Mertz
       NOTE_STEM = 7.5
       STEM = 0.7
 
+      # The arc of a slur: how far its ends are above the line of its string, and the two points that it bends towards,
+      # with how far along those are.
+      SLUR_FOOT = 3.7
+      SLUR_TOP = 6.8
+      SLUR_BEND = 0.25
+
       Point = T.type_alias { [Numeric, Numeric] }
 
       # A quarter rest as a line through these points, and the hook at its foot.
@@ -80,6 +86,15 @@ module Mertz
         @pdf.line_width(width)
         @pdf.stroke_color(color)
         @pdf.stroke_line(from, to)
+      end
+
+      # A thin arc over two frets on one line.
+      sig { params(from: Float, to: Float, y: Float).void }
+      def slur(from, to:, y:)
+        @pdf.line_width(STEM)
+        @pdf.stroke_color(BLACK)
+        bends = [SLUR_BEND, 1 - SLUR_BEND].map { |share| [from + (to - from) * share, y + SLUR_TOP] }
+        @pdf.stroke_curve([from, y + SLUR_FOOT], [to, y + SLUR_FOOT], bounds: bends)
       end
 
       sig { params(words: String, size: Integer, style: Symbol).returns(Float) }

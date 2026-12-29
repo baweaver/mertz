@@ -116,6 +116,7 @@ module Mertz
           length = tab.clock.seconds_at(step.ends.fetch(pitch)) - start
           part = pitch == tune ? 1.0 : ACCOMPANIMENT
           part *= Voices::Drones::QUIETER if drones.include?([step.tick, pitch])
+          part *= Songs::Midi::SLURRED if tab.slurs.key?([step.tick, pitch])
           SoundingNote.new(
             start:,
             length:,

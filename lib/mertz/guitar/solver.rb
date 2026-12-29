@@ -41,6 +41,9 @@ module Mertz
       # Tick => what a new grip costs there, where the hand has too many of them.
       const :calm, T::Hash[Integer, Float], default: {}
 
+      # Notes that somebody slurred from the one before, which has to be on the same string for that.
+      const :slurs, T::Set[Strike], factory: -> { Set.new }
+
       # Measure number => hand position, or WRITTEN.
       const :pins, T::Hash[Integer, T.any(Integer, Symbol)], default: {}
 
@@ -79,6 +82,9 @@ module Mertz
 
       # What it costs that a voice falls silent or comes back.
       STUTTER = 15.0
+
+      # What it costs to break a slur, about as much as a move that comes too soon.
+      BROKEN_SLUR = 12.0
 
       # Seconds since the last note, at the start of a piece.
       LONG_AGO = 10.0
@@ -582,7 +588,8 @@ module Mertz
       def landings(shape, approach:, tick:)
         before = approach.path.hand
         cuts_tune = shape.strings.include?(approach.tune_string)
-        silenced = cuts_tune ? @hand.weights.fetch(:silence_tune) : 0
+        silenced = cuts_tune ? @hand.weights.fetch(:silence_tune) : 0.0
+        silenced += BROKEN_SLUR if Slurs.broken?(approach.shape, shape, tick:, slurs: @constraints.slurs)
         price = @constraints.calm[tick]
         found = T.let([], T::Array[[T.nilable(Integer), Float]])
         (0..FURTHEST).each do |further|

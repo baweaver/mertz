@@ -28,6 +28,9 @@ module Mertz
         T::Hash[String, Integer]
       )
 
+      # What some programs print over the arc.
+      SLUR_LETTERS = T.let({Tab::HAMMER_ON => "H", Tab::PULL_OFF => "P"}.freeze, T::Hash[String, String])
+
       # How exactly a tempo is written. A marker over the staff has a whole number.
       TEMPO_DECIMALS = 2
 
@@ -403,9 +406,8 @@ module Mertz
           .void
       end
       def write_note(note, place:, chord:, value:, ties:, voice:)
-        pitch, string, fret = place
-        write_release(note, pitch:, chord:) unless ties.include?("start")
-        write_pitch(add(note, "pitch"), pitch:)
+        write_release(note, pitch: place.first, chord:) unless ties.include?("start")
+        write_pitch(add(note, "pitch"), pitch: place.first)
         add(note, "duration", value.length)
         ties.each { |type| add(note, "tie", attributes: {"type" => type}) }
         add(note, "voice", voice)
@@ -414,11 +416,46 @@ module Mertz
 
         notations = add(note, "notations")
         ties.each { |type| add(notations, "tied", attributes: {"type" => type}) }
-        technical = add(notations, "technical")
+        write_slurs(notations, place:, tick: chord.start) unless ties.include?("stop")
+        technical = notations.elements["technical"] || add(notations, "technical")
         write_fingers(technical, place:, start: chord.start) unless ties.include?("stop")
-        add(technical, "string", Guitar::STRINGS - string)
-        add(technical, "fret", fret)
+        add(technical, "string", Guitar::STRINGS - place[1])
+        add(technical, "fret", place[2])
         write_harmonic(technical, place:) if @tab.harmonic?(place, tick: chord.start)
+      end
+
+      # An arc for each slur that stops or starts at a note, and the technique that it stands for.
+      sig { params(notations: REXML::Element, place: Guitar::Place, tick: Integer).void }
+      def write_slurs(notations, place:, tick:)
+        slurs = slurs_at(place, tick:)
+        return if slurs.empty?
+
+        slurs.each { |type, _| add(notations, "slur", attributes: {"type" => type}) }
+        technical = add(notations, "technical")
+        slurs.each { |type, name| add(technical, name, SLUR_LETTERS[name], attributes: {"type" => type}) }
+      end
+
+      # Where slurs stop and start at a note, and what each is. Every pair of notes has one of its own.
+      sig { params(place: Guitar::Place, tick: Integer).returns(T::Array[[String, String]]) }
+      def slurs_at(place, tick:)
+        found = T.let([], T::Array[[String, String]])
+        into = @tab.slur(place, tick:)
+        found << ["stop", into] if into
+        following = slurred_from[[tick, place]]
+        found << ["start", following] if following
+        found
+      end
+
+      # When and where a slur starts => what it is.
+      sig { returns(T::Hash[[Integer, Guitar::Place], String]) }
+      def slurred_from
+        @slurred_from ||= T.let(
+          @tab.slurs.to_h { |(tick, pitch), from|
+            place = @tab.shapes.fetch(tick).places.find { |one| one.first == pitch }
+            [from, T.must(@tab.slur(T.must(place), tick:))]
+          },
+          T.nilable(T::Hash[[Integer, Guitar::Place], String])
+        )
       end
 
       # How much longer a note rings than it is written, or how much shorter. The notes of a voice take turns on the

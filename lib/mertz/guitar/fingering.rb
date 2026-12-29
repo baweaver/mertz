@@ -112,7 +112,7 @@ module Mertz
       sig { returns(Tabs::Tab) }
       def call
         paths = @tab.steps.reduce([Path.new]) { |found, step| advance(found, step:) }
-        @tab.replaced(written(T.must(paths.min_by(&:total))))
+        @tab.replaced(written(T.must(paths.min_by(&:total)))).slurred(fingers: true)
       end
 
       private
@@ -214,7 +214,7 @@ module Mertz
       def arrivals(path, option:, tick:)
         shape = option.shape
         still, choked = sounding(path, shape:, tick:), choked(path, shape:, tick:)
-        hand, rush = rushed(path, shape:, tick:)
+        hand, rush, slurred = rushed(path, shape:, tick:, still:)
         before = path.total + option.price + rush
         option.ways.map do |fingers|
           kept, cut = keep(still, fingers:, open: option.open)
@@ -222,6 +222,7 @@ module Mertz
           seat = holding.empty? ? path.seat : Grasp.seat(holding)
           total = before + lost(cut + choked, tick:) + moved(path, seat:, tick:)
           total += Grasp.cost(holding) + fingers.sum(0.0) { |one| hop(path, one:, tick:) }
+          total += RUSHED if slurred && !slurs?(path, fingers:)
           Arrival.new(path:, shape:, fingers:, total:, holding:, cut:, seat:, hand:)
         end
       end
@@ -318,21 +319,46 @@ module Mertz
           [1 + QUICK / [seconds(path.at, tick), QUICK / MOST_HURRY].max, MOST_HURRY].min
       end
 
-      # Where the hand is after a chord, and what it costs if that comes too soon.
+      # Whether the fingers can slur into a note from the last one on its string.
+      sig { params(path: Path, fingers: T::Array[Held]).returns(T::Boolean).checked(:never) }
+      def slurs?(path, fingers:)
+        fingers.all? { |one|
+          before = path.strings[one.string]
+          before.nil? || before.finger.zero? || (before.finger <=> one.finger) == (before.fret <=> one.fret)
+        }
+      end
+
+      # Where the hand is after a chord, what it costs if that comes too soon, and whether only a slur gets it there in
+      # time. still is what goes on sounding.
       sig {
-        params(path: Path, shape: Hand::Shape, tick: Integer).returns([T.nilable(Integer), Float]).checked(:never)
+        params(path: Path, shape: Hand::Shape, tick: Integer, still: T::Array[Held])
+          .returns([T.nilable(Integer), Float, T::Boolean])
+          .checked(:never)
       }
-      def rushed(path, shape:, tick:)
+      def rushed(path, shape:, tick:, still:)
         from = path.grip
-        return [path.hand, 0.0] unless shape.hand
-        return [shape.hand, 0.0] unless from
+        return [path.hand, 0.0, false] unless shape.hand
+        return [shape.hand, 0.0, false] unless from
 
         landed, = Hand.yardstick.move(path.hand, shape:)
         frets = (landed.to_i - path.hand.to_i).abs
         time = seconds(path.at, tick)
         soon = Haste.too_fast?(from:, to: shape, frets:, seconds: time)
         far = Haste.too_far?(Haste.gap(from: from.frets, to: shape.frets), ticks: tick - path.at, seconds: time)
-        [landed, (soon ? RUSHED : 0.0) + (far ? TOO_FAR : 0.0)]
+        slurred = soon && joins?(path, from:, to: shape, time:, still:)
+        [landed, (soon && !slurred ? RUSHED : 0.0) + (far ? TOO_FAR : 0.0), slurred]
+      end
+
+      # Without a tune that is known nothing is slurred but what came with slurs.
+      sig {
+        params(path: Path, from: Hand::Shape, to: Hand::Shape, time: Float, still: T::Array[Held])
+          .returns(T::Boolean)
+          .checked(:never)
+      }
+      def joins?(path, from:, to:, time:, still:)
+        return false if @tab.markings.lead.empty? || from.places != path.shape&.places
+
+        Slurs.joins?(from:, to:, seconds: time, held: still.map { |one| [one.pitch, one.string, one.fret] })
       end
 
       # What it costs that this finger was somewhere else just now, or that another one played this place.

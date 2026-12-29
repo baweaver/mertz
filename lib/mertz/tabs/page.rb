@@ -176,6 +176,7 @@ module Mertz
         @tempos = T.let(signs.tempos, T::Hash[Integer, Integer])
         @hands = T.let(LeftHand.marks(tab.steps), T::Hash[Integer, LeftHand::Mark])
         @holding = T.let(Holding.new(tab), Holding)
+        @arcs = T.let(Arcs.new(tab.slurs), Arcs)
 
         # The top string of the line being drawn.
         @y = T.let(0.0, Float)
@@ -364,6 +365,7 @@ module Mertz
           bar_line(left)
           draw_box(box, left:, scale: system.scale)
         }
+        draw_slurs(system)
         system.last ? final_bar_line(system.right) : bar_line(system.right)
         system.near.each { |word| draw_word(word, y: @y + SMALL_SIZE - 1) }
         system.far.each { |word| draw_word(word, y: @y + SMALL_SIZE + TEMPO_ROW - 1) }
@@ -568,6 +570,17 @@ module Mertz
           beside = x - (@pen.width_of(said, size: FRET_SIZE, style: :bold) + FINGER_ROOM) / 2
           @pen.label(finger.to_s, x: beside, y:, size: FINGER_SIZE, style: :normal)
         end
+      end
+
+      # An arc over the frets of each slurred note and the one before it.
+      sig { params(system: System).void }
+      def draw_slurs(system)
+        places = system.placed.flat_map { |box, left|
+          box.onsets.map { |onset| [onset.tick, left + onset.x * system.scale] }
+        }
+        @arcs.on(places.to_h, right: system.right).each { |arc|
+          @pen.slur(arc.from, to: arc.to, y: bottom + arc.string * STRING_GAP)
+        }
       end
 
       # The letters p, i, m and a below the strings, low to high. A measure that goes on with

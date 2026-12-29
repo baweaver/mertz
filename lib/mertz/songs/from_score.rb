@@ -20,7 +20,8 @@ module Mertz
           pickup: (pickup(score) * BEAT).round,
           keys: [[0.0, T.must(score.bars.first).fifths]],
           dynamics: Array.new(staves.size) { dynamics(score) },
-          words: score.words.map { |onset, said| [(onset * BEAT).round, said] }.uniq
+          words: score.words.map { |onset, said| [(onset * BEAT).round, said] }.uniq,
+          slurs: score.notes.select(&:slurred).to_set { |note| [(note.onset * BEAT).round, note.midi] }
         )
       end
 

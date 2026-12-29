@@ -19,6 +19,9 @@ module Mertz
         # Counted from 0, the low E.
         const :string, Integer
         const :fret, Integer
+
+        # Whether the left hand sounds it without a pluck.
+        const :slurred, T::Boolean, default: false
       end
 
       # The movement in one measure.
@@ -71,6 +74,9 @@ module Mertz
 
       # In millimeters. Grips wider than a hand are found elsewhere.
       ANY_SPAN = 200
+
+      # The tab doesn't say how the strings are tuned, and the left hand doesn't ask.
+      NO_PITCH = 0
 
       sig { params(path: String).void }
       def initialize(path)
@@ -142,7 +148,8 @@ module Mertz
       # Moves that come too soon after the last one, as the tab's own JSON counts them: measure => beats.
       sig { returns(T::Hash[Integer, T::Array[Float]]) }
       def hurried
-        late = Guitar::Haste.in(chords.map { |chord| step(chord) }, clock: T.must(@clock)).to_set
+        slurs = @notes.select(&:slurred).to_set { |note| [note.start, NO_PITCH] }
+        late = Guitar::Haste.in(chords.map { |chord| step(chord) }, clock: T.must(@clock), slurs:).to_set
         firsts = chords.map { |chord| T.must(chord.first) }.select { |note| late.include?(note.start) }
         firsts.group_by(&:measure).transform_values { |notes| notes.map { |note| beat_of(note) } }
       end
@@ -160,9 +167,8 @@ module Mertz
         Guitar::Step.new(tick: T.must(chord.first).start, ends: {}, shape:, cost: 0.0)
       end
 
-      # The tab doesn't say how the strings are tuned, and the left hand doesn't ask.
       sig { params(chord: T::Array[Note]).returns(T::Array[Guitar::Place]) }
-      def places_of(chord) = chord.map { |note| [0, note.string, note.fret] }
+      def places_of(chord) = chord.map { |note| [NO_PITCH, note.string, note.fret] }
 
       sig { params(measure: Integer).returns(T::Array[T::Array[Note]]) }
       def chords_in(measure)
@@ -276,6 +282,11 @@ module Mertz
         cursors.values.max || 0
       end
 
+      sig { params(note: REXML::Element).returns(T::Boolean) }
+      def slurred?(note)
+        Scores::Reader::SLURS.any? { |name| note.elements["notations/technical/#{name}[@type='stop']"] }
+      end
+
       sig { params(direction: REXML::Element, tick: Integer).void }
       def read_tempo(direction, tick:)
         tempo = direction.elements["sound"]&.attributes&.[]("tempo") or return
@@ -305,7 +316,7 @@ module Mertz
         if before
           before.stop = stop
         else
-          note = Note.new(measure: measure_starts.size, start:, stop:, string:, fret:)
+          note = Note.new(measure: measure_starts.size, start:, stop:, string:, fret:, slurred: slurred?(element))
           held[name] = note
           @notes << note
         end

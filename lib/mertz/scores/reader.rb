@@ -44,9 +44,12 @@ module Mertz
         const :voice, String
         const :ties, T::Array[String]
 
+        # Whether the left hand sounds it from the note before, on a guitar.
+        const :slurred, T::Boolean, default: false
+
         # The same note in another measure.
         sig { params(index: Integer).returns(RawNote) }
-        def in_measure(index) = RawNote.new(pitch:, index:, offset:, duration:, part:, staff:, voice:, ties:)
+        def in_measure(index) = RawNote.new(pitch:, index:, offset:, duration:, part:, staff:, voice:, ties:, slurred:)
       end
 
       # Where a dynamic is printed, and its name. Also for a tempo, and its number.
@@ -58,6 +61,9 @@ module Mertz
 
       # What each of these does to the place in the measure, times its length.
       STEPS = T.let({"backup" => -1, "forward" => 1}.freeze, T::Hash[String, Integer])
+
+      # What guitar music calls its slurs.
+      SLURS = T.let(%w[hammer-on pull-off].freeze, T::Array[String])
 
       # Where a compressed score says which of its files is the score.
       CONTAINER = "META-INF/container.xml"
@@ -380,8 +386,20 @@ module Mertz
             part:,
             staff: text(element, name: "staff") || "1",
             voice: text(element, name: "voice") || "1",
-            ties: children(element, name: "tie").map { |tie| tie.attributes["type"].to_s }
+            ties: children(element, name: "tie").map { |tie| tie.attributes["type"].to_s },
+            slurred: slurred?(element)
           )
+      end
+
+      # Only where a score says so by name. A plain arc may be a phrase, a bow or a tie.
+      sig { params(element: REXML::Element).returns(T::Boolean) }
+      def slurred?(element)
+        techniques = children(element, name: "notations").flat_map { |notations|
+          children(notations, name: "technical")
+        }
+        techniques.flat_map(&:to_a).grep(REXML::Element).any? { |one|
+          SLURS.include?(one.name) && one.attributes["type"] == "stop"
+        }
       end
 
       sig { params(element: REXML::Element, index: Integer, part: String, offset: Rational).void }
@@ -473,7 +491,8 @@ module Mertz
           bar:,
           part: raw.part,
           staff: raw.staff,
-          voice: raw.voice
+          voice: raw.voice,
+          slurred: raw.slurred
         )
       end
 

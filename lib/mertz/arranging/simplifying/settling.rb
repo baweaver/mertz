@@ -81,7 +81,7 @@ module Mertz
 
         # How many moves come too soon.
         sig { params(tab: Tabs::Tab).returns(Integer) }
-        def rushed(tab) = Guitar::Haste.in(tab.steps, clock: tab.clock).size
+        def rushed(tab) = Guitar::Haste.of(tab).size
 
         # What the hand can't do: the passages with too many new grips, and the moves that come too soon, of which there were
         # so many before.

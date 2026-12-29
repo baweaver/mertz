@@ -117,7 +117,7 @@ module Mertz
         def hurried?
           return false if @full.markings.lead.empty?
 
-          Guitar::Haste.in(@full.steps, clock: @full.clock).size > MOST_HURRIED * @full.steps.size
+          Guitar::Haste.of(@full).size > MOST_HURRIED * @full.steps.size
         end
 
         # Whether the full version spends too long high up the neck.

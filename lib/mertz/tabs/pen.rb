@@ -58,7 +58,12 @@ module Mertz
       sig { void }
       def initialize
         @pdf = T.let(
-          Prawn::Document.new(page_size: [WIDTH, HEIGHT], margin: 0, skip_page_creation: true),
+          Prawn::Document.new(
+            page_size: [WIDTH, HEIGHT],
+            margin: 0,
+            skip_page_creation: true,
+            info: {Creator: Engraver::MADE_BY}
+          ),
           Prawn::Document
         )
       end

@@ -4,6 +4,14 @@
 module Mertz
   module Tabs
     RSpec.describe Data do
+      it "says which version of Mertz made the tab, as the MusicXML and the PDF do" do
+        tab = tab_of([[0, 96, 45]])
+
+        expect(described_class.new(tab).to_h.fetch(:mertz)).to(eq(VERSION))
+        expect(Export.contents(tab, kind: ".musicxml")).to(include("<software>Mertz #{VERSION}</software>"))
+        expect(Export.contents(tab, kind: ".pdf")).to(include("/Creator"))
+      end
+
       it "has everything that a page needs to draw and play a tab" do
         tab = tab_of([[0, 96, 45], [0, 48, 64], [48, 96, 65]])
         data = JSON.parse(Export.contents(tab, kind: ".json"), symbolize_names: true)

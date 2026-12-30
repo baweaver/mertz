@@ -12,6 +12,9 @@ module Mertz
 
       MUSICXML_VERSION = "3.1"
 
+      # What made the file.
+      MADE_BY = T.let("Mertz #{VERSION}", String)
+
       # Nylon strings, as MIDI numbers instruments.
       ACOUSTIC_GUITAR = 25
       LOUDNESS = T.let(
@@ -141,6 +144,7 @@ module Mertz
         root = add(@document, "score-partwise", attributes: {"version" => MUSICXML_VERSION})
         break_line(root)
         add(add(root, "work"), "work-title", @tab.title)
+        add(add(add(root, "identification"), "encoding"), "software", MADE_BY)
         break_line(root)
         write_part_list(root)
         break_line(root)

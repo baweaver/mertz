@@ -44,6 +44,8 @@ Give `--tuning`, `--transpose`, `--pickup`, `--key` or `--bpm` to overrule it, a
 
 For arranged music, the text tab says how much of the original it has, such as "Kept from the original: 222 of 282 notes, 162 of them in another octave". A tune that moves down as a whole counts as moved too.
 
+Each `.json`, `.musicxml` and `.pdf` file says which version of Mertz made it: `mertz` in the first, `software` in the second, and the creator in the properties of the third.
+
 ### On the page
 
 - **At the top:** the title and the composer, if the score names them. Otherwise the title is the name of the file. The fonts that every PDF reader has are for western Europe, so Cyrillic is spelled in Latin letters, and other scripts are left out.

@@ -78,6 +78,8 @@ module Mertz
       sig { returns(Data) }
       def facts
         {
+          # What made it, so that anyone can tell an old tab from a new one.
+          mertz: VERSION,
           title: @tab.title,
           tuning: @tab.tuning,
           capo: @tab.result.capo,

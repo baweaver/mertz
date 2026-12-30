@@ -18,6 +18,7 @@ require "sorbet-runtime"
 #
 #   Harmonizing  finds the harmony of a score, and adds to it
 #   Listening    turns a recording into a song
+#   Scanning     reads printed music
 #   Arranging    turns a song into a tab
 #   Grading      how hard music is
 #   Judging      what is wrong with a tab or a song
@@ -48,5 +49,6 @@ require_relative "mertz/judging"
 require_relative "mertz/teaching"
 require_relative "mertz/arranging"
 require_relative "mertz/listening"
+require_relative "mertz/scanning"
 require_relative "mertz/source"
 require_relative "mertz/maker"

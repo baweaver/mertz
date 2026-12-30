@@ -205,8 +205,8 @@ module Mertz
     it "says what it reads when it gets something else, and doesn't try to hear it" do
       allow(Listening::Setup).to receive(:new)
       in_folder do |folder|
-        path = File.join(folder, "scan.pdf")
-        File.write(path, "%PDF")
+        path = File.join(folder, "scan.gpx")
+        File.write(path, "BCFZ")
         expect { Source.open(path) }.to raise_error(Error, /isn't music that Mertz can read.*MusicXML scores/)
       end
 

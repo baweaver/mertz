@@ -105,6 +105,8 @@ module Mertz
       prop :piano, T.nilable(T::Boolean)
       prop :duet, T::Boolean, default: false
       prop :measures, T.nilable(T::Range[Integer])
+      prop :pages, T.nilable(T::Range[Integer])
+      prop :score, T.nilable(String)
       prop :meter, T.nilable([Integer, Integer])
       prop :against, T.nilable(String)
       prop :plan, T.nilable(String)

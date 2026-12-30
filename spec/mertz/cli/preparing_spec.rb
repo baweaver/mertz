@@ -26,6 +26,8 @@ module Mertz
       stub_const("Mertz::Listening::Setup::CHECKSUM", checksum)
       stub_const("Mertz::Listening::Piano::FOLDER", File.join(@home, "transkun"))
       stub_const("Mertz::Listening::Piano::Files::CHECKSUMS", {"a.onnx" => checksum, "b.f32" => checksum})
+      stub_const("Mertz::Scanning::Files::FOLDER", File.join(@home, "copista"))
+      stub_const("Mertz::Scanning::Files::CHECKSUMS", {"c.onnx" => checksum})
       allow(Net::HTTP).to(receive(:get_response) { response })
       allow(Gem::Specification).to(receive(:find_all_by_name).with("onnxruntime") { gems })
       allow(Common::Programs).to(receive(:run)) { gems << :onnxruntime }
@@ -64,18 +66,19 @@ module Mertz
             "ffmpeg       missing",
             "Installing the gem onnxruntime (up to 13 MB)",
             "basic-pitch (230 KB)",
-            "Transkun (59 MB)"
+            "Transkun (59 MB)",
+            "copista (123 MB)"
           )
         )
         expect(printed).to(end_with("Everything is there.\n"))
-        expect(asked(folder)).to(eq(["brew install ffmpeg", "brew install yt-dlp"]))
-        expect(saved).to(contain_exactly("basic-pitch.onnx", "transkun/a.onnx", "transkun/b.f32"))
+        expect(asked(folder)).to(eq(["brew install ffmpeg", "brew install yt-dlp", "brew install poppler"]))
+        expect(saved).to(contain_exactly("basic-pitch.onnx", "transkun/a.onnx", "transkun/b.f32", "copista/c.onnx"))
 
         status, printed, = alone("setup")
         expect([status, printed]).to(match([0, /there.*Everything is there/m]))
         expect(printed).not_to(include("missing", "Downloading"))
-        expect(asked(folder).size).to(eq(2))
-        expect(Net::HTTP).to(have_received(:get_response).exactly(3).times)
+        expect(asked(folder).size).to(eq(3))
+        expect(Net::HTTP).to(have_received(:get_response).exactly(4).times)
       end
     end
 
@@ -83,11 +86,15 @@ module Mertz
       with_programs("sudo" => "\"$@\"", "apt-get" => installs) do |folder|
         status, printed, = typing("\n", "setup")
         expect(status).to(eq(1))
-        expect(printed).to(include("  sudo apt-get install -y ffmpeg\n  sudo apt-get install -y yt-dlp\nRun this now?"))
+        expect(printed).to(
+          include(
+            "  sudo apt-get install -y ffmpeg\n  sudo apt-get install -y yt-dlp\n  sudo apt-get install -y poppler-utils\nRun this now?"
+          )
+        )
         expect(printed).to(include("yt-dlp: without it, no recordings from the web. To get it: sudo apt-get install"))
         expect(asked(folder)).to(be_empty)
         # The rest doesn't wait for that.
-        expect(saved.size).to(eq(3))
+        expect(saved.size).to(eq(4))
       end
     end
 
@@ -98,7 +105,7 @@ module Mertz
         expect(printed).to(include("brew install ffmpeg"))
         expect(printed).not_to(include("[y/N]"))
         expect(asked(folder)).to(be_empty)
-        expect(saved.size).to(eq(3))
+        expect(saved.size).to(eq(4))
       end
     end
 
@@ -139,7 +146,7 @@ module Mertz
         expect(status).to(eq(1))
         expect(printed).to(include("Could not install ffmpeg.", "no room"))
         expect(printed[/^Missing:.*/m].lines.map { |line| line[/^  (\S+):/, 1] }.compact).to(eq(%w[ffmpeg onnxruntime]))
-        expect(saved.size).to(eq(3))
+        expect(saved.size).to(eq(4))
       end
     end
 
@@ -167,7 +174,7 @@ module Mertz
       with_programs("brew" => "echo chatter\n#{installs}") do
         status, printed, problem = alone("setup", "--yes", "--json")
         expect(status).to(eq(0))
-        expect(JSON.parse(printed).map { |need| need["here"] }).to(eq([true] * 5))
+        expect(JSON.parse(printed).map { |need| need["here"] }).to(eq([true] * 7))
         expect(problem).to(include("Downloading Transkun"))
       end
     end

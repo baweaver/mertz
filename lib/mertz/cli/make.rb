@@ -44,10 +44,14 @@ module Mertz
       USELESS = T.let(
         {
           midi: [%w[meter beside no-piano], "a MIDI file"],
-          score: [%w[meter beside sections piano no-piano], "a score"]
+          score: [%w[meter beside sections piano no-piano], "a score"],
+          print: [%w[meter beside sections piano no-piano], "printed music"]
         }.freeze,
         T::Hash[Symbol, [T::Array[String], String]]
       )
+
+      # What only a page has.
+      PAGE_OPTIONS = T.let(%w[pages score].freeze, T::Array[String])
 
       # The first bytes of what may come from standard input, and what to call it.
       BEGINNINGS = T.let(
@@ -134,10 +138,7 @@ module Mertz
       sig { params(name: String).returns(Source) }
       def opened(name)
         kind = Source.kind_of(name)
-        useless, what = USELESS[kind]
-        option = useless&.find { |one| @options.names.include?(one) }
-        raise Error, "--#{option} is for recordings, and #{name} is #{what}" if option
-
+        check_kind(name, kind:)
         ask_for_patience(name, kind:)
         Source.open(
           name,
@@ -146,8 +147,21 @@ module Mertz
           sections: @options.sections,
           beside: @options.beside,
           piano: @options.piano,
-          install: true
+          install: true,
+          pages: @options.pages,
+          keep: @options.score
         )
+      end
+
+      # Raises if an option is for another kind of music.
+      sig { params(name: String, kind: Symbol).void }
+      def check_kind(name, kind:)
+        useless, what = USELESS[kind]
+        option = useless&.find { |one| @options.names.include?(one) }
+        raise Error, "--#{option} is for recordings, and #{name} is #{what}" if option
+
+        page = PAGE_OPTIONS.find { |one| @options.names.include?(one) } unless kind == :print
+        raise Error, "--#{page} is for printed music, such as a PDF" if page
       end
 
       # One line for somebody who watches, since nothing else is printed until the end.

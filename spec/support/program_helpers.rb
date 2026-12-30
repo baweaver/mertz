@@ -16,9 +16,9 @@ module ProgramHelpers
     end
   end
 
-  # The last word is what to install, and then it is there.
+  # The last word is what to install, and then it is there. Poppler is a package with pdftoppm in it.
   def installs(folder = "$(dirname \"$0\")")
-    "PATH=/usr/bin:/bin; for last; do :; done; name=\"${last%-free}\"; cp \"$0\" \"#{folder}/$name\""
+    "PATH=/usr/bin:/bin; for last; do :; done; name=\"${last%-free}\"; case \"$name\" in poppler*) name=pdftoppm ;; esac; cp \"$0\" \"#{folder}/$name\""
   end
 
   def add_program(folder, name, script = "")

@@ -89,6 +89,7 @@ module Mertz
       def options_help
         [
           section("Overrule what Mertz finds:") { |on| finding_options(on) },
+          section("Printed music, from a PDF or a picture:") { |on| page_options(on) },
           section("Recordings with more in them than one guitar at one speed:") { |on| recording_options(on) },
           section("How to play it:") { |on|
             playing_options(on)
@@ -120,6 +121,7 @@ module Mertz
       sig { params(on: Switches).void }
       def add_options(on)
         wishes(on)
+        page_options(on)
         recording_options(on)
         finding_options(on)
         plan_options(on)
@@ -163,6 +165,21 @@ module Mertz
             "--difficulty N",
             "the hardest it may be, 1 to 10; notes are left out to get there. Or playable, the usual one, or full"
           ) { |level| @options.difficulty = difficulty_from(level) }
+      end
+
+      # For printed music.
+      sig { params(on: Switches).void }
+      def page_options(on)
+        on.on("--pages FROM-TO", "only these pages of a PDF, such as 3-5") { |pages|
+          @options.pages = Arranging::Piano::Plan.measures(pages)
+        }
+        on.on("--score FILE", "keep the score that was read from a page, as .musicxml, to correct it") { |path|
+          unless File.extname(path) == ".musicxml"
+            raise Error, "--score writes MusicXML, so its file has to end in .musicxml"
+          end
+
+          @options.score = path
+        }
       end
 
       # What is playing in a recording.

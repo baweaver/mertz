@@ -8,11 +8,15 @@ module Mertz
       extend T::Sig
 
       # Said first, so that nobody thinks they need all of this.
-      OPTIONAL = "Tabs from MIDI files and scores need none of this. It is for recordings and MP3 files."
+      OPTIONAL = "Tabs from MIDI files and scores need none of this. It is for recordings, printed music and MP3 files."
 
       # Where the programs are from, for a system without an installer that Mertz knows.
       PAGES = T.let(
-        {"ffmpeg" => "https://ffmpeg.org", "yt-dlp" => "https://github.com/yt-dlp/yt-dlp"}.freeze,
+        {
+          "ffmpeg" => "https://ffmpeg.org",
+          "yt-dlp" => "https://github.com/yt-dlp/yt-dlp",
+          "pdftoppm" => "https://poppler.freedesktop.org"
+        }.freeze,
         T::Hash[String, String]
       )
 
@@ -50,34 +54,31 @@ module Mertz
 
       sig { returns(T::Array[Need]) }
       def programs
+        recordings = "recordings#{" or MP3 files" unless Tabs::Export.mp3?}"
         [
-          Need.new(
-            name: "ffmpeg",
-            use: "reads recordings and videos, and writes MP3 files",
-            without: "recordings#{" or MP3 files" unless Tabs::Export.mp3?}",
-            here: -> { !Common::Programs.find("ffmpeg").nil? }
-          ),
-          Need.new(
-            name: "yt-dlp",
-            use: "gets recordings from the web",
-            without: "recordings from the web",
-            here: -> { !Common::Programs.find("yt-dlp").nil? }
-          )
+          program("ffmpeg", use: "reads recordings and videos, and writes MP3 files", without: recordings),
+          program("yt-dlp", use: "gets recordings from the web", without: "recordings from the web"),
+          program("pdftoppm", use: "turns the pages of a PDF into pictures", without: "printed music from a PDF")
         ]
+      end
+
+      sig { params(name: String, use: String, without: String).returns(Need) }
+      def program(name, use:, without:)
+        Need.new(name:, use:, without:, here: -> { !Common::Programs.find(name).nil? })
       end
 
       sig { returns(T::Array[Need]) }
       def downloads
         setup = Listening::Setup.new
-        [library(setup), model(setup), piano(Listening::Piano::Files.new)]
+        [library(setup), model(setup), piano(Listening::Piano::Files.new), print(Scanning::Files.new)]
       end
 
       sig { params(setup: Listening::Setup).returns(Need) }
       def library(setup)
         Need.new(
           name: Listening::Setup::GEM,
-          use: "runs the two models below",
-          without: "recordings",
+          use: "runs the models below",
+          without: "recordings or printed music",
           here: -> { setup.gem? },
           notice: "Installing the gem #{Listening::Setup::GEM} (up to #{Listening::Setup::GEM_SIZE})",
           get: -> { setup.add_gem }
@@ -104,6 +105,18 @@ module Mertz
           without: "--piano",
           here: -> { files.here? },
           notice: "Downloading Transkun (#{Listening::Piano::Files::SIZE})",
+          get: -> { files.get }
+        )
+      end
+
+      sig { params(files: Scanning::Files).returns(Need) }
+      def print(files)
+        Need.new(
+          name: "copista",
+          use: "reads printed music from pictures and PDFs",
+          without: "printed music",
+          here: -> { files.here? },
+          notice: "Downloading copista (#{Scanning::Files::SIZE})",
           get: -> { files.get }
         )
       end

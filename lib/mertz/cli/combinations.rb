@@ -42,6 +42,8 @@ module Mertz
           bpm
           meter
           measures
+          pages
+          score
           tune
           tremolo
           harmonics

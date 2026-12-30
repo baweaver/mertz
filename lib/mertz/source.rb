@@ -9,12 +9,15 @@ module Mertz
     MIDI = T.let(%w[.mid .midi].freeze, T::Array[String])
     SCORES = T.let(%w[.musicxml .xml .mxl].freeze, T::Array[String])
 
+    # Printed music.
+    PRINT = T.let([Scanning::Page::PDF, *Scanning::Page::PICTURES].freeze, T::Array[String])
+
     # Quarter notes a minute that make sense.
     TEMPOS = T.let((10.0..600.0), T::Range[Float])
 
     # Files that people try, and that have no notes in them that Mertz can read.
     OTHERS = T.let(
-      %w[.pdf .txt .md .doc .docx .json .yml .svg .png .jpg .jpeg .heic .gp .gp3 .gp4 .gp5 .gpx .mscz .sib .musx].freeze,
+      %w[.txt .md .doc .docx .json .yml .svg .heic .gp .gp3 .gp4 .gp5 .gpx .mscz .sib .musx].freeze,
       T::Array[String]
     )
 
@@ -33,6 +36,12 @@ module Mertz
       String
     )
     CHANGING = "It changes its speed, so each part has a tempo and a meter of its own. For one tempo, add --bpm."
+
+    # What to say about music that was read from a page.
+    READ = "Read from print, where a computer makes mistakes, so check it against the page. "
+
+    KEEP = "To correct it, add --score read.musicxml, change that file in a notation program, and make the tab from it."
+    KEPT = "To correct it, change %s in a notation program, and make the tab from that."
 
     # What its files are called.
     const :title, String
@@ -121,6 +130,7 @@ module Mertz
       # so they can't be given, and beside is another one of the same song. piano says whether a recording is a piano and
       # nothing else. If it is nil, the model for pianos is tried if it is there, and never downloaded. The first
       # recording needs a gem that Mertz doesn't depend on. With install it is installed, and without it is asked for.
+      # Printed music needs it too. pages are those to read of a PDF, and keep is where to write the score.
       sig do
         params(
           name: String,
@@ -129,7 +139,9 @@ module Mertz
           sections: T::Boolean,
           beside: T.nilable(String),
           piano: T.nilable(T::Boolean),
-          install: T::Boolean
+          install: T::Boolean,
+          pages: T.nilable(T::Range[Integer]),
+          keep: T.nilable(String)
         )
           .returns(Source)
       end
@@ -140,13 +152,16 @@ module Mertz
         sections: false,
         beside: nil,
         piano: nil,
-        install: false
+        install: false,
+        pages: nil,
+        keep: nil
       )
         [name, beside].compact.each { |one| check_name(one) }
         check_tempo(bpm)
 
         kind = kind_of(name)
         return from_score(name) if kind == :score
+        return from_print(name, pages:, keep:, install:) if kind == :print
 
         check_free(bpm:, meter:) if sections || piano
         return from_midi(name, sections:) if kind == :midi
@@ -157,7 +172,7 @@ module Mertz
         sections ? by_section(name, beside:) : recording(name, bpm:, meter:, piano: piano.nil?)
       end
 
-      # Whether it is :midi, a :score or a :recording. Raises if it is none of them.
+      # Whether it is :midi, a :score, :print or a :recording. Raises if it is none of them.
       sig { params(name: String).returns(Symbol) }
       def kind_of(name)
         return :recording if name.match?(Listening::Recording::URL)
@@ -165,6 +180,7 @@ module Mertz
 
         ending = File.extname(name).downcase
         return :score if SCORES.include?(ending)
+        return :print if PRINT.include?(ending)
         # A MIDI file may have another name, and says itself what it is.
         return :midi if MIDI.include?(ending) || File.binread(name, Songs::Midi::HEADER.size) == Songs::Midi::HEADER
         return :recording unless OTHERS.include?(ending) || text?(name)
@@ -172,7 +188,8 @@ module Mertz
         raise(
           Error,
           "#{name} isn't music that Mertz can read. It takes MIDI files (.mid), MusicXML scores " \
-            "(#{SCORES.join(", ")}), recordings and videos. Notation programs can save the first two."
+            "(#{SCORES.join(", ")}), printed music (.pdf, .png, .jpg), recordings and videos. Notation programs can save " \
+            "the first two."
         )
       end
 
@@ -184,17 +201,27 @@ module Mertz
           title: String,
           order: T::Array[Integer],
           note: T.nilable(String),
-          whole: T.nilable(Songs::Midi::Song)
+          whole: T.nilable(Songs::Midi::Song),
+          findings: T::Array[String]
         )
           .returns(Source)
       end
-      def written_out(score, title:, order:, note: nil, whole: nil)
+      def written_out(score, title:, order:, note: nil, whole: nil, findings: [])
         song = Songs::FromScore.from(score, order:)
         first, last = [song.measures.first, song.measures.last].map { |measure| T.must(measure).number }
         repeats = T.must(score.route).describe(order, count: T.must(first)..T.must(last))
         credits = Scores::Credits.of(score.document)
         guitar_page = score.guitar_page?
-        new(title:, credits:, song:, guitar_page:, score:, repeats: [repeats, note].compact.join(" "), whole:)
+        new(
+          title:,
+          credits:,
+          song:,
+          guitar_page:,
+          score:,
+          repeats: [repeats, note].compact.join(" "),
+          whole:,
+          findings:
+        )
       end
 
       private
@@ -245,18 +272,34 @@ module Mertz
         new(title: title_of(name), song: found_pickup ? song.with_pickup(found_pickup) : song, found_pickup:)
       end
 
+      # Printed music, which is made into a score first.
+      sig do
+        params(name: String, pages: T.nilable(T::Range[Integer]), keep: T.nilable(String), install: T::Boolean)
+          .returns(Source)
+      end
+      def from_print(name, pages:, keep:, install:)
+        Scanning::Files.new.prepare(install:)
+        written = Scanning::Scanner.new.call(name, pages:)
+        Dir.mktmpdir("mertz") do |folder|
+          path = keep || File.join(folder, "#{title_of(name)}.musicxml")
+          File.write(path, written)
+          from_score(path, title: title_of(name), findings: [READ + (keep ? format(KEPT, keep) : KEEP)])
+        end
+      end
+
       # A score, which says everything itself.
-      sig { params(name: String).returns(Source) }
-      def from_score(name)
+      sig { params(name: String, title: String, findings: T::Array[String]).returns(Source) }
+      def from_score(name, title: title_of(name), findings: [])
         score = Scores::Score.new(name)
         route = score.route
-        return written_out(score, title: title_of(name), order: route.order) if route
+        return written_out(score, title:, order: route.order, findings:) if route
 
         new(
-          title: title_of(name),
+          title:,
           credits: Scores::Credits.of(score.document),
           song: Songs::FromScore.from(score),
-          guitar_page: score.guitar_page?
+          guitar_page: score.guitar_page?,
+          findings:
         )
       end
 

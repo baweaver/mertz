@@ -312,7 +312,9 @@ RSpec.describe Mertz::CLI do
     ["bass", :minuet, "-o", :minuet] => /would be lost/,
     ["fill", :minuet, "--rhythm", "waltz"] => /--rhythm can be block/,
     ["chrods", :minuet] => /Did you mean mertz chords/,
-    ["scan.pdf"] => /MIDI files.*MusicXML scores.*recordings/,
+    ["tab.gpx"] => /MIDI files.*MusicXML scores.*recordings/,
+    ["a.mid", "--pages", "1-2"] => /--pages is for printed music/,
+    ["a.mid", "--score", "b.pdf"] => /has to end in \.musicxml/,
     ["--odd"] => /Name a song too/
   }.each do |words, problem|
     it "says in a line why it can't do #{words.join(" ")}" do
@@ -322,7 +324,7 @@ RSpec.describe Mertz::CLI do
           File.chmod(0, "closed.mid")
           File.binwrite("cut.mid", guitar[0, guitar.size / 2])
           File.write("other.json", "{\"a\": 1}")
-          File.write("scan.pdf", "%PDF")
+          File.write("tab.gpx", "%PDF")
           Dir.mkdir("folder.txt")
           FileUtils.cp(minuet, "minuet.musicxml")
           status, printed, said = run(*words.map { |word| word == :minuet ? "minuet.musicxml" : word })

@@ -6,7 +6,7 @@ Guitar tab from any music.
 mertz song.mid
 ```
 
-That writes `song-guitar.pdf`. The song can be a [MIDI](https://en.wikipedia.org/wiki/MIDI) file, a [MusicXML](https://www.musicxml.com) score, a recording, a video, or the web address of one of the last two:
+That writes `song-guitar.pdf`. The song can be a [MIDI](https://en.wikipedia.org/wiki/MIDI) file, a [MusicXML](https://www.musicxml.com) score, a PDF or a picture of [printed music](docs/reference.md#printed-music), a recording, a video, or the web address of one of the last two:
 
 ```bash
 mertz "https://www.youtube.com/watch?v=VIDEO_ID"
@@ -22,7 +22,7 @@ You need [Ruby](https://www.ruby-lang.org/en/documentation/installation/) 4.0 or
 
 ```bash
 gem install mertz
-mertz setup          # only for recordings and MP3 files
+mertz setup          # only for recordings, printed music and MP3 files
 ```
 
 ## Change the result
@@ -35,6 +35,8 @@ mertz setup          # only for recordings and MP3 files
 | Everything that fits on the strings, however hard | `mertz song.mid --difficulty full` |
 | A version for each level | `mertz song.mid --levels` |
 | Only a part of it | `mertz song.mid --measures 9-24`, by the numbers on the page if it is a [score with repeats](docs/reference.md#repeats) |
+| Some pages of a book | `mertz book.pdf --pages 3-5` |
+| The score that was read from a page, to correct it | `mertz page.pdf --score read.musicxml` |
 | Another tempo, or a better rhythm from a recording | Count the beats and add `--bpm 72` |
 | Parts for two guitars | `mertz song.mid --duet` |
 | Exercises for the hardest measures | `mertz song.mid --practice` |

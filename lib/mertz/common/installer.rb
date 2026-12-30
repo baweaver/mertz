@@ -22,7 +22,12 @@ module Mertz
 
       # Where a package isn't called what its program is. Fedora has FFmpeg without the parts that are patented.
       PACKAGES = T.let(
-        {"dnf" => {"ffmpeg" => "ffmpeg-free"}}.freeze,
+        {
+          "brew" => {"pdftoppm" => "poppler"},
+          "apt-get" => {"pdftoppm" => "poppler-utils"},
+          "dnf" => {"ffmpeg" => "ffmpeg-free", "pdftoppm" => "poppler-utils"},
+          "pacman" => {"pdftoppm" => "poppler"}
+        }.freeze,
         T::Hash[String, T::Hash[String, String]]
       )
 

@@ -214,9 +214,35 @@ It also says how hard the music is as written, with every note the composer put 
 
 `mertz audit tab.musicxml` lists the measures that are hard or impossible to play, and the beats that the left hand has no time to get to. How long people take for a move comes from the 299 graded pieces, by how far the hand goes and with how many fingers. `mertz check song.mid` points out notes in a MIDI file that are likely to be wrong. With `--against tab.txt` it also compares them with someone else's text tab.
 
+## Printed music
+
+Give Mertz a PDF or a picture (.png, .jpg, .tif, .webp) of printed music and it reads the notes from it. `--pages 3-5` takes only those pages of a PDF.
+
+```bash
+mertz book.pdf --pages 3-5
+```
+
+A computer makes mistakes here, so check the tab against the page. We tried it on 22 guitar scores whose notes we knew:
+
+| What was read | Notes it found |
+| --- | --- |
+| 10 clean pages from [Mutopia](https://www.mutopiaproject.org) | 93 to 100 in 100 |
+| 12 pieces from a book of the 1840s, scanned | 82 to 96 in 100, and 67 in one of them |
+
+Most of what goes wrong is the rhythm. Old prints mark only the first triplets, and leave out the 3 after that. To correct what it read, keep the score, change it in a notation program, and make the tab from that:
+
+```bash
+mertz page.pdf --score read.musicxml
+mertz read.musicxml
+```
+
+A scan at 300 dots an inch is enough. Handwriting, tablature and the numbers for fingers aren't read.
+
+`mertz setup` gets what it needs: FFmpeg, `pdftoppm` from [Poppler](https://poppler.freedesktop.org) for PDFs, the gem [onnxruntime](https://github.com/ankane/onnxruntime-ruby), and copista, which is two models (123 MB). Two neural networks find the signs and say what each means between the others. Rules then decide where the bars are, and which rhythm adds up in each.
+
 ## Recordings
 
-`mertz setup` gets everything that recordings and MP3 files need: [FFmpeg](https://ffmpeg.org), [yt-dlp](https://github.com/yt-dlp/yt-dlp) for web addresses, the gem [onnxruntime](https://github.com/ankane/onnxruntime-ruby), and the models [basic-pitch](https://github.com/spotify/basic-pitch) and [Transkun](https://huggingface.co/TuesdayCrowd/transkun-onnx). It downloads up to 75 MB, and shows the commands for the two programs before it runs them. With `--yes` it runs them without asking, also with `sudo`. With `--check` it only looks, and its exit status is 1 if something is missing.
+`mertz setup` gets everything that recordings, [printed music](#printed-music) and MP3 files need: [FFmpeg](https://ffmpeg.org), [yt-dlp](https://github.com/yt-dlp/yt-dlp) for web addresses, the gem [onnxruntime](https://github.com/ankane/onnxruntime-ruby), and the models [basic-pitch](https://github.com/spotify/basic-pitch) and [Transkun](https://huggingface.co/TuesdayCrowd/transkun-onnx). It downloads up to 200 MB, and shows the commands for the two programs before it runs them. With `--yes` it runs them without asking, also with `sudo`. With `--check` it only looks, and its exit status is 1 if something is missing.
 
 Without it, the first recording takes longer, because the `mertz` command gets the gem and the model then. Only use recordings you're allowed to copy. From Ruby, Mertz gets the model and never installs the gem. Add `gem "onnxruntime"` to your Gemfile.
 
@@ -455,6 +481,7 @@ There are two models of the hand. [`Guitar::Fretboard`](../lib/mertz/guitar/fret
 | Harmonizing a bass line | The eighteenth-century [rule of the octave](https://en.wikipedia.org/wiki/Rule_of_the_octave) |
 | Finding the beat | Ellis, [Beat Tracking by Dynamic Programming](https://doi.org/10.1080/09298210701653344), 2007 |
 | The sound of a string | Karplus and Strong, [Digital Synthesis of Plucked-String and Drum Timbres](https://doi.org/10.2307/3680062), 1983 |
+| Reading printed music | [copisteria](https://github.com/kobimusic/copisteria) and its models copista-28m, by KobiMusic, under the [Apache License 2.0](https://github.com/baweaver/mertz/blob/main/licenses/copisteria.txt). Mertz has it rewritten in Ruby, with rules of its own for bars, systems and triplets |
 | Hearing notes | Spotify's [basic-pitch](https://github.com/spotify/basic-pitch), and for pianos [Transkun](https://github.com/Yujia-Yan/Transkun) |
 
 Mertz depends on [midilib](https://github.com/jimm/midilib), [Prawn](https://prawnpdf.org), [REXML](https://github.com/ruby/rexml), [rubyzip](https://github.com/rubyzip/rubyzip), [WaveFile](https://wavefilegem.com) and [sorbet-runtime](https://sorbet.org/docs/runtime), and on [onnxruntime](https://github.com/ankane/onnxruntime-ruby) for recordings. Each keeps its own license, and none of them is bundled here.

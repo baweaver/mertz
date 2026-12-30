@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+**Fixed**
+
+- A full version no longer stops with `key not found` where a note of the tune doesn't fit on the strings and the hand has to jump next to it, as in Brahms's Intermezzo, Op. 118 No. 6.
+
 ## 0.5.0 (2026-12-29)
 
 **Fixed**

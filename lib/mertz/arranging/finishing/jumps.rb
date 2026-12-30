@@ -61,8 +61,15 @@ module Mertz
           places = [at, at - 1]
           return if places.any? { |place| change(place, @steps.fetch(place)) } || change_two(at)
 
-          one, other = places.map { |place| @lead[@steps.fetch(place).tick] }
+          one, other = places.map { |place| tune_of(@steps.fetch(place)) }
           move_tune(places) if one && other && (one - other).abs > OCTAVE
+        end
+
+        # The note of the tune that a step has. A full version can lack one that fits on no string with the rest.
+        sig { params(step: Guitar::Step).returns(T.nilable(Integer)) }
+        def tune_of(step)
+          pitch = @lead[step.tick]
+          pitch if pitch && step.ends.key?(pitch)
         end
 
         # Plays a step in another way, if there is one. step has the notes to choose from.

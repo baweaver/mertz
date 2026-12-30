@@ -53,6 +53,13 @@ module Mertz
           expect(mended.markings.lead[SIXTEENTH]).to(eq(64))
         end
 
+        # As in the full version of Brahms's Intermezzo, Op. 118 No. 6.
+        it "gets by without a note of the tune that didn't fit on the strings" do
+          tab = played([[4, 4]], [[2, 2]], [[5, 12]], [[5, 11]], lead: [0, 1, 2, 3])
+          missing = tab.replaced(tab.steps, lead: tab.markings.lead.merge(2 * SIXTEENTH => 86))
+          expect(pitches(described_class.without(missing))).to(eq(pitches(tab)))
+        end
+
         # As in Rubinstein's Romance: a tune at the tenth fret, F#2 and the tune an octave lower.
         it "plays the note after the jump on another string if that helps" do
           mended = described_class.without(played([[5, 10]], [[0, 2]], [[4, 3]], lead: [0, 2]))

@@ -21,4 +21,11 @@ jobs:
       with:
         ruby-version: ${{ matrix.ruby }}
         bundler-cache: true
+    # What it takes to read printed music, so that the pages with known notes are read here too.
+    - run: sudo apt-get update && sudo apt-get install -y ffmpeg poppler-utils
+    - uses: actions/cache@v4
+      with:
+        path: ~/.cache/mertz/copista
+        key: copista-28m
+    - run: bundle exec ruby -Ilib -rmertz -e 'Mertz::Scanning::Files.new.get'
     - run: bundle exec rake

@@ -229,7 +229,7 @@ A computer makes mistakes here, so check the tab against the page. We tried it o
 | 10 clean pages from [Mutopia](https://www.mutopiaproject.org) | 93 to 100 in 100 |
 | 12 pieces from a book of the 1840s, scanned | 82 to 96 in 100, and 67 in one of them |
 
-Most of what goes wrong is the rhythm. Old prints mark only the first triplets, and leave out the 3 after that. To correct what it read, keep the score, change it in a notation program, and make the tab from that:
+Three pages with known notes are read again for [every change to Mertz](https://github.com/baweaver/mertz/blob/main/spec/printed_music_spec.rb), so that it doesn't get worse. Most of what goes wrong is the rhythm. Old prints mark only the first triplets, and leave out the 3 after that. To correct what it read, keep the score, change it in a notation program, and make the tab from that:
 
 ```bash
 mertz page.pdf --score read.musicxml

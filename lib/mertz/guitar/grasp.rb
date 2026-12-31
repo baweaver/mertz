@@ -30,7 +30,7 @@ module Mertz
       SPREAD = 0.6
 
       # The ring finger and the little finger are weaker.
-      WEAK = T.let([0.0, 0.0, 0.0, 0.1, 0.25].freeze, T::Array[Float])
+      WEAK = T.let([0.0, 0.0, 0.0, 0.2, 0.5].freeze, T::Array[Float])
 
       BARRE = 1.0
 

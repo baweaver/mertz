@@ -40,6 +40,11 @@ module Mertz
         expect(labels(["x x x x x 7", {5 => 4}], ["x x x x x 4", {5 => 1}])).to eq(0 => "IV")
       end
 
+      # Some tabs for other guitars go there, though Mertz stops at fret 19.
+      it "names the highest frets too" do
+        expect(labels(["x x x x x 24", {5 => 1}])).to eq(0 => "XXI")
+      end
+
       it "marks a barre, and leaves its first finger to that" do
         marks = LeftHand.marks(steps(["5 7 7 6 5 5", {0 => 1, 1 => 3, 2 => 4, 3 => 2, 4 => 1, 5 => 1}]))
         expect(marks[0].label).to eq("C V")

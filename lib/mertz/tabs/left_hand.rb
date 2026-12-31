@@ -12,7 +12,7 @@ module Mertz
 
       # The number of each fret that a hand can be at.
       NUMERALS = T.let(
-        %w[0 I II III IV V VI VII VIII IX X XI XII XIII XIV XV XVI XVII XVIII XIX].freeze,
+        %w[0 I II III IV V VI VII VIII IX X XI XII XIII XIV XV XVI XVII XVIII XIX XX XXI XXII XXIII XXIV].freeze,
         T::Array[String]
       )
 

@@ -23,6 +23,9 @@ module Mertz
       # Two fingers on one fret lie more easily with the lower one nearer to the bass.
       CROSSED = 1.5
 
+      # The same for the ring finger and the little finger, which hardly move without each other.
+      TWISTED = 3.0
+
       # Per finger that isn't where it would lie with one finger to a fret.
       SPREAD = 0.6
 
@@ -30,6 +33,12 @@ module Mertz
       WEAK = T.let([0.0, 0.0, 0.0, 0.1, 0.25].freeze, T::Array[Float])
 
       BARRE = 1.0
+
+      # Strings from the ring finger to the little finger, if that one is a fret lower.
+      LEAN = 3
+
+      # Strings from the little finger to the ring finger from which on they are in each other's way.
+      APART = 2
 
       # Every way to put fingers on these places.
       sig { params(places: T::Array[Place]).returns(T::Array[T::Array[[Place, Integer]]]) }
@@ -63,13 +72,16 @@ module Mertz
         base = seat(fingers)
         total = fingers.sum(0.0) { |one| WEAK.fetch(one.finger) + SPREAD * (one.fret - one.finger + 1 - base).abs }
         total += BARRE if fingers.count { |one| one.finger == 1 } > 1
-        total + CROSSED * fingers.combination(2).count { |one, other| crossed?(T.must(one), T.must(other)) }
+        total + fingers.combination(2).sum(0.0) { |one, other| crossing(T.must(one), T.must(other)) }
       end
 
-      # The fret that the first finger is over, as the middle of what the fingers say.
-      sig { params(fingers: T::Array[Held]).returns(Integer).checked(:never) }
-      def self.seat(fingers)
+      # The fret that the first finger is over, as the middle of what the fingers say. A hand that was at a fret before is
+      # still there if that lies between what they say: two fingers side by side on one fret don't move it.
+      sig { params(fingers: T::Array[Held], before: T.nilable(Integer)).returns(Integer).checked(:never) }
+      def self.seat(fingers, before: nil)
         frets = fingers.map { |one| one.fret - one.finger + 1 }.sort
+        return before if before&.between?(T.must(frets.first), T.must(frets.last))
+
         [T.must(frets[frets.size / 2]), 1].max
       end
 
@@ -97,20 +109,33 @@ module Mertz
         apart = other.finger - one.finger
         return one.finger == 1 && one.fret == other.fret if apart.zero?
 
-        other.fret >= one.fret &&
+        (other.fret >= one.fret || leaning?(one, other)) &&
           Haste.spread_of([one.fret, other.fret]) <= Hand::STRETCH_PER_FINGER *
           apart +
           Hand::STRETCH_SLACK
       end
 
+      # The little finger is short and the hand lies at an angle, so nearer to the treble it comes down one fret below the
+      # ring finger.
       sig { params(one: Held, other: Held).returns(T::Boolean).checked(:never) }
-      def self.crossed?(one, other)
-        one.fret == other.fret &&
-          one.finger != other.finger &&
-          (one.finger < other.finger) != (one.string < other.string)
+      def self.leaning?(one, other)
+        one.finger == Hand::FINGERS - 1 && other.fret == one.fret - 1 && other.string - one.string >= LEAN
       end
 
-      private_class_method :spread_out, :muted?, :beside?, :crossed?
+      # What it costs that the higher of two fingers lies nearer to the bass, on one fret with the lower one. The little
+      # finger doesn't go past the ring finger easily for the next fret either.
+      sig { params(one: Held, other: Held).returns(Float).checked(:never) }
+      def self.crossing(one, other)
+        return crossing(other, one) if one.finger > other.finger
+        return 0.0 if one.finger == other.finger || one.string < other.string
+
+        weak = one.finger == Hand::FINGERS - 1
+        return weak ? TWISTED : CROSSED if one.fret == other.fret
+
+        weak && other.fret == one.fret + 1 && one.string - other.string >= APART ? TWISTED : 0.0
+      end
+
+      private_class_method :spread_out, :muted?, :beside?, :leaning?, :crossing
     end
   end
 end

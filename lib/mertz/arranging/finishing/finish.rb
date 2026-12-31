@@ -24,10 +24,23 @@ module Mertz
           tab = Jumps.without(tab).compared(song) if song
           tab = Ringing.of(tab) if arranged
           # What is played as it was written keeps its strings, unless no hand gets from one to the next.
-          tab = Guitar::Fingering.of(tab) if arranged || Jumps.any?(tab)
+          tab = arranged || Jumps.any?(tab) ? Guitar::Fingering.of(tab) : fingers_for(tab)
           pattern = tremolo
           tab = Tremolo.new(tab, pattern:).call if pattern && !easy
           harmonics ? Harmonics.new(tab).call : tab
+        end
+
+        private
+
+        # The same notes on the same strings and as long as before, with fingers that go from one to the next.
+        sig { params(tab: Tabs::Tab).returns(Tabs::Tab) }
+        def fingers_for(tab)
+          fingered = Guitar::Fingering.of(tab, stay: true).steps
+          tab.replaced(
+            tab.steps.zip(fingered).map { |step, other|
+              Guitar::Step.new(tick: step.tick, ends: step.ends, shape: T.must(other).shape, cost: step.cost)
+            }
+          )
         end
       end
     end

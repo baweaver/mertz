@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+**Fixed**
+
+- Under a broken chord the hand stays in place and each finger takes the note that it lies over. The first finger ran from fret 1 to fret 4 and on to fret 3 in Grieg's *Arietta*, Op. 12 No. 1, and other fingers were taken from notes that they still held.
+- Music that stays as it was written, such as a study by Sor, gets fingers for the whole piece too. They were chosen for each chord by itself, so most single notes had the first finger. No note, string or length changes.
+- The little finger no longer crosses behind the ring finger where another choice is as near.
+
 ## 0.5.1 (2026-12-30)
 
 **Fixed**

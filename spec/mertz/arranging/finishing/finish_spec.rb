@@ -33,6 +33,19 @@ module Mertz
           expect(near.spans.map(&:last)).to(eq(far.spans.map(&:last)))
         end
 
+        it "gives music that stays as it was written fingers that don't hop, and changes nothing else" do
+          places = [[4, 5], [3, 5], [4, 6], [3, 7]]
+          exact = places.each_with_index.to_h { |place, at| [at * EIGHTH, [place]] }
+          notes = [64, 60, 65, 62].each_with_index.map { |pitch, at| [at * EIGHTH, (at + 1) * EIGHTH, pitch] }
+          song = blank_song.with(tracks: [notes])
+          constraints = Guitar::Constraints.new(exact:)
+          before = Converter.new(song, title: "x", octaves: false).tab(tuning: "standard", constraints:)
+          after = described_class.new.call(before)
+          expect(after.steps.map { |step| [step.ends, step.shape.places] })
+            .to(eq(before.steps.map { |step| [step.ends, step.shape.places] }))
+          expect(after.steps.flat_map { |step| step.shape.fingers.values }.uniq.size).to(be > 2)
+        end
+
         it "plays tremolo, and not for beginners" do
           finish = described_class.new(tremolo: "pami")
           expect(finish.call(tab).steps.size).to(be > tab.steps.size)

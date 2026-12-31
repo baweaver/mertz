@@ -247,7 +247,7 @@
     "octaved": 0,
     "impossible": 0,
     "hard": 1,
-    "flagged": 0,
+    "flagged": 1,
     "key_found": true,
     "end_kept": true
   },

@@ -24,7 +24,8 @@ module Mertz
       MOVE = 1.0
       PER_FRET = 0.6
 
-      # A finger that jumps to another string, or slides along one, within so many seconds.
+      # A finger that jumps to another string, or slides along one, within so many seconds. With no time at all it costs
+      # twice as much.
       JUMP = 2.5
       SLIDE = 1.0
       SOON = 0.6
@@ -245,7 +246,7 @@ module Mertz
         option.ways.map do |fingers|
           kept, cut = keep(still, fingers:, open: option.open)
           holding = kept + fingers
-          seat = holding.empty? ? path.seat : Grasp.seat(holding)
+          seat = holding.empty? ? path.seat : Grasp.seat(holding, before: path.seat)
           total = before + lost(cut + choked, tick:) + moved(path, seat:, tick:)
           total += Grasp.cost(holding) + fingers.sum(0.0) { |one| hop(path, one:, tick:) }
           total += RUSHED if slurred && !slurs?(path, fingers:)
@@ -392,9 +393,10 @@ module Mertz
         other = path.spots.find { |finger, spot| finger != one.finger && there?(spot, one:) }
         swap = other && seconds(other.last[2], tick) < REMEMBERED ? SWAP : 0.0
         spot = path.spots[one.finger]
-        return swap if spot.nil? || there?(spot, one:) || seconds(spot[2], tick) >= SOON
+        since = spot ? seconds(spot[2], tick) : SOON
+        return swap if spot.nil? || there?(spot, one:) || since >= SOON
 
-        swap + (spot[0] == one.string ? SLIDE : JUMP)
+        swap + (2 - since / SOON) * (spot[0] == one.string ? SLIDE : JUMP)
       end
 
       sig { params(spot: Spot, one: Held).returns(T::Boolean).checked(:never) }

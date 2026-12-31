@@ -80,6 +80,18 @@ module Mertz
         expect(ends).to(eq([[BEAT], [BAR]]))
       end
 
+      # Measure 2 of Grieg's Arietta, where the first finger ran from fret 1 to fret 4 and to fret 3 of three strings.
+      it "keeps the hand in place under a broken chord" do
+        places = [[[1, 6], [5, 7]], [[2, 4]], [[3, 5], [5, 4]], [[4, 4]], [[5, 5]], [[2, 4]], [[3, 5]], [[4, 4]]]
+        moments = places.each_with_index.map { |some, at|
+          [at * EIGHTH, some.map { |string, fret| [string, fret, BEAT] }]
+        }
+        index = fingered(*moments).steps.flat_map { |step|
+          step.shape.places.filter_map { |_, string, fret| fret if step.shape.fingers[string] == 1 }
+        }
+        expect(index.uniq).to(eq([4]))
+      end
+
       it "changes no note" do
         moments = [0, [[1, 3, BEAT], [3, 0, BEAT]]], [BEAT, [[0, 3, BEAT], [4, 0, BEAT]]]
         expect(fingered(*moments).steps.map { |step| step.shape.pitches.sort }).to(eq([[48, 55], [43, 59]]))
@@ -96,6 +108,22 @@ module Mertz
         expect(described_class.holds?(on([3, 3, 2], [1, 1, 3]))).to(be(false))
         expect(described_class.holds?(on([1, 0, 1], [2, 1, 6]))).to(be(false))
         expect(described_class.holds?(on([2, 0, 3], [2, 1, 3]))).to(be(false))
+      end
+
+      it "lets the little finger come down a fret lower than the ring finger, far enough from it" do
+        expect(described_class.holds?(on([3, 1, 6], [4, 5, 5]))).to(be(true))
+        expect(described_class.holds?(on([3, 3, 6], [4, 5, 5]))).to(be(false))
+      end
+
+      it "doesn't like the little finger past the ring finger" do
+        natural = described_class.cost(on([3, 3, 7], [4, 5, 7]))
+        expect(described_class.cost(on([4, 3, 7], [3, 5, 7]))).to(be > natural)
+        expect(described_class.cost(on([4, 1, 6], [3, 5, 5]))).to(be > described_class.cost(on([3, 1, 6], [4, 5, 5])))
+      end
+
+      it "leaves the hand where it was for a finger beside another" do
+        expect(described_class.seat(on([3, 3, 7], [4, 5, 7]), before: 4)).to(eq(4))
+        expect(described_class.seat(on([1, 3, 7]), before: 4)).to(eq(7))
       end
 
       it "lets only the first finger lie across strings, and not over an open one" do

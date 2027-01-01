@@ -25,6 +25,14 @@ module Mertz
         expect(tab.steps.first.ends.values).to(eq([BAR]))
       end
 
+      it "ends an open string where a barre comes down on it" do
+        barre = [[1, 2, BEAT], [2, 2, BEAT], [4, 2, BEAT], [5, 2, BEAT], [0, 3, BEAT]]
+        ends = [[3, barre], [3, [[1, 2, BEAT]]]].map { |open, next_one|
+          fingered([0, [[open, 0, BAR]]], [BEAT, next_one]).steps.first.ends.values
+        }
+        expect(ends).to(eq([[BEAT], [BAR]]))
+      end
+
       it "lets go of a note only when no hand can hold it" do
         tab = fingered([0, [[0, 1, BAR]]], [BEAT, [[3, 9, BEAT]]])
         expect(tab.steps.first.ends.values).to(eq([BEAT]))

@@ -97,12 +97,23 @@ module Mertz
           raise Error, "#{path}: no such file" unless File.file?(path)
           raise Error, "#{path}: score is too large" if File.size(path) > MAX_BYTES
 
+          refuse_midi(path)
           compressed?(path) ? unpacked(path) : without_entities(File.binread(path))
         rescue Zip::Error => e
           raise Error, "#{path}: damaged compressed score (#{e.message})"
         end
 
         private
+
+        T::Sig::WithoutRuntime.sig { params(path: String).void }
+        def refuse_midi(path)
+          return unless File.binread(path, Songs::Midi::HEADER.size) == Songs::Midi::HEADER
+
+          raise(
+            Error,
+            "#{path} is a MIDI file, and this needs MusicXML. Open it in a notation program and save it as that."
+          )
+        end
 
         T::Sig::WithoutRuntime.sig { params(path: String).returns(T::Boolean) }
         def compressed?(path) = File.binread(path, 2) == "PK"

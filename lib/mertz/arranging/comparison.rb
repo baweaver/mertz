@@ -90,7 +90,10 @@ module Mertz
       T::Sig::WithoutRuntime.sig { returns(Voices::TopLine) }
       def top_line
         @top_line ||= T.let(
-          Voices::TopLine.new(@song, tracks: Piano::Hands.new(@song).lead),
+          begin
+            lead = Piano::Hands.new(@song).lead
+            Voices::TopLine.new(@song, tracks: lead, over: Voices::TuneBelow.figures(@song, lead:))
+          end,
           T.nilable(Voices::TopLine)
         )
       end

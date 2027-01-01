@@ -39,12 +39,25 @@ module Mertz
       T::Sig::WithoutRuntime.sig { params(notes: T::Array[Span]).returns(T::Set[Strike]) }
       def self.in(notes)
         singing = notes.select { |note| long?(note) }
-        figures = [*runs_in(notes), *rocking(notes, singing:)].select { |run|
+        figures(notes, singing:).flat_map { |run| strikes(run, singing:) }.to_set
+      end
+
+      # The moments of each one. singing are the longer notes.
+      T::Sig::WithoutRuntime.sig {
+        params(notes: T::Array[Span], singing: T::Array[Span]).returns(T::Array[RockingChords::Run])
+      }
+      def self.figures(notes, singing:)
+        [*runs_in(notes), *rocking(notes, singing:)].select { |run|
           filled(run, under(run, singing)) >= FILLED && filled(run, held_in(run, slower(run, notes))) <= ABOVE
         }
-        figures.flat_map { |run| [*run.flatten(1), *held_in(run, singing)] }.to_set { |start, _, pitch|
-          [start, pitch]
-        }
+      end
+
+      # All that belongs to one, with what its hand holds on the way.
+      T::Sig::WithoutRuntime.sig {
+        params(run: RockingChords::Run, singing: T::Array[Span]).returns(T::Array[Strike])
+      }
+      def self.strikes(run, singing:)
+        [*run.flatten(1), *held_in(run, singing)].map { |start, _, pitch| [start, pitch] }
       end
 
       # Chords that a hand rocks between, over a line that sings.

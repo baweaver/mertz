@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.5.3 (2027-01-01)
+
+**Fixed**
+
+- A tune in the pianist's left hand is the tune again without `--tune found`, as in the middle of Chopin's "Wrong Note" étude and of Rachmaninoff's *Élégie*, Op. 3 No. 1. Since 0.5.0 such places went to what the right hand plays above it.
+- An open string that still sounds ends where the first finger comes down across it. It was written to ring on, which no string does under a barre, as in Grieg's *Arietta*, Op. 12 No. 1.
+- A plan that Mertz 0.4 drafted, and nobody edited, is no longer followed where Mertz has found a pickup in the MIDI file since, as in Rachmaninoff's Prelude op. 3 no. 2.
+- `mertz keys`, `chords` and the other commands for scores say so when they get a MIDI file, and what to do about it. They showed an error about byte sequences.
+
 ## 0.5.2 (2026-12-31)
 
 **Fixed**

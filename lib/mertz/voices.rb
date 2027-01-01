@@ -24,6 +24,7 @@ module Mertz
   #   Rolls       chords that a file writes out as two
   #   Trills      trills that a file writes out
   #   TopLine     how much of the top line of the right hand a tab carries
+  #   TuneBelow   where the right hand only runs on, and the left one has the tune
   module Voices
   end
 end
@@ -48,3 +49,4 @@ require_relative "voices/soloist"
 require_relative "voices/rolls"
 require_relative "voices/trills"
 require_relative "voices/top_line"
+require_relative "voices/tune_below"

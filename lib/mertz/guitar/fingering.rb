@@ -350,6 +350,7 @@ module Mertz
         option.ways.map do |fingers|
           kept, cut = keep(still, fingers:, open: option.open)
           holding = kept + fingers
+          cut += muted(path, holding:, shape:, tick:)
           seat = holding.empty? ? path.seat : Grasp.seat(holding, before: path.seat)
           total = before + lost(cut + choked, tick:) + moved(path, seat:, tick:)
           total += Grasp.cost(holding) + fingers.sum(0.0) { |one| hop(path, one:, tick:) }
@@ -431,6 +432,21 @@ module Mertz
         end
 
         [kept, still - kept]
+      end
+
+      # Open strings that still sounded, and that a barre comes down on.
+      T::Sig::WithoutRuntime.sig {
+        params(path: Path, holding: T::Array[Held], shape: Hand::Shape, tick: Integer).returns(T::Array[Held])
+      }
+      def muted(path, holding:, shape:, tick:)
+        return [] if holding.count { |one| one.finger == 1 } < 2
+
+        path.strings.values.select { |one|
+          one.finger.zero? &&
+            one.stop > tick &&
+            !shape.strings.include?(one.string) &&
+            Grasp.mutes?(holding, strings: [one.string])
+        }
       end
 
       T::Sig::WithoutRuntime.sig { params(cut: T::Array[Held], tick: Integer).returns(Float) }

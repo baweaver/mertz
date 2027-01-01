@@ -52,6 +52,14 @@ module Mertz
         expect(comparison.better?(few, planned: tab(*pitches.first(7)))).to be(true)
       end
 
+      it "takes the tab with a tune in the left hand over one with what runs on above it" do
+        figure = (0...48).map { |at| [at * 16, at * 16 + 16, [64, 71, 68, 76][at % 4]] }
+        low = line([59, 61, 59, 57, 61, 62, 61, 57], length: 96)
+        comparison = described_class.new(blank_song.with(tracks: [figure, low]))
+        sung, running = [low, figure].map { |notes| tab_of(notes, octaves: false) }
+        expect(comparison.better?(sung, planned: running)).to be(true)
+      end
+
       it "counts the moments that the hand is late for" do
         allow(Guitar::Haste).to receive(:in) { |steps, **| steps.size == 8 ? [1, 2, 3, 4, 5] : [] }
         expect(comparison.better?(tab(*pitches), planned: tab(*pitches.first(4)))).to be(false)

@@ -85,7 +85,7 @@ module Mertz
         return false if Haste.spread_of(fingers.map(&:fret)) > Hand::MAX_SPAN
 
         sorted = fingers.sort_by { |one| [one.finger, one.fret] }
-        Common::Neighbors.in(sorted).all? { |one, other| beside?(one, other) } && !muted?(fingers, open:)
+        Common::Neighbors.in(sorted).all? { |one, other| beside?(one, other) } && !mutes?(fingers, strings: open)
       end
 
       # What it costs to hold them, beyond a relaxed hand.
@@ -121,11 +121,11 @@ module Mertz
         }
       end
 
-      # Whether the first finger lies over a string that should sound open.
-      T::Sig::WithoutRuntime.sig { params(fingers: T::Array[Held], open: T::Array[Integer]).returns(T::Boolean) }
-      def self.muted?(fingers, open:)
+      # Whether the first finger lies over one of these strings, which should sound open.
+      T::Sig::WithoutRuntime.sig { params(fingers: T::Array[Held], strings: T::Array[Integer]).returns(T::Boolean) }
+      def self.mutes?(fingers, strings:)
         across = fingers.select { |one| one.finger == 1 }.map(&:string)
-        across.size > 1 && open.any? { |string| string > T.must(across.min) }
+        across.size > 1 && strings.any? { |string| string > T.must(across.min) }
       end
 
       T::Sig::WithoutRuntime.sig { params(one: Held, other: Held).returns(T::Boolean) }
@@ -159,7 +159,7 @@ module Mertz
         weak && other.fret == one.fret + 1 && one.string - other.string >= APART ? TWISTED : 0.0
       end
 
-      private_class_method :spread_out, :muted?, :beside?, :leaning?, :crossing
+      private_class_method :spread_out, :beside?, :leaning?, :crossing
     end
   end
 end

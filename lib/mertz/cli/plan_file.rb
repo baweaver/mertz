@@ -70,7 +70,7 @@ module Mertz
 
         !text.match?(Arranging::Piano::Seal::PLACE) &&
           text.start_with?(FIRST_LINE) &&
-          [@source.song, *printed].any? { |song|
+          [@source.song, *printed, *without_pickup].any? { |song|
             Arranging::Piano::PlanDraft.new(song, title: @source.title).like?(plan)
           }
       rescue Error
@@ -80,6 +80,10 @@ module Mertz
       # The song without its repeats written out, as Mertz 0.4 read it.
       T::Sig::WithoutRuntime.sig { returns(T.nilable(Songs::Midi::Song)) }
       def printed = @source.score&.then { |score| Songs::FromScore.from(score) }
+
+      # The song without a pickup that its file doesn't mention, which Mertz 0.4 didn't look for.
+      T::Sig::WithoutRuntime.sig { returns(T.nilable(Songs::Midi::Song)) }
+      def without_pickup = (@source.with_pickup(0.0).song if @source.found_pickup)
 
       T::Sig::WithoutRuntime.sig { params(text: String).returns(T.untyped) }
       def fields(text) = YAML.safe_load(text)

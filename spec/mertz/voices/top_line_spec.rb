@@ -39,6 +39,16 @@ module Mertz
         expect(carried(tune.drop(2))).to eq(0.75)
       end
 
+      it "goes on in the other hand where the right one only runs on above it" do
+        figure = (0...24).map { |at| [at * 16, at * 16 + 16, [76, 83, 80, 88][at % 4]] }
+        low = [59, 61, 59, 57].each_with_index.map { |pitch, at| [at * 96, at * 96 + 96, pitch] }
+        song = blank_song.with(tracks: [figure, low])
+        over = BrokenChords.in([*figure, *low].sort)
+        tabs = [figure, low].map { |notes| tab_of(notes, octaves: false) }
+        found = [Set.new, over].map { |above| described_class.new(song, tracks: [0], over: above) }
+        expect(found.map { |line| tabs.index(tabs.max_by { |tab| line.carried(tab) }) }).to eq([0, 1])
+      end
+
       it "counts every place where the line goes on in another octave" do
         expect(carried(line_of([64, 65, 67, 57, 67, 65, 64, 62]))).to eq(0.75)
         expect(carried(line_of([64, 65, 67, 69, 55, 53, 52, 50]))).to eq(0.875)

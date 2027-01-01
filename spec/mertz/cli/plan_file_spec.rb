@@ -76,6 +76,11 @@ module Mertz
         end
       end
 
+      it "knows a plan of Mertz 0.4, which looked for no pickup" do
+        found = Source.new(title: "a", song: source.song.with_pickup(1.0), found_pickup: 1.0)
+        file(draft) { |_, path| expect(described_class.new(path, source: found).plan).to be_nil }
+      end
+
       it "remembers how hard a draft was to be" do
         easy = draft.sub("difficulty: playable", "difficulty: 4")
         full = draft.sub("difficulty: playable\n", "")

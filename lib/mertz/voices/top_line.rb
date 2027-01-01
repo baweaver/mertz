@@ -4,6 +4,7 @@
 module Mertz
   module Voices
     # How well a tab carries the top line of a pianist's right hand, which is where most people hear the tune.
+    # Where that hand only runs on above a tune, the line is what the other one sings.
     #
     # A line is gone where its notes are, and it is torn where it goes on in another octave. Both sound like a mistake,
     # however easy the tab is to play. Where it sank two octaves it is lost among its own basses.
@@ -24,11 +25,16 @@ module Mertz
       # Where a note of the line went: how many octaves up, and its pitch there.
       Place = T.type_alias { [Integer, Integer] }
 
-      # tracks are those of the right hand.
-      T::Sig::WithoutRuntime.sig { params(song: Songs::Midi::Song, tracks: T::Array[Integer]).void }
-      def initialize(song, tracks:)
-        snapped = song.snapped
-        @notes = T.let(tracks.flat_map { |track| T.must(snapped[track]) }.sort, T::Array[Span])
+      # tracks are those of the right hand, and over is what runs on above a tune, as TuneBelow has it.
+      T::Sig::WithoutRuntime.sig {
+        params(song: Songs::Midi::Song, tracks: T::Array[Integer], over: T::Set[Strike]).void
+      }
+      def initialize(song, tracks:, over: Set.new)
+        right, left = song.snapped.each_with_index.partition { |_, track| tracks.include?(track) }.map { |hand|
+          hand.flat_map(&:first)
+        }
+        singing = T.must(right).reject { |start, _, pitch| over.include?([start, pitch]) }
+        @notes = T.let([*singing, *under(T.must(left), over:)].sort, T::Array[Span])
       end
 
       # The share of the line that a tab has in the octave of the note before it, from 0 to 1.
@@ -58,6 +64,13 @@ module Mertz
       end
 
       private
+
+      # The notes of the other hand that start while a figure runs on.
+      T::Sig::WithoutRuntime.sig { params(notes: T::Array[Span], over: T::Set[Strike]).returns(T::Array[Span]) }
+      def under(notes, over:)
+        running = over.map(&:first).uniq.sort
+        notes.select { |start, _, _| running.bsearch { |tick| tick >= start }&.then { |tick| tick < start + BEAT } }
+      end
 
       T::Sig::WithoutRuntime.sig { params(tab: Tabs::Tab).returns(T::Array[Place]) }
       def places_in(tab)

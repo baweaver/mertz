@@ -25,10 +25,10 @@ module Mertz
 
         # Whether a harmonic is an artificial one, for the open string it is on. On the seventh
         # fret both kinds sound the same, and the natural one is easier.
-        sig { params(place: Guitar::Place, open: Integer).returns(T::Boolean) }
+        T::Sig::WithoutRuntime.sig { params(place: Guitar::Place, open: Integer).returns(T::Boolean) }
         def self.artificial?(place, open:) = NATURAL[place[2]] != place[0] - open
 
-        sig { params(tab: Tabs::Tab).void }
+        T::Sig::WithoutRuntime.sig { params(tab: Tabs::Tab).void }
         def initialize(tab)
           @tab = tab
           @tuning = T.let(tab.tuning, T::Array[Integer])
@@ -36,7 +36,7 @@ module Mertz
 
         # The same tab if there is no place for one. A capo moves the harmonics to other frets,
         # so a tab with one stays as it is.
-        sig { returns(Tabs::Tab) }
+        T::Sig::WithoutRuntime.sig { returns(Tabs::Tab) }
         def call
           return @tab if @tab.result.capo.positive?
 
@@ -50,7 +50,9 @@ module Mertz
 
         private
 
-        sig { params(found: T::Hash[Integer, [Guitar::Place, Guitar::Place]]).returns(Tabs::Tab) }
+        T::Sig::WithoutRuntime.sig {
+          params(found: T::Hash[Integer, [Guitar::Place, Guitar::Place]]).returns(Tabs::Tab)
+        }
         def with(found)
           steps = @tab.steps.map do |step|
             before, after = found[step.tick]
@@ -62,7 +64,7 @@ module Mertz
         end
 
         # The tune, or the highest note where nobody says what the tune is.
-        sig { params(step: Guitar::Step).returns(T.nilable(Guitar::Place)) }
+        T::Sig::WithoutRuntime.sig { params(step: Guitar::Step).returns(T.nilable(Guitar::Place)) }
         def high_note(step)
           sung = @tab.markings.lead[step.tick]
           place = step.shape.places.find { |pitch, _, _| pitch == sung } if sung
@@ -70,13 +72,15 @@ module Mertz
           place if place && place[2] >= HIGH && seconds(step, pitch: place[0]) >= LONG
         end
 
-        sig { params(step: Guitar::Step, pitch: Integer).returns(Float) }
+        T::Sig::WithoutRuntime.sig { params(step: Guitar::Step, pitch: Integer).returns(Float) }
         def seconds(step, pitch:)
           @tab.clock.seconds_at(step.ends.fetch(pitch)) - @tab.clock.seconds_at(step.tick)
         end
 
         # A harmonic for this note that the hand can reach, the furthest down the neck first.
-        sig { params(step: Guitar::Step, index: Integer, before: Guitar::Place).returns(T.nilable(Guitar::Place)) }
+        T::Sig::WithoutRuntime.sig {
+          params(step: Guitar::Step, index: Integer, before: Guitar::Place).returns(T.nilable(Guitar::Place))
+        }
         def harmonic(step, index:, before:)
           others = step.shape.places - [before]
           ringing = held(index) + others
@@ -87,7 +91,7 @@ module Mertz
           }
         end
 
-        sig { params(before: Guitar::Place, long: T::Boolean).returns(T::Array[Guitar::Place]) }
+        T::Sig::WithoutRuntime.sig { params(before: Guitar::Place, long: T::Boolean).returns(T::Array[Guitar::Place]) }
         def choices(before, long:)
           pitch, string, fret = before
           natural = @tuning.each_with_index.flat_map { |open, on|
@@ -99,7 +103,7 @@ module Mertz
         end
 
         # Notes from before that are still held.
-        sig { params(index: Integer).returns(T::Array[Guitar::Place]) }
+        T::Sig::WithoutRuntime.sig { params(index: Integer).returns(T::Array[Guitar::Place]) }
         def held(index)
           now = T.must(@tab.steps[index]).tick
           @tab.steps.first(index).last(Guitar::STRINGS).flat_map { |step|
@@ -108,7 +112,7 @@ module Mertz
         end
 
         # Whether nothing else needs the string while the harmonic rings.
-        sig do
+        T::Sig::WithoutRuntime.sig do
           params(
             place: Guitar::Place,
             before: Guitar::Place,
@@ -126,13 +130,17 @@ module Mertz
           later.none? { |following| following.shape.strings.include?(place[1]) }
         end
 
-        sig { params(place: Guitar::Place, ringing: T::Array[Guitar::Place]).returns(T::Boolean) }
+        T::Sig::WithoutRuntime.sig {
+          params(place: Guitar::Place, ringing: T::Array[Guitar::Place]).returns(T::Boolean)
+        }
         def reaches?(place, ringing:)
           frets = [place, *ringing].map(&:last).select(&:positive?)
           T.must(frets.max) - T.must(frets.min) < Guitar::Hand::POSITION
         end
 
-        sig { params(step: Guitar::Step, before: Guitar::Place, after: Guitar::Place).returns(Guitar::Step) }
+        T::Sig::WithoutRuntime.sig {
+          params(step: Guitar::Step, before: Guitar::Place, after: Guitar::Place).returns(Guitar::Step)
+        }
         def moved(step, before:, after:)
           places = [*(step.shape.places - [before]), after].sort
           shape = T.must(Guitar::Hand.yardstick.finger(places))

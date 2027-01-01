@@ -20,7 +20,7 @@ module Mertz
       LEAST = 1e-9
 
       # odds are what the model says at the first bar, for each meter of the vocabulary.
-      sig { params(odds: T::Array[Float]).void }
+      T::Sig::WithoutRuntime.sig { params(odds: T::Array[Float]).void }
       def initialize(odds)
         known = Vocabulary::METERS.zip(odds).select(&:first)
         total = known.sum { |_, one| one.to_f }
@@ -30,7 +30,7 @@ module Mertz
         )
       end
 
-      sig { params(bars: T::Array[Voices]).returns(T::Array[Integer]) }
+      T::Sig::WithoutRuntime.sig { params(bars: T::Array[Voices]).returns(T::Array[Integer]) }
       def call(bars)
         likeliest, surest = T.must(@odds.max_by(&:last))
         return likeliest if surest >= SURE
@@ -49,14 +49,16 @@ module Mertz
 
       private
 
-      sig { params(meter: T::Array[Integer]).returns(Rational) }
+      T::Sig::WithoutRuntime.sig { params(meter: T::Array[Integer]).returns(Rational) }
       def length(meter) = Rational(4 * T.must(meter.first), T.must(meter.last))
 
-      sig { params(meter: T::Array[Integer], odds: Float, totals: T::Hash[Rational, Float]).returns(Float) }
+      T::Sig::WithoutRuntime.sig {
+        params(meter: T::Array[Integer], odds: Float, totals: T::Hash[Rational, Float]).returns(Float)
+      }
       def score(meter, odds:, totals:) = Math.log([odds, LEAST].max) + totals.fetch(length(meter))
 
       # How much worse each length is than the best one, bar by bar.
-      sig { params(fits: T::Hash[Rational, T::Array[Float]]).returns(T::Hash[Rational, Float]) }
+      T::Sig::WithoutRuntime.sig { params(fits: T::Hash[Rational, T::Array[Float]]).returns(T::Hash[Rational, Float]) }
       def compared(fits)
         best = fits.values.transpose.map(&:max)
         fits.transform_values { |fit| fit.zip(best).sum(0.0) { |one, other| [one - T.must(other), WORST].max } }

@@ -10,7 +10,7 @@ module Mertz
 
       abstract!
 
-      sig { params(options: Options, arguments: T::Array[String]).void }
+      T::Sig::WithoutRuntime.sig { params(options: Options, arguments: T::Array[String]).void }
       def initialize(options, arguments)
         @options = options
         @arguments = arguments
@@ -23,7 +23,9 @@ module Mertz
       private
 
       # Raises before any work if a file can't be written, or if it would replace one that it is made from.
-      sig { params(paths: T::Array[String], from: T::Array[String], kinds: T::Array[String]).void }
+      T::Sig::WithoutRuntime.sig {
+        params(paths: T::Array[String], from: T::Array[String], kinds: T::Array[String]).void
+      }
       def check_outputs(paths, from:, kinds: Tabs::Export::KINDS)
         paths.each do |path|
           unless kinds.include?(Tabs::Export.kind_of(path))
@@ -38,18 +40,18 @@ module Mertz
       end
 
       # Such as "1 note" and "2 notes".
-      sig { params(number: Integer, name: String).returns(String) }
+      T::Sig::WithoutRuntime.sig { params(number: Integer, name: String).returns(String) }
       def counted(number, name) = "#{number} #{name}#{"s" unless number == 1}"
 
       # What was found about the start of a MIDI file.
-      sig { params(beats: Float).returns(String) }
+      T::Sig::WithoutRuntime.sig { params(beats: Float).returns(String) }
       def pickup_line(beats)
         "Counted a pickup of #{beat_name(beats)} #{beats > 1 ? "quarter notes" : "quarter note"}, which the file doesn't " \
           "mention. For none, add --pickup 0."
       end
 
       # The argument at a place on the command line. what says what it should be.
-      sig { params(index: Integer, what: String).returns(String) }
+      T::Sig::WithoutRuntime.sig { params(index: Integer, what: String).returns(String) }
       def argument(index, what:)
         @arguments[index] or
           raise(
@@ -59,7 +61,7 @@ module Mertz
       end
 
       # At the pitch where it sounds. What was found out goes beside the answer, which a program may read.
-      sig { returns(Scores::Score) }
+      T::Sig::WithoutRuntime.sig { returns(Scores::Score) }
       def score
         found = Scores::Score.new(argument(0, what: "a score"), guitar: @options.guitar)
         if @options.guitar.nil? && found.guitar_page?
@@ -71,20 +73,20 @@ module Mertz
         found
       end
 
-      sig { returns(Guitar::Fretboard) }
+      T::Sig::WithoutRuntime.sig { returns(Guitar::Fretboard) }
       def board = @board ||= T.let(
         Guitar::Fretboard.new(tuning: @options.tuning || "standard", stretch: @options.stretch),
         T.nilable(Guitar::Fretboard)
       )
 
       # How many notes a voicing may have.
-      sig { returns(T::Range[Integer]) }
+      T::Sig::WithoutRuntime.sig { returns(T::Range[Integer]) }
       def sizes
         voices = @options.voices
         voices ? voices..voices : Guitar::Fretboard::FULL_CHORDS
       end
 
-      sig { returns(String) }
+      T::Sig::WithoutRuntime.sig { returns(String) }
       def midi
         path = argument(0, what: "a MIDI file")
         raise Error, "#{path}: no such file" unless File.file?(path)
@@ -93,7 +95,7 @@ module Mertz
       end
 
       # A chord symbol, or a shape such as x32010 whose notes name the chord.
-      sig { params(text: String).returns([Theory::Chord, T.nilable(Guitar::Shape)]) }
+      T::Sig::WithoutRuntime.sig { params(text: String).returns([Theory::Chord, T.nilable(Guitar::Shape)]) }
       def read_chord(text)
         return [Theory::Chord.parse(text), nil] if text.match?(/\A[A-G]/)
 
@@ -107,7 +109,7 @@ module Mertz
         [chord, shape]
       end
 
-      sig { params(voicing: Guitar::Voicing).returns(T::Hash[Symbol, T.untyped]) }
+      T::Sig::WithoutRuntime.sig { params(voicing: Guitar::Voicing).returns(T::Hash[Symbol, T.untyped]) }
       def describe(voicing)
         {
           chord: voicing.chord.to_s,
@@ -118,7 +120,7 @@ module Mertz
       end
 
       # Beats read better without a trailing .0.
-      sig { params(beat: Numeric).returns(String) }
+      T::Sig::WithoutRuntime.sig { params(beat: Numeric).returns(String) }
       def beat_name(beat) = format("%.2f", beat).sub(/\.?0+\z/, "")
     end
   end

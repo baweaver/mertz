@@ -31,14 +31,14 @@ module Mertz
       # Added to notes a second, so that silence has a logarithm.
       SOME = 0.5
 
-      sig { params(moments: Oddities::Moments, tune: T::Array[Span]).void }
+      T::Sig::WithoutRuntime.sig { params(moments: Oddities::Moments, tune: T::Array[Span]).void }
       def initialize(moments, tune:)
         @moments = moments
         @tune = tune
       end
 
       # Nothing for a piece with too few phrases to compare.
-      sig { returns(T::Hash[Symbol, Float]) }
+      T::Sig::WithoutRuntime.sig { returns(T::Hash[Symbol, Float]) }
       def answers
         return {} if phrases.size < PHRASES
 
@@ -47,7 +47,7 @@ module Mertz
 
       private
 
-      sig { returns(T::Array[Oddities::Moments]) }
+      T::Sig::WithoutRuntime.sig { returns(T::Array[Oddities::Moments]) }
       def phrases
         @phrases ||= T.let(
           begin
@@ -61,7 +61,7 @@ module Mertz
       end
 
       # How far the phrases are from each other in how much goes on under the tune, in doublings.
-      sig { returns(Float) }
+      T::Sig::WithoutRuntime.sig { returns(Float) }
       def contrast
         busy = phrases.map { |phrase|
           seconds = T.must(phrase.last).seconds - T.must(phrase.first).seconds
@@ -71,7 +71,7 @@ module Mertz
         Math.sqrt(average(busy.map { |one| (one - middle) ** 2 }))
       end
 
-      sig { returns(Float) }
+      T::Sig::WithoutRuntime.sig { returns(Float) }
       def harmony
         # Quarter notes from the barline, also where a beat is a dotted one. What this counts for was found with those.
         beats = @moments.group_by { |one| [one.measure.start, (one.tick - one.measure.start) / BEAT] }.values
@@ -83,7 +83,7 @@ module Mertz
       end
 
       # The share of the measures whose accompaniment isn't struck when that of the last one was.
-      sig { returns(Float) }
+      T::Sig::WithoutRuntime.sig { returns(Float) }
       def variety
         rhythms = @moments.group_by { |one| one.measure.start }.map { |start, inside|
           inside.reject { |one| one.notes.all?(&:tune) }.map { |one| one.tick - start }
@@ -92,7 +92,7 @@ module Mertz
         pairs.count { |one, other| one != other }.fdiv([pairs.size, 1].max)
       end
 
-      sig { params(list: T::Array[Float]).returns(Float) }
+      T::Sig::WithoutRuntime.sig { params(list: T::Array[Float]).returns(Float) }
       def average(list) = list.sum(0.0) / [list.size, 1].max
     end
   end

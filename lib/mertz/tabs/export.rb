@@ -21,14 +21,14 @@ module Mertz
       module_function
 
       # others play along in a recording.
-      sig { params(tab: Tab, path: String, others: T::Array[Tab]).void }
+      T::Sig::WithoutRuntime.sig { params(tab: Tab, path: String, others: T::Array[Tab]).void }
       def write(tab, path:, others: [])
         check([path])
         File.binwrite(path, contents(tab, kind: kind_of(path), others:))
       end
 
       # Raises before any slow work starts if a file couldn't be written.
-      sig { params(paths: T::Array[String]).void }
+      T::Sig::WithoutRuntime.sig { params(paths: T::Array[String]).void }
       def check(paths)
         paths.each do |path|
           unless KINDS.include?(kind_of(path))
@@ -44,7 +44,7 @@ module Mertz
       end
 
       # Raises if there can't be a file of this name.
-      sig { params(path: String).void }
+      T::Sig::WithoutRuntime.sig { params(path: String).void }
       def check_place(path)
         folder = File.dirname(path)
         raise Error, "Can't write #{path}: there is no folder #{folder}" unless File.directory?(folder)
@@ -55,13 +55,13 @@ module Mertz
       end
 
       # Whether there is a program here that makes MP3 files.
-      sig { returns(T::Boolean) }
+      T::Sig::WithoutRuntime.sig { returns(T::Boolean) }
       def mp3? = !(Common::Programs.find("lame") || Common::Programs.find("ffmpeg")).nil?
 
-      sig { params(path: String).returns(String) }
+      T::Sig::WithoutRuntime.sig { params(path: String).returns(String) }
       def kind_of(path) = File.extname(path).downcase
 
-      sig { params(tab: Tab, kind: String, others: T::Array[Tab]).returns(String) }
+      T::Sig::WithoutRuntime.sig { params(tab: Tab, kind: String, others: T::Array[Tab]).returns(String) }
       def contents(tab, kind:, others: [])
         case kind
         when ".txt"
@@ -80,7 +80,7 @@ module Mertz
       end
 
       # Ruby has no MP3 encoder, so another program does it.
-      sig { params(wav: String).returns(String) }
+      T::Sig::WithoutRuntime.sig { params(wav: String).returns(String) }
       def mp3(wav)
         Tempfile.create(["mertz", ".wav"], binmode: true) do |source|
           source.write(wav)
@@ -90,7 +90,7 @@ module Mertz
         end
       end
 
-      sig { params(name: String, wav_path: String).returns(T::Array[String]) }
+      T::Sig::WithoutRuntime.sig { params(name: String, wav_path: String).returns(T::Array[String]) }
       def mp3_arguments(name, wav_path)
         return ["--quiet", "-m", "m", "-b", BITRATE, wav_path, "-"] if name == "lame"
 

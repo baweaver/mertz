@@ -38,7 +38,7 @@ module Mertz
         # What follows a context, and how often.
         Counts = T.type_alias { T::Hash[Integer, Integer] }
 
-        sig { params(bars: Bars).void }
+        T::Sig::WithoutRuntime.sig { params(bars: Bars).void }
         def initialize(bars)
           moves = bars.tune.each_cons(2).map { |one, other|
             [T.must(other).last - T.must(one).last, T.must(other).first - T.must(one).first]
@@ -46,13 +46,13 @@ module Mertz
           @lines = T.let(moves.transpose, T::Array[T::Array[Integer]])
         end
 
-        sig { returns(T::Hash[Symbol, Float]) }
+        T::Sig::WithoutRuntime.sig { returns(T::Hash[Symbol, Float]) }
         def answers = {expectation: -@lines.sum(0.0) { |line| surprise(line) }}
 
         private
 
         # In bits, for each note.
-        sig { params(line: T::Array[Integer]).returns(Float) }
+        T::Sig::WithoutRuntime.sig { params(line: T::Array[Integer]).returns(Float) }
         def surprise(line)
           known = T.let(Hash.new { |hash, context| hash[context] = Hash.new(0) }, T::Hash[T::Array[Integer], Counts])
           kinds = line.uniq.size
@@ -68,7 +68,7 @@ module Mertz
         end
 
         # How likely it is after a context, together with what a shorter one says.
-        sig { params(counts: Counts, event: Integer, shorter: Float).returns(Float) }
+        T::Sig::WithoutRuntime.sig { params(counts: Counts, event: Integer, shorter: Float).returns(Float) }
         def blend(counts, event, shorter:)
           return shorter if counts.empty?
 

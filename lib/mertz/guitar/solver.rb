@@ -5,21 +5,38 @@ module Mertz
   module Guitar
     # One moment of a finished fingering: what is held, until when each pitch rings,
     # and what it cost to get there.
-    class Step < T::Struct
+    class Step
       extend T::Sig
 
-      const :tick, Integer
-      const :ends, T::Hash[Integer, Integer]
-      const :shape, Hand::Shape
-      const :cost, Float
+      T::Sig::WithoutRuntime.sig { returns(Integer) }
+      attr_reader :tick
+
+      T::Sig::WithoutRuntime.sig { returns(T::Hash[Integer, Integer]) }
+      attr_reader :ends
+
+      T::Sig::WithoutRuntime.sig { returns(Hand::Shape) }
+      attr_reader :shape
+
+      T::Sig::WithoutRuntime.sig { returns(Float) }
+      attr_reader :cost
+
+      T::Sig::WithoutRuntime.sig {
+        params(tick: Integer, ends: T::Hash[Integer, Integer], shape: Hand::Shape, cost: Float).void
+      }
+      def initialize(tick:, ends:, shape:, cost:)
+        @tick = tick
+        @ends = ends
+        @shape = shape
+        @cost = cost
+      end
 
       # A copy whose notes can end elsewhere. Another version may begin with the same step.
-      sig { returns(Step) }
+      T::Sig::WithoutRuntime.sig { returns(Step) }
       def apart = Step.new(tick:, ends: ends.dup, shape:, cost:)
 
       # Stops writing a note as ringing once the hand has to leave it: its string is
       # needed again, or the next shape is out of reach of its fret.
-      sig { params(steps: T::Array[Step]).void }
+      T::Sig::WithoutRuntime.sig { params(steps: T::Array[Step]).void }
       def self.release(steps)
         steps.each_with_index do |step, index|
           step.shape.places.each do |pitch, string, fret|
@@ -35,7 +52,7 @@ module Mertz
         end
       end
 
-      sig { params(fret: Integer, shape: Hand::Shape).returns(T::Boolean) }
+      T::Sig::WithoutRuntime.sig { params(fret: Integer, shape: Hand::Shape).returns(T::Boolean) }
       def self.out_of_reach?(fret, shape:)
         low, high = shape.lowest, shape.highest
         return false unless fret.positive? && low && high
@@ -88,7 +105,7 @@ module Mertz
       const :measures, T::Array[Songs::Measure], default: []
 
       # All that they say about a moment with these notes.
-      sig { params(tick: Integer, pitches: T::Array[Integer]).returns(T::Array[T.untyped]) }
+      T::Sig::WithoutRuntime.sig { params(tick: Integer, pitches: T::Array[Integer]).returns(T::Array[T.untyped]) }
       def at(tick, pitches)
         notes = pitches.map { |pitch|
           strike = [tick, pitch]
@@ -97,7 +114,7 @@ module Mertz
         [notes, calm[tick], calm.empty?, usual[tick], exact[tick], pin_at(tick)]
       end
 
-      sig { params(tick: Integer).returns(T.nilable(T.any(Integer, Symbol))) }
+      T::Sig::WithoutRuntime.sig { params(tick: Integer).returns(T.nilable(T.any(Integer, Symbol))) }
       def pin_at(tick)
         return if pins.empty?
 
@@ -160,52 +177,128 @@ module Mertz
         const :score, Float
 
         # The same music, fingered in another way.
-        sig { params(steps: T::Array[Step]).returns(Result) }
+        T::Sig::WithoutRuntime.sig { params(steps: T::Array[Step]).returns(Result) }
         def fingered(steps)
           Result.new(tuning:, capo:, transpose:, steps:, dropped:, moved:, octaved:, score:)
         end
       end
 
       # One way to play a moment. octaved counts notes put in another octave.
-      class Option < T::Struct
+      class Option
         extend T::Sig
 
-        const :shape, Hand::Shape
-        const :ends, T::Hash[Integer, Integer]
-        const :octaved, Integer, default: 0
-        const :price, Float, default: 0.0
+        T::Sig::WithoutRuntime.sig { returns(Hand::Shape) }
+        attr_reader :shape
+
+        T::Sig::WithoutRuntime.sig { returns(T::Hash[Integer, Integer]) }
+        attr_reader :ends
+
+        T::Sig::WithoutRuntime.sig { returns(Integer) }
+        attr_reader :octaved
+
+        T::Sig::WithoutRuntime.sig { returns(Float) }
+        attr_reader :price
+
+        T::Sig::WithoutRuntime.sig {
+          params(shape: Hand::Shape, ends: T::Hash[Integer, Integer], octaved: Integer, price: Float).void
+        }
+        def initialize(shape:, ends:, octaved: 0, price: 0.0)
+          @shape = shape
+          @ends = ends
+          @octaved = octaved
+          @price = price
+        end
 
         # What it costs wherever the hand comes from.
-        sig { returns(Float).checked(:never) }
+        T::Sig::WithoutRuntime.sig { returns(Float) }
         def own_cost = shape.cost + price
       end
 
       # A path through the piece so far, linked back to where it came from.
-      class Path < T::Struct
+      class Path
         extend T::Sig
 
-        prop :total, Float
-        const :step, T.nilable(Step)
-        const :octaved, Integer, default: 0
-        const :hand, T.nilable(Integer)
+        T::Sig::WithoutRuntime.sig { returns(Float) }
+        attr_accessor :total
+
+        T::Sig::WithoutRuntime.sig { returns(T.nilable(Step)) }
+        attr_reader :step
+
+        T::Sig::WithoutRuntime.sig { returns(Integer) }
+        attr_reader :octaved
+
+        T::Sig::WithoutRuntime.sig { returns(T.nilable(Integer)) }
+        attr_reader :hand
 
         # String => when it stops.
-        const :ringing, T::Hash[Integer, Integer], default: {}
+        T::Sig::WithoutRuntime.sig { returns(T::Hash[Integer, Integer]) }
+        attr_reader :ringing
 
         # When the hand last had to be somewhere.
-        const :fretted_at, T.nilable(Integer)
-        const :tune_string, T.nilable(Integer)
-        const :tune_until, Integer, default: 0
-        const :previous, T.nilable(Path)
+        T::Sig::WithoutRuntime.sig { returns(T.nilable(Integer)) }
+        attr_reader :fretted_at
+
+        T::Sig::WithoutRuntime.sig { returns(T.nilable(Integer)) }
+        attr_reader :tune_string
+
+        T::Sig::WithoutRuntime.sig { returns(Integer) }
+        attr_reader :tune_until
+
+        T::Sig::WithoutRuntime.sig { returns(T.nilable(Path)) }
+        attr_reader :previous
 
         # What the fingers are on, if anybody asks for that.
-        const :held, Grips::Held, default: {}
+        T::Sig::WithoutRuntime.sig { returns(Grips::Held) }
+        attr_reader :held
 
         # Voice => whether its last note was played.
-        prop :singing, T::Hash[Integer, T::Boolean], default: {}
+        T::Sig::WithoutRuntime.sig { returns(T::Hash[Integer, T::Boolean]) }
+        attr_accessor :singing
+
+        T::Sig::WithoutRuntime.sig {
+          params(
+            total: Float,
+            step: T.nilable(Step),
+            octaved: Integer,
+            hand: T.nilable(Integer),
+            ringing: T::Hash[Integer, Integer],
+            fretted_at: T.nilable(Integer),
+            tune_string: T.nilable(Integer),
+            tune_until: Integer,
+            previous: T.nilable(Path),
+            held: Grips::Held,
+            singing: T::Hash[Integer, T::Boolean]
+          )
+            .void
+        }
+        def initialize(
+          total:,
+          step: nil,
+          octaved: 0,
+          hand: nil,
+          ringing: {},
+          fretted_at: nil,
+          tune_string: nil,
+          tune_until: 0,
+          previous: nil,
+          held: {},
+          singing: {}
+        )
+          @total = total
+          @step = step
+          @octaved = octaved
+          @hand = hand
+          @ringing = ringing
+          @fretted_at = fretted_at
+          @tune_string = tune_string
+          @tune_until = tune_until
+          @previous = previous
+          @held = held
+          @singing = singing
+        end
 
         # Every path that led to this one, from the start of the piece, and this one.
-        sig { returns(T::Array[Path]) }
+        T::Sig::WithoutRuntime.sig { returns(T::Array[Path]) }
         def whole
           paths = T.let([], T::Array[Path])
           path = T.let(self, T.nilable(Path))
@@ -218,18 +311,18 @@ module Mertz
         end
 
         # What it costs that voices start or stop. Each is whether its note is played now.
-        sig { params(voices: T::Hash[Integer, T::Boolean]).returns(Float) }
+        T::Sig::WithoutRuntime.sig { params(voices: T::Hash[Integer, T::Boolean]).returns(Float) }
         def stutter(voices) = STUTTER * voices.count { |voice, sung| singing.fetch(voice, sung) != sung }
 
         # String => when it stops, once a step is struck.
-        sig { params(step: Step).returns(T::Hash[Integer, Integer]) }
+        T::Sig::WithoutRuntime.sig { params(step: Step).returns(T::Hash[Integer, Integer]) }
         def ringing_after(step)
           struck = step.shape.places.to_h { |pitch, string, _| [string, step.ends.fetch(pitch)] }
           ringing.select { |_, stop| stop > step.tick }.merge(struck)
         end
 
         # What the fingers are on then, with the hand in this position.
-        sig { params(step: Step, hand: T.nilable(Integer), now: Float).returns(Grips::Held) }
+        T::Sig::WithoutRuntime.sig { params(step: Step, hand: T.nilable(Integer), now: Float).returns(Grips::Held) }
         def held_after(step, hand:, now:)
           shape = step.shape
           moved = !self.hand.nil? && self.hand() != hand
@@ -238,20 +331,55 @@ module Mertz
       end
 
       # What a path looks like from the next moment.
-      class Approach < T::Struct
-        const :path, Path
-        const :shape, T.nilable(Hand::Shape)
-        const :gap, Float
-        const :travel, Float
-        const :ringing, T::Array[Integer]
+      class Approach
+        extend T::Sig
+
+        T::Sig::WithoutRuntime.sig { returns(Path) }
+        attr_reader :path
+
+        T::Sig::WithoutRuntime.sig { returns(T.nilable(Hand::Shape)) }
+        attr_reader :shape
+
+        T::Sig::WithoutRuntime.sig { returns(Float) }
+        attr_reader :gap
+
+        T::Sig::WithoutRuntime.sig { returns(Float) }
+        attr_reader :travel
+
+        T::Sig::WithoutRuntime.sig { returns(T::Array[Integer]) }
+        attr_reader :ringing
 
         # The tune's string, if using it now would cut the tune short.
-        const :tune_string, T.nilable(Integer)
+        T::Sig::WithoutRuntime.sig { returns(T.nilable(Integer)) }
+        attr_reader :tune_string
+
+        T::Sig::WithoutRuntime.sig {
+          params(
+            path: Path,
+            gap: Float,
+            travel: Float,
+            ringing: T::Array[Integer],
+            shape: T.nilable(Hand::Shape),
+            tune_string: T.nilable(Integer)
+          )
+            .void
+        }
+        def initialize(path:, gap:, travel:, ringing:, shape: nil, tune_string: nil)
+          @path = path
+          @shape = shape
+          @gap = gap
+          @travel = travel
+          @ringing = ringing
+          @tune_string = tune_string
+        end
       end
+
+      # Where the hand could end up, and what getting there costs.
+      Landings = T.type_alias { T::Array[[T.nilable(Integer), Float]] }
 
       # octaves allows notes to change octave when that keeps the hand in place. beginnings is for whoever fingers
       # versions of the same piece with the same hand, tuning and tempo.
-      sig do
+      T::Sig::WithoutRuntime.sig do
         params(
           clock: Songs::Clock,
           tuning: String,
@@ -294,7 +422,7 @@ module Mertz
         @highest = T.let(T.must(@tuning.last) + Hand::MAX_FRET, Integer)
       end
 
-      sig { params(notes: T::Array[Span]).returns(Result) }
+      T::Sig::WithoutRuntime.sig { params(notes: T::Array[Span]).returns(Result) }
       def solve(notes)
         fitted = notes.map { |start, stop, pitch| [start, stop, fit_range(pitch + @transpose)] }
         moved = notes.count { |_, _, pitch| outside?(pitch + @transpose) }
@@ -311,7 +439,7 @@ module Mertz
       private
 
       # The ways to play it up to and with a moment, and all that no hand could play by then.
-      sig do
+      T::Sig::WithoutRuntime.sig do
         params(
           paths: T::Array[Path],
           tick: Integer,
@@ -329,7 +457,7 @@ module Mertz
 
       # What a hand can play of a chord, in which shapes, and what it had to leave out. There are no shapes yet for one that
       # may be thinned.
-      sig do
+      T::Sig::WithoutRuntime.sig do
         params(tick: Integer, chord: T::Hash[Integer, Integer])
           .returns([T::Hash[Integer, Integer], T::Array[Hand::Shape], T::Array[Integer]])
       end
@@ -343,24 +471,26 @@ module Mertz
 
       # Whether no hand can play all of it, and it can do without some that may go. Their prices say which, so that a note
       # that has to stay never goes for one of those.
-      sig { params(tick: Integer, chord: T::Hash[Integer, Integer], playable: Hand::Playable).returns(T::Boolean) }
+      T::Sig::WithoutRuntime.sig {
+        params(tick: Integer, chord: T::Hash[Integer, Integer], playable: Hand::Playable).returns(T::Boolean)
+      }
       def thins?(tick, chord:, playable:)
         playable.dropped.any? && thinned(tick, chord:, spare: spare_notes(tick, chord:)).any?
       end
 
       # Moves a note outside the instrument by whole octaves.
-      sig { params(pitch: Integer).returns(Integer) }
+      T::Sig::WithoutRuntime.sig { params(pitch: Integer).returns(Integer) }
       def fit_range(pitch)
         pitch += OCTAVE while pitch < @lowest
         pitch -= OCTAVE while pitch > @highest
         pitch
       end
 
-      sig { params(pitch: Integer).returns(T::Boolean) }
+      T::Sig::WithoutRuntime.sig { params(pitch: Integer).returns(T::Boolean) }
       def outside?(pitch) = !pitch.between?(@lowest, @highest)
 
       # Tick => pitch => when it stops, in order of time.
-      sig { params(notes: T::Array[Span]).returns(T::Hash[Integer, T::Hash[Integer, Integer]]) }
+      T::Sig::WithoutRuntime.sig { params(notes: T::Array[Span]).returns(T::Hash[Integer, T::Hash[Integer, Integer]]) }
       def chords_in(notes)
         notes.group_by(&:first).sort.to_h do |tick, struck|
           stops = T.let({}, T::Hash[Integer, Integer])
@@ -371,7 +501,7 @@ module Mertz
 
       # --- ways to play one moment -------------------------------------------------
 
-      sig do
+      T::Sig::WithoutRuntime.sig do
         params(
           tick: Integer,
           chord: T::Hash[Integer, Integer],
@@ -399,14 +529,14 @@ module Mertz
         exact ? chosen_by_hand(options, places: exact, chord:) : options
       end
 
-      sig { params(option: Option).returns(Option) }
+      T::Sig::WithoutRuntime.sig { params(option: Option).returns(Option) }
       def dearer(option)
         shape, ends, octaved = option.shape, option.ends, option.octaved
         Option.new(shape:, ends:, octaved:, price: option.price + UNFAMILIAR)
       end
 
       # The options, at a small price for playing a figure in another way than elsewhere.
-      sig { params(options: T::Array[Option], tick: Integer).returns(T::Array[Option]) }
+      T::Sig::WithoutRuntime.sig { params(options: T::Array[Option], tick: Integer).returns(T::Array[Option]) }
       def familiar(options, tick:)
         usual = @constraints.usual[tick] or return options
         options.map do |option|
@@ -415,13 +545,13 @@ module Mertz
         end
       end
 
-      sig { params(tick: Integer, chord: T::Hash[Integer, Integer]).returns(T::Array[Integer]) }
+      T::Sig::WithoutRuntime.sig { params(tick: Integer, chord: T::Hash[Integer, Integer]).returns(T::Array[Integer]) }
       def spare_notes(tick, chord:)
         chord.keys.select { |pitch| @constraints.soft.key?([tick, pitch]) }
       end
 
       # The options that pass a test, or all of them if none does.
-      sig do
+      T::Sig::WithoutRuntime.sig do
         params(
           options: T::Array[Option],
           test: T.proc.params(option: Option).returns(T.untyped)
@@ -435,7 +565,7 @@ module Mertz
         passing.empty? ? options : passing
       end
 
-      sig do
+      T::Sig::WithoutRuntime.sig do
         params(
           options: T::Array[Option],
           pin: T.nilable(T.any(Integer, Symbol))
@@ -454,7 +584,7 @@ module Mertz
       end
 
       # The chord with its top, its bottom or every note an octave away.
-      sig { params(chord: T::Hash[Integer, Integer]).returns(T::Array[Option]) }
+      T::Sig::WithoutRuntime.sig { params(chord: T::Hash[Integer, Integer]).returns(T::Array[Option]) }
       def in_other_octaves(chord)
         return [] unless @octaves
 
@@ -476,7 +606,7 @@ module Mertz
 
       # A chord with some notes moved, or nil if one leaves the instrument or lands
       # on another note.
-      sig do
+      T::Sig::WithoutRuntime.sig do
         params(chord: T::Hash[Integer, Integer], shift: T::Hash[Integer, Integer]).returns(
           T.nilable(T::Hash[Integer, Integer])
         )
@@ -494,7 +624,7 @@ module Mertz
       end
 
       # The chord without some of the notes that may go.
-      sig do
+      T::Sig::WithoutRuntime.sig do
         params(
           tick: Integer,
           chord: T::Hash[Integer, Integer],
@@ -512,13 +642,13 @@ module Mertz
         end
       end
 
-      sig { params(ends: T::Hash[Integer, Integer]).returns(T::Array[Hand::Shape]) }
+      T::Sig::WithoutRuntime.sig { params(ends: T::Hash[Integer, Integer]).returns(T::Array[Hand::Shape]) }
       def shapes(ends)
         @hand.shapes_for(ends.keys.sort, tuning: @tuning, capo: @capo, max_span: @max_span)
       end
 
       # The options with exactly these places, or that shape whatever it costs.
-      sig do
+      T::Sig::WithoutRuntime.sig do
         params(
           options: T::Array[Option],
           places: T::Array[[Integer, Integer]],
@@ -541,7 +671,7 @@ module Mertz
 
       # --- the search --------------------------------------------------------------
 
-      sig do
+      T::Sig::WithoutRuntime.sig do
         params(
           paths: T::Array[Path],
           tick: Integer,
@@ -566,7 +696,7 @@ module Mertz
       end
 
       # The path that leaves a whole moment out.
-      sig { params(path: Path, tick: Integer, spare: T::Array[Integer]).returns(Path) }
+      T::Sig::WithoutRuntime.sig { params(path: Path, tick: Integer, spare: T::Array[Integer]).returns(Path) }
       def without(path, tick:, spare:)
         silent = voices_at(tick, ends: {})
         copy = path.dup
@@ -575,7 +705,9 @@ module Mertz
         copy
       end
 
-      sig { params(path: Path, tick: Integer, chord: T::Hash[Integer, Integer]).returns(Approach) }
+      T::Sig::WithoutRuntime.sig {
+        params(path: Path, tick: Integer, chord: T::Hash[Integer, Integer]).returns(Approach)
+      }
       def approach(path, tick:, chord:)
         now = @clock.seconds_at(tick)
         step, fretted_at = path.step, path.fretted_at
@@ -592,7 +724,7 @@ module Mertz
 
       # The ways into all the options that can be among the cheapest. No move costs less than nothing, and the paths
       # come in order of their cost. So after the first that is too dear by itself, the others needn't be tried.
-      sig {
+      T::Sig::WithoutRuntime.sig {
         params(options: T::Array[Option], approaches: T::Array[Approach], tick: Integer).returns(T::Array[Path])
       }
       def arrivals(options, approaches:, tick:)
@@ -607,19 +739,18 @@ module Mertz
       end
 
       # The cheapest way into an option for each place the hand could end up.
-      sig do
+      T::Sig::WithoutRuntime.sig do
         params(
           option: Option,
           approaches: T::Array[Approach],
           tick: Integer
         )
           .returns(T::Array[Path])
-          .checked(:never)
       end
       def arrivals_at(option, approaches:, tick:)
         own_cost = option.own_cost
         voices = voices_at(tick, ends: option.ends)
-        best = T.let({}, T::Hash[T.nilable(Integer), [Float, Float, Approach]])
+        best = {}
         approaches.each do |approach|
           broken = approach.path.stutter(voices)
           landings(option.shape, approach:, tick:).each do |hand, cost|
@@ -636,7 +767,9 @@ module Mertz
       end
 
       # Voice => whether its note at a moment is one of these.
-      sig { params(tick: Integer, ends: T::Hash[Integer, Integer]).returns(T::Hash[Integer, T::Boolean]) }
+      T::Sig::WithoutRuntime.sig {
+        params(tick: Integer, ends: T::Hash[Integer, Integer]).returns(T::Hash[Integer, T::Boolean])
+      }
       def voices_at(tick, ends:)
         @struck ||= T.let(
           @constraints.voices.group_by { |(start, _), _| start },
@@ -646,10 +779,9 @@ module Mertz
       end
 
       # Where the hand could end up, and what getting there costs.
-      sig do
+      T::Sig::WithoutRuntime.sig do
         params(shape: Hand::Shape, approach: Approach, tick: Integer)
-          .returns(T::Array[[T.nilable(Integer), Float]])
-          .checked(:never)
+          .returns(Landings)
       end
       def landings(shape, approach:, tick:)
         before = approach.path.hand
@@ -657,7 +789,7 @@ module Mertz
         silenced = cuts_tune ? @hand.weights.fetch(:silence_tune) : 0.0
         silenced += BROKEN_SLUR if Slurs.broken?(approach.shape, shape, tick:, slurs: @constraints.slurs)
         price = @constraints.calm[tick]
-        found = T.let([], T::Array[[T.nilable(Integer), Float]])
+        found = []
         (0..FURTHEST).each do |further|
           cost, hand = enter(shape, approach:, further:)
           if price && new_grip?(shape, approach:, now: @clock.seconds_at(tick), moved: !before.nil? && hand != before)
@@ -673,10 +805,9 @@ module Mertz
       end
 
       # Whether the hand has to give up its grip in a hurry, for a chord.
-      sig {
+      T::Sig::WithoutRuntime.sig {
         params(shape: Hand::Shape, approach: Approach, now: Float, moved: T::Boolean)
           .returns(T::Boolean)
-          .checked(:never)
       }
       def new_grip?(shape, approach:, now:, moved:)
         return false if shape.frets.size < 2 || approach.gap >= Grips::QUICK
@@ -685,10 +816,9 @@ module Mertz
         @anew.fetch(key) { @anew[key] = Grips.new?(approach.path.held, shape:, now:, moved:) }
       end
 
-      sig do
+      T::Sig::WithoutRuntime.sig do
         params(shape: Hand::Shape, approach: Approach, further: Integer)
           .returns([Float, T.nilable(Integer)])
-          .checked(:never)
       end
       def enter(shape, approach:, further:)
         @hand.transition(
@@ -703,7 +833,7 @@ module Mertz
       end
 
       # Fills in what a path that made the cut leaves sounding.
-      sig { params(path: Path, tick: Integer).returns(Path) }
+      T::Sig::WithoutRuntime.sig { params(path: Path, tick: Integer).returns(Path) }
       def with_ringing(path, tick:)
         previous, step = T.must(path.previous), T.must(path.step)
         sung = step.shape.places.find { |pitch, _, _| @constraints.tune.include?([tick, pitch]) }
@@ -724,7 +854,7 @@ module Mertz
 
       # --- the outcome -------------------------------------------------------------
 
-      sig do
+      T::Sig::WithoutRuntime.sig do
         params(
           last: Path,
           dropped: T::Array[Strike],
@@ -751,7 +881,7 @@ module Mertz
       end
 
       # dropped and moved are shares of all the notes.
-      sig { params(steps: T::Array[Step], dropped: Float, moved: Float).returns(Float) }
+      T::Sig::WithoutRuntime.sig { params(steps: T::Array[Step], dropped: Float, moved: Float).returns(Float) }
       def score_of(steps, dropped:, moved:)
         steps.sum(&:cost) / [1, steps.size].max + DROPPED * dropped + MOVED * moved
       end

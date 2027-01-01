@@ -25,12 +25,12 @@ module Mertz
         # A note as the seconds that it starts and stops at, its piano key, and how strong it is.
         Played = T.type_alias { [Float, Float, Integer, Float] }
 
-        sig { params(song: Songs::Midi::Song).returns(Reading) }
+        T::Sig::WithoutRuntime.sig { params(song: Songs::Midi::Song).returns(Reading) }
         def self.read(song) = Reading.new(frames(played(song)), certain: true)
 
         # The same for notes that were heard one by one, if they go on at another speed somewhere. Where one tempo is
         # right for all of them it is nil.
-        sig { params(notes: T::Array[HeardNote]).returns(T.nilable(Reading)) }
+        T::Sig::WithoutRuntime.sig { params(notes: T::Array[HeardNote]).returns(T.nilable(Reading)) }
         def self.changing(notes)
           keys = notes.map { |note|
             [note.start, note.stop, within(note.pitch) - Recognizer::LOWEST_PITCH, CERTAIN]
@@ -41,7 +41,7 @@ module Mertz
 
         # The same for what was heard in a recording of a piano. beside hears another arrangement of the song, which may
         # hold the tune where a piano lets it fade.
-        sig do
+        T::Sig::WithoutRuntime.sig do
           params(notes: T::Array[Piano::Note], loudness: T.nilable(Loudness), beside: T.nilable(Ear)).returns(Reading)
         end
         def self.of(notes, loudness: nil, beside: nil)
@@ -55,7 +55,7 @@ module Mertz
           Reading.new(frames(keys), loudness:, beside:, certain: true)
         end
 
-        sig { params(notes: T::Array[Played]).returns(T::Array[Frame]) }
+        T::Sig::WithoutRuntime.sig { params(notes: T::Array[Played]).returns(T::Array[Frame]) }
         def self.frames(notes)
           rows = row_at((notes.map { |note| note[1] }.max || 0.0) + AROUND) + 1
           onsets, sounding = blank(rows), blank(rows)
@@ -70,7 +70,7 @@ module Mertz
           }
         end
 
-        sig { params(song: Songs::Midi::Song).returns(T::Array[Played]) }
+        T::Sig::WithoutRuntime.sig { params(song: Songs::Midi::Song).returns(T::Array[Played]) }
         def self.played(song)
           clock = Songs::Clock.new(song.tempos.map { |tick, bpm| [tick.round, bpm] })
           song.notes.map do |start, stop, pitch|
@@ -80,7 +80,7 @@ module Mertz
         end
 
         # A file may have notes that no piano has. They move by octaves.
-        sig { params(pitch: Integer).returns(Integer) }
+        T::Sig::WithoutRuntime.sig { params(pitch: Integer).returns(Integer) }
         def self.within(pitch)
           lowest, highest = Ear::PITCHES.minmax
           return T.must(lowest) + (pitch - T.must(lowest)) % OCTAVE if pitch < T.must(lowest)
@@ -88,10 +88,10 @@ module Mertz
           pitch > T.must(highest) ? T.must(highest) - (T.must(highest) - pitch) % OCTAVE : pitch
         end
 
-        sig { params(time: Float).returns(Integer) }
+        T::Sig::WithoutRuntime.sig { params(time: Float).returns(Integer) }
         def self.row_at(time) = (time / BeatFinder::STEP).round
 
-        sig { params(rows: Integer).returns(T::Array[T::Array[Float]]) }
+        T::Sig::WithoutRuntime.sig { params(rows: Integer).returns(T::Array[T::Array[Float]]) }
         def self.blank(rows) = Array.new(rows) { Array.new(KEYS, 0.0) }
 
         private_class_method :played, :within, :row_at, :blank

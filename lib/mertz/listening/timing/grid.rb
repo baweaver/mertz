@@ -18,7 +18,7 @@ module Mertz
         # A tempo has to change by this share to be written.
         CHANGE = 0.02
 
-        sig { params(times: T::Array[Float], parts: T::Array[Part]).void }
+        T::Sig::WithoutRuntime.sig { params(times: T::Array[Float], parts: T::Array[Part]).void }
         def initialize(times, parts:)
           @times = times
           @parts = parts
@@ -28,53 +28,53 @@ module Mertz
           @finish = T.let(parts.reduce(0) { |tick, part| lay(part, tick:) }, Integer)
         end
 
-        sig { returns(T::Array[[Integer, Integer, Integer]]) }
+        T::Sig::WithoutRuntime.sig { returns(T::Array[[Integer, Integer, Integer]]) }
         attr_reader :meters
 
-        sig { returns(T::Array[[Float, Float]]) }
+        T::Sig::WithoutRuntime.sig { returns(T::Array[[Float, Float]]) }
         attr_reader :tempos
 
         # The tick after the last step.
-        sig { returns(Integer) }
+        T::Sig::WithoutRuntime.sig { returns(Integer) }
         attr_reader :finish
 
         # How long a step lasts there, in seconds.
-        sig { params(step: T.any(Integer, Float)).returns(Float) }
+        T::Sig::WithoutRuntime.sig { params(step: T.any(Integer, Float)).returns(Float) }
         def length_at(step)
           at = step.floor.clamp(0, @times.size - 2)
           T.must(@times[at + 1]) - T.must(@times[at])
         end
 
         # Seconds, for a place that may lie between two steps.
-        sig { params(step: T.any(Integer, Float)).returns(Float) }
+        T::Sig::WithoutRuntime.sig { params(step: T.any(Integer, Float)).returns(Float) }
         def time_of(step)
           at = step.floor.clamp(0, @times.size - 2)
           T.must(@times[at]) + (step - at).to_f * length_at(at)
         end
 
         # How many steps a measure has there.
-        sig { params(step: Float).returns(Integer) }
+        T::Sig::WithoutRuntime.sig { params(step: Float).returns(Integer) }
         def measure_at(step)
           part = @parts.reverse_each.find { |one| one.section.from <= step } || T.must(@parts.first)
           part.meter.steps
         end
 
         # The place among the steps.
-        sig { params(time: Float).returns(Float) }
+        T::Sig::WithoutRuntime.sig { params(time: Float).returns(Float) }
         def step_at(time)
           after = (@times.bsearch_index { |one| one > time } || @times.size - 1).clamp(1, @times.size - 1)
           before = after - 1
           before + (time - T.must(@times[before])) / length_at(before)
         end
 
-        sig { params(step: T.any(Integer, Float)).returns(Integer) }
+        T::Sig::WithoutRuntime.sig { params(step: T.any(Integer, Float)).returns(Integer) }
         def tick_of(step)
           at = step.floor.clamp(0, last_step - 1)
           first = T.must(@ticks[at])
           (first + (T.must(@ticks[at + 1]) - first) * (step - at).to_f.clamp(0.0, 1.0)).round
         end
 
-        sig { params(tick: Integer).returns(Float) }
+        T::Sig::WithoutRuntime.sig { params(tick: Integer).returns(Float) }
         def time_at(tick)
           at = ((@ticks[0..last_step] || []).bsearch_index { |one| one > tick } || last_step) - 1
           at = at.clamp(0, last_step - 1)
@@ -84,18 +84,18 @@ module Mertz
         end
 
         # The steps between two ticks.
-        sig { params(from: Integer, to: Integer).returns(T::Array[Integer]) }
+        T::Sig::WithoutRuntime.sig { params(from: Integer, to: Integer).returns(T::Array[Integer]) }
         def steps_between(from, to)
           (0...last_step).select { |step| T.must(@ticks[step]) > from && T.must(@ticks[step]) < to }
         end
 
         private
 
-        sig { returns(Integer) }
+        T::Sig::WithoutRuntime.sig { returns(Integer) }
         def last_step = [T.must(@parts.last).section.to, @times.size - 1].min
 
         # Returns the tick after the section.
-        sig { params(part: Part, tick: Integer).returns(Integer) }
+        T::Sig::WithoutRuntime.sig { params(part: Part, tick: Integer).returns(Integer) }
         def lay(part, tick:)
           meter = part.meter
           groups_of(part).each do |bars|
@@ -109,7 +109,7 @@ module Mertz
         end
 
         # The measures that have a tempo together.
-        sig { params(part: Part).returns(T::Array[T::Array[Barlines::Bar]]) }
+        T::Sig::WithoutRuntime.sig { params(part: Part).returns(T::Array[T::Array[Barlines::Bar]]) }
         def groups_of(part)
           *whole, last = part.bars.each_slice(TOGETHER).to_a
           return [T.must(last)] if whole.empty?
@@ -120,11 +120,13 @@ module Mertz
 
         # The first and the last measure of a section may be only partly there. Rests fill them up, but nobody played
         # those, so they don't count for the tempo.
-        sig { params(bar: Barlines::Bar, part: Part).returns(T::Boolean) }
+        T::Sig::WithoutRuntime.sig { params(bar: Barlines::Bar, part: Part).returns(T::Boolean) }
         def edge?(bar, part:) = bar.size < part.meter.steps && [part.bars.first, part.bars.last].include?(bar)
 
         # What is left of a measure at the start of a section ends with a barline.
-        sig { params(bar: Barlines::Bar, meter: Meter, at: Integer, tick: Integer).returns(Integer) }
+        T::Sig::WithoutRuntime.sig {
+          params(bar: Barlines::Bar, meter: Meter, at: Integer, tick: Integer).returns(Integer)
+        }
         def lay_bar(bar, meter:, at:, tick:)
           steps = steps_of(bar, meter:)
           rest = bar.from.zero? ? steps - T.must(bar.places.last) - 1 : 0
@@ -136,20 +138,20 @@ module Mertz
 
         # As many as a measure has, or for a part of one as many as fill its beats. Otherwise all that
         # comes after it would be off the beat.
-        sig { params(bar: Barlines::Bar, meter: Meter).returns(Integer) }
+        T::Sig::WithoutRuntime.sig { params(bar: Barlines::Bar, meter: Meter).returns(Integer) }
         def steps_of(bar, meter:)
           return meter.steps if (bar.size - meter.steps).abs <= 1
 
           bar.size.fdiv(meter.beat).ceil * meter.beat
         end
 
-        sig { params(meter: Meter, steps: Integer, tick: Integer).void }
+        T::Sig::WithoutRuntime.sig { params(meter: Meter, steps: Integer, tick: Integer).void }
         def write_meter(meter, steps:, tick:)
           beats = meter.beats * steps / meter.steps
           @meters << [tick, beats, meter.unit] if @meters.last&.drop(1) != [beats, meter.unit]
         end
 
-        sig { params(from: Integer, to: Integer, ticks: Integer, tick: Integer).void }
+        T::Sig::WithoutRuntime.sig { params(from: Integer, to: Integer, ticks: Integer, tick: Integer).void }
         def write_tempo(from:, to:, ticks:, tick:)
           beats = ticks.fdiv(BEAT)
           bpm = (BeatFinder::SECONDS_IN_MINUTE * beats / (time_of(to) - time_of(from))).round(1).to_f

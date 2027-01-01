@@ -32,18 +32,18 @@ module Mertz
         const :places, T::Array[T::Range[Integer]]
         const :pattern, T.nilable(String)
 
-        sig { returns(String) }
+        T::Sig::WithoutRuntime.sig { returns(String) }
         def name = advice.fetch("name")
 
-        sig { returns(String) }
+        T::Sig::WithoutRuntime.sig { returns(String) }
         def why = advice.fetch("why")
 
-        sig { returns(String) }
+        T::Sig::WithoutRuntime.sig { returns(String) }
         def practice = advice.fetch("practice")
 
         private
 
-        sig { returns(T::Hash[String, String]) }
+        T::Sig::WithoutRuntime.sig { returns(T::Hash[String, String]) }
         def advice = ADVICE.fetch(id.to_s)
       end
 
@@ -51,7 +51,7 @@ module Mertz
         extend T::Sig
 
         # The ones that most of the piece needs first.
-        sig { params(tab: Tabs::Tab).returns(T::Array[Technique]) }
+        T::Sig::WithoutRuntime.sig { params(tab: Tabs::Tab).returns(T::Array[Technique]) }
         def techniques(tab)
           finder = Techniques.new(tab)
           found = finder.call.filter_map do |id, ticks|
@@ -67,13 +67,13 @@ module Mertz
         end
 
         # What to know about the music itself, in sentences.
-        sig { params(tab: Tabs::Tab).returns(T::Array[String]) }
+        T::Sig::WithoutRuntime.sig { params(tab: Tabs::Tab).returns(T::Array[String]) }
         def ideas(tab)
           [form(tab), high_point(tab), tuning(tab), tempos(tab)].compact
         end
 
         # What to learn first, in order. practice is what to call the exercises for the hardest measures.
-        sig { params(tab: Tabs::Tab, practice: String).returns(T::Array[String]) }
+        T::Sig::WithoutRuntime.sig { params(tab: Tabs::Tab, practice: String).returns(T::Array[String]) }
         def plan(tab, practice: "The practice sheet")
           hardest = Practice.new(tab).hardest.map(&:number)
           first = techniques(tab).first
@@ -86,7 +86,7 @@ module Mertz
         end
 
         # Numbers in a row as ranges, the longest first.
-        sig { params(numbers: T::Array[Integer]).returns(T::Array[T::Range[Integer]]) }
+        T::Sig::WithoutRuntime.sig { params(numbers: T::Array[Integer]).returns(T::Array[T::Range[Integer]]) }
         def runs(numbers)
           found = numbers.slice_when { |one, other| other > one + 1 }.map { |run| run.first..run.last }
           found.sort_by { |run| [-run.size, run.begin] }
@@ -94,7 +94,7 @@ module Mertz
 
         private
 
-        sig { params(tab: Tabs::Tab).returns(T.nilable(String)) }
+        T::Sig::WithoutRuntime.sig { params(tab: Tabs::Tab).returns(T.nilable(String)) }
         def form(tab)
           form = Form.new(tab)
           one = form.returns.first or return
@@ -103,20 +103,20 @@ module Mertz
             "#{share}% of the piece is something you have played already."
         end
 
-        sig { params(tab: Tabs::Tab).returns(T.nilable(String)) }
+        T::Sig::WithoutRuntime.sig { params(tab: Tabs::Tab).returns(T.nilable(String)) }
         def high_point(tab)
           measures = Arranging::Simplifying::Climax.new(tab).measures or return
           "The high point is measures #{range(measures)}. Save your loudest and fullest sound for it."
         end
 
-        sig { params(tab: Tabs::Tab).returns(T.nilable(String)) }
+        T::Sig::WithoutRuntime.sig { params(tab: Tabs::Tab).returns(T.nilable(String)) }
         def tuning(tab)
           return if tab.result.tuning == "standard"
 
           "Tune the strings to #{tab.string_names.join(" ")} first, low to high, and check them again after a few minutes."
         end
 
-        sig { params(tab: Tabs::Tab).returns(T.nilable(String)) }
+        T::Sig::WithoutRuntime.sig { params(tab: Tabs::Tab).returns(T.nilable(String)) }
         def tempos(tab)
           marks = tab.tempo_marks.drop(1)
           return if marks.empty?
@@ -125,10 +125,10 @@ module Mertz
           "The tempo changes at #{measures.one? ? "measure" : "measures"} #{listed(measures.first(PLACES))}. Practice going from one to the other."
         end
 
-        sig { params(numbers: T::Range[Integer]).returns(String) }
+        T::Sig::WithoutRuntime.sig { params(numbers: T::Range[Integer]).returns(String) }
         def range(numbers) = numbers.minmax.uniq.join("–")
 
-        sig { params(numbers: T::Array[Integer]).returns(String) }
+        T::Sig::WithoutRuntime.sig { params(numbers: T::Array[Integer]).returns(String) }
         def listed(numbers)
           *others, last = numbers
           others.empty? ? last.to_s : "#{others.join(", ")} and #{last}"

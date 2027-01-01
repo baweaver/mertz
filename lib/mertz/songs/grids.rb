@@ -15,21 +15,21 @@ module Mertz
       const :found, T::Hash[Integer, Integer], default: {}
 
       # The number of the beat that a moment is in. early is how many ticks a note may come before its beat.
-      sig { params(tick: Midi::Tick, early: Float).returns(Integer) }
+      T::Sig::WithoutRuntime.sig { params(tick: Midi::Tick, early: Float).returns(Integer) }
       def beat_at(tick, early: 0.0) = ((tick - origin + early) / BEAT).floor
 
-      sig { params(beat: Integer).returns(Integer) }
+      T::Sig::WithoutRuntime.sig { params(beat: Integer).returns(Integer) }
       def start_of(beat) = origin + beat * BEAT
 
       # Whether a beat starts there.
-      sig { params(tick: Integer).returns(T::Boolean) }
+      T::Sig::WithoutRuntime.sig { params(tick: Integer).returns(T::Boolean) }
       def on_beat?(tick) = ((tick - origin) % BEAT).zero?
 
-      sig { params(beat: Integer).returns(T::Boolean) }
+      T::Sig::WithoutRuntime.sig { params(beat: Integer).returns(T::Boolean) }
       def triplets?(beat) = found[beat] == Midi::TRIPLET_GRID
 
       # The same with other grids for some of the beats.
-      sig { params(others: T::Hash[Integer, Integer]).returns(Grids) }
+      T::Sig::WithoutRuntime.sig { params(others: T::Hash[Integer, Integer]).returns(Grids) }
       def merge(others) = Grids.new(origin:, found: found.merge(others))
     end
   end

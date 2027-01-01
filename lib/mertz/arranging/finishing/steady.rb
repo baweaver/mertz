@@ -12,7 +12,7 @@ module Mertz
         # The most that a tab may get harder for it, as a share.
         WORTH = 1.05
 
-        sig { params(tab: Tabs::Tab).returns(Tabs::Tab) }
+        T::Sig::WithoutRuntime.sig { params(tab: Tabs::Tab).returns(Tabs::Tab) }
         def self.of(tab)
           usual = usual_places(tab)
           return tab if usual.empty?
@@ -22,7 +22,7 @@ module Mertz
         end
 
         # Whether it is hardly harder, with no passage where the hand never rests, unless there was one before.
-        sig { params(steadier: Tabs::Tab, than: Tabs::Tab).returns(T::Boolean) }
+        T::Sig::WithoutRuntime.sig { params(steadier: Tabs::Tab, than: Tabs::Tab).returns(T::Boolean) }
         def self.as_easy?(steadier, than:)
           return false if Simplifying::Settling.needed?(steadier) && !Simplifying::Settling.needed?(than)
 
@@ -31,7 +31,7 @@ module Mertz
 
         # Tick => [[string, fret], ...], wherever measures with the same notes are fingered in
         # different ways. Most of them decide.
-        sig { params(tab: Tabs::Tab).returns(T::Hash[Integer, T::Array[[Integer, Integer]]]) }
+        T::Sig::WithoutRuntime.sig { params(tab: Tabs::Tab).returns(T::Hash[Integer, T::Array[[Integer, Integer]]]) }
         def self.usual_places(tab)
           alike(tab).each_with_object({}) do |measures, usual|
             ways = measures.map { |steps| steps.map { |step| places(step) } }
@@ -43,7 +43,7 @@ module Mertz
         end
 
         # The steps of each measure, grouped with those of other measures that have the same notes.
-        sig { params(tab: Tabs::Tab).returns(T::Array[T::Array[T::Array[Guitar::Step]]]) }
+        T::Sig::WithoutRuntime.sig { params(tab: Tabs::Tab).returns(T::Array[T::Array[T::Array[Guitar::Step]]]) }
         def self.alike(tab)
           measures = tab.steps.group_by { |step| tab.measure_at(step.tick) }
           figures = measures.group_by { |measure, steps|
@@ -52,7 +52,7 @@ module Mertz
           figures.values.map { |same| same.map(&:last) }
         end
 
-        sig { params(step: Guitar::Step).returns(T::Array[[Integer, Integer]]) }
+        T::Sig::WithoutRuntime.sig { params(step: Guitar::Step).returns(T::Array[[Integer, Integer]]) }
         def self.places(step) = step.shape.places.map { |_, string, fret| [string, fret] }.sort
       end
     end

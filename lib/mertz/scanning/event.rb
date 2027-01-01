@@ -14,7 +14,7 @@ module Mertz
       const :meter, T::Array[Integer], default: FOUR
 
       # Quarter notes in a bar.
-      sig { returns(Rational) }
+      T::Sig::WithoutRuntime.sig { returns(Rational) }
       def length = Rational(4 * T.must(meter.first), T.must(meter.last))
     end
 
@@ -42,30 +42,30 @@ module Mertz
       prop :tied, T::Boolean, default: false
       prop :continues, T::Boolean, default: false
 
-      sig { returns(T::Boolean) }
+      T::Sig::WithoutRuntime.sig { returns(T::Boolean) }
       def note? = reading.family == "note"
 
-      sig { returns(Float) }
+      T::Sig::WithoutRuntime.sig { returns(Float) }
       def x = mark.x
 
-      sig { returns(String) }
+      T::Sig::WithoutRuntime.sig { returns(String) }
       def step = T.must(STEPS[key % STEPS.size])
 
-      sig { returns(Integer) }
+      T::Sig::WithoutRuntime.sig { returns(Integer) }
       def octave = key / STEPS.size
 
       # Quarter notes that it lasts, as part of a tuplet or not.
-      sig { params(tuplet: T.nilable(T::Array[Integer])).returns(Rational) }
+      T::Sig::WithoutRuntime.sig { params(tuplet: T.nilable(T::Array[Integer])).returns(Rational) }
       def length(tuplet = self.tuplet())
         plain = Vocabulary::LENGTHS.fetch(reading.kind, 1r) * (2 - Rational(1, 1 << reading.dots))
         tuplet ? plain * Rational(T.must(tuplet.last), T.must(tuplet.first)) : plain
       end
 
-      sig { returns(Rational) }
+      T::Sig::WithoutRuntime.sig { returns(Rational) }
       def finish = start + length
 
       # It and all that is struck with it.
-      sig { returns(T::Array[Event]) }
+      T::Sig::WithoutRuntime.sig { returns(T::Array[Event]) }
       def chord = [self, *members]
     end
   end

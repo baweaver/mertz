@@ -60,35 +60,78 @@ module Mertz
       BEAM = 24
 
       # Where a finger played last, and when.
-      class Played < T::Struct
-        const :string, Integer
-        const :time, Float
+      class Played
+        extend T::Sig
+
+        T::Sig::WithoutRuntime.sig { returns(Integer) }
+        attr_reader :string
+
+        T::Sig::WithoutRuntime.sig { returns(Float) }
+        attr_reader :time
+
+        T::Sig::WithoutRuntime.sig { params(string: Integer, time: Float).void }
+        def initialize(string:, time:)
+          @string = string
+          @time = time
+        end
       end
 
-      class Path < T::Struct
-        const :total, Float
-        const :cost, Float
-        const :grasp, Grasp
-        const :last, T::Hash[Integer, Played]
-        const :previous, T.nilable(Path)
+      class Path
+        extend T::Sig
+
+        T::Sig::WithoutRuntime.sig { returns(Float) }
+        attr_reader :total
+
+        T::Sig::WithoutRuntime.sig { returns(Float) }
+        attr_reader :cost
+
+        T::Sig::WithoutRuntime.sig { returns(Grasp) }
+        attr_reader :grasp
+
+        T::Sig::WithoutRuntime.sig { returns(T::Hash[Integer, Played]) }
+        attr_reader :last
+
+        T::Sig::WithoutRuntime.sig { returns(T.nilable(Path)) }
+        attr_reader :previous
+
+        T::Sig::WithoutRuntime.sig {
+          params(total: Float, cost: Float, grasp: Grasp, last: T::Hash[Integer, Played], previous: T.nilable(Path))
+            .void
+        }
+        def initialize(total:, cost:, grasp:, last:, previous: nil)
+          @total = total
+          @cost = cost
+          @grasp = grasp
+          @last = last
+          @previous = previous
+        end
       end
 
       # What a path would be: what the moment costs, its grasp and where it comes from.
       Way = T.type_alias { [Float, Grasp, T.nilable(Path)] }
 
       # One moment: which finger plays each string, and what it costs.
-      class Pluck < T::Struct
+      class Pluck
         extend T::Sig
 
-        const :grasp, Grasp
-        const :cost, Float
+        T::Sig::WithoutRuntime.sig { returns(Grasp) }
+        attr_reader :grasp
+
+        T::Sig::WithoutRuntime.sig { returns(Float) }
+        attr_reader :cost
+
+        T::Sig::WithoutRuntime.sig { params(grasp: Grasp, cost: Float).void }
+        def initialize(grasp:, cost:)
+          @grasp = grasp
+          @cost = cost
+        end
 
         # Such as "p" or "m", for a string. Nothing for a note that the left hand slurs.
-        sig { params(string: Integer).returns(String) }
+        T::Sig::WithoutRuntime.sig { params(string: Integer).returns(String) }
         def finger(string) = grasp[string]&.then { |finger| FINGERS[finger] }.to_s
       end
 
-      sig { params(weights: T::Hash[Symbol, Float]).void }
+      T::Sig::WithoutRuntime.sig { params(weights: T::Hash[Symbol, Float]).void }
       def initialize(weights = WEIGHTS)
         @weights = weights
         @holding = T.let({}.compare_by_identity, T::Hash[Grasp, Float])
@@ -96,7 +139,7 @@ module Mertz
       end
 
       # A pluck for each step. tremolo is the pattern for that. The hand rests while the other one slurs.
-      sig do
+      T::Sig::WithoutRuntime.sig do
         params(steps: T::Array[Step], clock: Songs::Clock, tremolo: String, slurs: T::Set[Strike])
           .returns(T::Array[Pluck])
       end
@@ -110,7 +153,7 @@ module Mertz
 
       # The same for strings and seconds. known has the grasps that are settled, by their place
       # among the moments.
-      sig do
+      T::Sig::WithoutRuntime.sig do
         params(moments: T::Array[[T::Array[Integer], Float]], known: T::Hash[Integer, Grasp])
           .returns(T::Array[Pluck])
       end
@@ -129,7 +172,7 @@ module Mertz
       private
 
       # The strings of a step without those that are slurred.
-      sig { params(step: Step, slurs: T::Set[Strike]).returns(T::Array[Integer]) }
+      T::Sig::WithoutRuntime.sig { params(step: Step, slurs: T::Set[Strike]).returns(T::Array[Integer]) }
       def plucked(step, slurs:)
         return step.shape.strings.sort if slurs.empty?
 
@@ -137,7 +180,7 @@ module Mertz
       end
 
       # Tremolo keeps to its pattern, whichever strings it is on.
-      sig do
+      T::Sig::WithoutRuntime.sig do
         params(steps: T::Array[Step], clock: Songs::Clock, pattern: String)
           .returns(T::Hash[Integer, Grasp])
       end
@@ -151,12 +194,12 @@ module Mertz
         end
       end
 
-      sig { params(name: Symbol).returns(Float) }
+      T::Sig::WithoutRuntime.sig { params(name: Symbol).returns(Float) }
       def weight(name) = @weights.fetch(name)
 
       # Of the paths that end alike only the cheapest stays. They may differ in which fingers are tired, so another could
       # have turned out better. In 38 fingered scores that mattered in 7, for less than half a percent of the price.
-      sig { params(ways: T::Array[Way]).returns(T::Array[Way]) }
+      T::Sig::WithoutRuntime.sig { params(ways: T::Array[Way]).returns(T::Array[Way]) }
       def best(ways)
         Common::Sorting
           .stable_sort_by(ways) { |cost, _, path| (path&.total || 0.0) + cost }
@@ -164,7 +207,7 @@ module Mertz
           .first(BEAM)
       end
 
-      sig { params(path: T.nilable(Path)).returns(T::Array[Pluck]) }
+      T::Sig::WithoutRuntime.sig { params(path: T.nilable(Path)).returns(T::Array[Pluck]) }
       def plucks_of(path)
         now = T.let(path, T.nilable(Path))
         found = T.let([], T::Array[Pluck])
@@ -178,7 +221,7 @@ module Mertz
 
       # Every way to pluck these strings together: higher strings with fingers further from the
       # thumb. The thumb may sweep over the lowest few.
-      sig { params(strings: T::Array[Integer]).returns(T::Array[Grasp]) }
+      T::Sig::WithoutRuntime.sig { params(strings: T::Array[Integer]).returns(T::Array[Grasp]) }
       def grasps(strings)
         @grasps[strings] ||= (0..strings.size)
           .flat_map { |swept|
@@ -191,10 +234,10 @@ module Mertz
           .then { |found| found.empty? ? [strings.to_h { |string| [string, THUMB] }] : found }
       end
 
-      sig { params(strings: T::Array[Integer]).returns(T::Boolean) }
+      T::Sig::WithoutRuntime.sig { params(strings: T::Array[Integer]).returns(T::Boolean) }
       def gaps?(strings) = Common::Neighbors.in(strings).any? { |low, high| high - low > 1 }
 
-      sig { params(path: T.nilable(Path), grasp: Grasp, time: Float).returns(Float).checked(:never) }
+      T::Sig::WithoutRuntime.sig { params(path: T.nilable(Path), grasp: Grasp, time: Float).returns(Float) }
       def cost_of(path, grasp:, time:)
         cost = holding(grasp)
         return cost unless path
@@ -207,7 +250,7 @@ module Mertz
         cost + crossing(grasp, before: path.grasp)
       end
 
-      sig { params(way: Way, time: Float).returns(Path) }
+      T::Sig::WithoutRuntime.sig { params(way: Way, time: Float).returns(Path) }
       def path_of(way, time:)
         cost, grasp, previous = way
         played = grasp.to_h { |string, finger| [finger, Played.new(string:, time:)] }
@@ -216,10 +259,10 @@ module Mertz
       end
 
       # What a grasp costs by itself.
-      sig { params(grasp: Grasp).returns(Float) }
+      T::Sig::WithoutRuntime.sig { params(grasp: Grasp).returns(Float) }
       def holding(grasp) = @holding[grasp] ||= price_of(grasp)
 
-      sig { params(grasp: Grasp).returns(Float) }
+      T::Sig::WithoutRuntime.sig { params(grasp: Grasp).returns(Float) }
       def price_of(grasp)
         thumbs = grasp.count { |_, finger| finger == THUMB }
         cost = weight(:sweep) * [thumbs - 1, 0].max
@@ -235,10 +278,9 @@ module Mertz
       end
 
       # What it costs a finger to be there in time. latest is when any finger last played.
-      sig do
+      T::Sig::WithoutRuntime.sig do
         params(finger: Integer, time: Float, last: T::Hash[Integer, Played], latest: Float)
           .returns(Float)
-          .checked(:never)
       end
       def moving(finger, time:, last:, latest:)
         played = last[finger] or return 0.0
@@ -251,7 +293,7 @@ module Mertz
 
       # What it costs to play above the last finger with one nearer the thumb, or the other way
       # around.
-      sig { params(grasp: Grasp, before: Grasp).returns(Float).checked(:never) }
+      T::Sig::WithoutRuntime.sig { params(grasp: Grasp, before: Grasp).returns(Float) }
       def crossing(grasp, before:)
         crossed = grasp.sum { |string, finger|
           before.count { |old_string, old_finger|

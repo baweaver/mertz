@@ -43,11 +43,11 @@ module Mertz
         # How sure to be of it.
         SLIP = 0.6
 
-        sig { override.returns(T::Array[Oddity]) }
+        T::Sig::WithoutRuntime.sig { override.returns(T::Array[Oddity]) }
         def call = witness ? [] : bars.each_index.filter_map { |index| slip(index) }
 
         # Whether the measures like it have the same note there.
-        sig { params(oddity: Oddity).returns(T::Boolean) }
+        T::Sig::WithoutRuntime.sig { params(oddity: Oddity).returns(T::Boolean) }
         def vouched?(oddity)
           index = measures.index { |measure| measure.include?(oddity.tick) }
           return false if witness || index.nil?
@@ -62,11 +62,11 @@ module Mertz
 
         private
 
-        sig { returns(T::Array[Songs::Measure]) }
+        T::Sig::WithoutRuntime.sig { returns(T::Array[Songs::Measure]) }
         def measures = @measures ||= T.let(moments.map(&:measure).uniq(&:start), T.nilable(T::Array[Songs::Measure]))
 
         # What is compared.
-        sig { returns(T::Array[Bar]) }
+        T::Sig::WithoutRuntime.sig { returns(T::Array[Bar]) }
         def bars
           @bars ||= T.let(
             begin
@@ -78,13 +78,15 @@ module Mertz
         end
 
         # Everything in a measure.
-        sig { params(index: Integer).returns(Bar) }
+        T::Sig::WithoutRuntime.sig { params(index: Integer).returns(Bar) }
         def full(index)
           @full ||= T.let(written { true }, T.nilable(T::Array[Bar]))
           T.must(@full[index])
         end
 
-        sig { params(blk: T.proc.params(note: Note).returns(T::Boolean)).returns(T::Array[Bar]) }
+        T::Sig::WithoutRuntime.sig {
+          params(blk: T.proc.params(note: Note).returns(T::Boolean)).returns(T::Array[Bar])
+        }
         def written(&blk)
           inside = moments.group_by { |one| one.measure.start }
           measures.map { |measure|
@@ -95,7 +97,7 @@ module Mertz
           }
         end
 
-        sig { params(index: Integer).returns(T.nilable(Oddity)) }
+        T::Sig::WithoutRuntime.sig { params(index: Integer).returns(T.nilable(Oddity)) }
         def slip(index)
           theirs = others(index).map { |other| raised(T.must(bars[other]), by: up(index, other)) }
           return if theirs.size < FEWEST || !known?(theirs)
@@ -108,12 +110,12 @@ module Mertz
           said(index, places: alone, mine: alone.map { |place| mine.fetch(place, []) }, usual:)
         end
 
-        sig { params(bar: Bar, by: Integer).returns(Bar) }
+        T::Sig::WithoutRuntime.sig { params(bar: Bar, by: Integer).returns(Bar) }
         def raised(bar, by:) = bar.transform_values { |pitches| pitches.map { |pitch| pitch + by } }
 
         # The place where a measure has what none of the others have. Two next to each other are one, as when a note
         # comes late, and there is none if it differs in more.
-        sig { params(mine: Bar, theirs: T::Array[Bar]).returns(T::Array[Integer]) }
+        T::Sig::WithoutRuntime.sig { params(mine: Bar, theirs: T::Array[Bar]).returns(T::Array[Integer]) }
         def alone(mine, theirs:)
           places = [mine, *theirs].flat_map(&:keys).uniq.sort
           found = places.each_index.reject { |at|
@@ -123,7 +125,7 @@ module Mertz
         end
 
         # Whether they have enough in them to be told from any other measure.
-        sig { params(theirs: T::Array[Bar]).returns(T::Boolean) }
+        T::Sig::WithoutRuntime.sig { params(theirs: T::Array[Bar]).returns(T::Boolean) }
         def known?(theirs)
           theirs.sum { |bar| bar.values.sum(&:size) } >= NOTES *
             theirs.size &&
@@ -131,13 +133,15 @@ module Mertz
         end
 
         # What most of them have in a place, or nil if they differ.
-        sig { params(theirs: T::Array[Bar], place: Integer).returns(T.nilable(T::Array[Integer])) }
+        T::Sig::WithoutRuntime.sig {
+          params(theirs: T::Array[Bar], place: Integer).returns(T.nilable(T::Array[Integer]))
+        }
         def agreed(theirs, place:)
           pitches, times = T.must(theirs.map { |bar| bar.fetch(place, []) }.tally.max_by(&:last))
           pitches if times >= [AGREE * theirs.size, FEWEST].max
         end
 
-        sig {
+        T::Sig::WithoutRuntime.sig {
           params(
             index: Integer,
             places: T::Array[Integer],
@@ -156,7 +160,7 @@ module Mertz
         end
 
         # What happened, and to which note.
-        sig {
+        T::Sig::WithoutRuntime.sig {
           params(mine: T::Array[T::Array[Integer]], usual: T::Array[T::Array[Integer]])
             .returns([Symbol, T.nilable(Integer)])
         }
@@ -171,7 +175,7 @@ module Mertz
         end
 
         # The measures that are like one, where the music around them is too.
-        sig { params(index: Integer).returns(T::Array[Integer]) }
+        T::Sig::WithoutRuntime.sig { params(index: Integer).returns(T::Array[Integer]) }
         def others(index)
           @others ||= T.let({}, T.nilable(T::Hash[Integer, T::Array[Integer]]))
           @others[index] ||= bars.each_index.select { |other|
@@ -179,21 +183,21 @@ module Mertz
           }
         end
 
-        sig { params(one: Integer, other: Integer).returns(T::Boolean) }
+        T::Sig::WithoutRuntime.sig { params(one: Integer, other: Integer).returns(T::Boolean) }
         def alike?(one, other)
           [one, other].all? { |index| index.between?(0, bars.size - 1) } && pair(one, other).first >= ALIKE
         end
 
-        sig { params(one: Integer, other: Integer).returns(Integer) }
+        T::Sig::WithoutRuntime.sig { params(one: Integer, other: Integer).returns(Integer) }
         def up(one, other) = pair(one, other).last
 
-        sig { params(one: Integer, other: Integer).returns(Pair) }
+        T::Sig::WithoutRuntime.sig { params(one: Integer, other: Integer).returns(Pair) }
         def pair(one, other)
           @pairs ||= T.let({}, T.nilable(T::Hash[[Integer, Integer], Pair]))
           @pairs[[one, other]] ||= compared(one, other)
         end
 
-        sig { params(one: Integer, other: Integer).returns(Pair) }
+        T::Sig::WithoutRuntime.sig { params(one: Integer, other: Integer).returns(Pair) }
         def compared(one, other)
           mine, theirs = T.must(bars[one]), T.must(bars[other])
           sizes = [mine, theirs].sum { |bar| bar.values.sum(&:size) }

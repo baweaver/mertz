@@ -31,14 +31,14 @@ module Mertz
         # From soft to loud.
         DYNAMICS = T.let(Songs::Dynamics::USUAL.keys.freeze, T::Array[String])
 
-        sig { params(tab: Tabs::Tab).void }
+        T::Sig::WithoutRuntime.sig { params(tab: Tabs::Tab).void }
         def initialize(tab)
           @tab = tab
           @measures = T.let(tab.measures, T::Array[Songs::Measure])
         end
 
         # The numbers of its first and last measure, or nil if nothing stands out.
-        sig { returns(T.nilable(T::Range[Integer])) }
+        T::Sig::WithoutRuntime.sig { returns(T.nilable(T::Range[Integer])) }
         def measures
           return if @measures.size < SHORTEST
 
@@ -58,7 +58,7 @@ module Mertz
         private
 
         # How much each measure stands out.
-        sig { returns(T::Array[Float]) }
+        T::Sig::WithoutRuntime.sig { returns(T::Array[Float]) }
         def scores
           loud, high, full = [loudness, heights, fullness].map { |values| standard(values) }
           T.must(loud).zip(T.must(high), T.must(full)).map { |one, other, third|
@@ -67,7 +67,7 @@ module Mertz
         end
 
         # In standard deviations from the average.
-        sig { params(values: T::Array[Float]).returns(T::Array[Float]) }
+        T::Sig::WithoutRuntime.sig { params(values: T::Array[Float]).returns(T::Array[Float]) }
         def standard(values)
           mean = values.sum / values.size
           spread = Math.sqrt(values.sum { |value| (value - mean) ** 2 } / values.size)
@@ -76,7 +76,7 @@ module Mertz
 
         # The dynamic that holds in each measure. What comes before the first one counts as
         # quiet, and without any they are all the same.
-        sig { returns(T::Array[Float]) }
+        T::Sig::WithoutRuntime.sig { returns(T::Array[Float]) }
         def loudness
           marks = @tab.markings.cues.select(&:dynamic).sort_by(&:tick)
           quietest = marks.filter_map { |cue| DYNAMICS.index(cue.dynamic) }.min || 0
@@ -87,7 +87,7 @@ module Mertz
         end
 
         # The top of the tune in each measure. Where it rests, the last one still counts.
-        sig { returns(T::Array[Float]) }
+        T::Sig::WithoutRuntime.sig { returns(T::Array[Float]) }
         def heights
           top = T.must(steps.values.flatten.map { |step| step.ends.keys.max }.compact.min)
           @measures.map { |measure|
@@ -98,7 +98,7 @@ module Mertz
 
         # How many notes are struck together. Fast notes one by one aren't fuller than a slow
         # chord.
-        sig { returns(T::Array[Float]) }
+        T::Sig::WithoutRuntime.sig { returns(T::Array[Float]) }
         def fullness
           @measures.map { |measure|
             sizes = steps.fetch(measure, []).map { |step| step.ends.size }
@@ -106,7 +106,7 @@ module Mertz
           }
         end
 
-        sig { returns(T::Hash[Songs::Measure, T::Array[Guitar::Step]]) }
+        T::Sig::WithoutRuntime.sig { returns(T::Hash[Songs::Measure, T::Array[Guitar::Step]]) }
         def steps
           @steps ||= T.let(
             @tab.steps.group_by { |step| @tab.measure_at(step.tick) },

@@ -55,7 +55,7 @@ module Mertz
       LEDGER = 9.0
       BLOCK_Y = 5.0
 
-      sig { void }
+      T::Sig::WithoutRuntime.sig { void }
       def initialize
         @pdf = T.let(
           Prawn::Document.new(
@@ -68,23 +68,23 @@ module Mertz
         )
       end
 
-      sig { void }
+      T::Sig::WithoutRuntime.sig { void }
       def new_page
         @pdf.start_new_page
         @pdf.font(FONT)
       end
 
-      sig { params(y: Numeric, size: Integer).void }
+      T::Sig::WithoutRuntime.sig { params(y: Numeric, size: Integer).void }
       def number_pages(y:, size:)
         return if @pdf.page_count == 1
 
         @pdf.number_pages("<page> / <total>", {at: [0, y], width: WIDTH, align: :center, size:})
       end
 
-      sig { returns(String) }
+      T::Sig::WithoutRuntime.sig { returns(String) }
       def to_pdf = @pdf.render
 
-      sig { params(from: Point, to: Point, width: Float, color: String).void }
+      T::Sig::WithoutRuntime.sig { params(from: Point, to: Point, width: Float, color: String).void }
       def line(from:, to:, width:, color: BLACK)
         @pdf.line_width(width)
         @pdf.stroke_color(color)
@@ -92,7 +92,7 @@ module Mertz
       end
 
       # An arc from one point to another at the same height, with its middle so much higher.
-      sig { params(from: Float, to: Float, y: Float, rise: Float, width: Float).void }
+      T::Sig::WithoutRuntime.sig { params(from: Float, to: Float, y: Float, rise: Float, width: Float).void }
       def arc(from, to:, y:, rise:, width:)
         @pdf.line_width(width)
         @pdf.stroke_color(BLACK)
@@ -100,12 +100,12 @@ module Mertz
         @pdf.stroke_curve([from, y], [to, y], bounds: bends)
       end
 
-      sig { params(words: String, size: Integer, style: Symbol).returns(Float) }
+      T::Sig::WithoutRuntime.sig { params(words: String, size: Integer, style: Symbol).returns(Float) }
       def width_of(words, size:, style: :normal)
         @pdf.width_of(Lettering.printable(words), size:, style:, kerning: false).to_f
       end
 
-      sig do
+      T::Sig::WithoutRuntime.sig do
         params(words: String, x: Numeric, y: Numeric, size: Integer, style: Symbol, centered: T::Boolean).void
       end
       def text(words, x:, y:, size:, style: :normal, centered: false)
@@ -114,7 +114,7 @@ module Mertz
       end
 
       # Text centered on a point, on a white patch that hides what is behind it.
-      sig { params(words: String, x: Float, y: Float, size: Integer, style: Symbol).void }
+      T::Sig::WithoutRuntime.sig { params(words: String, x: Float, y: Float, size: Integer, style: Symbol).void }
       def label(words, x:, y:, size:, style: :bold)
         width = width_of(words, size:, style:) + 1
         height = FIGURE_HEIGHT * size
@@ -125,7 +125,7 @@ module Mertz
       end
 
       # A quarter note.
-      sig { params(x: Float, y: Float).void }
+      T::Sig::WithoutRuntime.sig { params(x: Float, y: Float).void }
       def quarter_note(x, y:)
         width, height = NOTE_HEAD
         @pdf.fill_ellipse([x + width, y + height], width, height)
@@ -133,7 +133,7 @@ module Mertz
       end
 
       # A rest that stands on y.
-      sig { params(value: NoteValue, x: Float, y: Float).void }
+      T::Sig::WithoutRuntime.sig { params(value: NoteValue, x: Float, y: Float).void }
       def rest(value, x:, y:)
         case value.name
         when "whole", "half"
@@ -149,14 +149,14 @@ module Mertz
 
       private
 
-      sig { params(x: Float, y: Float, hangs: T::Boolean).void }
+      T::Sig::WithoutRuntime.sig { params(x: Float, y: Float, hangs: T::Boolean).void }
       def block_rest(x, y:, hangs:)
         width, height = BLOCK
         line(from: [x - LEDGER / 2, y], to: [x + LEDGER / 2, y], width: STEM)
         @pdf.fill_rectangle([x - width / 2, hangs ? y : y + height], width, height)
       end
 
-      sig { params(x: Float, y: Float).void }
+      T::Sig::WithoutRuntime.sig { params(x: Float, y: Float).void }
       def quarter_rest(x, y:)
         QUARTER_REST.each_cons(2).zip(QUARTER_WEIGHTS) do |(from, to), width|
           line(from: moved(T.must(from), x:, y:), to: moved(T.must(to), x:, y:), width: T.must(width))
@@ -170,7 +170,7 @@ module Mertz
         )
       end
 
-      sig { params(x: Float, y: Float, flags: Integer).void }
+      T::Sig::WithoutRuntime.sig { params(x: Float, y: Float, flags: Integer).void }
       def short_rest(x, y:, flags:)
         foot, head = LEAN
         line(from: moved(T.must(foot), x:, y:), to: moved(T.must(head), x:, y:), width: STEM)
@@ -182,7 +182,7 @@ module Mertz
         end
       end
 
-      sig { params(point: Point, x: Float, y: Float).returns(Point) }
+      T::Sig::WithoutRuntime.sig { params(point: Point, x: Float, y: Float).returns(Point) }
       def moved(point, x:, y:) = [x + point.first, y + point.last]
     end
   end

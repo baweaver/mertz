@@ -38,7 +38,7 @@ module Mertz
       # From 0 to 1.
       const :sure, Float
 
-      sig { returns(String) }
+      T::Sig::WithoutRuntime.sig { returns(String) }
       def to_s
         name = " #{Theory::Semitones.note_name(T.must(pitch))}" if pitch
         place = measure == last_measure ? measure.to_s : "#{measure}-#{last_measure}"
@@ -93,7 +93,7 @@ module Mertz
         end
       end
 
-      sig { params(tab: Tabs::Tab).returns(Moments) }
+      T::Sig::WithoutRuntime.sig { params(tab: Tabs::Tab).returns(Moments) }
       def self.moments(tab)
         tab.steps.map do |step|
           lead = tab.markings.lead[step.tick]
@@ -109,17 +109,17 @@ module Mertz
         end
       end
 
-      sig { params(tab: Tabs::Tab, witness: T.nilable(Knowing)).returns(T::Array[Oddity]) }
+      T::Sig::WithoutRuntime.sig { params(tab: Tabs::Tab, witness: T.nilable(Knowing)).returns(T::Array[Oddity]) }
       def self.in(tab, witness: nil) = new(moments(tab), witness:).call
 
-      sig { params(moments: Moments, witness: T.nilable(Knowing)).void }
+      T::Sig::WithoutRuntime.sig { params(moments: Moments, witness: T.nilable(Knowing)).void }
       def initialize(moments, witness: nil)
         @moments = moments
         @witness = witness
       end
 
       # In the order they are played.
-      sig { returns(T::Array[Oddity]) }
+      T::Sig::WithoutRuntime.sig { returns(T::Array[Oddity]) }
       def call
         found = [Rhythm, Harmony, Tune, Flow].flat_map { |kind| kind.new(@moments, witness: @witness).call }
         found.select! { |oddity| oddity.sure >= SURE }
@@ -139,7 +139,7 @@ module Mertz
         STYLE = 0.12
         NEARBY = 24
 
-        sig { params(moments: Moments, witness: T.nilable(Knowing)).void }
+        T::Sig::WithoutRuntime.sig { params(moments: Moments, witness: T.nilable(Knowing)).void }
         def initialize(moments, witness: nil)
           @moments = moments
           @witness = witness
@@ -151,17 +151,17 @@ module Mertz
 
         private
 
-        sig { returns(Moments) }
+        T::Sig::WithoutRuntime.sig { returns(Moments) }
         attr_reader :moments
 
-        sig { returns(T.nilable(Knowing)) }
+        T::Sig::WithoutRuntime.sig { returns(T.nilable(Knowing)) }
         attr_reader :witness
 
-        sig { params(index: Integer).returns(Moment) }
+        T::Sig::WithoutRuntime.sig { params(index: Integer).returns(Moment) }
         def moment(index) = T.must(moments[index])
 
         # From each moment to the next.
-        sig { returns(T::Array[Float]) }
+        T::Sig::WithoutRuntime.sig { returns(T::Array[Float]) }
         def seconds
           @seconds ||= T.let(
             moments.each_cons(2).map { |one, other| T.must(other).seconds - T.must(one).seconds },
@@ -170,22 +170,24 @@ module Mertz
         end
 
         # Whether the moments around one do the same.
-        sig { params(list: T::Array[T::Boolean], index: Integer).returns(T::Boolean) }
+        T::Sig::WithoutRuntime.sig { params(list: T::Array[T::Boolean], index: Integer).returns(T::Boolean) }
         def usual?(list, index)
           near = T.must(list[[index - NEARBY, 0].max..index + NEARBY])
           (near.count(true) - 1) >= STYLE * (near.size - 1)
         end
 
         # What lies on both sides of a place.
-        sig { params(list: T::Array[Float], index: Integer, reach: Integer).returns(T::Array[Float]) }
+        T::Sig::WithoutRuntime.sig {
+          params(list: T::Array[Float], index: Integer, reach: Integer).returns(T::Array[Float])
+        }
         def beside(list, index, reach:)
           T.must(list[[index - reach, 0].max...index]) + (list[index + 1, reach] || [])
         end
 
-        sig { params(list: T::Array[Float]).returns(Float) }
+        T::Sig::WithoutRuntime.sig { params(list: T::Array[Float]).returns(Float) }
         def middle(list) = T.must(list.sort[list.size / 2])
 
-        sig do
+        T::Sig::WithoutRuntime.sig do
           params(kind: Symbol, index: Integer, sure: Float, to: Integer, pitch: T.nilable(Integer))
             .returns(Oddity)
         end

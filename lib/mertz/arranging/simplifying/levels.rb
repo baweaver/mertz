@@ -40,7 +40,7 @@ module Mertz
         # In 83 instrumental pieces the phrases that came down one by one made 1 in 5 of the changes of octave.
         # written are the notes of the music at the pitch of the tab, if there are more than it has.
         # hardest is the ABRSM grade that the main version stays below, if the piece can bear it.
-        sig {
+        T::Sig::WithoutRuntime.sig {
           params(
             full: Tabs::Tab,
             highlights: T.nilable(T::Array[T::Range[Integer]]),
@@ -77,7 +77,7 @@ module Mertz
         end
 
         # Name => tab, with main first.
-        sig { returns(T::Hash[Symbol, Tabs::Tab]) }
+        T::Sig::WithoutRuntime.sig { returns(T::Hash[Symbol, Tabs::Tab]) }
         def call
           easy = easier.find { |tab| strain(tab) <= EASY && kept(tab) >= EASY_TUNE_KEPT }
           {
@@ -88,7 +88,7 @@ module Mertz
         end
 
         # The fullest that is easy enough, or as near as it gets, and within the grade if the piece can bear it.
-        sig { returns(Tabs::Tab) }
+        T::Sig::WithoutRuntime.sig { returns(Tabs::Tab) }
         def main
           @main ||= T.let(
             begin
@@ -108,11 +108,11 @@ module Mertz
         private
 
         # The fullest that the hands can do.
-        sig { returns(Tabs::Tab) }
+        T::Sig::WithoutRuntime.sig { returns(Tabs::Tab) }
         def fullest = whole? ? unhurried : main_of(easier)
 
         # The full version, without the grips that there is no time for.
-        sig { returns(Tabs::Tab) }
+        T::Sig::WithoutRuntime.sig { returns(Tabs::Tab) }
         def unhurried
           @unhurried ||= T.let(
             Simplifier.new(@full, ceiling: T.must(CEILINGS.first), notebook: @notebook).implied,
@@ -121,12 +121,12 @@ module Mertz
         end
 
         # Whether that is the full version itself.
-        sig { returns(T::Boolean) }
+        T::Sig::WithoutRuntime.sig { returns(T::Boolean) }
         def whole? = @whole ||= T.let(!high? && !hurried? && main?(@full), T.nilable(T::Boolean))
 
         # A version whose left hand never has to take too many new grips in a row. If it can't be had from this one, one
         # that has less in it is better. The versions of Simplifier are like that already, so this is about the full one.
-        sig { params(tab: Tabs::Tab).returns(Tabs::Tab) }
+        T::Sig::WithoutRuntime.sig { params(tab: Tabs::Tab).returns(Tabs::Tab) }
         def rested(tab)
           settled = Settling.new(tab, notebook: @notebook).call
           return settled unless Settling.needed?(settled)
@@ -137,7 +137,7 @@ module Mertz
 
         # Whether too many moves in the full version come too soon, in music with a tune that is known. However easy the
         # rest is, a hand doesn't get there, and in the other versions what it has no time for is gone.
-        sig { returns(T::Boolean) }
+        T::Sig::WithoutRuntime.sig { returns(T::Boolean) }
         def hurried?
           return false if @full.markings.lead.empty?
 
@@ -145,7 +145,7 @@ module Mertz
         end
 
         # Whether the full version spends too long high up the neck.
-        sig { returns(T::Boolean) }
+        T::Sig::WithoutRuntime.sig { returns(T::Boolean) }
         def high? = Simplifier
           .new(
             @full,
@@ -156,7 +156,7 @@ module Mertz
           .high?
 
         # From the hardest, each made when somebody asks for it. Being playable matters more than a fuller high point.
-        sig { returns(T::Enumerator::Lazy[Tabs::Tab]) }
+        T::Sig::WithoutRuntime.sig { returns(T::Enumerator::Lazy[Tabs::Tab]) }
         def easier
           @easier ||= T.let(
             simpler(@highlights).then { |tabs|
@@ -166,7 +166,9 @@ module Mertz
           )
         end
 
-        sig { params(highlights: T::Array[T::Range[Integer]]).returns(T::Enumerator::Lazy[Tabs::Tab]) }
+        T::Sig::WithoutRuntime.sig {
+          params(highlights: T::Array[T::Range[Integer]]).returns(T::Enumerator::Lazy[Tabs::Tab])
+        }
         def simpler(highlights)
           [nil, *CEILINGS].lazy.filter_map { |ceiling|
             ceiling ? simplified(ceiling, highlights:) : first_under(highlights)
@@ -176,7 +178,7 @@ module Mertz
         # What a hard piece may have more than CEILINGS allow. The high point isn't held to a ceiling, and
         # so the whole can come out a little over it. Then a lower one is tried, in small steps down to an easy one: from 3
         # to 2 a piece can lose a third of its notes.
-        sig { params(highlights: T::Array[T::Range[Integer]]).returns(T.nilable(Tabs::Tab)) }
+        T::Sig::WithoutRuntime.sig { params(highlights: T::Array[T::Range[Integer]]).returns(T.nilable(Tabs::Tab)) }
         def first_under(highlights)
           top = @most - Allowance::HALF_LEVEL
           steps = ((top - T.must(CEILINGS[2])) / FINE).ceil
@@ -185,7 +187,7 @@ module Mertz
         end
 
         # A version for a beginner may bring a phrase down whose octave was chosen.
-        sig {
+        T::Sig::WithoutRuntime.sig {
           params(
             ceiling: Numeric,
             highlights: T::Array[T::Range[Integer]],
@@ -202,7 +204,7 @@ module Mertz
 
         # The fullest that is easy enough, or else the easiest that keeps the tune, or the one that
         # keeps the most of it.
-        sig { params(tabs: T::Enumerator::Lazy[Tabs::Tab]).returns(Tabs::Tab) }
+        T::Sig::WithoutRuntime.sig { params(tabs: T::Enumerator::Lazy[Tabs::Tab]).returns(Tabs::Tab) }
         def main_of(tabs)
           found = tabs.find { |tab| main?(tab) }
           return found if found
@@ -211,14 +213,14 @@ module Mertz
           whole.min_by { |tab| strain(tab) } || T.must(tabs.max_by { |tab| kept(tab) })
         end
 
-        sig { params(tab: Tabs::Tab).returns(T::Boolean) }
+        T::Sig::WithoutRuntime.sig { params(tab: Tabs::Tab).returns(T::Boolean) }
         def main?(tab) = strain(tab) <= @most && kept(tab) >= TUNE_KEPT
 
-        sig { params(tab: Tabs::Tab).returns(Float) }
+        T::Sig::WithoutRuntime.sig { params(tab: Tabs::Tab).returns(Float) }
         def strain(tab) = tab.grade.strain
 
         # The share of the tune that is left, going by the top notes if nothing is marked.
-        sig { params(tab: Tabs::Tab).returns(Float) }
+        T::Sig::WithoutRuntime.sig { params(tab: Tabs::Tab).returns(Float) }
         def kept(tab)
           whole = @full.markings.lead.size
           whole.zero? ? tab.steps.size.fdiv(@full.steps.size) : tab.markings.lead.size.fdiv(whole)

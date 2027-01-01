@@ -22,14 +22,14 @@ module Mertz
 
       module_function
 
-      sig { params(fifths: Integer).returns(String) }
+      T::Sig::WithoutRuntime.sig { params(fifths: Integer).returns(String) }
       def spell(fifths)
         accidentals, letter = (fifths + 1).divmod(SHARP)
         marks = accidentals.negative? ? "b" * -accidentals : "#" * accidentals
         "#{LETTERS[letter]}#{marks}"
       end
 
-      sig { params(text: String).returns(Integer) }
+      T::Sig::WithoutRuntime.sig { params(text: String).returns(Integer) }
       def parse(text)
         match = NOTE_NAME.match(text) or raise(Error, "Can't read the note name '#{text}'")
 
@@ -38,15 +38,15 @@ module Mertz
       end
 
       # Sharps minus flats in a string of accidentals.
-      sig { params(marks: String).returns(Integer) }
+      T::Sig::WithoutRuntime.sig { params(marks: String).returns(Integer) }
       def accidentals(marks) = marks.count("#♯") - marks.count("b♭")
 
-      sig { params(fifths: Integer).returns(Integer) }
+      T::Sig::WithoutRuntime.sig { params(fifths: Integer).returns(Integer) }
       def pitch_class(fifths) = fifths * SEMITONES_IN_FIFTH % OCTAVE
 
       # The spelling of a pitch class that sits closest to a key. `signature` is the
       # number of sharps (positive) or flats (negative) in the key signature.
-      sig { params(pitch_class: Integer, signature: Integer).returns(Integer) }
+      T::Sig::WithoutRuntime.sig { params(pitch_class: Integer, signature: Integer).returns(Integer) }
       def nearest(pitch_class, signature: 0)
         base = pitch_class * SEMITONES_IN_FIFTH % OCTAVE
         spellings = [base - 2 * OCTAVE, base - OCTAVE, base, base + OCTAVE]
@@ -65,7 +65,7 @@ module Mertz
 
       NAME = T.let(/\A([A-Ga-g])([#♯b♭]*)(-?\d)\z/, Regexp)
 
-      sig { params(text: String).returns(Pitch) }
+      T::Sig::WithoutRuntime.sig { params(text: String).returns(Pitch) }
       def self.parse(text)
         match = NAME.match(text.strip) or
           raise(
@@ -81,14 +81,14 @@ module Mertz
         )
       end
 
-      sig { params(midi: Integer, signature: Integer).returns(Pitch) }
+      T::Sig::WithoutRuntime.sig { params(midi: Integer, signature: Integer).returns(Pitch) }
       def self.at(midi, signature: 0) = new(midi:, fifths: Fifths.nearest(midi % OCTAVE, signature:))
 
-      sig { override.returns(T::Array[T.untyped]) }
+      T::Sig::WithoutRuntime.sig { override.returns(T::Array[T.untyped]) }
       def contents = [midi, fifths]
 
       # A named interval (:minor_third), an Interval, or a number of semitones.
-      sig { params(other: T.any(Integer, Symbol, Interval)).returns(Pitch) }
+      T::Sig::WithoutRuntime.sig { params(other: T.any(Integer, Symbol, Interval)).returns(Pitch) }
       def +(other)
         return Pitch.at(midi + other) if other.is_a?(Integer)
 
@@ -96,7 +96,7 @@ module Mertz
         Pitch.new(midi: midi + interval.semitones, fifths: fifths + interval.fifths)
       end
 
-      sig { params(other: T.any(Integer, Symbol, Interval)).returns(Pitch) }
+      T::Sig::WithoutRuntime.sig { params(other: T.any(Integer, Symbol, Interval)).returns(Pitch) }
       def -(other)
         return Pitch.at(midi - other) if other.is_a?(Integer)
 
@@ -104,20 +104,20 @@ module Mertz
         Pitch.new(midi: midi - interval.semitones, fifths: fifths - interval.fifths)
       end
 
-      sig { returns(Integer) }
+      T::Sig::WithoutRuntime.sig { returns(Integer) }
       def pitch_class = midi % OCTAVE
 
-      sig { params(other: Pitch).returns(Integer) }
+      T::Sig::WithoutRuntime.sig { params(other: Pitch).returns(Integer) }
       def <=>(other) = midi <=> other.midi
 
       # B#3 and Cb4 cross the octave line, so the number follows the letter.
-      sig { returns(Integer) }
+      T::Sig::WithoutRuntime.sig { returns(Integer) }
       def octave
         letter = Fifths.pitch_class(Fifths.parse(T.must(Fifths.spell(fifths)[0])))
         ((midi - letter) / OCTAVE.to_f).round - 1
       end
 
-      sig { returns(String) }
+      T::Sig::WithoutRuntime.sig { returns(String) }
       def to_s = "#{Fifths.spell(fifths)}#{octave}"
     end
   end

@@ -52,7 +52,7 @@ module Mertz
         const :places, T::Array[Guitar::Place]
       end
 
-      sig { params(tab: Tab).void }
+      T::Sig::WithoutRuntime.sig { params(tab: Tab).void }
       def initialize(tab)
         @tab = tab
         @arcs = T.let(Arcs.new(tab), Arcs)
@@ -65,7 +65,7 @@ module Mertz
         @document = T.let(Scores::MusicXml.document, REXML::Document)
       end
 
-      sig { returns(String) }
+      T::Sig::WithoutRuntime.sig { returns(String) }
       def to_s
         write_score if @document.root.nil?
         @document.to_s
@@ -75,7 +75,7 @@ module Mertz
 
       # --- voices ------------------------------------------------------------------
 
-      sig { returns(T::Array[T::Array[Chord]]) }
+      T::Sig::WithoutRuntime.sig { returns(T::Array[T::Array[Chord]]) }
       def two_voices
         upper = T.let([], T::Array[Chord])
         bass = T.let([], T::Array[Chord])
@@ -93,7 +93,7 @@ module Mertz
         [clip(upper), clip(bass)]
       end
 
-      sig { returns(T::Array[T::Array[Chord]]) }
+      T::Sig::WithoutRuntime.sig { returns(T::Array[T::Array[Chord]]) }
       def three_voices
         voices = @tab.steps.each_with_index.map do |step, index|
           tune, bass, middle = split(step)
@@ -104,7 +104,7 @@ module Mertz
       end
 
       # The notes of the tune, the bass and what lies between, in that order.
-      sig {
+      T::Sig::WithoutRuntime.sig {
         params(step: Guitar::Step).returns([T::Array[Guitar::Place], T::Array[Guitar::Place], T::Array[Guitar::Place]])
       }
       def split(step)
@@ -117,7 +117,7 @@ module Mertz
       end
 
       # A chord is written as one length, so it ends where one of its strings is reused.
-      sig { params(places: T::Array[Guitar::Place], index: Integer).returns(Chord) }
+      T::Sig::WithoutRuntime.sig { params(places: T::Array[Guitar::Place], index: Integer).returns(Chord) }
       def chord(places, index:)
         step = T.must(@tab.steps[index])
         strings = places.map { |_, string, _| string }
@@ -129,7 +129,7 @@ module Mertz
       end
 
       # Within a voice, each chord ends where the next one starts.
-      sig { params(voice: T::Array[Chord]).returns(T::Array[Chord]) }
+      T::Sig::WithoutRuntime.sig { params(voice: T::Array[Chord]).returns(T::Array[Chord]) }
       def clip(voice)
         voice.zip(voice.drop(1)).map do |chord, following|
           stop = following ? [chord.stop, following.start].min : chord.stop
@@ -139,7 +139,7 @@ module Mertz
 
       # --- the document ------------------------------------------------------------
 
-      sig { void }
+      T::Sig::WithoutRuntime.sig { void }
       def write_score
         root = add(@document, "score-partwise", attributes: {"version" => MUSICXML_VERSION})
         break_line(root)
@@ -158,7 +158,7 @@ module Mertz
         end
       end
 
-      sig do
+      T::Sig::WithoutRuntime.sig do
         params(
           parent: REXML::Element,
           name: String,
@@ -172,12 +172,12 @@ module Mertz
       end
 
       # Keeps the file readable, and changes to it easy to compare.
-      sig { params(element: REXML::Element).void }
+      T::Sig::WithoutRuntime.sig { params(element: REXML::Element).void }
       def break_line(element)
         element.add(REXML::Text.new("\n"))
       end
 
-      sig { params(root: REXML::Element).void }
+      T::Sig::WithoutRuntime.sig { params(root: REXML::Element).void }
       def write_part_list(root)
         part = add(add(root, "part-list"), "score-part", attributes: {"id" => "P1"})
         add(part, "part-name", "Guitar")
@@ -188,7 +188,9 @@ module Mertz
       # --- measures ----------------------------------------------------------------
 
       # A measure numbered 0 is a pickup, which MusicXML calls implicit.
-      sig { params(part: REXML::Element, measure: Songs::Measure, previous: T.nilable(Songs::Measure)).void }
+      T::Sig::WithoutRuntime.sig {
+        params(part: REXML::Element, measure: Songs::Measure, previous: T.nilable(Songs::Measure)).void
+      }
       def write_measure(part, measure:, previous:)
         element = add(part, "measure", attributes: {"number" => measure.number.to_s})
         element.add_attribute("implicit", "yes") if measure.number.zero?
@@ -207,13 +209,13 @@ module Mertz
         end
       end
 
-      sig { params(one: Songs::Measure, other: Songs::Measure).returns(T::Boolean) }
+      T::Sig::WithoutRuntime.sig { params(one: Songs::Measure, other: Songs::Measure).returns(T::Boolean) }
       def same_meter?(one, other)
         one.beats == other.beats && one.beat_type == other.beat_type
       end
 
       # Key, meter, clef and tuning.
-      sig { params(element: REXML::Element, measure: Songs::Measure).void }
+      T::Sig::WithoutRuntime.sig { params(element: REXML::Element, measure: Songs::Measure).void }
       def write_opening(element, measure:)
         attributes = add(element, "attributes")
         add(attributes, "divisions", BEAT)
@@ -227,14 +229,14 @@ module Mertz
         break_line(element)
       end
 
-      sig { params(attributes: REXML::Element, measure: Songs::Measure).void }
+      T::Sig::WithoutRuntime.sig { params(attributes: REXML::Element, measure: Songs::Measure).void }
       def write_meter(attributes, measure:)
         time = add(attributes, "time")
         add(time, "beats", measure.beats)
         add(time, "beat-type", measure.beat_type)
       end
 
-      sig { params(details: REXML::Element).void }
+      T::Sig::WithoutRuntime.sig { params(details: REXML::Element).void }
       def write_tuning(details)
         add(details, "staff-lines", @tab.tuning.size)
         @tab.tuning.each_with_index do |pitch, index|
@@ -250,7 +252,7 @@ module Mertz
 
       # Guitar Pro only reads a tempo that comes with words, so these are blank. The marker
       # is a direction of its own.
-      sig { params(element: REXML::Element, change: Songs::Tempos::Change).void }
+      T::Sig::WithoutRuntime.sig { params(element: REXML::Element, change: Songs::Tempos::Change).void }
       def write_tempo(element, change:)
         speed = change.last.round(TEMPO_DECIMALS).to_s.delete_suffix(".0")
         write_metronome(element, speed: change.last.round(half: :even).to_s) if @tab.tempo_marks.include?(change)
@@ -260,7 +262,7 @@ module Mertz
         break_line(element)
       end
 
-      sig { params(element: REXML::Element, speed: String).void }
+      T::Sig::WithoutRuntime.sig { params(element: REXML::Element, speed: String).void }
       def write_metronome(element, speed:)
         direction = add(element, "direction", attributes: {"placement" => "above"})
         metronome = add(add(direction, "direction-type"), "metronome")
@@ -269,7 +271,9 @@ module Mertz
       end
 
       # The first voice carries the tempos, apart from the one that opens the piece.
-      sig { params(measure: Songs::Measure, voice: Integer).returns(T::Array[Songs::Tempos::Change]) }
+      T::Sig::WithoutRuntime.sig {
+        params(measure: Songs::Measure, voice: Integer).returns(T::Array[Songs::Tempos::Change])
+      }
       def tempos_in(measure, voice:)
         return [] if voice > 1
 
@@ -277,7 +281,7 @@ module Mertz
       end
 
       # Goes back to the start of the measure, for the next voice.
-      sig { params(element: REXML::Element, by: Integer).void }
+      T::Sig::WithoutRuntime.sig { params(element: REXML::Element, by: Integer).void }
       def back_up(element, by:)
         add(add(element, "backup"), "duration", by)
         break_line(element)
@@ -285,7 +289,7 @@ module Mertz
 
       # --- notes -------------------------------------------------------------------
 
-      sig do
+      T::Sig::WithoutRuntime.sig do
         params(
           element: REXML::Element,
           voice: T::Array[Chord],
@@ -316,7 +320,7 @@ module Mertz
 
       # Writes what is due, and returns the rest. Guitar Pro keeps the last words on a beat,
       # so the blank ones of a tempo go first.
-      sig do
+      T::Sig::WithoutRuntime.sig do
         params(
           element: REXML::Element,
           cues: T::Array[Cue],
@@ -332,7 +336,7 @@ module Mertz
       end
 
       # Writes the cues that are due, and returns the others.
-      sig do
+      T::Sig::WithoutRuntime.sig do
         params(
           element: REXML::Element,
           cues: T::Array[Cue],
@@ -348,7 +352,7 @@ module Mertz
       end
 
       # Writes the changes that are due, and returns the others.
-      sig do
+      T::Sig::WithoutRuntime.sig do
         params(element: REXML::Element, changes: T::Array[Songs::Tempos::Change], upto: Integer)
           .returns(T::Array[Songs::Tempos::Change])
       end
@@ -361,7 +365,7 @@ module Mertz
       end
 
       # Rests in the lower voices are hidden, since the voices share a staff.
-      sig { params(element: REXML::Element, from: Integer, to: Integer, voice: Integer).void }
+      T::Sig::WithoutRuntime.sig { params(element: REXML::Element, from: Integer, to: Integer, voice: Integer).void }
       def write_rest(element, from:, to:, voice:)
         NoteValue.split(from, to, grids: @tab.grids).each do |value|
           note = add(element, "note")
@@ -374,7 +378,7 @@ module Mertz
         end
       end
 
-      sig do
+      T::Sig::WithoutRuntime.sig do
         params(
           element: REXML::Element,
           chord: Chord,
@@ -400,7 +404,7 @@ module Mertz
         end
       end
 
-      sig do
+      T::Sig::WithoutRuntime.sig do
         params(
           note: REXML::Element,
           place: Guitar::Place,
@@ -431,7 +435,7 @@ module Mertz
       end
 
       # An arc for each slur that stops or starts at a note, and the technique that it stands for.
-      sig { params(notations: REXML::Element, place: Guitar::Place, tick: Integer).void }
+      T::Sig::WithoutRuntime.sig { params(notations: REXML::Element, place: Guitar::Place, tick: Integer).void }
       def write_slurs(notations, place:, tick:)
         slurs = @arcs.at(place, tick:)
         return if slurs.empty?
@@ -443,14 +447,14 @@ module Mertz
 
       # How much longer a note rings than it is written, or how much shorter. The notes of a voice take turns on the
       # page, though the strings go on.
-      sig { params(note: REXML::Element, pitch: Integer, chord: Chord).void }
+      T::Sig::WithoutRuntime.sig { params(note: REXML::Element, pitch: Integer, chord: Chord).void }
       def write_release(note, pitch:, chord:)
         more = @ends.fetch(chord.start).fetch(pitch) - chord.stop
         note.add_attribute("release", more.to_s) unless more.zero?
       end
 
       # Which finger frets a note, and which one plucks it.
-      sig { params(technical: REXML::Element, place: Guitar::Place, start: Integer).void }
+      T::Sig::WithoutRuntime.sig { params(technical: REXML::Element, place: Guitar::Place, start: Integer).void }
       def write_fingers(technical, place:, start:)
         string = place[1]
         fretting = @tab.shapes[start]&.fingers&.[](string)
@@ -459,14 +463,14 @@ module Mertz
         add(technical, "pluck", plucking.finger(string)) if plucking && plucking.grasp.key?(string)
       end
 
-      sig { params(technical: REXML::Element, place: Guitar::Place).void }
+      T::Sig::WithoutRuntime.sig { params(technical: REXML::Element, place: Guitar::Place).void }
       def write_harmonic(technical, place:)
         artificial = Arranging::Finishing::Harmonics.artificial?(place, open: T.must(@tab.tuning[place[1]]))
         add(add(technical, "harmonic"), artificial ? "artificial" : "natural")
       end
 
       # The name of a note value, with its dot or triplet.
-      sig { params(note: REXML::Element, value: NoteValue).void }
+      T::Sig::WithoutRuntime.sig { params(note: REXML::Element, value: NoteValue).void }
       def write_type(note, value:)
         add(note, "type", value.name)
         add(note, "dot") if value.dotted
@@ -478,7 +482,7 @@ module Mertz
       end
 
       # The clef already says "sounds an octave lower", so this is the sounding pitch.
-      sig { params(element: REXML::Element, pitch: Integer).void }
+      T::Sig::WithoutRuntime.sig { params(element: REXML::Element, pitch: Integer).void }
       def write_pitch(element, pitch:)
         names = @tab.key.negative? ? Theory::Semitones::FLATS : Theory::Semitones::SHARPS
         name = T.must(names[pitch % OCTAVE])
@@ -490,13 +494,13 @@ module Mertz
 
       # --- dynamics and words ------------------------------------------------------
 
-      sig { params(measure: Songs::Measure, voice: Integer).returns(T::Array[Cue]) }
+      T::Sig::WithoutRuntime.sig { params(measure: Songs::Measure, voice: Integer).returns(T::Array[Cue]) }
       def cues_in(measure, voice:)
         @cues.select { |cue| measure.include?(cue_tick(cue, voice:)) }
       end
 
       # Every hairpin has a stop, or no program can draw it.
-      sig { params(tab: Tab).returns(T::Array[Cue]) }
+      T::Sig::WithoutRuntime.sig { params(tab: Tab).returns(T::Array[Cue]) }
       def cues_of(tab)
         finish = T.must(tab.measures.last).stop
         hairpins = Songs::Loudness.paired(tab.markings.hairpins, finish:).flat_map { |swell|
@@ -513,7 +517,7 @@ module Mertz
 
       # Guitar Pro pulls a dynamic in the middle of a measure back to the barline in
       # the lower voices, so those voices take it at the next one.
-      sig { params(cue: Cue, voice: Integer).returns(Integer) }
+      T::Sig::WithoutRuntime.sig { params(cue: Cue, voice: Integer).returns(Integer) }
       def cue_tick(cue, voice:)
         return cue.tick if voice == 1
 
@@ -523,7 +527,7 @@ module Mertz
 
       # One direction each: Guitar Pro misplaces a dynamic that shares one with words.
       # Words and hairpins are only printed once, over the first voice.
-      sig { params(element: REXML::Element, cue: Cue, voice: Integer).void }
+      T::Sig::WithoutRuntime.sig { params(element: REXML::Element, cue: Cue, voice: Integer).void }
       def write_cue(element, cue:, voice:)
         write_dynamic(element, cue:, voice:)
         if voice == 1
@@ -534,7 +538,7 @@ module Mertz
         break_line(element)
       end
 
-      sig { params(element: REXML::Element, cue: Cue, voice: Integer).void }
+      T::Sig::WithoutRuntime.sig { params(element: REXML::Element, cue: Cue, voice: Integer).void }
       def write_dynamic(element, cue:, voice:)
         dynamic = cue.dynamic
         return unless dynamic
@@ -545,7 +549,7 @@ module Mertz
         add(direction, "sound", attributes: {"dynamics" => LOUDNESS.fetch(dynamic).to_s})
       end
 
-      sig { params(element: REXML::Element, cue: Cue).void }
+      T::Sig::WithoutRuntime.sig { params(element: REXML::Element, cue: Cue).void }
       def write_words(element, cue:)
         return unless cue.words
 
@@ -555,7 +559,7 @@ module Mertz
         add(direction, "voice", 1)
       end
 
-      sig { params(element: REXML::Element, cue: Cue).void }
+      T::Sig::WithoutRuntime.sig { params(element: REXML::Element, cue: Cue).void }
       def write_hairpin(element, cue:)
         hairpin = cue.hairpin
         return unless hairpin

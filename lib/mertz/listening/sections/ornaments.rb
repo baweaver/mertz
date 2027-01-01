@@ -29,21 +29,21 @@ module Mertz
         # Seconds and a pitch.
         Start = T.type_alias { [Float, Integer] }
 
-        sig { params(starts: T::Array[Start], grid: Timing::Grid).void }
+        T::Sig::WithoutRuntime.sig { params(starts: T::Array[Start], grid: Timing::Grid).void }
         def initialize(starts, grid:)
           @starts = T.let(starts.sort, T::Array[Start])
           @grid = grid
         end
 
         # Where they belong on the pulse.
-        sig { returns(T::Hash[Start, Float]) }
+        T::Sig::WithoutRuntime.sig { returns(T::Hash[Start, Float]) }
         def places
           @places ||= T.let(rolled.merge(turned), T.nilable(T::Hash[Start, Float]))
         end
 
         private
 
-        sig { returns(T::Hash[Start, Float]) }
+        T::Sig::WithoutRuntime.sig { returns(T::Hash[Start, Float]) }
         def rolled
           low = @starts.select { |_, pitch| pitch < HIGH }
           chains = low.slice_when { |one, other| other.last <= one.last || other.first - one.first > SOON }
@@ -56,7 +56,7 @@ module Mertz
         end
 
         # Whether other notes come as quickly before it or after it, as in a figure that runs on.
-        sig { params(first: Start, last: Start).returns(T::Boolean) }
+        T::Sig::WithoutRuntime.sig { params(first: Start, last: Start).returns(T::Boolean) }
         def goes_on?(first, last)
           around = (first.first - SOON..last.first + SOON)
           from = @starts.bsearch_index { |time, _| time >= around.begin } || 0
@@ -65,7 +65,7 @@ module Mertz
         end
 
         # One note, its neighbor above and the first again, evenly up to the next note.
-        sig { returns(T::Hash[Start, Float]) }
+        T::Sig::WithoutRuntime.sig { returns(T::Hash[Start, Float]) }
         def turned
           moments = @starts.slice_when { |one, other| other.first - one.first > APART }.map { |struck|
             struck.fetch(-1)
@@ -80,13 +80,13 @@ module Mertz
           end
         end
 
-        sig { params(turn: T::Array[Start], goal: Start).returns(T::Boolean) }
+        T::Sig::WithoutRuntime.sig { params(turn: T::Array[Start], goal: Start).returns(T::Boolean) }
         def turn?(turn, goal:)
           one, two, three = turn.map(&:last)
           one == three && NEIGHBOR.cover?(two.to_i - one.to_i) && TURN.cover?(goal.first - turn.fetch(0).first)
         end
 
-        sig { params(start: Start).returns(Float) }
+        T::Sig::WithoutRuntime.sig { params(start: Start).returns(Float) }
         def step_of(start) = @grid.step_at(start.first).round.to_f
       end
     end

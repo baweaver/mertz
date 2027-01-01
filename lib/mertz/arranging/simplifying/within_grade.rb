@@ -59,7 +59,7 @@ module Mertz
 
         # most is what the hands may have to do, and simplify makes a version for a ceiling, in some way. The version stays
         # below the grade hardest.
-        sig {
+        T::Sig::WithoutRuntime.sig {
           params(
             full: Tabs::Tab,
             most: Float,
@@ -79,25 +79,25 @@ module Mertz
 
         # The fullest within the grade that sounds most like the piece, or else the one that comes nearest to it. Nil if none
         # is the piece.
-        sig { returns(T.nilable(Tabs::Tab)) }
+        T::Sig::WithoutRuntime.sig { returns(T.nilable(Tabs::Tab)) }
         def call
           thinned || in_turns || slower || eased(T.must(SLOWER.last&.last)) || easiest(@tried)
         end
 
         # above is how much harder than the grade it may be.
-        sig { params(tab: Tabs::Tab, above: Float).returns(T::Boolean) }
+        T::Sig::WithoutRuntime.sig { params(tab: Tabs::Tab, above: Float).returns(T::Boolean) }
         def within?(tab, above: 0.0) = grade_of(tab) < @hardest + above - FINISH
 
         # Whether a version with the rhythm of the piece can be within the grade. If one note where the accompaniment moves on
         # is too much, everything that has more is. In 42 pieces it never was otherwise.
-        sig { returns(T::Boolean) }
+        T::Sig::WithoutRuntime.sig { returns(T::Boolean) }
         def possible? = within?(made(@top, Way.new(least: Shedding::INNER)))
 
         private
 
         # With all of its chords, or with less in those of all measures: what is doubled goes first, and in the end all but
         # one note where the accompaniment moves on. If that isn't enough, nothing before it is.
-        sig { returns(T.nilable(Tabs::Tab)) }
+        T::Sig::WithoutRuntime.sig { returns(T.nilable(Tabs::Tab)) }
         def thinned
           return unless possible?
 
@@ -108,14 +108,14 @@ module Mertz
         end
 
         # The easiest with the rhythm that was written, though it may be a little too hard.
-        sig { returns(T.nilable(Tabs::Tab)) }
+        T::Sig::WithoutRuntime.sig { returns(T.nilable(Tabs::Tab)) }
         def in_turns
           made(@top, Way.new(**IN_TURNS))
           easiest(@tried.select { |tab| within?(tab, above: RHYTHM) && whole?(tab) })
         end
 
         # The first that is within the grade and has its accompaniment on the eighth notes or the beats.
-        sig { returns(T.nilable(Tabs::Tab)) }
+        T::Sig::WithoutRuntime.sig { returns(T.nilable(Tabs::Tab)) }
         def slower
           SLOWER
             .lazy
@@ -127,7 +127,7 @@ module Mertz
         end
 
         # The most of a way that is within the grade, with less in the hardest measures but not in the tune.
-        sig { params(way: Way).returns(T.nilable(Tabs::Tab)) }
+        T::Sig::WithoutRuntime.sig { params(way: Way).returns(T.nilable(Tabs::Tab)) }
         def eased(way)
           tune = TUNE_EASED * made(@top, way).markings.lead.size
           ceilings = (1..((@top - LOWEST) / FINE).floor).map { |step| @top - FINE * step }
@@ -138,11 +138,11 @@ module Mertz
           found && made(found, way, tune:).then { |tab| tab if fine?(tab, way:) && @tried.include?(tab) }
         end
 
-        sig { params(tab: Tabs::Tab, way: Way).returns(T::Boolean) }
+        T::Sig::WithoutRuntime.sig { params(tab: Tabs::Tab, way: Way).returns(T::Boolean) }
         def fine?(tab, way:) = within?(tab) && !lost?(tab, way:) && whole?(tab)
 
         # One version, and a note of it if it is still the piece, with at least so many notes of the tune.
-        sig { params(ceiling: Float, way: Way, tune: Float).returns(Tabs::Tab) }
+        T::Sig::WithoutRuntime.sig { params(ceiling: Float, way: Way, tune: Float).returns(Tabs::Tab) }
         def made(ceiling, way, tune: 0.0)
           tab = @simplify.call(ceiling, way)
           @tried << tab unless lost?(tab, way:) || tab.markings.lead.size < tune
@@ -150,35 +150,35 @@ module Mertz
         end
 
         # A rest for the hand comes before the grade.
-        sig { params(tabs: T::Array[Tabs::Tab]).returns(T.nilable(Tabs::Tab)) }
+        T::Sig::WithoutRuntime.sig { params(tabs: T::Array[Tabs::Tab]).returns(T.nilable(Tabs::Tab)) }
         def easiest(tabs)
           calm = tabs.select { |tab| whole?(tab) }
           (calm.empty? ? tabs : calm).min_by { |tab| grade_of(tab) }
         end
 
         # Whether it gives the left hand a rest.
-        sig { params(tab: Tabs::Tab).returns(T::Boolean) }
+        T::Sig::WithoutRuntime.sig { params(tab: Tabs::Tab).returns(T::Boolean) }
         def whole?(tab) = !Settling.needed?(tab)
 
-        sig { params(tab: Tabs::Tab).returns(Float) }
+        T::Sig::WithoutRuntime.sig { params(tab: Tabs::Tab).returns(Float) }
         def grade_of(tab) = @grades[tab] ||= Grading::Abrsm.estimate(tab)
 
         # Whether it isn't the piece any more, or has holes in its accompaniment.
-        sig { params(tab: Tabs::Tab, way: Way).returns(T::Boolean) }
+        T::Sig::WithoutRuntime.sig { params(tab: Tabs::Tab, way: Way).returns(T::Boolean) }
         def lost?(tab, way:)
           !same_piece?(tab) || off_beats(tab) < FIGURE_KEPT.fetch(way.pace) * off_beats(@full)
         end
 
-        sig { params(tab: Tabs::Tab).returns(T::Boolean) }
+        T::Sig::WithoutRuntime.sig { params(tab: Tabs::Tab).returns(T::Boolean) }
         def same_piece?(tab)
           tab.markings.lead.size >= TUNE_KEPT * @full.markings.lead.size && basses(tab) >= BASS_KEPT * basses(@full)
         end
 
-        sig { params(tab: Tabs::Tab).returns(Integer) }
+        T::Sig::WithoutRuntime.sig { params(tab: Tabs::Tab).returns(Integer) }
         def off_beats(tab) = tab.steps.count { |step| !tab.measure_at(step.tick).on_beat?(step.tick) }
 
         # The strong beats that have one.
-        sig { params(tab: Tabs::Tab).returns(Integer) }
+        T::Sig::WithoutRuntime.sig { params(tab: Tabs::Tab).returns(Integer) }
         def basses(tab)
           tab.steps.count { |step|
             tab.measure_at(step.tick).on_strong_beat?(step.tick) && T.must(step.ends.keys.min) < BASS_BELOW

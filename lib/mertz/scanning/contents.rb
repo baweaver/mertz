@@ -43,18 +43,20 @@ module Mertz
 
       REPEATED = T.let(%w[mRpt multiRpt].freeze, T::Array[String])
 
-      sig { returns(Setting) }
+      T::Sig::WithoutRuntime.sig { returns(Setting) }
       attr_reader :setting
 
-      sig { returns(T::Array[Event]) }
+      T::Sig::WithoutRuntime.sig { returns(T::Array[Event]) }
       attr_reader :events
 
-      sig { returns(Mark) }
+      T::Sig::WithoutRuntime.sig { returns(Mark) }
       attr_reader :bar
 
       # signs are the marks of the bar with what the second model says about them, without those that aren't real. before
       # is what held until now, and space the distance between two lines.
-      sig { params(signs: T::Array[[Mark, Reading]], bar: Mark, before: Setting, space: Float).void }
+      T::Sig::WithoutRuntime.sig {
+        params(signs: T::Array[[Mark, Reading]], bar: Mark, before: Setting, space: Float).void
+      }
       def initialize(signs, bar:, before:, space:)
         @signs = T.let(signs.sort_by { |mark, _| mark.x }, T::Array[[Mark, Reading]])
         @bar = bar
@@ -67,29 +69,29 @@ module Mertz
       end
 
       # What holds after it, since a clef may change in the middle.
-      sig { returns(Setting) }
+      T::Sig::WithoutRuntime.sig { returns(Setting) }
       def after
         clef = later_clefs.last
         clef ? Setting.new(key: setting.key, meter: setting.meter, clef: clef.last) : setting
       end
 
       # Whether a sign with this name or of this family is in it.
-      sig { params(name: String).returns(T::Boolean) }
+      T::Sig::WithoutRuntime.sig { params(name: String).returns(T::Boolean) }
       def any?(name) = @signs.any? { |_, reading| [reading.name, reading.family].include?(name) }
 
       # The marks of a family, with their names.
-      sig { params(family: String).returns(T::Array[[Mark, Reading]]) }
+      T::Sig::WithoutRuntime.sig { params(family: String).returns(T::Array[[Mark, Reading]]) }
       def of(family) = @signs.select { |_, reading| reading.family == family }
 
       # Whether it only says to play the bar before it again.
-      sig { returns(T::Boolean) }
+      T::Sig::WithoutRuntime.sig { returns(T::Boolean) }
       def repeats_last? = events.empty? && REPEATED.any? { |family| any?(family) }
 
       private
 
       # A clef that the bar begins with. A key and a meter have to be printed, since the model also says them where there
       # are none.
-      sig { params(before: Setting).returns(Setting) }
+      T::Sig::WithoutRuntime.sig { params(before: Setting).returns(Setting) }
       def setting_after(before)
         opening = @signs.find { |mark, _| mark.equal?(@bar) }&.last&.opening
         clef = opening&.clef.to_s
@@ -101,7 +103,7 @@ module Mertz
       end
 
       # Notes and rests. Grace notes take no time of their own, and are left out.
-      sig { returns(T::Array[[Mark, Reading]]) }
+      T::Sig::WithoutRuntime.sig { returns(T::Array[[Mark, Reading]]) }
       def timed
         @timed ||= T.let(
           @signs.select { |_, reading| reading.family == "rest" || reading.family == "note" && !reading.grace },
@@ -110,14 +112,14 @@ module Mertz
       end
 
       # Clefs after the first note, with where they are.
-      sig { returns(T::Array[[Float, String]]) }
+      T::Sig::WithoutRuntime.sig { returns(T::Array[[Float, String]]) }
       def later_clefs
         first = timed.first&.first&.x or return []
         clefs = of("clef").map { |mark, reading| [mark.x, reading.kind] }
         clefs.select { |x, clef| x > first && MIDDLE_LINES.key?(clef) }
       end
 
-      sig { params(mark: Mark, reading: Reading).returns(Event) }
+      T::Sig::WithoutRuntime.sig { params(mark: Mark, reading: Reading).returns(Event) }
       def event(mark, reading)
         clef = later_clefs.reverse.find { |x, _| x < mark.x }&.last || setting.clef
         key = MIDDLE_LINES.fetch(clef) + reading.place + octaves(mark) * Event::STEPS.size
@@ -126,14 +128,14 @@ module Mertz
         Event.new(mark:, reading:, key:, alteration:, tuplet: reading.tuplet, tied: reading.tied)
       end
 
-      sig { params(mark: Mark).returns(Integer) }
+      T::Sig::WithoutRuntime.sig { params(mark: Mark).returns(Integer) }
       def octaves(mark)
         over = of("octave").find { |line, _| mark.x.between?(line.box.left - @space, line.box.right + @space) }
         over ? OCTAVES.fetch(over.last.name, 0) : 0
       end
 
       # Semitones that the key moves a note by.
-      sig { params(step: String).returns(Integer) }
+      T::Sig::WithoutRuntime.sig { params(step: String).returns(Integer) }
       def in_key(step)
         key = setting.key
         order = key.positive? ? SHARPS : SHARPS.reverse

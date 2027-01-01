@@ -43,7 +43,7 @@ module Mertz
         ROUNDS = 8
 
         # notes come in order of time, as they were written. keep are the places of those that stay if they can.
-        sig { params(notes: Line, choices: T::Array[Choices], keep: T::Set[Integer]).void }
+        T::Sig::WithoutRuntime.sig { params(notes: Line, choices: T::Array[Choices], keep: T::Set[Integer]).void }
         def initialize(notes, choices:, keep: Set.new)
           @keep = keep
           @notes = notes
@@ -58,7 +58,7 @@ module Mertz
         end
 
         # An octave for each note, or nil for one that is left out.
-        sig { returns(T::Array[T.nilable(Integer)]) }
+        T::Sig::WithoutRuntime.sig { returns(T::Array[T.nilable(Integer)]) }
         def call
           places = opening
           ROUNDS.times do
@@ -74,7 +74,7 @@ module Mertz
         private
 
         # To begin with, where the most of those around it could go too. A note that can't go there waits.
-        sig { returns(T::Array[T.nilable(Integer)]) }
+        T::Sig::WithoutRuntime.sig { returns(T::Array[T.nilable(Integer)]) }
         def opening
           @around.ask do |_, near, index|
             own = @choices.fetch(index)
@@ -87,7 +87,7 @@ module Mertz
           end
         end
 
-        sig do
+        T::Sig::WithoutRuntime.sig do
           params(note: Sounding, near: T::Array[Integer], index: Integer, places: T::Array[T.nilable(Integer)])
             .returns(T.nilable(Integer))
         end
@@ -102,7 +102,7 @@ module Mertz
         end
 
         # Octave => how much is for it, and all of the votes.
-        sig do
+        T::Sig::WithoutRuntime.sig do
           params(note: Sounding, near: T::Array[Integer], places: T::Array[T.nilable(Integer)])
             .returns([T::Hash[Integer, Float], Float])
         end
@@ -117,7 +117,7 @@ module Mertz
         end
 
         # The share of the notes of its figure that it would go past.
-        sig do
+        T::Sig::WithoutRuntime.sig do
           params(note: Sounding, near: T::Array[Integer], places: T::Array[T.nilable(Integer)], octave: Integer)
             .returns(Float)
         end

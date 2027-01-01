@@ -12,13 +12,13 @@ module Mertz
       REAL = T.let(%w[barLine_repeat_start barLine_repeat_end barLine_double barLine_final].freeze, T::Array[String])
 
       # measures are those of one system.
-      sig { params(measures: T::Array[Measure]).void }
+      T::Sig::WithoutRuntime.sig { params(measures: T::Array[Measure]).void }
       def initialize(measures)
         @measures = measures
       end
 
       # Where on the page they are.
-      sig { returns(T::Array[Float]) }
+      T::Sig::WithoutRuntime.sig { returns(T::Array[Float]) }
       def call
         filled = 0r
         @measures.each_cons(2).filter_map do |measure, following|
@@ -32,7 +32,7 @@ module Mertz
       private
 
       # Whether the next bar still belongs to what has been filled so far.
-      sig { params(filled: Rational, measure: Measure, following: Measure).returns(T::Boolean) }
+      T::Sig::WithoutRuntime.sig { params(filled: Rational, measure: Measure, following: Measure).returns(T::Boolean) }
       def fits?(filled, measure:, following:)
         length = measure.top.length
         return false if real?(measure) || filled.zero? || filled >= length
@@ -40,7 +40,7 @@ module Mertz
         filled + following.finish <= length
       end
 
-      sig { params(measure: Measure).returns(T::Boolean) }
+      T::Sig::WithoutRuntime.sig { params(measure: Measure).returns(T::Boolean) }
       def real?(measure)
         measure.cells.values.any? { |cell| REAL.any? { |line| cell.line?(line, left: false) } }
       end

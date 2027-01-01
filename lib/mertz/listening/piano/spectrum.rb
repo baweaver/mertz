@@ -23,7 +23,7 @@ module Mertz
         WORKERS = 4
 
         # folder has the files that come with the model.
-        sig { params(folder: String).void }
+        T::Sig::WithoutRuntime.sig { params(folder: String).void }
         def initialize(folder)
           setup = JSON.parse(File.read(File.join(folder, "params.json")))
           @size = T.let(setup.fetch("windowSize"), Integer)
@@ -34,13 +34,13 @@ module Mertz
           @fourier = T.let(Fourier.new(@size), Fourier)
         end
 
-        sig { returns(Integer) }
+        T::Sig::WithoutRuntime.sig { returns(Integer) }
         attr_reader :hop
 
         # The numbers of all bands and windows, one hop after another. at is the hop that the samples start at in the
         # recording. Stretches overlap, so what was worked out for one is in known for the next, by hop. For that, all of
         # them need the same mean, which is the average sample.
-        sig {
+        T::Sig::WithoutRuntime.sig {
           params(samples: Row, at: Integer, known: Known, mean: T.nilable(Float)).returns(T::Array[T::Array[Row]])
         }
         def call(samples, at: 0, known: {}, mean: nil)
@@ -60,14 +60,16 @@ module Mertz
         private
 
         # Those whose windows lie inside of the samples.
-        sig { params(samples: Row).returns(T::Range[Integer]) }
+        T::Sig::WithoutRuntime.sig { params(samples: Row).returns(T::Range[Integer]) }
         def whole_rows(samples)
           reach = (@size / 2).fdiv(@hop).ceil
           (reach..samples.size / @hop - reach)
         end
 
         # The powers of some rows, by window and band.
-        sig { params(rows: T::Array[Integer], sound: Row, mean: Float).returns(T::Array[T::Array[Row]]) }
+        T::Sig::WithoutRuntime.sig {
+          params(rows: T::Array[Integer], sound: Row, mean: Float).returns(T::Array[T::Array[Row]])
+        }
         def summed(rows, sound, mean:)
           return [] if rows.empty?
 
@@ -77,7 +79,7 @@ module Mertz
         end
 
         # What the block makes of each part, put together. Windows has no fork, and goes one after another.
-        sig {
+        T::Sig::WithoutRuntime.sig {
           params(parts: T::Array[T.untyped], work: T.proc.params(part: T.untyped).returns(T.untyped))
             .returns(T.untyped)
         }
@@ -90,7 +92,7 @@ module Mertz
         end
 
         # Another process, and where to read what it makes.
-        sig { params(part: T.untyped, work: T.untyped).returns([Integer, IO]) }
+        T::Sig::WithoutRuntime.sig { params(part: T.untyped, work: T.untyped).returns([Integer, IO]) }
         def started(part, work)
           read, write = IO.pipe
           [read, write].each(&:binmode)
@@ -104,11 +106,11 @@ module Mertz
           [worker, read]
         end
 
-        sig { params(folder: String, name: String).returns(Row) }
+        T::Sig::WithoutRuntime.sig { params(folder: String, name: String).returns(Row) }
         def read(folder, name) = T.cast(File.binread(File.join(folder, name)).unpack("e*"), Row)
 
         # Each filter from its first frequency, since most of it is nothing.
-        sig { params(filters: Row, count: Integer).returns(T::Array[[Integer, Row]]) }
+        T::Sig::WithoutRuntime.sig { params(filters: Row, count: Integer).returns(T::Array[[Integer, Row]]) }
         def bands_in(filters, count)
           filters.each_slice(count).to_a.transpose.map do |filter|
             first = filter.index { |share| share != 0 } || 0
@@ -118,7 +120,7 @@ module Mertz
         end
 
         # The average and the spread of all the stretches, where a sample counts as often as it is in one.
-        sig { params(sound: Row, count: Integer).returns([Float, Float]) }
+        T::Sig::WithoutRuntime.sig { params(sound: Row, count: Integer).returns([Float, Float]) }
         def measured(sound, count:)
           total = squares = 0.0
           count.times do |row|
@@ -134,14 +136,14 @@ module Mertz
         end
 
         # By window, and then by band.
-        sig { params(stretch: Row).returns(T::Array[Row]) }
+        T::Sig::WithoutRuntime.sig { params(stretch: Row).returns(T::Array[Row]) }
         def banded(stretch)
           seen = @windows.map { |window| stretch.zip(window).map { |sample, share| sample * share.to_f } }
           powers = seen.each_slice(2).flat_map { |one, other| @fourier.powers(T.must(one), T.must(other)) }
           powers.map { |power| @bands.map { |band| power_in(power, band) } }
         end
 
-        sig { params(power: T.untyped, band: [Integer, Row]).returns(Float) }
+        T::Sig::WithoutRuntime.sig { params(power: T.untyped, band: [Integer, Row]).returns(Float) }
         def power_in(power, band)
           first, filter = band
           sum = 0.0
@@ -150,7 +152,9 @@ module Mertz
         end
 
         # By band, and then by window, from 0 for silence. spread is what counts as loud.
-        sig { params(rows: T::Array[T::Array[Row]], spread: Float).returns(T::Array[T::Array[Row]]) }
+        T::Sig::WithoutRuntime.sig {
+          params(rows: T::Array[T::Array[Row]], spread: Float).returns(T::Array[T::Array[Row]])
+        }
         def levels(rows, spread:)
           quiet = Math.log(@least)
           share = 1 / (spread * spread)

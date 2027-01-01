@@ -31,7 +31,7 @@ module Mertz
       Accents = T.type_alias { T::Array[Float] }
 
       # The length of the pickup in quarter notes, or nil if none is missing.
-      sig { params(song: Midi::Song).returns(T.nilable(Float)) }
+      T::Sig::WithoutRuntime.sig { params(song: Midi::Song).returns(T.nilable(Float)) }
       def self.in(song)
         # A pickup that is known, or a meter that changes, puts the barlines where somebody wanted them.
         return if song.pickup.positive? || song.meters.map { |meter| meter.drop(1) }.uniq.size > 1
@@ -39,14 +39,14 @@ module Mertz
         new(song).call
       end
 
-      sig { params(song: Midi::Song).void }
+      T::Sig::WithoutRuntime.sig { params(song: Midi::Song).void }
       def initialize(song)
         @notes = T.let(song.quantised.first, T::Array[Span])
         @steps = T.let(T.must(song.measures(finish: 1).first).length / STEP, Integer)
         @last = T.let((@notes.map { |_, stop, _| stop }.max || 0) / STEP, Integer)
       end
 
-      sig { returns(T.nilable(Float)) }
+      T::Sig::WithoutRuntime.sig { returns(T.nilable(Float)) }
       def call
         # A rest at the start already says where the barline is.
         return if @last < FEWEST_MEASURES * @steps || struck.fetch(0).empty?
@@ -60,13 +60,13 @@ module Mertz
 
       private
 
-      sig { returns(T::Array[Accents]) }
+      T::Sig::WithoutRuntime.sig { returns(T::Array[Accents]) }
       def accents = [basses, lengths, changes, struck.map { |notes| notes.size.to_f }].map { |list|
         Common::Statistics.standard(list)
       }
 
       # The mean for each place in a measure.
-      sig { params(list: Accents).returns(Accents) }
+      T::Sig::WithoutRuntime.sig { params(list: Accents).returns(Accents) }
       def by_place(list)
         (0...@steps).map do |place|
           there = (place..@last).step(@steps).map { |step| list.fetch(step) }
@@ -75,7 +75,7 @@ module Mertz
       end
 
       # The notes that start on each step.
-      sig { returns(T::Array[T::Array[Span]]) }
+      T::Sig::WithoutRuntime.sig { returns(T::Array[T::Array[Span]]) }
       def struck
         @struck ||= T.let(
           begin
@@ -87,7 +87,7 @@ module Mertz
       end
 
       # The pitches that sound on each step.
-      sig { returns(T::Array[T::Array[Integer]]) }
+      T::Sig::WithoutRuntime.sig { returns(T::Array[T::Array[Integer]]) }
       def sounding
         @sounding ||= T.let(
           begin
@@ -100,7 +100,7 @@ module Mertz
       end
 
       # Whether the lowest note for half a measure on each side starts there.
-      sig { returns(Accents) }
+      T::Sig::WithoutRuntime.sig { returns(Accents) }
       def basses
         near = @steps / 2
         lowest = sounding.map(&:min)
@@ -111,13 +111,13 @@ module Mertz
       end
 
       # The longest note that starts there, up to a measure.
-      sig { returns(Accents) }
+      T::Sig::WithoutRuntime.sig { returns(Accents) }
       def lengths
         struck.map { |notes| [notes.map { |start, stop, _| stop - start }.max || 0, @steps * STEP].min.to_f }
       end
 
       # How different the harmony is from that before.
-      sig { returns(Accents) }
+      T::Sig::WithoutRuntime.sig { returns(Accents) }
       def changes
         (0..@last).map { |step|
           step.zero? ? 0.0 : 1 - alike(names([step - HARMONY, 0].max...step), names(step...step + HARMONY))
@@ -125,11 +125,13 @@ module Mertz
       end
 
       # How often each of the twelve notes sounds.
-      sig { params(steps: T::Range[Integer]).returns(T::Hash[Integer, Integer]) }
+      T::Sig::WithoutRuntime.sig { params(steps: T::Range[Integer]).returns(T::Hash[Integer, Integer]) }
       def names(steps) = T.must(sounding[steps]).flatten.map { |pitch| pitch % OCTAVE }.tally
 
       # From 0 to 1, which it is too where nothing sounds.
-      sig { params(one: T::Hash[Integer, Integer], other: T::Hash[Integer, Integer]).returns(Float) }
+      T::Sig::WithoutRuntime.sig {
+        params(one: T::Hash[Integer, Integer], other: T::Hash[Integer, Integer]).returns(Float)
+      }
       def alike(one, other)
         sizes = [one, other].map { |names| Math.sqrt(names.values.sum { |times| times * times }) }
         return 1.0 if sizes.any?(&:zero?)

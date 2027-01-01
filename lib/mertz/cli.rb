@@ -120,7 +120,7 @@ module Mertz
       prop :given, T::Set[String], factory: -> { Set.new }
 
       # The same as they were meant. Without the model for pianos there is still a tempo to give, and with it not.
-      sig { returns(T::Set[String]) }
+      T::Sig::WithoutRuntime.sig { returns(T::Set[String]) }
       def names = piano == false ? given - ["piano"] + ["no-piano"] : given
     end
   end
@@ -148,7 +148,7 @@ module Mertz
 
     # Runs a command line and returns the exit status. Messages go straight to $stderr, since warn says
     # nothing when Ruby's warnings are off.
-    sig { params(words: T::Array[String]).returns(Integer) }
+    T::Sig::WithoutRuntime.sig { params(words: T::Array[String]).returns(Integer) }
     def self.run(words)
       new.run(words.map { |word| word.dup.force_encoding(Encoding::UTF_8) })
     rescue Error, OptionParser::ParseError => e
@@ -163,13 +163,13 @@ module Mertz
     end
 
     # Such as "song.mid: Permission denied".
-    sig { params(error: SystemCallError).returns(String) }
+    T::Sig::WithoutRuntime.sig { params(error: SystemCallError).returns(String) }
     def self.reason(error)
       parts = SYSTEM_CALL.match(error.message)
       parts ? "#{parts[:path]}: #{parts[:problem]}" : error.message
     end
 
-    sig { params(words: T::Array[String]).returns(Integer) }
+    T::Sig::WithoutRuntime.sig { params(words: T::Array[String]).returns(Integer) }
     def run(words)
       words = words.map { |word| SHORT.fetch(word, word) }
       return help(words) if words.empty? || words.include?(HELP) || words.first == "help"
@@ -188,7 +188,7 @@ module Mertz
 
     # Prints how to use it, for no words at all. Otherwise what most people need, or the rest if it was asked for by its name
     # or by that of a command.
-    sig { params(words: T::Array[String]).returns(Integer) }
+    T::Sig::WithoutRuntime.sig { params(words: T::Array[String]).returns(Integer) }
     def help(words)
       word = (words - [HELP, "help"]).first.to_s
       topic = :options if word == "options"
@@ -198,7 +198,7 @@ module Mertz
     end
 
     # Raises before any work if this can't be what was meant.
-    sig { params(command: String, options: Options, arguments: T::Array[String]).void }
+    T::Sig::WithoutRuntime.sig { params(command: String, options: Options, arguments: T::Array[String]).void }
     def check(command, options:, arguments:)
       known = Combinations::COMMANDS.key?(command)
       likely = DidYouMean::SpellChecker.new(dictionary: Combinations::COMMANDS.keys).correct(command).first
@@ -209,7 +209,7 @@ module Mertz
       Combinations.new(command, options:).check(arguments)
     end
 
-    sig do
+    T::Sig::WithoutRuntime.sig do
       params(command: String, options: Options, arguments: T::Array[String]).returns(Answer)
     end
     def answer_to(command, options:, arguments:)

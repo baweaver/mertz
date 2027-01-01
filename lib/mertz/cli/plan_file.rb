@@ -11,7 +11,7 @@ module Mertz
       extend T::Sig
 
       # named is whether somebody asked for this very file, which is followed whatever is in it.
-      sig { params(path: String, source: Source, named: T::Boolean).void }
+      T::Sig::WithoutRuntime.sig { params(path: String, source: Source, named: T::Boolean).void }
       def initialize(path, source:, named: false)
         @path = path
         @source = source
@@ -21,15 +21,15 @@ module Mertz
         @drafted = T.let(!named && drafted?, T::Boolean)
       end
 
-      sig { returns(String) }
+      T::Sig::WithoutRuntime.sig { returns(String) }
       attr_reader :path
 
       # The plan to go by, if there is one.
-      sig { returns(T.nilable(Arranging::Piano::Plan)) }
+      T::Sig::WithoutRuntime.sig { returns(T.nilable(Arranging::Piano::Plan)) }
       def plan = (@found unless @drafted)
 
       # How hard a draft was to be. That was asked for, so it holds until something else is.
-      sig { returns(T.nilable(Arranging::Difficulty)) }
+      T::Sig::WithoutRuntime.sig { returns(T.nilable(Arranging::Difficulty)) }
       def difficulty
         plan = @found
         return if plan.nil? || !@drafted
@@ -39,7 +39,7 @@ module Mertz
 
       # Writes a draft. asked has the options that went into it. Only a draft without any takes the place of an older one.
       # With another one than the difficulty it isn't sealed, since the next run wouldn't know what was asked for.
-      sig { params(draft: String, asked: T::Set[String]).void }
+      T::Sig::WithoutRuntime.sig { params(draft: String, asked: T::Set[String]).void }
       def write(draft, asked:)
         return if @text && !(@drafted && asked.empty?)
 
@@ -48,7 +48,7 @@ module Mertz
       end
 
       # What became of an older draft, if anything did. draft is the new one, or nil if the song was arranged without a plan.
-      sig { params(draft: T.nilable(String)).returns(T.nilable(String)) }
+      T::Sig::WithoutRuntime.sig { params(draft: T.nilable(String)).returns(T.nilable(String)) }
       def remark(draft:)
         return unless @drafted
         return if draft && (@written.nil? || fields(@written) == fields(@text.to_s))
@@ -58,11 +58,11 @@ module Mertz
 
       private
 
-      sig { returns(T::Boolean) }
+      T::Sig::WithoutRuntime.sig { returns(T::Boolean) }
       def sealed? = Arranging::Piano::Seal.whole?(@text.to_s)
 
       # Drafts from before there was a seal are drafted again and compared.
-      sig { returns(T::Boolean) }
+      T::Sig::WithoutRuntime.sig { returns(T::Boolean) }
       def drafted?
         text, plan = @text, @found
         return false unless text && plan
@@ -78,10 +78,10 @@ module Mertz
       end
 
       # The song without its repeats written out, as Mertz 0.4 read it.
-      sig { returns(T.nilable(Songs::Midi::Song)) }
+      T::Sig::WithoutRuntime.sig { returns(T.nilable(Songs::Midi::Song)) }
       def printed = @source.score&.then { |score| Songs::FromScore.from(score) }
 
-      sig { params(text: String).returns(T.untyped) }
+      T::Sig::WithoutRuntime.sig { params(text: String).returns(T.untyped) }
       def fields(text) = YAML.safe_load(text)
 
       FIRST_LINE = T.let(Arranging::Piano::PlanDraft::HEADER.lines.fetch(0), String)

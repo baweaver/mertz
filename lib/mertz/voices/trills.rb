@@ -24,20 +24,20 @@ module Mertz
 
       Track = T.type_alias { T::Array[[Songs::Midi::Tick, Songs::Midi::Tick, Integer]] }
 
-      sig { params(song: Songs::Midi::Song).void }
+      T::Sig::WithoutRuntime.sig { params(song: Songs::Midi::Song).void }
       def initialize(song)
         @song = song
         @clock = T.let(Songs::Clock.new(song.tempos.map { |tick, bpm| [tick.to_i, bpm] }), Songs::Clock)
       end
 
-      sig { returns(Songs::Midi::Song) }
+      T::Sig::WithoutRuntime.sig { returns(Songs::Midi::Song) }
       def call
         @song.with_tracks(@song.tracks.map { |track| tamed(track) })
       end
 
       private
 
-      sig { params(track: Track).returns(Track) }
+      T::Sig::WithoutRuntime.sig { params(track: Track).returns(Track) }
       def tamed(track)
         found = trills_in(track)
         return track if found.empty?
@@ -48,7 +48,7 @@ module Mertz
       end
 
       # What a trill is after its turn.
-      sig { params(trill: Track).returns(Track) }
+      T::Sig::WithoutRuntime.sig { params(trill: Track).returns(Track) }
       def goes_on(trill)
         start, stop, pitch = T.must(trill[TURN]).first, T.must(trill.last)[1], T.must(trill.first).last
         return [[start, stop, pitch]] if stop - start <= BAR
@@ -63,14 +63,14 @@ module Mertz
       end
 
       # Whether nothing is struck above it.
-      sig { params(trill: Track).returns(T::Boolean) }
+      T::Sig::WithoutRuntime.sig { params(trill: Track).returns(T::Boolean) }
       def highest?(trill)
         start, top = T.must(trill.first).first, T.must(trill.map(&:last).max)
         @song.notes.none? { |from, _, pitch| from == start && pitch > top }
       end
 
       # Every trill in every voice of a track. Two of them may go on at once, as in octaves.
-      sig { params(track: Track).returns(T::Array[Track]) }
+      T::Sig::WithoutRuntime.sig { params(track: Track).returns(T::Array[Track]) }
       def trills_in(track)
         left = track.sort
         by_pitch = left.group_by(&:last)
@@ -89,11 +89,11 @@ module Mertz
         found
       end
 
-      sig { params(pitch: Integer).returns(T::Array[Integer]) }
+      T::Sig::WithoutRuntime.sig { params(pitch: Integer).returns(T::Array[Integer]) }
       def neighbors_of(pitch) = (1..NEIGHBOR).flat_map { |by| [pitch + by, pitch - by] }
 
       # From one to the other and back, for as long as each comes when the last one is over.
-      sig {
+      T::Sig::WithoutRuntime.sig {
         params(
           note: [Songs::Midi::Tick, Songs::Midi::Tick, Integer],
           other: Integer,
@@ -114,7 +114,7 @@ module Mertz
         end
       end
 
-      sig { params(one: Songs::Midi::Tick, other: Songs::Midi::Tick).returns(T::Boolean) }
+      T::Sig::WithoutRuntime.sig { params(one: Songs::Midi::Tick, other: Songs::Midi::Tick).returns(T::Boolean) }
       def quick?(one, other) = @clock.seconds_at(other.to_i) - @clock.seconds_at(one.to_i) <= QUICK
     end
   end

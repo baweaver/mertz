@@ -26,14 +26,14 @@ module Mertz
       end
 
       # foot is where the stems end.
-      sig { params(stems: T::Array[Stem], foot: Float).void }
+      T::Sig::WithoutRuntime.sig { params(stems: T::Array[Stem], foot: Float).void }
       def initialize(stems, foot:)
         @stems = stems
         @foot = foot
       end
 
       # Stems hang below the strings, joined by beams inside a beat.
-      sig { params(pen: Pen).void }
+      T::Sig::WithoutRuntime.sig { params(pen: Pen).void }
       def draw(pen)
         @stems.each_with_index do |stem, index|
           value = stem.value
@@ -56,7 +56,7 @@ module Mertz
       private
 
       # Joins a stem to the next one. A stem with no neighbor at this level gets a stub.
-      sig { params(pen: Pen, index: Integer, level: Integer, y: Float).void }
+      T::Sig::WithoutRuntime.sig { params(pen: Pen, index: Integer, level: Integer, y: Float).void }
       def draw_beam(pen, index:, level:, y:)
         x = T.must(@stems[index]).x
         following = @stems[index + 1]

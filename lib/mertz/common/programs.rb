@@ -10,7 +10,7 @@ module Mertz
       extend T::Sig
 
       # The path of a program, or nil if it isn't installed. name may be a path already.
-      sig { params(name: String).returns(T.nilable(String)) }
+      T::Sig::WithoutRuntime.sig { params(name: String).returns(T.nilable(String)) }
       def self.find(name)
         return (name if File.executable?(name)) if name.include?(File::SEPARATOR)
 
@@ -21,7 +21,7 @@ module Mertz
 
       # Runs a program and returns what it printed. purpose says what it was for, such
       # as "read the recording".
-      sig { params(name: String, arguments: T::Array[String], purpose: String).returns(String) }
+      T::Sig::WithoutRuntime.sig { params(name: String, arguments: T::Array[String], purpose: String).returns(String) }
       def self.run(name, arguments, purpose:)
         program = find(name)
         unless program

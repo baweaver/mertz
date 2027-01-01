@@ -20,7 +20,7 @@ module Mertz
       # A stretch of silence.
       Rest = T.type_alias { [Integer, Integer] }
 
-      sig { params(tab: Tab).void }
+      T::Sig::WithoutRuntime.sig { params(tab: Tab).void }
       def initialize(tab)
         @tab = tab
         @ticks = T.let(tab.steps.map(&:tick), T::Array[Integer])
@@ -35,7 +35,7 @@ module Mertz
 
       # The notes of the tune that sound on when the next one of another voice is played, and whatever sounds
       # over a barline with no new note behind it.
-      sig { returns(T::Array[Hold]) }
+      T::Sig::WithoutRuntime.sig { returns(T::Array[Hold]) }
       def holds
         @holds ||= T.let(
           @tab.steps.flat_map { |step|
@@ -52,7 +52,7 @@ module Mertz
       end
 
       # Where nothing sounds before the first onset of a measure, or for a beat or more after one.
-      sig { params(measure: Songs::Measure).returns(T::Array[Rest]) }
+      T::Sig::WithoutRuntime.sig { params(measure: Songs::Measure).returns(T::Array[Rest]) }
       def rests(measure)
         inside = @ticks.select { |tick| measure.include?(tick) }
         opening = silence(measure.start, inside.first || measure.stop, least: SIXTEENTH)
@@ -64,7 +64,7 @@ module Mertz
 
       private
 
-      sig { params(from: Integer, to: Integer, least: Integer).returns(T.nilable(Rest)) }
+      T::Sig::WithoutRuntime.sig { params(from: Integer, to: Integer, least: Integer).returns(T.nilable(Rest)) }
       def silence(from, to, least:)
         index = @ticks.rindex { |tick| tick <= from }
         over = index ? T.must(@over[index]) : 0
@@ -72,20 +72,20 @@ module Mertz
         [start, to] if to - start >= least
       end
 
-      sig { params(start: Integer, stop: Integer).returns(T::Boolean) }
+      T::Sig::WithoutRuntime.sig { params(start: Integer, stop: Integer).returns(T::Boolean) }
       def outlasts?(start, stop)
         following = @ticks.bsearch { |tick| tick > start }
         !following.nil? && stop - following >= SIXTEENTH
       end
 
       # Whether a note goes on past a barline where nothing is struck.
-      sig { params(start: Integer, stop: Integer).returns(T::Boolean) }
+      T::Sig::WithoutRuntime.sig { params(start: Integer, stop: Integer).returns(T::Boolean) }
       def over?(start, stop)
         bare.any? { |bar| bar > start && stop - bar >= SIXTEENTH }
       end
 
       # Where a measure begins without a note.
-      sig { returns(T::Array[Integer]) }
+      T::Sig::WithoutRuntime.sig { returns(T::Array[Integer]) }
       def bare
         @bare ||= T.let(@tab.measures.map(&:start) - @ticks, T.nilable(T::Array[Integer]))
       end

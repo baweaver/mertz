@@ -20,11 +20,11 @@ module Mertz
         const :apart, T::Boolean, default: false
 
         # Whether the accompaniment has the rhythm that was written.
-        sig { returns(T::Boolean) }
+        T::Sig::WithoutRuntime.sig { returns(T::Boolean) }
         def running? = pace == :written
 
         # Whether it may be struck there.
-        sig { params(tick: Integer, measure: Songs::Measure).returns(T::Boolean) }
+        T::Sig::WithoutRuntime.sig { params(tick: Integer, measure: Songs::Measure).returns(T::Boolean) }
         def plays?(tick, measure:)
           case pace
           when :eighths

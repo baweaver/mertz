@@ -40,7 +40,7 @@ module Mertz
       RETUNED_STRING = 0.2
 
       # Higher is better.
-      sig { returns(Float) }
+      T::Sig::WithoutRuntime.sig { returns(Float) }
       def score
         total = IN_RANGE * in_range
         total += PLAYABLE * playable
@@ -51,7 +51,7 @@ module Mertz
         total - RETUNED_STRING * retuned
       end
 
-      sig { returns(String) }
+      T::Sig::WithoutRuntime.sig { returns(String) }
       def to_s
         moved = if semitones.zero?
           "as written"
@@ -96,10 +96,10 @@ module Mertz
 
       # What makes a key good, and what counts against it.
 
-      sig { returns(Theory::Key) }
+      T::Sig::WithoutRuntime.sig { returns(Theory::Key) }
       attr_reader :home
 
-      sig { params(score: Scores::Score, tunings: T::Array[String]).void }
+      T::Sig::WithoutRuntime.sig { params(score: Scores::Score, tunings: T::Array[String]).void }
       def initialize(score, tunings: %w[standard drop-d drop-d-g])
         @score = score
         @home = T.let(Theory::Key.of(score.notes, signature: T.must(score.bars.first).fifths), Theory::Key)
@@ -108,7 +108,7 @@ module Mertz
       end
 
       # The best tuning for each key, best key first.
-      sig { params(limit: Integer).returns(T::Array[Placement]) }
+      T::Sig::WithoutRuntime.sig { params(limit: Integer).returns(T::Array[Placement]) }
       def placements(limit: SHOWN)
         every = @boards.product((0...OCTAVE).to_a).map { |board, tonic| place(board, tonic:) }
         every
@@ -121,7 +121,7 @@ module Mertz
       private
 
       # Up to four notes at a time: the outer voices and whatever fits between them.
-      sig { returns(T::Array[T::Array[Integer]]) }
+      T::Sig::WithoutRuntime.sig { returns(T::Array[T::Array[Integer]]) }
       def sample
         times = @score.onsets
         every = [times.size / SAMPLE, 1].max
@@ -135,7 +135,7 @@ module Mertz
         end
       end
 
-      sig { params(board: Guitar::Fretboard, tonic: Integer).returns(Placement) }
+      T::Sig::WithoutRuntime.sig { params(board: Guitar::Fretboard, tonic: Integer).returns(Placement) }
       def place(board, tonic:)
         semitones = best_shift(board, tonic:)
         key = Theory::Key.new(tonic: Theory::Fifths.nearest(tonic, signature: @home.minor? ? 1 : 0), mode: @home.mode)
@@ -154,7 +154,9 @@ module Mertz
       end
 
       # The easiest shape for each moment that a hand can hold in this key.
-      sig { params(board: Guitar::Fretboard, semitones: Integer).returns(T::Array[Guitar::Shape]) }
+      T::Sig::WithoutRuntime.sig {
+        params(board: Guitar::Fretboard, semitones: Integer).returns(T::Array[Guitar::Shape])
+      }
       def held_shapes(board, semitones:)
         @sonorities.filter_map { |midis|
           board.grips(midis.map { |midi| midi + semitones }).first
@@ -162,7 +164,7 @@ module Mertz
       end
 
       # The octave that keeps most notes in range and off the high frets.
-      sig { params(board: Guitar::Fretboard, tonic: Integer).returns(Integer) }
+      T::Sig::WithoutRuntime.sig { params(board: Guitar::Fretboard, tonic: Integer).returns(Integer) }
       def best_shift(board, tonic:)
         step = (tonic - @home.tonic_pc) % OCTAVE
         shifts = OCTAVES.map { |octave| step + octave }
@@ -173,14 +175,14 @@ module Mertz
         )
       end
 
-      sig { params(board: Guitar::Fretboard).returns(Integer) }
+      T::Sig::WithoutRuntime.sig { params(board: Guitar::Fretboard).returns(Integer) }
       def retuned(board)
         board.open_strings.zip(Guitar::Fretboard::TUNINGS.fetch("standard")).count { |string, usual|
           string != usual
         }
       end
 
-      sig { params(board: Guitar::Fretboard, semitones: Integer).returns(Float) }
+      T::Sig::WithoutRuntime.sig { params(board: Guitar::Fretboard, semitones: Integer).returns(Float) }
       def share_in_range(board, semitones:)
         @score.notes.count { |note|
           board.range.cover?(note.midi + semitones)
@@ -188,12 +190,12 @@ module Mertz
           @score.notes.size.to_f
       end
 
-      sig { params(semitones: Integer).returns(Float) }
+      T::Sig::WithoutRuntime.sig { params(semitones: Integer).returns(Float) }
       def share_high(semitones) = @score.notes.count { |note| note.midi + semitones > TWELFTH_FRET } /
         @score.notes.size.to_f
 
       # Which of the three main bass notes a key has on an open string.
-      sig { params(board: Guitar::Fretboard, key: Theory::Key).returns(T::Array[Symbol]) }
+      T::Sig::WithoutRuntime.sig { params(board: Guitar::Fretboard, key: Theory::Key).returns(T::Array[Symbol]) }
       def open_basses(board, key:)
         open = board.open_strings.first(Guitar::BASS_STRINGS).map { |midi| midi % OCTAVE }
         MAIN_BASSES

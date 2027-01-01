@@ -38,21 +38,21 @@ module Mertz
         const :letter, String
 
         # From the top string to the top of its letter, or less than nothing.
-        sig { returns(Float) }
+        T::Sig::WithoutRuntime.sig { returns(Float) }
         def top
           (string - Guitar::STRINGS + 1) * Page::STRING_GAP + FOOT + RISE + LETTER_ROW + LETTER_HEIGHT / 2
         end
       end
 
       # How much higher things have to be that stand over the strings, if any of them is over an arc.
-      sig { params(arcs: T::Array[Arc], over: T::Array[Hairpins::Stretch]).returns(Float) }
+      T::Sig::WithoutRuntime.sig { params(arcs: T::Array[Arc], over: T::Array[Hairpins::Stretch]).returns(Float) }
       def self.lift(arcs, over:)
         under = arcs.select { |arc| over.any? { |left, right| left < arc.to && right > arc.from } }
         [(under.map(&:top).max || 0.0) - FREE, 0.0].max
       end
 
       # y is where the lowest string is.
-      sig { params(arc: Arc, pen: Pen, y: Float).void }
+      T::Sig::WithoutRuntime.sig { params(arc: Arc, pen: Pen, y: Float).void }
       def self.draw(arc, pen:, y:)
         foot = y + arc.string * Page::STRING_GAP + FOOT
         pen.arc(arc.from, to: arc.to, y: foot, rise: RISE, width: LINE)
@@ -60,7 +60,7 @@ module Mertz
         pen.label(arc.letter, x: middle, y: foot + RISE + LETTER_ROW, size: LETTER_SIZE, style: :italic)
       end
 
-      sig { params(tab: Tab).void }
+      T::Sig::WithoutRuntime.sig { params(tab: Tab).void }
       def initialize(tab)
         @tab = tab
         # When and where each starts => what it is.
@@ -79,7 +79,7 @@ module Mertz
       end
 
       # What stops and what starts at a note, in the words of MusicXML, such as ["stop", "hammer-on"].
-      sig { params(place: Guitar::Place, tick: Integer).returns(T::Array[[String, String]]) }
+      T::Sig::WithoutRuntime.sig { params(place: Guitar::Place, tick: Integer).returns(T::Array[[String, String]]) }
       def at(place, tick:)
         into, following = @tab.slur(place, tick:), @starts[[tick, place]]
         found = T.let([], T::Array[[String, String]])
@@ -90,7 +90,9 @@ module Mertz
 
       # Those in a line of music, which ends at right. It is given as its measures and where each of them starts. An arc
       # that goes over the end of a line is in both, first up to the margin and then to its note.
-      sig { params(placed: T::Array[[Page::Box, Float]], scale: Float, right: Float).returns(T::Array[Arc]) }
+      T::Sig::WithoutRuntime.sig {
+        params(placed: T::Array[[Page::Box, Float]], scale: Float, right: Float).returns(T::Array[Arc])
+      }
       def on(placed, scale:, right:)
         places = placed.flat_map { |box, left| box.onsets.map { |onset| [onset.tick, left + onset.x * scale] } }.to_h
         @starts.filter_map do |(start, place), name|
@@ -106,7 +108,7 @@ module Mertz
 
       private
 
-      sig { params(tick: Integer, string: Integer).returns(Float) }
+      T::Sig::WithoutRuntime.sig { params(tick: Integer, string: Integer).returns(Float) }
       def aside(tick, string:)
         @tab.shapes.fetch(tick).strings.include?(string + 1) ? AROUND : ASIDE
       end

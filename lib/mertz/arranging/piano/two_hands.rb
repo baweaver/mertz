@@ -11,17 +11,17 @@ module Mertz
         # Tick => pitches, from the lowest.
         Struck = T.type_alias { T::Hash[Integer, T::Array[Integer]] }
 
-        sig { returns(Struck) }
+        T::Sig::WithoutRuntime.sig { returns(Struck) }
         attr_reader :right
 
-        sig { returns(Struck) }
+        T::Sig::WithoutRuntime.sig { returns(Struck) }
         attr_reader :left
 
-        sig { returns(T::Array[Songs::Measure]) }
+        T::Sig::WithoutRuntime.sig { returns(T::Array[Songs::Measure]) }
         attr_reader :measures
 
         # right and left are the tracks of each hand, counted from 0.
-        sig do
+        T::Sig::WithoutRuntime.sig do
           params(
             song: Songs::Midi::Song,
             right: T::Array[Integer],
@@ -38,15 +38,15 @@ module Mertz
         end
 
         # Every moment when something is struck.
-        sig { returns(T::Array[Integer]) }
+        T::Sig::WithoutRuntime.sig { returns(T::Array[Integer]) }
         def ticks = (@right.keys | @left.keys).sort
 
         # When the last measure ends.
-        sig { returns(Integer) }
+        T::Sig::WithoutRuntime.sig { returns(Integer) }
         def finish = T.must(@measures.last).stop
 
         # A place such as 53.1.5, in ticks.
-        sig { params(place: String).returns(Integer) }
+        T::Sig::WithoutRuntime.sig { params(place: String).returns(Integer) }
         def tick_at(place)
           number, beat = place.split(".", 2)
           measure = @measures.find { |candidate| candidate.number == number.to_i } or
@@ -56,18 +56,18 @@ module Mertz
         end
 
         # The other way around.
-        sig { params(tick: Integer).returns(String) }
+        T::Sig::WithoutRuntime.sig { params(tick: Integer).returns(String) }
         def place_of(tick)
           measure = measure_at(tick)
           beat = (tick - measure.start).fdiv(BEAT).round(2) + 1
           "#{measure.number}.#{beat.to_s.delete_suffix(".0")}"
         end
 
-        sig { params(tick: Integer).returns(T::Boolean) }
+        T::Sig::WithoutRuntime.sig { params(tick: Integer).returns(T::Boolean) }
         def on_beat?(tick) = measure_at(tick).on_beat?(tick)
 
         # When the beat that a moment is in is over.
-        sig { params(tick: Integer).returns(Integer) }
+        T::Sig::WithoutRuntime.sig { params(tick: Integer).returns(Integer) }
         def beat_after(tick)
           measure = measure_at(tick)
           tick - measure.into_beat(tick) + measure.beat
@@ -75,10 +75,10 @@ module Mertz
 
         private
 
-        sig { params(tick: Integer).returns(Songs::Measure) }
+        T::Sig::WithoutRuntime.sig { params(tick: Integer).returns(Songs::Measure) }
         def measure_at(tick) = T.must(@measures.find { |measure| measure.include?(tick) })
 
-        sig { params(tracks: T::Array[Integer]).returns(Struck) }
+        T::Sig::WithoutRuntime.sig { params(tracks: T::Array[Integer]).returns(Struck) }
         def struck_in(tracks)
           notes = tracks.flat_map { |number| @tracks[number] or raise(Error, "there is no track #{number}") }
 

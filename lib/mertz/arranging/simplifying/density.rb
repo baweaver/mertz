@@ -31,14 +31,14 @@ module Mertz
         FINGERS = 2
 
         # tab is the version with everything in it.
-        sig { params(tab: Tabs::Tab).void }
+        T::Sig::WithoutRuntime.sig { params(tab: Tabs::Tab).void }
         def initialize(tab)
           @tab = tab
         end
 
         # Ticks of the grips that there is no time for. None if nobody knows what the tune is, since then nobody knows what
         # may go.
-        sig { returns(T::Set[Integer]) }
+        T::Sig::WithoutRuntime.sig { returns(T::Set[Integer]) }
         def implied
           @implied ||= T.let(
             @tab.markings.lead.empty? ? Set.new : passages.flat_map { |passage| over(passage) }.to_set,
@@ -47,13 +47,13 @@ module Mertz
         end
 
         # How many new grips a second there may be at so many strokes a second.
-        sig { params(speed: Float).returns(Float) }
+        T::Sig::WithoutRuntime.sig { params(speed: Float).returns(Float) }
         def self.grips(speed) = [GRIPS - FASTER * [speed - FAST, 0].max, LEAST].max
 
         private
 
         # The steps of each phrase, or of each part of a long one.
-        sig { returns(T::Array[T::Array[Guitar::Step]]) }
+        T::Sig::WithoutRuntime.sig { returns(T::Array[T::Array[Guitar::Step]]) }
         def passages
           parts = Voices::Phrases.of(@tab).flat_map { |phrase| phrase.each_slice(LONG).to_a }
           parts.map { |part|
@@ -63,7 +63,7 @@ module Mertz
         end
 
         # Ticks of the grips that are too many in a passage, those that are missed least.
-        sig { params(steps: T::Array[Guitar::Step]).returns(T::Array[Integer]) }
+        T::Sig::WithoutRuntime.sig { params(steps: T::Array[Guitar::Step]).returns(T::Array[Integer]) }
         def over(steps)
           return [] if steps.empty?
 
@@ -74,14 +74,14 @@ module Mertz
         end
 
         # How long the measures of a passage take.
-        sig { params(steps: T::Array[Guitar::Step]).returns(Float) }
+        T::Sig::WithoutRuntime.sig { params(steps: T::Array[Guitar::Step]).returns(Float) }
         def seconds(steps)
           from, to = [T.must(steps.first), T.must(steps.last)].map { |step| @tab.measure_at(step.tick) }
           @tab.clock.seconds_at(T.must(to).stop) - @tab.clock.seconds_at(T.must(from).start)
         end
 
         # The first beats matter most.
-        sig { params(tick: Integer).returns(Integer) }
+        T::Sig::WithoutRuntime.sig { params(tick: Integer).returns(Integer) }
         def weight(tick)
           measure = @tab.measure_at(tick)
           return 0 if tick == measure.start || tick == T.must(@tab.steps.last).tick
@@ -91,7 +91,7 @@ module Mertz
         end
 
         # Ticks where two fingers or more have to be put down that weren't there before.
-        sig { returns(T::Set[Integer]) }
+        T::Sig::WithoutRuntime.sig { returns(T::Set[Integer]) }
         def grips
           @grips ||= T.let(
             begin

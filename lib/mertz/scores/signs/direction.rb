@@ -24,7 +24,7 @@ module Mertz
         const :asked, T::Array[String]
 
         # From a direction, or a sound that stands alone.
-        sig { params(element: REXML::Element).returns(Direction) }
+        T::Sig::WithoutRuntime.sig { params(element: REXML::Element).returns(Direction) }
         def self.read(element)
           inside = element.children.grep(REXML::Element)
           printed = inside
@@ -40,7 +40,7 @@ module Mertz
         end
 
         # The jump that it asks for at the end of its measure.
-        sig { params(index: Integer).returns(T.nilable(Jump)) }
+        T::Sig::WithoutRuntime.sig { params(index: Integer).returns(T.nilable(Jump)) }
         def jump(index)
           to_segno = asked.include?("dalsegno") || words.match?(DAL_SEGNO)
           return unless to_segno || asked.include?("dacapo") || words.match?(DA_CAPO)
@@ -48,16 +48,16 @@ module Mertz
           Jump.new(index:, to_segno:, aim: words.downcase[/\b(?:fine|coda)\b/]&.to_sym)
         end
 
-        sig { returns(T::Boolean) }
+        T::Sig::WithoutRuntime.sig { returns(T::Boolean) }
         def fine? = asked.include?("fine") || words.match?(FINE)
 
-        sig { returns(T::Boolean) }
+        T::Sig::WithoutRuntime.sig { returns(T::Boolean) }
         def segno? = [*asked, *symbols].include?("segno")
 
-        sig { returns(T::Boolean) }
+        T::Sig::WithoutRuntime.sig { returns(T::Boolean) }
         def to_coda? = asked.include?("tocoda") || words.match?(TO_CODA)
 
-        sig { returns(T::Boolean) }
+        T::Sig::WithoutRuntime.sig { returns(T::Boolean) }
         def coda? = !to_coda? && ([*asked, *symbols].include?("coda") || words.match?(CODA))
       end
     end

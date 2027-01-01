@@ -58,7 +58,7 @@ module Mertz
         CLEARER = 0.05
 
         # bars are measures of the lengths given.
-        sig { params(bars: T::Array[Bar], lengths: T::Array[Integer]).void }
+        T::Sig::WithoutRuntime.sig { params(bars: T::Array[Bar], lengths: T::Array[Integer]).void }
         def initialize(bars, lengths:)
           @bars = bars
           @lengths = lengths
@@ -70,7 +70,7 @@ module Mertz
         end
 
         # The notes of every measure.
-        sig { returns(T::Array[Bar]) }
+        T::Sig::WithoutRuntime.sig { returns(T::Array[Bar]) }
         def call
           @call ||= T.let(
             @bars.each_with_index.map { |bar, index| judged(bar, partners: partners(index)) },
@@ -79,7 +79,7 @@ module Mertz
         end
 
         # Those that are most alike.
-        sig { params(index: Integer).returns(T::Array[Partner]) }
+        T::Sig::WithoutRuntime.sig { params(index: Integer).returns(T::Array[Partner]) }
         def partners(index)
           near = @bars.each_index.select { |other| other != index && alike(index, other) >= least }
           best = near.map { |other| [around(index, other), other] }.max_by(MOST) { |worth, other| [worth, -other] }
@@ -90,15 +90,15 @@ module Mertz
         end
 
         # How alike two measures are, from 0 to 1.
-        sig { params(one: Integer, other: Integer).returns(Float) }
+        T::Sig::WithoutRuntime.sig { params(one: Integer, other: Integer).returns(Float) }
         def alike(one, other) = pair(one, other).first
 
         # How many semitones the other one has to go up to be like the first.
-        sig { params(one: Integer, other: Integer).returns(Integer) }
+        T::Sig::WithoutRuntime.sig { params(one: Integer, other: Integer).returns(Integer) }
         def up(one, other) = one == other ? 0 : pair(one, other).last
 
         # How alike the measures around two are, on average.
-        sig { params(one: Integer, other: Integer).returns(Float) }
+        T::Sig::WithoutRuntime.sig { params(one: Integer, other: Integer).returns(Float) }
         def around(one, other)
           both = AROUND.map { |by| [one + by, other + by] }.select { |pair|
             pair.all? { |at| at.between?(0, @bars.size - 1) }
@@ -108,14 +108,14 @@ module Mertz
 
         private
 
-        sig { params(one: Integer, other: Integer).returns([Float, Integer]) }
+        T::Sig::WithoutRuntime.sig { params(one: Integer, other: Integer).returns([Float, Integer]) }
         def pair(one, other)
           likeness, up = T.must(@pairs[[one, other].max])[[one, other].min] || [0.0, 0]
           [likeness, one > other ? up : -up]
         end
 
         # How alike a partner has to be in this piece.
-        sig { returns(Float) }
+        T::Sig::WithoutRuntime.sig { returns(Float) }
         def least
           @least ||= T.let(
             begin
@@ -127,7 +127,7 @@ module Mertz
         end
 
         # For every measure those before it, as how alike they are and how far this one is above them.
-        sig { returns(T::Array[T::Array[[Float, Integer]]]) }
+        T::Sig::WithoutRuntime.sig { returns(T::Array[T::Array[[Float, Integer]]]) }
         def paired
           heights = @bars.map { |bar| heights_of(bar) }
           @bars.each_index.map do |one|
@@ -139,7 +139,7 @@ module Mertz
           end
         end
 
-        sig do
+        T::Sig::WithoutRuntime.sig do
           params(one: Integer, other: Integer, heights: T::Array[T::Hash[Integer, Float]]).returns([Float, Integer])
         end
         def compared(one, other, heights:)
@@ -152,16 +152,18 @@ module Mertz
         end
 
         # Pitch => how much of it there is.
-        sig { params(bar: Bar).returns(T::Hash[Integer, Float]) }
+        T::Sig::WithoutRuntime.sig { params(bar: Bar).returns(T::Hash[Integer, Float]) }
         def heights_of(bar)
           bar.each_with_object(Hash.new(0.0)) { |((_, pitch), mark), heights| heights[pitch] += mark.sure }
         end
 
-        sig { params(mine: T::Hash[Integer, Float], theirs: T::Hash[Integer, Float], up: Integer).returns(Float) }
+        T::Sig::WithoutRuntime.sig {
+          params(mine: T::Hash[Integer, Float], theirs: T::Hash[Integer, Float], up: Integer).returns(Float)
+        }
         def shared(mine, theirs, up:) = theirs.sum(0.0) { |pitch, much| much * mine[pitch + up].to_f }
 
         # 1 for the same, and 0 for nothing in common.
-        sig { params(one: Integer, other: Integer, up: Integer).returns(Float) }
+        T::Sig::WithoutRuntime.sig { params(one: Integer, other: Integer, up: Integer).returns(Float) }
         def cosine(one, other, up:)
           size = T.must(@sizes[one]) * T.must(@sizes[other])
           return 0.0 if size.zero?
@@ -173,7 +175,7 @@ module Mertz
           both / size
         end
 
-        sig { params(bar: Bar, partners: T::Array[Partner]).returns(Bar) }
+        T::Sig::WithoutRuntime.sig { params(bar: Bar, partners: T::Array[Partner]).returns(Bar) }
         def judged(bar, partners:)
           return bar.select { |_, mark| mark.sure >= HEARD } if partners.empty?
 
@@ -185,7 +187,7 @@ module Mertz
           end
         end
 
-        sig { params(mark: Mark, sure: Float, partners: T::Array[Partner]).returns(T::Boolean) }
+        T::Sig::WithoutRuntime.sig { params(mark: Mark, sure: Float, partners: T::Array[Partner]).returns(T::Boolean) }
         def note?(mark, sure:, partners:)
           return true if mark.sure >= SURE
 
@@ -193,7 +195,7 @@ module Mertz
         end
 
         # How sure all of them are together.
-        sig { params(bar: Bar, partners: T::Array[Partner]).returns(T::Hash[Place, Float]) }
+        T::Sig::WithoutRuntime.sig { params(bar: Bar, partners: T::Array[Partner]).returns(T::Hash[Place, Float]) }
         def together(bar, partners:)
           total = OWN + partners.sum(0.0, &:first)
           sure = Hash.new(0.0)

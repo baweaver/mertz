@@ -46,12 +46,12 @@ module Mertz
         RUBBING = T.let([1, OCTAVE - 1].freeze, T::Array[Integer])
 
         # Whether a tab with a tune is too much for the hand somewhere.
-        sig { params(tab: Tabs::Tab).returns(T::Boolean) }
+        T::Sig::WithoutRuntime.sig { params(tab: Tabs::Tab).returns(T::Boolean) }
         def self.needed?(tab)
           tab.markings.lead.any? && Guitar::Grips.new(tab.steps, clock: tab.clock).over.any?
         end
 
-        sig { params(tab: Tabs::Tab, notebook: Notebook).void }
+        T::Sig::WithoutRuntime.sig { params(tab: Tabs::Tab, notebook: Notebook).void }
         def initialize(tab, notebook:)
           @tab = tab
           @notebook = notebook
@@ -62,7 +62,7 @@ module Mertz
 
         # The first version that isn't too much for the hand, and no harder in other ways than it was. If there is none, it
         # is the one with the least trouble, which may be the tab as it came.
-        sig { returns(Tabs::Tab) }
+        T::Sig::WithoutRuntime.sig { returns(Tabs::Tab) }
         def call
           return @tab unless Settling.needed?(@tab)
 
@@ -82,7 +82,7 @@ module Mertz
 
         # The tab without what a hand has no time to get to, as far as something that accompanies the tune can go for it.
         # Everywhere else it has the same notes. Another fingering may find the time, so that is asked first.
-        sig { returns(Tabs::Tab) }
+        T::Sig::WithoutRuntime.sig { returns(Tabs::Tab) }
         def unhurried
           late = @lead.empty? || rushed(@tab).zero? ? [] : late_in(@tab)
           LOOKS.times do
@@ -102,23 +102,23 @@ module Mertz
         private
 
         # A hand that moves less often has to stretch, or to go further when it does.
-        sig { params(tab: Tabs::Tab).returns(Float) }
+        T::Sig::WithoutRuntime.sig { params(tab: Tabs::Tab).returns(Float) }
         def strain(tab) = @notebook.strain(tab.steps, clock: tab.clock)
 
         # How many moves come too soon.
-        sig { params(tab: Tabs::Tab).returns(Integer) }
+        T::Sig::WithoutRuntime.sig { params(tab: Tabs::Tab).returns(Integer) }
         def rushed(tab) = Guitar::Haste.of(tab).size
 
         # What the hand can't do: the passages with too many new grips, and the moves that come too soon, of which there were
         # so many before.
-        sig { params(tab: Tabs::Tab, hurried: Integer).returns(Integer) }
+        T::Sig::WithoutRuntime.sig { params(tab: Tabs::Tab, hurried: Integer).returns(Integer) }
         def trouble(tab, hurried:) = passages(tab).size + [rushed(tab), hurried].max
 
         # Where there are too many new grips in a row.
-        sig { params(tab: Tabs::Tab).returns(T::Array[Guitar::Grips::Passage]) }
+        T::Sig::WithoutRuntime.sig { params(tab: Tabs::Tab).returns(T::Array[Guitar::Grips::Passage]) }
         def passages(tab) = Guitar::Grips.new(tab.steps, clock: tab.clock).over
 
-        sig { params(what: Symbol, price: Float).void }
+        T::Sig::WithoutRuntime.sig { params(what: Symbol, price: Float).void }
         def settle(what:, price:)
           over = passages(@tab)
           @busy |= @tab.steps.map(&:tick).select { |tick|
@@ -131,18 +131,18 @@ module Mertz
           @tab = soft.empty? ? thinner : fingered(thinner)
         end
 
-        sig { params(tab: Tabs::Tab, soft: T::Hash[Strike, Integer]).returns(Tabs::Tab) }
+        T::Sig::WithoutRuntime.sig { params(tab: Tabs::Tab, soft: T::Hash[Strike, Integer]).returns(Tabs::Tab) }
         def fingered(tab, soft: {})
           gone = @tab.spans.size - tab.spans.size
           @notebook.fingered(tab.spans, lead: @lead, shed: @tab.shed + gone, calm: @calm.dup, soft:)
         end
 
         # Ticks of the moves that come too soon with the best fingering.
-        sig { params(tab: Tabs::Tab).returns(T::Array[Integer]) }
+        T::Sig::WithoutRuntime.sig { params(tab: Tabs::Tab).returns(T::Array[Integer]) }
         def late_in(tab) = Guitar::Haste.of(Guitar::Fingering.of(tab))
 
         # What may go of the moments that come too soon, and of those right before them.
-        sig { params(late: T::Array[Integer]).returns(T::Hash[Strike, Integer]) }
+        T::Sig::WithoutRuntime.sig { params(late: T::Array[Integer]).returns(T::Hash[Strike, Integer]) }
         def in_haste(late)
           pairs = Common::Neighbors.in(@tab.steps).select { |_, step| late.include?(step.tick) }
           pairs
@@ -153,7 +153,7 @@ module Mertz
         end
 
         # All that is struck off the beat where the tune isn't. The moment may go too.
-        sig { params(step: Guitar::Step).returns(T.nilable(T::Hash[Strike, Integer])) }
+        T::Sig::WithoutRuntime.sig { params(step: Guitar::Step).returns(T.nilable(T::Hash[Strike, Integer])) }
         def passing(step)
           return if @lead.key?(step.tick) || @tab.measure_at(step.tick).on_beat?(step.tick)
 
@@ -161,7 +161,7 @@ module Mertz
         end
 
         # The notes of a chord that may go, with what each costs.
-        sig {
+        T::Sig::WithoutRuntime.sig {
           params(step: Guitar::Step, what: Symbol, worth: T::Hash[Symbol, Integer]).returns(T::Hash[Strike, Integer])
         }
         def spare(step, what:, worth: WORTH)
@@ -174,7 +174,7 @@ module Mertz
         end
 
         # What a note is in its chord.
-        sig { params(pitch: Integer, step: Guitar::Step).returns(Symbol) }
+        T::Sig::WithoutRuntime.sig { params(pitch: Integer, step: Guitar::Step).returns(Symbol) }
         def part(pitch, step:)
           pitches = step.ends.keys
           return :bass if pitch < Shedding::BASS_BELOW && pitch == pitches.min
@@ -184,7 +184,7 @@ module Mertz
         end
 
         # The tune and the first bass of a measure, or the top of a chord without them, and what rubs against them.
-        sig { params(step: Guitar::Step).returns(T::Array[Integer]) }
+        T::Sig::WithoutRuntime.sig { params(step: Guitar::Step).returns(T::Array[Integer]) }
         def staying(step)
           pitches = step.ends.keys
           low = T.must(pitches.min)
@@ -195,7 +195,7 @@ module Mertz
           outer | pitches.select { |pitch| [low, sung].compact.any? { |other| rubs?(pitch, other) } }
         end
 
-        sig { params(pitch: Integer, other: Integer).returns(T::Boolean) }
+        T::Sig::WithoutRuntime.sig { params(pitch: Integer, other: Integer).returns(T::Boolean) }
         def rubs?(pitch, other) = RUBBING.include?((pitch - other) % OCTAVE)
       end
     end

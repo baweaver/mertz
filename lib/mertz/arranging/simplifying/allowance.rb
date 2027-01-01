@@ -40,7 +40,7 @@ module Mertz
 
         # ceiling is on the scale of Grade#level, from 1 to 10. highlights are the numbers of
         # measures that may be harder.
-        sig do
+        T::Sig::WithoutRuntime.sig do
           params(tab: Tabs::Tab, ceiling: Numeric, highlights: T::Array[T::Range[Integer]], notebook: Notebook).void
         end
         def initialize(tab, ceiling:, highlights:, notebook: Notebook.new(tab))
@@ -51,25 +51,27 @@ module Mertz
         end
 
         # Whether the whole and every passage are easy enough.
-        sig { params(tab: Tabs::Tab, clock: Songs::Clock).returns(T::Boolean) }
+        T::Sig::WithoutRuntime.sig { params(tab: Tabs::Tab, clock: Songs::Clock).returns(T::Boolean) }
         def under?(tab, clock: tab.clock)
           strain(tab, clock:) < @ceiling + HALF_LEVEL && passages(tab, clock:).none? { |_, load| load > 1 }
         end
 
         # How hard a tab is, apart from the passages that may be harder.
-        sig { params(tab: Tabs::Tab, clock: Songs::Clock).returns(Float) }
+        T::Sig::WithoutRuntime.sig { params(tab: Tabs::Tab, clock: Songs::Clock).returns(Float) }
         def strain(tab, clock: tab.clock)
           rest = tab.steps.reject { |step| highlight_at(measure_of(step.tick)) }
           rest.empty? ? 0.0 : @notebook.strain(rest, clock:)
         end
 
         # The measures of every passage that is too hard.
-        sig { params(tab: Tabs::Tab).returns(T::Array[Songs::Measure]) }
+        T::Sig::WithoutRuntime.sig { params(tab: Tabs::Tab).returns(T::Array[Songs::Measure]) }
         def too_hard(tab) = passages(tab).select { |_, load| load > 1 }.flat_map(&:first).uniq
 
         # Every few measures in a row, with how hard they are as a share of how hard they may
         # be. A highlight is one more of those, and has to fit its own ceiling as a whole.
-        sig { params(tab: Tabs::Tab, clock: Songs::Clock).returns(T::Array[[T::Array[Songs::Measure], Float]]) }
+        T::Sig::WithoutRuntime.sig {
+          params(tab: Tabs::Tab, clock: Songs::Clock).returns(T::Array[[T::Array[Songs::Measure], Float]])
+        }
         def passages(tab, clock: tab.clock)
           steps = tab.steps.group_by { |step| measure_of(step.tick) }
           size = [PASSAGE_MEASURES, @measures.size].min
@@ -88,7 +90,7 @@ module Mertz
 
         # Where too many fingers land together after a jump. An open string on the way gives
         # the hand time to move.
-        sig { params(tab: Tabs::Tab).returns(T::Array[Integer]) }
+        T::Sig::WithoutRuntime.sig { params(tab: Tabs::Tab).returns(T::Array[Integer]) }
         def landings(tab)
           hand = T.let(nil, T.nilable(Integer))
           before = T.let(nil, T.nilable(Guitar::Step))
@@ -106,28 +108,28 @@ module Mertz
         end
 
         # Where the hand has no time to get to.
-        sig { params(tab: Tabs::Tab).returns(T::Array[Integer]) }
+        T::Sig::WithoutRuntime.sig { params(tab: Tabs::Tab).returns(T::Array[Integer]) }
         def rushed(tab) = Guitar::Haste.of(tab)
 
         # What a table allows under the ceiling of a measure.
-        sig { params(table: T::Hash[Float, Integer], measure: Songs::Measure).returns(Integer) }
+        T::Sig::WithoutRuntime.sig { params(table: T::Hash[Float, Integer], measure: Songs::Measure).returns(Integer) }
         def up_to(table, measure:)
           ceiling = ceiling_of(measure)
           T.must(table.find { |most, _| ceiling <= most }).last
         end
 
         # The highlight that a measure is part of.
-        sig { params(measure: Songs::Measure).returns(T.nilable(T::Range[Integer])) }
+        T::Sig::WithoutRuntime.sig { params(measure: Songs::Measure).returns(T.nilable(T::Range[Integer])) }
         def highlight_at(measure) = @highlights.find { |numbers| numbers.cover?(measure.number) }
 
         # The measure that a tick is in.
-        sig { params(tick: Integer).returns(Songs::Measure) }
+        T::Sig::WithoutRuntime.sig { params(tick: Integer).returns(Songs::Measure) }
         def measure_of(tick)
           T.must(@measures.bsearch { |measure| measure.stop > tick } || @measures.last)
         end
 
         # The highest fret that a phrase may go to.
-        sig { params(phrase: T::Array[Songs::Measure]).returns(Integer) }
+        T::Sig::WithoutRuntime.sig { params(phrase: T::Array[Songs::Measure]).returns(Integer) }
         def highest_fret(phrase)
           ceiling = T.must(phrase.map { |measure| ceiling_of(measure) }.max)
           ceiling < FREE ? (FRETS_PER_LEVEL * ceiling + FIRST_FRETS).round : Height::FREE_FRETS
@@ -135,22 +137,22 @@ module Mertz
 
         private
 
-        sig { params(measure: Songs::Measure).returns(Float) }
+        T::Sig::WithoutRuntime.sig { params(measure: Songs::Measure).returns(Float) }
         def ceiling_of(measure) = highlight_at(measure) ? stretched : @ceiling
 
-        sig { returns(Float) }
+        T::Sig::WithoutRuntime.sig { returns(Float) }
         def stretched = [@ceiling + STRETCH, Grading::Grade::LEVELS.end.to_f].min
 
-        sig { params(measures: T::Array[Songs::Measure]).returns(Float) }
+        T::Sig::WithoutRuntime.sig { params(measures: T::Array[Songs::Measure]).returns(Float) }
         def allowed(measures)
           ceiling = T.must(measures.map { |measure| ceiling_of(measure) }.max)
           Grading::Grade.bent([PASSAGE * ceiling, EASIEST_PASSAGE].max)
         end
 
-        sig { params(measure: Songs::Measure).returns(Float) }
+        T::Sig::WithoutRuntime.sig { params(measure: Songs::Measure).returns(Float) }
         def allowed_burst(measure) = Grading::Grade.bent([BURST * ceiling_of(measure), EASIEST_BURST].max)
 
-        sig {
+        T::Sig::WithoutRuntime.sig {
           params(step: Guitar::Step, after: T.nilable(Guitar::Step), frets: Integer, clock: Songs::Clock).returns(
             T::Boolean
           )

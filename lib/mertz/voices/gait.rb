@@ -26,7 +26,9 @@ module Mertz
       Slot = T.type_alias { [Integer, T::Array[Integer], Integer, T::Boolean] }
 
       # moments are the ticks at which the whole music strikes something, and tune those of its tune.
-      sig { params(moments: T::Array[Integer], tune: T::Set[Integer], measures: T::Array[Songs::Measure]).void }
+      T::Sig::WithoutRuntime.sig {
+        params(moments: T::Array[Integer], tune: T::Set[Integer], measures: T::Array[Songs::Measure]).void
+      }
       def initialize(moments, tune:, measures:)
         @tune = T.let(tune.sort, T::Array[Integer])
         @slots = T.let(
@@ -36,7 +38,7 @@ module Mertz
       end
 
       # Whether the tune only holds a note there, or rests.
-      sig { params(tick: Integer).returns(T::Boolean) }
+      T::Sig::WithoutRuntime.sig { params(tick: Integer).returns(T::Boolean) }
       def held?(tick)
         after = @tune.bsearch_index { |start| start >= tick } || @tune.size
         return false if @tune[after] == tick || after.zero? || after == @tune.size
@@ -45,7 +47,7 @@ module Mertz
       end
 
       # Which of the ticks that are left are stray notes of a pattern that is mostly gone.
-      sig { params(left: T::Set[Integer]).returns(T::Set[Integer]) }
+      T::Sig::WithoutRuntime.sig { params(left: T::Set[Integer]).returns(T::Set[Integer]) }
       def stray(left)
         ticks = @slots.keys.group_by { |tick| @slots.fetch(tick) }.values
         ticks.select { |same| same.count { |tick| left.include?(tick) } < KEPT * same.size }.flatten.to_set & left
@@ -54,7 +56,7 @@ module Mertz
       private
 
       # Tick => its place, for everything off the beat.
-      sig {
+      T::Sig::WithoutRuntime.sig {
         params(moments: T::Array[Integer], measures: T::Array[Songs::Measure]).returns(T::Hash[Integer, Slot])
       }
       def slots(moments, measures:)

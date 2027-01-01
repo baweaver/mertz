@@ -9,7 +9,7 @@ module Mertz
 
       # Measures, cut wherever the tune rests or holds a long note before the barline. among is
       # which of them to look at, usually all.
-      sig do
+      T::Sig::WithoutRuntime.sig do
         params(tab: Tabs::Tab, long: Integer, among: T::Array[Songs::Measure]).returns(
           T::Array[T::Array[Songs::Measure]]
         )
@@ -24,7 +24,9 @@ module Mertz
       end
 
       # sung is where each note of the tune starts and stops.
-      sig { params(sung: T::Array[[Integer, Integer]], at: Integer, long: Integer).returns(T::Boolean) }
+      T::Sig::WithoutRuntime.sig {
+        params(sung: T::Array[[Integer, Integer]], at: Integer, long: Integer).returns(T::Boolean)
+      }
       def self.breath?(sung, at:, long:)
         index = sung.bsearch_index { |start, _| start >= at } || sung.size
         return true if index.zero?

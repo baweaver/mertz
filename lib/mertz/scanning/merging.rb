@@ -14,12 +14,12 @@ module Mertz
       # One reading can't rule out everything else.
       SUREST = 0.999
 
-      sig { params(marks: T::Array[Mark]).void }
+      T::Sig::WithoutRuntime.sig { params(marks: T::Array[Mark]).void }
       def initialize(marks)
         @marks = T.let(marks.sort_by { |mark| -mark.odds }, T::Array[Mark])
       end
 
-      sig { returns(T::Array[Mark]) }
+      T::Sig::WithoutRuntime.sig { returns(T::Array[Mark]) }
       def call
         groups = T.let([], T::Array[T::Array[Mark]])
         @marks.each do |mark|
@@ -32,10 +32,10 @@ module Mertz
 
       private
 
-      sig { params(one: Mark, other: Mark).returns(T::Boolean) }
+      T::Sig::WithoutRuntime.sig { params(one: Mark, other: Mark).returns(T::Boolean) }
       def same?(one, other) = one.family == other.family && one.box.overlap(other.box) >= SAME
 
-      sig { params(group: T::Array[Mark]).returns(Mark) }
+      T::Sig::WithoutRuntime.sig { params(group: T::Array[Mark]).returns(Mark) }
       def merged(group)
         first = T.must(group.first)
         weights = Hash.new(0.0)

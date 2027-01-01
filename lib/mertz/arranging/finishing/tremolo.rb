@@ -32,7 +32,7 @@ module Mertz
           const :stroke, Integer
         end
 
-        sig { params(tab: Tabs::Tab, pattern: String).void }
+        T::Sig::WithoutRuntime.sig { params(tab: Tabs::Tab, pattern: String).void }
         def initialize(tab, pattern: PATTERNS.fetch(0))
           raise Error, "tremolo goes #{PATTERNS.join(", ")}" unless PATTERNS.include?(pattern)
 
@@ -42,7 +42,7 @@ module Mertz
         end
 
         # The same tab if no note of the tune is long enough.
-        sig { returns(Tabs::Tab) }
+        T::Sig::WithoutRuntime.sig { returns(Tabs::Tab) }
         def call
           rolled = held.to_h { |note| [note, strokes(note)] }.reject { |_, steps| steps.empty? }
           return @tab if rolled.empty?
@@ -55,7 +55,7 @@ module Mertz
         private
 
         # Each note ends where its string is plucked again, which may be by a stroke that wasn't there before.
-        sig { params(steps: T::Array[Guitar::Step]).returns(T::Array[Guitar::Step]) }
+        T::Sig::WithoutRuntime.sig { params(steps: T::Array[Guitar::Step]).returns(T::Array[Guitar::Step]) }
         def cut(steps)
           following = T.let({}, T::Hash[Integer, Integer])
           later_first = steps.reverse.map do |step|
@@ -70,7 +70,7 @@ module Mertz
         end
 
         # The notes of the tune that have room for a group of strokes.
-        sig { returns(T::Array[Held]) }
+        T::Sig::WithoutRuntime.sig { returns(T::Array[Held]) }
         def held
           ticks = @tab.markings.lead.keys.sort
           sung = @steps.select { |step| @tab.markings.lead.key?(step.tick) }
@@ -85,19 +85,19 @@ module Mertz
         end
 
         # The quickest stroke that a hand can keep up.
-        sig { params(tick: Integer).returns(Integer) }
+        T::Sig::WithoutRuntime.sig { params(tick: Integer).returns(Integer) }
         def stroke_at(tick)
           LENGTHS.find { |length| speed(tick, length:) <= SPEEDS.end } || T.must(LENGTHS.last)
         end
 
-        sig { params(tick: Integer, length: Integer).returns(Float) }
+        T::Sig::WithoutRuntime.sig { params(tick: Integer, length: Integer).returns(Float) }
         def speed(tick, length:)
           1 / (@tab.clock.seconds_at(tick + length) - @tab.clock.seconds_at(tick))
         end
 
         # Whether there is time for a group, and strokes can be written here. Beats in triplets
         # have to be covered from start to end, since their notes are somewhere else.
-        sig { params(note: Held).returns(T::Boolean) }
+        T::Sig::WithoutRuntime.sig { params(note: Held).returns(T::Boolean) }
         def fits?(note)
           return false unless SPEEDS.cover?(speed(note.start, length: note.stroke))
           return false if note.stop - note.start < STROKES * note.stroke || note.start % note.stroke != 0
@@ -106,12 +106,12 @@ module Mertz
           !triplets || [note.start, note.stop].all? { |tick| @tab.grids.on_beat?(tick) }
         end
 
-        sig { params(note: Held).returns(T::Range[Integer]) }
+        T::Sig::WithoutRuntime.sig { params(note: Held).returns(T::Range[Integer]) }
         def beats(note) = @tab.grids.beat_at(note.start)..@tab.grids.beat_at(note.stop - 1)
 
         # The steps that take the place of a long note and what goes with it. Empty if the thumb
         # has nothing to play.
-        sig { params(note: Held).returns(T::Array[Guitar::Step]) }
+        T::Sig::WithoutRuntime.sig { params(note: Held).returns(T::Array[Guitar::Step]) }
         def strokes(note)
           group = STROKES * note.stroke
           starts = (note.start..note.stop - group).step(group).to_a
@@ -133,7 +133,9 @@ module Mertz
         end
 
         # What the thumb plays: the lowest note that is struck here, or the next one of the chord.
-        sig { params(note: Held, tick: Integer, index: Integer).returns(T.nilable(Guitar::Place)) }
+        T::Sig::WithoutRuntime.sig {
+          params(note: Held, tick: Integer, index: Integer).returns(T.nilable(Guitar::Place))
+        }
         def thumb(note, tick:, index:)
           chord = chord(note, tick:)
           struck = @steps.find { |step| step.tick == tick }&.shape&.places || []
@@ -141,7 +143,7 @@ module Mertz
         end
 
         # What accompanies the note by now and can be held with it, from low to high.
-        sig { params(note: Held, tick: Integer).returns(T::Array[Guitar::Place]) }
+        T::Sig::WithoutRuntime.sig { params(note: Held, tick: Integer).returns(T::Array[Guitar::Place]) }
         def chord(note, tick:)
           sounding = @steps.select { |step| step.tick <= tick && step.tick > note.start - BAR }.flat_map { |step|
             step.shape.places.select { |pitch, _, _| step.tick >= note.start || step.ends.fetch(pitch) > note.start }
@@ -155,14 +157,16 @@ module Mertz
             .sort
         end
 
-        sig { params(place: Guitar::Place, tick: Integer, stop: Integer).returns(Guitar::Step) }
+        T::Sig::WithoutRuntime.sig { params(place: Guitar::Place, tick: Integer, stop: Integer).returns(Guitar::Step) }
         def step(place, tick:, stop:)
           shape = T.must(Guitar::Hand.yardstick.finger([place]))
           Guitar::Step.new(tick:, ends: {place.first => stop}, shape:, cost: shape.cost)
         end
 
         # The tune with every stroke that a finger plays.
-        sig { params(rolled: T::Hash[Held, T::Array[Guitar::Step]]).returns(T::Hash[Integer, Integer]) }
+        T::Sig::WithoutRuntime.sig {
+          params(rolled: T::Hash[Held, T::Array[Guitar::Step]]).returns(T::Hash[Integer, Integer])
+        }
         def lead(rolled)
           rolled.reduce(@tab.markings.lead) do |tune, (note, steps)|
             own = steps.reject { |step| ((step.tick - note.start) % (STROKES * note.stroke)).zero? }
@@ -170,7 +174,7 @@ module Mertz
           end
         end
 
-        sig { params(notes: T::Array[Held]).returns(Songs::Grids) }
+        T::Sig::WithoutRuntime.sig { params(notes: T::Array[Held]).returns(Songs::Grids) }
         def grids(notes)
           @tab
             .grids

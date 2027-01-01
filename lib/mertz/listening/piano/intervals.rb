@@ -36,12 +36,12 @@ module Mertz
           const :single, T::Array[T::Array[Float]]
 
           # The notes of every key. from says where to begin with each.
-          sig { params(from: T::Array[Integer]).returns(T::Array[T::Array[Interval]]) }
+          T::Sig::WithoutRuntime.sig { params(from: T::Array[Integer]).returns(T::Array[T::Array[Interval]]) }
           def follow(from:) = from.each_with_index.map { |at, key| Intervals.follow(ends, single, key:, from: at) }
         end
 
         # points has them as raw numbers, by end, beginning and key. from says where to begin with each key.
-        sig {
+        T::Sig::WithoutRuntime.sig {
           params(points: String, size: Integer, keys: Integer, from: T.nilable(T::Array[Integer]))
             .returns(T::Array[T::Array[Interval]])
         }
@@ -50,13 +50,13 @@ module Mertz
         end
 
         # The part of it that takes long, and doesn't depend on where to begin.
-        sig { params(points: String, size: Integer, keys: Integer).returns(Ways) }
+        T::Sig::WithoutRuntime.sig { params(points: String, size: Integer, keys: Integer).returns(Ways) }
         def self.ways(points, size:, keys:)
           single = Array.new(size) { |at| row(points, at, at, size:, keys:) }
           Ways.new(ends: best_ends(points, single, size:, keys:), single:)
         end
 
-        sig {
+        T::Sig::WithoutRuntime.sig {
           params(points: String, last: Integer, first: Integer, size: Integer, keys: Integer)
             .returns(T::Array[Float])
         }
@@ -65,7 +65,7 @@ module Mertz
         end
 
         # Where a note that starts at each moment should end, by key, or nil if there should be none.
-        sig {
+        T::Sig::WithoutRuntime.sig {
           params(points: String, single: T::Array[T::Array[Float]], size: Integer, keys: Integer)
             .returns(T::Array[T::Array[T.nilable(Integer)]])
         }
@@ -86,7 +86,7 @@ module Mertz
         end
 
         # Takes a note that ends there wherever it is better than what is best so far.
-        sig {
+        T::Sig::WithoutRuntime.sig {
           params(best: T.untyped, ends: T.untyped, last: Integer, found: T.untyped, after: T.untyped).void
         }
         def self.compare(best, ends, last:, found:, after:)
@@ -103,7 +103,7 @@ module Mertz
           end
         end
 
-        sig {
+        T::Sig::WithoutRuntime.sig {
           params(
             ends: T::Array[T::Array[T.nilable(Integer)]],
             single: T::Array[T::Array[Float]],

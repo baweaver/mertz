@@ -19,14 +19,14 @@ module Mertz
       Near = T.type_alias { T::Array[Integer] }
 
       # near says which other places are around one.
-      sig { params(items: T::Array[Item], near: T::Array[Near]).void }
+      T::Sig::WithoutRuntime.sig { params(items: T::Array[Item], near: T::Array[Near]).void }
       def initialize(items, near:)
         @items = items
         @near = near
       end
 
       # The places within some distance on a line, such as time, that near lets through. at says where each is, in order.
-      sig do
+      T::Sig::WithoutRuntime.sig do
         type_parameters(:Any)
           .params(
             items: T::Array[T.type_parameter(:Any)],
@@ -48,15 +48,15 @@ module Mertz
         new(items, near: found)
       end
 
-      sig { returns(T::Array[Item]) }
+      T::Sig::WithoutRuntime.sig { returns(T::Array[Item]) }
       attr_reader :items
 
       # The places around one.
-      sig { params(index: Integer).returns(Near) }
+      T::Sig::WithoutRuntime.sig { params(index: Integer).returns(Near) }
       def around(index) = @near.fetch(index)
 
       # What every place answers, given itself, and where the others are that it sees.
-      sig do
+      T::Sig::WithoutRuntime.sig do
         type_parameters(:Answer)
           .params(
             question: T.proc.params(item: Item, near: Near, index: Integer).returns(T.type_parameter(:Answer))

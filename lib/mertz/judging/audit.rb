@@ -40,13 +40,13 @@ module Mertz
         prop :leaps, Integer, default: 0
         prop :fretted, Integer, default: 0
 
-        sig { params(frets: Integer).void }
+        T::Sig::WithoutRuntime.sig { params(frets: Integer).void }
         def move(frets)
           self.moves += 1 if frets.positive?
           self.travel += frets
         end
 
-        sig { returns(T::Boolean) }
+        T::Sig::WithoutRuntime.sig { returns(T::Boolean) }
         def flagged
           score = MOVE_WORTH * moves + travel + leaps + FRETTED_NOTE_WORTH * fretted
           moves >= MANY_MOVES || travel >= MUCH_TRAVEL || score >= BUSY
@@ -78,7 +78,7 @@ module Mertz
       # The tab doesn't say how the strings are tuned, and the left hand doesn't ask.
       NO_PITCH = 0
 
-      sig { params(path: String).void }
+      T::Sig::WithoutRuntime.sig { params(path: String).void }
       def initialize(path)
         @measure_starts = T.let([], T::Array[Integer])
         @notes = T.let([], T::Array[Note])
@@ -87,15 +87,15 @@ module Mertz
       end
 
       # Notes in the order they are played, grouped by when they start.
-      sig { returns(T::Array[T::Array[Note]]) }
+      T::Sig::WithoutRuntime.sig { returns(T::Array[T::Array[Note]]) }
       def chords = @notes.group_by(&:start).sort.map(&:last)
 
       # When each measure starts.
-      sig { returns(T::Array[Integer]) }
+      T::Sig::WithoutRuntime.sig { returns(T::Array[Integer]) }
       attr_reader :measure_starts
 
       # The movement in every measure.
-      sig { returns(T::Array[Row]) }
+      T::Sig::WithoutRuntime.sig { returns(T::Array[Row]) }
       def rows
         hand = T.let(nil, T.nilable(Integer))
         string = T.let(nil, T.nilable(Float))
@@ -116,7 +116,7 @@ module Mertz
       end
 
       # Moments no hand can play, counting notes still held: measure => reasons.
-      sig { returns(T::Hash[Integer, T::Array[String]]) }
+      T::Sig::WithoutRuntime.sig { returns(T::Hash[Integer, T::Array[String]]) }
       def impossible
         found = T.let({}, T::Hash[Integer, T::Array[String]])
         # The last fretted chord with no open string since.
@@ -135,7 +135,7 @@ module Mertz
       end
 
       # Chords that need four fingers, a barre or a wide spread.
-      sig { returns(T::Array[HardGrip]) }
+      T::Sig::WithoutRuntime.sig { returns(T::Array[HardGrip]) }
       def hard_grips
         chords.select { |chord| hard?(chord) }.map do |chord|
           first = T.must(chord.first)
@@ -146,7 +146,7 @@ module Mertz
       end
 
       # Moves that come too soon after the last one, as the tab's own JSON counts them: measure => beats.
-      sig { returns(T::Hash[Integer, T::Array[Float]]) }
+      T::Sig::WithoutRuntime.sig { returns(T::Hash[Integer, T::Array[Float]]) }
       def hurried
         slurs = @notes.select(&:slurred).to_set { |note| [note.start, NO_PITCH] }
         late = Guitar::Haste.in(chords.map { |chord| step(chord) }, clock: T.must(@clock), slurs:).to_set
@@ -156,21 +156,21 @@ module Mertz
 
       private
 
-      sig { params(note: Note).returns(Float) }
+      T::Sig::WithoutRuntime.sig { params(note: Note).returns(Float) }
       def beat_of(note) = (note.start - T.must(measure_starts[note.measure - 1])).fdiv(BEAT) + 1
 
       # A chord as the rest of Mertz knows it, even if no hand can hold it.
-      sig { params(chord: T::Array[Note]).returns(Guitar::Step) }
+      T::Sig::WithoutRuntime.sig { params(chord: T::Array[Note]).returns(Guitar::Step) }
       def step(chord)
         places = places_of(chord)
         shape = Guitar::Hand.fitted.finger(places, max_span: ANY_SPAN) || Guitar::Hand::Shape.new(places:, cost: 0.0)
         Guitar::Step.new(tick: T.must(chord.first).start, ends: {}, shape:, cost: 0.0)
       end
 
-      sig { params(chord: T::Array[Note]).returns(T::Array[Guitar::Place]) }
+      T::Sig::WithoutRuntime.sig { params(chord: T::Array[Note]).returns(T::Array[Guitar::Place]) }
       def places_of(chord) = chord.map { |note| [NO_PITCH, note.string, note.fret] }
 
-      sig { params(measure: Integer).returns(T::Array[T::Array[Note]]) }
+      T::Sig::WithoutRuntime.sig { params(measure: Integer).returns(T::Array[T::Array[Note]]) }
       def chords_in(measure)
         @by_measure ||= T.let(
           chords.group_by { |chord| T.must(chord.first).measure },
@@ -180,7 +180,7 @@ module Mertz
       end
 
       # Whether a chord is awkward to hold, or can't be held at all.
-      sig { params(chord: T::Array[Note]).returns(T::Boolean) }
+      T::Sig::WithoutRuntime.sig { params(chord: T::Array[Note]).returns(T::Boolean) }
       def hard?(chord)
         shape = Guitar::Hand.fitted.finger(places_of(chord), max_span: ANY_SPAN) or return true
 
@@ -189,7 +189,9 @@ module Mertz
 
       # Where the hand has to be for a chord. The little finger can reach one fret
       # past its position, and open strings need no hand.
-      sig { params(hand: T.nilable(Integer), frets: T::Array[Integer]).returns(T.nilable(Integer)) }
+      T::Sig::WithoutRuntime.sig {
+        params(hand: T.nilable(Integer), frets: T::Array[Integer]).returns(T.nilable(Integer))
+      }
       def landing(hand, frets:)
         low, high = frets.minmax
         return hand unless low && high
@@ -200,7 +202,7 @@ module Mertz
       end
 
       # What is wrong with the notes sounding at a moment.
-      sig { params(tick: Integer).returns(T::Array[T.nilable(String)]) }
+      T::Sig::WithoutRuntime.sig { params(tick: Integer).returns(T::Array[T.nilable(String)]) }
       def overreaches(tick)
         sounding = @notes.select { |note| note.start <= tick && tick < note.stop }
         low, high = sounding.map(&:fret).select(&:positive?).minmax
@@ -217,7 +219,7 @@ module Mertz
       end
 
       # A jump that is too far for the time there is, if this is one.
-      sig { params(from: T::Array[Note], to: T::Array[Note]).returns(T.nilable(String)) }
+      T::Sig::WithoutRuntime.sig { params(from: T::Array[Note], to: T::Array[Note]).returns(T.nilable(String)) }
       def jump(from, to:)
         start, stop = [from, to].map { |chord| T.must(chord.first).start }
         ticks = T.must(stop) - T.must(start)
@@ -227,7 +229,7 @@ module Mertz
         "#{frets}-fret jump in #{ticks <= Guitar::Haste::SIXTEENTH ? "a 16th" : "an 8th"}"
       end
 
-      sig { params(start: Integer, stop: Integer).returns(Float) }
+      T::Sig::WithoutRuntime.sig { params(start: Integer, stop: Integer).returns(Float) }
       def seconds(start, stop)
         clock = T.must(@clock)
         clock.seconds_at(stop) - clock.seconds_at(start)
@@ -235,7 +237,7 @@ module Mertz
 
       # --- reading -----------------------------------------------------------------
 
-      sig { params(root: REXML::Element).void }
+      T::Sig::WithoutRuntime.sig { params(root: REXML::Element).void }
       def read(root)
         # Notes a tie may continue.
         held = T.let({}, T::Hash[T::Array[T.untyped], Note])
@@ -251,7 +253,7 @@ module Mertz
       end
 
       # Returns how long the measure is.
-      sig do
+      T::Sig::WithoutRuntime.sig do
         params(
           measure: REXML::Element,
           start: Integer,
@@ -282,19 +284,19 @@ module Mertz
         cursors.values.max || 0
       end
 
-      sig { params(note: REXML::Element).returns(T::Boolean) }
+      T::Sig::WithoutRuntime.sig { params(note: REXML::Element).returns(T::Boolean) }
       def slurred?(note)
         Scores::Reader::SLURS.any? { |name| note.elements["notations/technical/#{name}[@type='stop']"] }
       end
 
-      sig { params(direction: REXML::Element, tick: Integer).void }
+      T::Sig::WithoutRuntime.sig { params(direction: REXML::Element, tick: Integer).void }
       def read_tempo(direction, tick:)
         tempo = direction.elements["sound"]&.attributes&.[]("tempo") or return
 
         @tempos << [tick, tempo.to_f]
       end
 
-      sig do
+      T::Sig::WithoutRuntime.sig do
         params(
           element: REXML::Element,
           voice: String,

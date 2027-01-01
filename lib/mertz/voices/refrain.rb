@@ -62,7 +62,9 @@ module Mertz
       end
 
       # The notes come in order of time. bonus is what else is known about each.
-      sig { params(notes: T::Array[Span], measures: T::Array[Songs::Measure], bonus: T::Array[Float]).void }
+      T::Sig::WithoutRuntime.sig {
+        params(notes: T::Array[Span], measures: T::Array[Songs::Measure], bonus: T::Array[Float]).void
+      }
       def initialize(notes, measures:, bonus:)
         @notes = notes
         @measures = measures
@@ -75,7 +77,7 @@ module Mertz
       end
 
       # The notes of the tune, as places in the notes.
-      sig { returns(T::Array[Integer]) }
+      T::Sig::WithoutRuntime.sig { returns(T::Array[Integer]) }
       def places
         ROUNDS.times.reduce(@voice.places(bonus: @bonus)) do |line, _|
           tune = bars_of(line)
@@ -86,21 +88,21 @@ module Mertz
 
       private
 
-      sig { params(line: T::Array[Integer]).returns(T::Array[Bar]) }
+      T::Sig::WithoutRuntime.sig { params(line: T::Array[Integer]).returns(T::Array[Bar]) }
       def bars_of(line)
         bars = T.let(Array.new(@measures.size) { [] }, T::Array[Bar])
         line.each { |index| T.must(bars[T.must(@bars[index])]) << mark(index) }
         bars
       end
 
-      sig { params(index: Integer).returns(Mark) }
+      T::Sig::WithoutRuntime.sig { params(index: Integer).returns(Mark) }
       def mark(index)
         start, _, pitch = T.must(@notes[index])
         [start - T.must(@measures[T.must(@bars[index])]).start, pitch]
       end
 
       # What each note is worth for the part it has in what comes back.
-      sig { params(tune: T::Array[Bar]).returns(T::Array[Float]) }
+      T::Sig::WithoutRuntime.sig { params(tune: T::Array[Bar]).returns(T::Array[Float]) }
       def worth(tune)
         rhythms = rhythms_of(tune)
         shapes = shapes_of(tune)
@@ -114,7 +116,7 @@ module Mertz
       end
 
       # The rhythm of each measure, or nil where the tune is silent.
-      sig { params(tune: T::Array[Bar]).returns(T::Array[T.nilable(Rhythm)]) }
+      T::Sig::WithoutRuntime.sig { params(tune: T::Array[Bar]).returns(T::Array[T.nilable(Rhythm)]) }
       def rhythms_of(tune)
         sung = tune.each_index.reject { |index| T.must(tune[index]).empty? }
         found = sung.group_by { |index| length(index) }.values.map { |same|
@@ -124,28 +126,28 @@ module Mertz
       end
 
       # Each of these rhythms as the nearest of the few that cost the least together.
-      sig { params(rhythms: T::Array[Rhythm]).returns(T::Array[Rhythm]) }
+      T::Sig::WithoutRuntime.sig { params(rhythms: T::Array[Rhythm]).returns(T::Array[Rhythm]) }
       def settled(rhythms)
         prices = rhythms.uniq.to_h { |rhythm| [rhythm, rhythms.map { |one| price(one, rhythm) }] }
         few = Common::ShortestList.of(prices, without: rhythms.map { |one| WITHOUT * one.size }, cost: NEW)
         rhythms.map { |one| T.must(few.min_by { |rhythm| price(one, rhythm) }) }
       end
 
-      sig { params(index: Integer).returns(Integer) }
+      T::Sig::WithoutRuntime.sig { params(index: Integer).returns(Integer) }
       def length(index) = T.must(@measures[index]).length
 
       # What a measure pays to be in a rhythm.
-      sig { params(mine: Rhythm, rhythm: Rhythm).returns(Float) }
+      T::Sig::WithoutRuntime.sig { params(mine: Rhythm, rhythm: Rhythm).returns(Float) }
       def price(mine, rhythm) = LEFT_OUT * (mine - rhythm).size + EMPTY * (rhythm - mine).size
 
       # For each measure, how sure those that are alike are of a note at each place and pitch.
-      sig { params(tune: T::Array[Bar]).returns(T::Array[T::Hash[Mark, Float]]) }
+      T::Sig::WithoutRuntime.sig { params(tune: T::Array[Bar]).returns(T::Array[T::Hash[Mark, Float]]) }
       def shapes_of(tune)
         tune.each_with_index.map { |bar, index| bar.size < FEWEST ? {} : votes(partners(tune, index:)) }
       end
 
       # The measures that are most like one, and of those the nearest.
-      sig { params(tune: T::Array[Bar], index: Integer).returns(T::Array[Partner]) }
+      T::Sig::WithoutRuntime.sig { params(tune: T::Array[Bar], index: Integer).returns(T::Array[Partner]) }
       def partners(tune, index:)
         near = tune.each_index.select { |at|
           at != index && length(at) == length(index) && T.must(tune[at]).size >= FEWEST
@@ -158,7 +160,7 @@ module Mertz
         found.max_by(MOST) { |partner, away, at| [partner.alike, away, at] }.map(&:first)
       end
 
-      sig { params(partners: T::Array[Partner]).returns(T::Hash[Mark, Float]) }
+      T::Sig::WithoutRuntime.sig { params(partners: T::Array[Partner]).returns(T::Hash[Mark, Float]) }
       def votes(partners)
         said = Hash.new(0.0)
         partners.each { |one| one.bar.each { |place, pitch| said[[place, pitch + one.up]] += one.alike } }
@@ -167,7 +169,7 @@ module Mertz
       end
 
       # The share of their notes that two measures have in common, and how far up the other goes for it.
-      sig { params(one: Bar, other: Bar).returns([Float, Integer]) }
+      T::Sig::WithoutRuntime.sig { params(one: Bar, other: Bar).returns([Float, Integer]) }
       def alike(one, other)
         theirs = other.to_h
         moves = one.filter_map { |place, pitch| theirs[place]&.then { |low| pitch - low } }.tally

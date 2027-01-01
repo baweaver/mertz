@@ -7,7 +7,7 @@ module Mertz
     module Sorting
       extend T::Sig
 
-      sig do
+      T::Sig::WithoutRuntime.sig do
         type_parameters(:Item)
           .params(
             items: T::Array[T.type_parameter(:Item)],

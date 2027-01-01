@@ -64,7 +64,7 @@ module Mertz
       module_function
 
       # A chord for each note of a bass line, given as pitch classes.
-      sig { params(bass: T::Array[Integer], key: Key).returns(T::Array[Chord]) }
+      T::Sig::WithoutRuntime.sig { params(bass: T::Array[Integer], key: Key).returns(T::Array[Chord]) }
       def harmonize(bass, key:)
         directions = Common::Neighbors.in(bass).map { |note, following| upward?(from: note, to: following) }
         # The last note keeps the direction it was reached in.
@@ -74,7 +74,7 @@ module Mertz
         end
       end
 
-      sig do
+      T::Sig::WithoutRuntime.sig do
         params(
           pitch_class: Integer,
           key: Key,
@@ -96,7 +96,7 @@ module Mertz
         )
       end
 
-      sig { params(key: Key, upward: T::Boolean).returns(Table) }
+      T::Sig::WithoutRuntime.sig { params(key: Key, upward: T::Boolean).returns(Table) }
       def table_for(key, upward:)
         return upward ? MINOR_UP : MINOR_DOWN if key.minor?
 
@@ -105,7 +105,9 @@ module Mertz
 
       # A note from outside the key usually leads up by a semitone, so it takes the
       # dominant of the note it leads to. Otherwise it carries a diminished seventh.
-      sig { params(pitch_class: Integer, key: Key, following: T.nilable(Integer)).returns(Chord) }
+      T::Sig::WithoutRuntime.sig {
+        params(pitch_class: Integer, key: Key, following: T.nilable(Integer)).returns(Chord)
+      }
       def chromatic(pitch_class, key:, following:)
         if following && (following - pitch_class) % OCTAVE == 1
           dominant = key.spell(following) + Interval[:perfect_fifth].fifths
@@ -116,7 +118,7 @@ module Mertz
       end
 
       # The nearer way round: up to a tritone counts as going up.
-      sig { params(from: Integer, to: Integer).returns(T::Boolean) }
+      T::Sig::WithoutRuntime.sig { params(from: Integer, to: Integer).returns(T::Boolean) }
       def upward?(from:, to:) = (to - from) % OCTAVE <= OCTAVE / 2
     end
   end

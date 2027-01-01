@@ -74,7 +74,7 @@ module Mertz
       end
 
       # others play along.
-      sig { params(tab: Tab, others: T::Array[Tab]).void }
+      T::Sig::WithoutRuntime.sig { params(tab: Tab, others: T::Array[Tab]).void }
       def initialize(tab, others: [])
         @pace = T.let(Pace.new([tab, *others]), Pace)
         @notes = T.let(
@@ -89,7 +89,7 @@ module Mertz
       end
 
       # A mono 16-bit WAV file.
-      sig { returns(String) }
+      T::Sig::WithoutRuntime.sig { returns(String) }
       def to_wav
         samples = mix
         peak = T.must(samples.map(&:abs).max)
@@ -108,7 +108,9 @@ module Mertz
 
       private
 
-      sig { params(step: Guitar::Step, tab: Tab, performance: Performance).returns(T::Array[SoundingNote]) }
+      T::Sig::WithoutRuntime.sig {
+        params(step: Guitar::Step, tab: Tab, performance: Performance).returns(T::Array[SoundingNote])
+      }
       def sounding(step, tab:, performance:)
         beat = @pace.seconds_at(step.tick)
         early = brushed(step, tab:)
@@ -125,14 +127,14 @@ module Mertz
 
       # String => how many seconds before the beat it sounds, for those that the thumb brushes over. One finger can't
       # pluck two strings at once.
-      sig { params(step: Guitar::Step, tab: Tab).returns(T::Hash[Integer, Float]) }
+      T::Sig::WithoutRuntime.sig { params(step: Guitar::Step, tab: Tab).returns(T::Hash[Integer, Float]) }
       def brushed(step, tab:)
         grasp = tab.plucks[step.tick]&.grasp || {}
         strings = grasp.select { |_, finger| finger == Guitar::Plucking::THUMB }.keys.sort
         strings.each_with_index.to_h { |string, index| [string, (strings.size - 1 - index) * BRUSH] }
       end
 
-      sig { returns(T::Array[Float]) }
+      T::Sig::WithoutRuntime.sig { returns(T::Array[Float]) }
       def mix
         finish = T.must(@notes.map { |note| note.start + note.length }.max)
         mixed = Array.new(((finish + TAIL) * RATE).ceil, 0.0)
@@ -146,7 +148,7 @@ module Mertz
       end
 
       # Adds one note to the mix, fading once the finger leaves the string.
-      sig { params(note: SoundingNote, string: T::Array[Float], mixed: T::Array[Float]).void }
+      T::Sig::WithoutRuntime.sig { params(note: SoundingNote, string: T::Array[Float], mixed: T::Array[Float]).void }
       def add(note, string:, mixed:)
         first = samples_in(note.start)
         held = samples_in(note.length)
@@ -161,13 +163,13 @@ module Mertz
         end
       end
 
-      sig { params(seconds: Float).returns(Integer) }
+      T::Sig::WithoutRuntime.sig { params(seconds: Float).returns(Integer) }
       def samples_in(seconds) = (seconds * RATE).round
 
       # A burst of noise goes round a delay line one period long, losing a little of
       # its brightness and strength each time. An all-pass filter adds the fraction
       # of a sample that puts it in tune.
-      sig { params(pitch: Integer, seconds: Float).returns(T::Array[Float]) }
+      T::Sig::WithoutRuntime.sig { params(pitch: Integer, seconds: Float).returns(T::Array[Float]) }
       def pluck(pitch, seconds:)
         frequency = CONCERT_A * 2.0 ** (pitch - CONCERT_A_PITCH).fdiv(OCTAVE)
         period = RATE / frequency
@@ -183,7 +185,7 @@ module Mertz
         )
       end
 
-      sig do
+      T::Sig::WithoutRuntime.sig do
         params(line: T::Array[Float], samples: Integer, tuning: Float, kept: Float)
           .returns(T::Array[Float])
       end
@@ -206,7 +208,7 @@ module Mertz
 
       # Nylon under a fingertip: soft noise, without the overtones that have a still
       # point where the string is plucked. A seed keeps each note the same every time.
-      sig { params(size: Integer, seed: Integer).returns(T::Array[Float]) }
+      T::Sig::WithoutRuntime.sig { params(size: Integer, seed: Integer).returns(T::Array[Float]) }
       def burst(size, seed:)
         random = Random.new(seed)
         noise = Array.new(size) { random.rand(-1.0..1.0) }
@@ -222,14 +224,14 @@ module Mertz
 
       # The string as it is pulled to the side, a corner where the finger is. It has more of its own note than of any
       # overtone. Noise alone has them by chance, and then a note can sound an octave too high.
-      sig { params(size: Integer).returns(T::Array[Float]) }
+      T::Sig::WithoutRuntime.sig { params(size: Integer).returns(T::Array[Float]) }
       def pulled(size)
         corner = size.fdiv(PLUCKING_POINT)
         Array.new(size) { |at| at < corner ? at / corner : (size - at) / (size - corner) }
       end
 
       # Around zero, and as strong as any other.
-      sig { params(samples: T::Array[Float]).returns(T::Array[Float]) }
+      T::Sig::WithoutRuntime.sig { params(samples: T::Array[Float]).returns(T::Array[Float]) }
       def evened(samples)
         middle = samples.sum / samples.size
         power = Math.sqrt(samples.sum { |sample| (sample - middle) ** 2 } / samples.size)

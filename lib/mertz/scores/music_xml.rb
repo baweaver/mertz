@@ -12,7 +12,7 @@ module Mertz
       Text = T.type_alias { T.nilable(T.any(String, Integer)) }
 
       # Adds an element with some text in it, and returns the element.
-      sig do
+      T::Sig::WithoutRuntime.sig do
         params(
           parent: REXML::Element,
           name: String,
@@ -28,7 +28,7 @@ module Mertz
       end
 
       # An empty document that writes double quotes, as notation programs do.
-      sig { returns(REXML::Document) }
+      T::Sig::WithoutRuntime.sig { returns(REXML::Document) }
       def self.document
         document = REXML::Document.new(nil, attribute_quote: :quote, prologue_quote: :quote)
         document << REXML::XMLDecl.new("1.0", "UTF-8")

@@ -49,7 +49,9 @@ module Mertz
 
       # length is the bar's in quarter notes. alone says that no two of the notes can overlap. triplets is the length of
       # the notes that are triplets for sure, though nothing says so.
-      sig { params(events: T::Array[Event], length: Rational, alone: T::Boolean, triplets: T.nilable(Rational)).void }
+      T::Sig::WithoutRuntime.sig {
+        params(events: T::Array[Event], length: Rational, alone: T::Boolean, triplets: T.nilable(Rational)).void
+      }
       def initialize(events, length:, alone:, triplets: nil)
         @events = events
         @triplets = triplets
@@ -58,7 +60,7 @@ module Mertz
         @alone = alone
       end
 
-      sig { returns(Result) }
+      T::Sig::WithoutRuntime.sig { returns(Result) }
       def call
         steps = T.let([], T::Array[Step])
         totals = @events.each_cons(2).reduce(starts_of(T.must(@events.first))) { |last, (event, following)|
@@ -71,7 +73,7 @@ module Mertz
       private
 
       # How likely it is for a note to start at each moment.
-      sig { params(event: Event).returns(T::Array[Float]) }
+      T::Sig::WithoutRuntime.sig { params(event: Event).returns(T::Array[Float]) }
       def starts_of(event)
         beats, parts = [event.reading.chances.beats, event.reading.chances.parts].map { |odds|
           odds.map { |one| Math.log([one, LEAST].max) }
@@ -85,7 +87,9 @@ module Mertz
       end
 
       # The tuplets that a note may be in, with how many ticks it lasts then and how likely that is.
-      sig { params(event: Event).returns(T::Array[[T.nilable(T::Array[Integer]), Integer, Float]]) }
+      T::Sig::WithoutRuntime.sig {
+        params(event: Event).returns(T::Array[[T.nilable(T::Array[Integer]), Integer, Float]])
+      }
       def lengths(event)
         return [[TRIPLET, (event.length(TRIPLET) * TICKS).to_i, 0.0]] if @triplets && event.length(nil) == @triplets
 
@@ -97,7 +101,7 @@ module Mertz
       end
 
       # The best way to get to each moment from the note before it.
-      sig { params(last: T::Array[Float], event: Event).returns(Step) }
+      T::Sig::WithoutRuntime.sig { params(last: T::Array[Float], event: Event).returns(Step) }
       def follow(last, event:)
         step = Step.new(totals: [IMPOSSIBLE] * @size, origins: [0] * @size, tuplets: [nil] * @size)
         before, after = best_before(last), best_after(last)
@@ -114,7 +118,7 @@ module Mertz
       end
 
       # What it adds up to at a moment, and where the note before it started.
-      sig do
+      T::Sig::WithoutRuntime.sig do
         params(
           tick: Integer,
           ticks: Integer,
@@ -142,14 +146,14 @@ module Mertz
       end
 
       # For each moment, the best one until then.
-      sig { params(totals: T::Array[Float]).returns(T::Array[Integer]) }
+      T::Sig::WithoutRuntime.sig { params(totals: T::Array[Float]).returns(T::Array[Integer]) }
       def best_before(totals)
         best = 0
         totals.each_index.map { |tick| best = T.must(totals[tick]) >= T.must(totals[best]) ? tick : best }
       end
 
       # For each moment, the best one from there on.
-      sig { params(totals: T::Array[Float]).returns(T::Array[Integer]) }
+      T::Sig::WithoutRuntime.sig { params(totals: T::Array[Float]).returns(T::Array[Integer]) }
       def best_after(totals)
         best = totals.size - 1
         found = totals.each_index.reverse_each.map { |tick|
@@ -158,21 +162,21 @@ module Mertz
         found.reverse
       end
 
-      sig { returns(T.nilable(T::Array[Integer])) }
+      T::Sig::WithoutRuntime.sig { returns(T.nilable(T::Array[Integer])) }
       def last_tuplet
         event = T.must(@events.last)
         @triplets && event.length(nil) == @triplets ? TRIPLET : event.tuplet
       end
 
       # The last note may not go past the end.
-      sig { params(totals: T::Array[Float]).returns(T::Array[Float]) }
+      T::Sig::WithoutRuntime.sig { params(totals: T::Array[Float]).returns(T::Array[Float]) }
       def ended(totals)
         ticks = (T.must(@events.last).length(last_tuplet) * TICKS).to_i
         totals.each_with_index.map { |total, tick| tick + ticks > @end ? total + OUTSIDE : total }
       end
 
       # Back from the best end to the beginning.
-      sig { params(steps: T::Array[Step], totals: T::Array[Float]).returns(Result) }
+      T::Sig::WithoutRuntime.sig { params(steps: T::Array[Step], totals: T::Array[Float]).returns(Result) }
       def trace(steps, totals:)
         tick = T.must(totals.each_index.max_by { |index| T.must(totals[index]) })
         # Time that is left over means that something was missed, which says something about the meter.

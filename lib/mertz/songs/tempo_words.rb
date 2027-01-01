@@ -35,14 +35,14 @@ module Mertz
       SAID = /accel|string|rit|rall|allarg|tempo|mosso|calando|smorz|morendo|affret|slow|fast/i
 
       # song is what the tempos are from. Where it has words of its own about them, those are enough.
-      sig { params(song: Midi::Song).void }
+      T::Sig::WithoutRuntime.sig { params(song: Midi::Song).void }
       def initialize(song)
         @song = song
         @tempos = T.let(kept(song.tempos), T::Array[Change])
       end
 
       # The tick of each change and what to say there.
-      sig { returns(T::Array[[Integer, String]]) }
+      T::Sig::WithoutRuntime.sig { returns(T::Array[[Integer, String]]) }
       def call
         return [] if @tempos.size < 2 || played?
 
@@ -63,11 +63,11 @@ module Mertz
 
       private
 
-      sig { returns(Float) }
+      T::Sig::WithoutRuntime.sig { returns(Float) }
       def opening = T.must(@tempos.first).last
 
       # Without what is over at once, unless it is all there is.
-      sig { params(tempos: T::Array[Change]).returns(T::Array[Change]) }
+      T::Sig::WithoutRuntime.sig { params(tempos: T::Array[Change]).returns(T::Array[Change]) }
       def kept(tempos)
         tempos
           .each_with_index
@@ -79,17 +79,17 @@ module Mertz
       end
 
       # Whether the tempo goes back at once to what it was.
-      sig { params(tempos: T::Array[Change], index: Integer).returns(T::Boolean) }
+      T::Sig::WithoutRuntime.sig { params(tempos: T::Array[Change], index: Integer).returns(T::Boolean) }
       def back?(tempos, index:)
         ratio(tempos.fetch(index - 1).last, tempos.fetch(index + 1).last) < HEARD
       end
 
       # Whether somebody played the file, with a tempo of its own for each beat or so.
-      sig { returns(T::Boolean) }
+      T::Sig::WithoutRuntime.sig { returns(T::Boolean) }
       def played? = @tempos.size >= PLAYED * @song.measures.size
 
       # Changes in one direction, one soon after the other.
-      sig { returns(T::Array[Run]) }
+      T::Sig::WithoutRuntime.sig { returns(T::Array[Run]) }
       def runs
         pairs = Common::Neighbors.in(@tempos).reject { |one, other| one.last == other.last }
         together = pairs.slice_when { |(from, at), (_, following)|
@@ -108,11 +108,11 @@ module Mertz
         end
       end
 
-      sig { params(one: Float, other: Float).returns(Float) }
+      T::Sig::WithoutRuntime.sig { params(one: Float, other: Float).returns(Float) }
       def ratio(one, other) = [one, other].max.fdiv([one, other].min)
 
       # A single step is a new tempo if that stays, and a gradual change if it is soon over.
-      sig { params(run: Run, usual: Float).returns(T.nilable(String)) }
+      T::Sig::WithoutRuntime.sig { params(run: Run, usual: Float).returns(T.nilable(String)) }
       def word_for(run, usual:)
         from, to = run.from, run.to
         return if ratio(from, to) < HEARD
@@ -124,14 +124,14 @@ module Mertz
       end
 
       # Whether the tempo is the same for some measures from a tick on.
-      sig { params(tick: Integer).returns(T::Boolean) }
+      T::Sig::WithoutRuntime.sig { params(tick: Integer).returns(T::Boolean) }
       def stays?(tick)
         over = @tempos.find { |at, _| at > tick }&.first || T.must(@song.measures.last).stop
         over - tick >= TOGETHER
       end
 
       # Whether the score says something about the tempo within a measure of it.
-      sig { params(tick: Integer).returns(T::Boolean) }
+      T::Sig::WithoutRuntime.sig { params(tick: Integer).returns(T::Boolean) }
       def said?(tick) = @song.words.any? { |at, words| (at - tick).abs <= BAR && words.match?(SAID) }
     end
   end

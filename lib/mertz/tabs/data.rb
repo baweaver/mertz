@@ -15,20 +15,20 @@ module Mertz
 
       Data = T.type_alias { T::Hash[Symbol, T.untyped] }
 
-      sig { params(tab: Tab).void }
+      T::Sig::WithoutRuntime.sig { params(tab: Tab).void }
       def initialize(tab)
         @tab = tab
       end
 
-      sig { returns(String) }
+      T::Sig::WithoutRuntime.sig { returns(String) }
       def to_s = JSON.generate(to_h)
 
-      sig { returns(Data) }
+      T::Sig::WithoutRuntime.sig { returns(Data) }
       def to_h = {**facts, effort:, shape:, insights:, **music}
 
       # What a player shapes it by: its character, and the ticks where its phrases start. Without a
       # tune, it is the highest notes that breathe.
-      sig { returns(Data) }
+      T::Sig::WithoutRuntime.sig { returns(Data) }
       def shape
         lead = @tab.markings.lead
         tune = @tab.steps.filter_map { |step|
@@ -39,7 +39,7 @@ module Mertz
       end
 
       # Everything that says how hard the tab is, and how musical.
-      sig { returns(Data) }
+      T::Sig::WithoutRuntime.sig { returns(Data) }
       def effort
         grade = @tab.grade
         {
@@ -58,7 +58,7 @@ module Mertz
 
       # What a left hand may not get through in time, however easy the rest is: how many moves come too soon, and
       # the passage with the most new grips in a row, both by the second. It is nil if no chord needs one in a hurry.
-      sig { returns(Data) }
+      T::Sig::WithoutRuntime.sig { returns(Data) }
       def haste
         passage = Guitar::Grips.new(@tab.steps, clock: @tab.clock).busiest
         {
@@ -75,7 +75,7 @@ module Mertz
 
       private
 
-      sig { returns(Data) }
+      T::Sig::WithoutRuntime.sig { returns(Data) }
       def facts
         {
           # What made it, so that anyone can tell an old tab from a new one.
@@ -90,7 +90,7 @@ module Mertz
         }
       end
 
-      sig { returns(Data) }
+      T::Sig::WithoutRuntime.sig { returns(Data) }
       def musicality
         found = Judging::Musicality.of(@tab)
         # Without a tune there is nothing to judge.
@@ -98,7 +98,7 @@ module Mertz
       end
 
       # How hard each measure is for the hands by itself, in order. One without notes is 0.
-      sig { returns(T::Array[Float]) }
+      T::Sig::WithoutRuntime.sig { returns(T::Array[Float]) }
       def bars
         inside = @tab.steps.group_by { |step| @tab.measure_at(step.tick).number }
         @tab.measures.map { |measure|
@@ -107,7 +107,7 @@ module Mertz
         }
       end
 
-      sig { returns(Data) }
+      T::Sig::WithoutRuntime.sig { returns(Data) }
       def insights
         techniques = Teaching::Insights.techniques(@tab).map do |one|
           {
@@ -124,7 +124,7 @@ module Mertz
         {techniques:, ideas: Teaching::Insights.ideas(@tab), plan: Teaching::Insights.plan(@tab)}
       end
 
-      sig { returns(Data) }
+      T::Sig::WithoutRuntime.sig { returns(Data) }
       def music
         {
           beat: BEAT,
@@ -135,22 +135,22 @@ module Mertz
         }
       end
 
-      sig { params(cue: Cue).returns(Data) }
+      T::Sig::WithoutRuntime.sig { params(cue: Cue).returns(Data) }
       def cue(cue)
         {at: cue.tick, words: cue.words, dynamic: cue.dynamic, hairpin: cue.hairpin}.compact
       end
 
-      sig { params(measure: Songs::Measure).returns(Data) }
+      T::Sig::WithoutRuntime.sig { params(measure: Songs::Measure).returns(Data) }
       def measure(measure)
         {number: measure.number, start: measure.start, stop: measure.stop, meter: measure.meter}
       end
 
-      sig { params(step: Guitar::Step).returns(Data) }
+      T::Sig::WithoutRuntime.sig { params(step: Guitar::Step).returns(Data) }
       def step(step) = {at: step.tick, notes: step.shape.places.map { |place| note(place, step:) }}
 
       # A note with what to print for it, which finger frets it and which one plucks it, or how the left hand slurs into
       # it. The tune is marked where Mertz knows it.
-      sig { params(place: Guitar::Place, step: Guitar::Step).returns(Data) }
+      T::Sig::WithoutRuntime.sig { params(place: Guitar::Place, step: Guitar::Step).returns(Data) }
       def note(place, step:)
         pitch, string, fret = place
         tick, pluck = step.tick, @tab.plucks[step.tick]

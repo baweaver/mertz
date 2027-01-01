@@ -38,7 +38,7 @@ module Mertz
     # half a grade more.
     #
     # Raises if the music has no such measures, or the pickup is too long for it.
-    sig do
+    T::Sig::WithoutRuntime.sig do
       params(
         source: Source,
         plan: T.nilable(Arranging::Piano::Plan),
@@ -91,67 +91,67 @@ module Mertz
     end
 
     # How hard the music is as it was written, once there is a tab. Nil when following a plan.
-    sig { returns(T.nilable(Grading::Natural)) }
+    T::Sig::WithoutRuntime.sig { returns(T.nilable(Grading::Natural)) }
     def natural = @found.natural
 
     # Whether the tab is as easy as was asked.
-    sig { returns(T::Boolean) }
+    T::Sig::WithoutRuntime.sig { returns(T::Boolean) }
     def easy_enough = @found.easy_enough
 
     # The measures that were allowed to be harder, because they matter most.
-    sig { returns(T::Array[T::Range[Integer]]) }
+    T::Sig::WithoutRuntime.sig { returns(T::Array[T::Range[Integer]]) }
     def highlights = @found.highlights
 
     # How much slower to play it to stay under the ceiling, as a share of its tempo, or nil
     # if it is easy enough or nothing helps.
-    sig { returns(T.nilable(Float)) }
+    T::Sig::WithoutRuntime.sig { returns(T.nilable(Float)) }
     def slower = @found.slower
 
     # The plan that was drafted for the music, or nil if it needed none.
-    sig { returns(T.nilable(String)) }
+    T::Sig::WithoutRuntime.sig { returns(T.nilable(String)) }
     def draft = @found.draft
 
     # Whether there is a fuller version than the tab, of which a hand can't play everything.
-    sig { returns(T::Boolean) }
+    T::Sig::WithoutRuntime.sig { returns(T::Boolean) }
     def fuller? = @found.fuller
 
     # Whether it goes by the plan that it was given.
-    sig { returns(T::Boolean) }
+    T::Sig::WithoutRuntime.sig { returns(T::Boolean) }
     def follows_plan? = !@plan.nil?
 
     # Whether it chose a tune without being asked to, once it has made a tab. There is no draft of a plan then.
-    sig { returns(T::Boolean) }
+    T::Sig::WithoutRuntime.sig { returns(T::Boolean) }
     def found_tune? = @chosen || !solo_part.nil?
 
     # What the part is called that it was arranged around without being asked to, once there is a tab.
-    sig { returns(T.nilable(String)) }
+    T::Sig::WithoutRuntime.sig { returns(T.nilable(String)) }
     def solo_part = (@found.soloist&.name if @tune == :voice)
 
     # Whether what is played as written sounds an octave lower than the file says, once there is a tab.
-    sig { returns(T::Boolean) }
+    T::Sig::WithoutRuntime.sig { returns(T::Boolean) }
     def lowered? = !@arranged && own_key? && usual_shift.negative? && refitted.nil?
 
     # How many semitones up what is played as written went because it didn't fit where it was, or nil.
-    sig { returns(T.nilable(Integer)) }
+    T::Sig::WithoutRuntime.sig { returns(T.nilable(Integer)) }
     def refitted = (@found.refitted unless @arranged)
 
     # Whether the tune that it chose is the highest notes, and not one that moves like a voice.
-    sig { returns(T::Boolean) }
+    T::Sig::WithoutRuntime.sig { returns(T::Boolean) }
     def top_tune? = @chosen && @tune == :top
 
     # Made the first time, and then remembered.
-    sig { returns(Tabs::Tab) }
+    T::Sig::WithoutRuntime.sig { returns(Tabs::Tab) }
     def tab = @tab ||= T.let(full.then { |tab| finished(whole? ? tab : eased(tab)) }, T.nilable(Tabs::Tab))
 
     # Name => tab, for players of different levels.
-    sig { returns(T::Hash[Symbol, Tabs::Tab]) }
+    T::Sig::WithoutRuntime.sig { returns(T::Hash[Symbol, Tabs::Tab]) }
     def levels
       levels_of_full.call.to_h { |name, tab| [name, finished(moved_like(full, tab), easy: name == :easy)] }
     end
 
     # Measures => tab, for the longest parts that are easy enough. They come from the full
     # version, or from the main one if that is too hard everywhere.
-    sig { returns(T::Hash[T::Range[Integer], Tabs::Tab]) }
+    T::Sig::WithoutRuntime.sig { returns(T::Hash[T::Range[Integer], Tabs::Tab]) }
     def segments
       parts = Teaching::Segments.new(full).call
       if parts.empty?
@@ -163,7 +163,7 @@ module Mertz
 
     # The music for two guitars. Each part is under the ceiling, or thinned like the main
     # version of a solo if there is none.
-    sig { returns(T::Array[Tabs::Tab]) }
+    T::Sig::WithoutRuntime.sig { returns(T::Array[Tabs::Tab]) }
     def duet
       refuse_capo
       transpose = @transpose || Arranging::Converter::AUTO
@@ -176,13 +176,15 @@ module Mertz
     private
 
     # With what is left of the source in it, unless it is played as it is written.
-    sig { params(tab: Tabs::Tab, easy: T::Boolean, arranged: T::Boolean, source: Source).returns(Tabs::Tab) }
+    T::Sig::WithoutRuntime.sig {
+      params(tab: Tabs::Tab, easy: T::Boolean, arranged: T::Boolean, source: Source).returns(Tabs::Tab)
+    }
     def finished(tab, easy: false, arranged: @arranged, source: @source)
       @finish.call(tab, easy:, arranged:, song: (source.song if arranged || tab.shed.positive?)).by(@source.composer)
     end
 
     # The tuning and the semitones that somebody asked for, if they did.
-    sig { returns({tuning: T.nilable(String), transpose: T.nilable(Integer)}) }
+    T::Sig::WithoutRuntime.sig { returns({tuning: T.nilable(String), transpose: T.nilable(Integer)}) }
     def asked
       transpose = @transpose
       {
@@ -192,7 +194,7 @@ module Mertz
     end
 
     # The plan with what was asked for in it, or none for a tune.
-    sig do
+    T::Sig::WithoutRuntime.sig do
       params(
         plan: T.nilable(Arranging::Piano::Plan),
         tune: T.nilable(Symbol),
@@ -209,11 +211,13 @@ module Mertz
     end
 
     # A plan that sets no limit has none.
-    sig { params(plan: T.nilable(Arranging::Piano::Plan)).returns(Arranging::Difficulty) }
+    T::Sig::WithoutRuntime.sig { params(plan: T.nilable(Arranging::Piano::Plan)).returns(Arranging::Difficulty) }
     def usual_difficulty(plan) = plan ? plan.difficulty || Arranging::FULL : Arranging::PLAYABLE
 
     # Tremolo needs to know what the tune is. A soloist has it, or else it is on top.
-    sig { params(tremolo: T.nilable(String), plan: T.nilable(Arranging::Piano::Plan)).returns(T.nilable(Symbol)) }
+    T::Sig::WithoutRuntime.sig {
+      params(tremolo: T.nilable(String), plan: T.nilable(Arranging::Piano::Plan)).returns(T.nilable(Symbol))
+    }
     def usual_tune(tremolo, plan:)
       return if tremolo.nil? || plan
 
@@ -221,10 +225,10 @@ module Mertz
     end
 
     # What was heard in a recording was counted at its tempo already.
-    sig { params(source: Source, bpm: T.nilable(Float)).returns(Source) }
+    T::Sig::WithoutRuntime.sig { params(source: Source, bpm: T.nilable(Float)).returns(Source) }
     def at_tempo(source, bpm:) = bpm && !source.heard ? source.at_tempo(bpm) : source
 
-    sig { void }
+    T::Sig::WithoutRuntime.sig { void }
     def check_places
       last = @source.with_pickup(@plan&.pickup || @source.pickup).song.measures.fetch(-1).number
       missing = @wanted&.find { |numbers| numbers.begin > last } or return
@@ -232,7 +236,7 @@ module Mertz
     end
 
     # The arrangers have no capo.
-    sig { void }
+    T::Sig::WithoutRuntime.sig { void }
     def refuse_capo
       return if @capo.zero?
 
@@ -244,10 +248,10 @@ module Mertz
     end
 
     # Making a tab easier forgets how far the music was moved.
-    sig { params(tab: Tabs::Tab, easier: Tabs::Tab).returns(Tabs::Tab) }
+    T::Sig::WithoutRuntime.sig { params(tab: Tabs::Tab, easier: Tabs::Tab).returns(Tabs::Tab) }
     def moved_like(tab, easier) = easier.transposed(by: tab.result.transpose)
 
-    sig { returns(Tabs::Tab) }
+    T::Sig::WithoutRuntime.sig { returns(Tabs::Tab) }
     def made
       plan = @plan
       refuse_capo if plan || (@tune && @tune != :found)
@@ -265,7 +269,7 @@ module Mertz
 
     # Whether it is played as it was written. Nobody has to find the tune of what is guitar music already. A soloist has
     # to be there as whole as a tune that is looked for, and what was heard in a recording has to be in reach of a hand.
-    sig { params(written: Tabs::Tab).returns(T::Boolean) }
+    T::Sig::WithoutRuntime.sig { params(written: Tabs::Tab).returns(T::Boolean) }
     def stays?(written)
       return for_guitar?(written) if @tune == :found || (@tune.nil? && (@found.soloist || @source.heard))
 
@@ -273,7 +277,7 @@ module Mertz
     end
 
     # Around a soloist, if there is one, or by a plan, if that carries the tune.
-    sig { returns(Tabs::Tab) }
+    T::Sig::WithoutRuntime.sig { returns(Tabs::Tab) }
     def arranged
       if @found.soloist
         @tune = :voice
@@ -288,7 +292,7 @@ module Mertz
     end
 
     # Over a bass, with the tune that is found in it, unless what the plan made is better.
-    sig { params(planned: T.nilable(Tabs::Tab)).returns(Tabs::Tab) }
+    T::Sig::WithoutRuntime.sig { params(planned: T.nilable(Tabs::Tab)).returns(Tabs::Tab) }
     def with_found_tune(planned)
       tab = finder(quick: true).call(**setting)
       kept = planned && tried(planned, found: false)
@@ -301,7 +305,7 @@ module Mertz
     # Over the same bass, with the highest notes for the tune, if that is worth more than a tab that has too little of the
     # top line. It is where the tune lies on top of chords or quick figures, and what moves like a voice is somewhere
     # else. written is what would be written of the other tab.
-    sig { params(other: Tabs::Tab, written: Tabs::Tab).returns(Tabs::Tab) }
+    T::Sig::WithoutRuntime.sig { params(other: Tabs::Tab, written: Tabs::Tab).returns(Tabs::Tab) }
     def with_top(other, written:)
       return other if comparison.settled?(written)
 
@@ -311,7 +315,7 @@ module Mertz
     end
 
     # Notes that a tab was made around a tune that nobody asked for.
-    sig { params(tab: Tabs::Tab, tune: Symbol).returns(Tabs::Tab) }
+    T::Sig::WithoutRuntime.sig { params(tab: Tabs::Tab, tune: Symbol).returns(Tabs::Tab) }
     def chosen(tab, tune:)
       @tune = tune
       @chosen = true
@@ -321,26 +325,26 @@ module Mertz
 
     # What would be written of a tab, to compare it with another. A hard one may lose its tune where another keeps it.
     # For a number both are compared as they are.
-    sig { params(tab: Tabs::Tab, found: T::Boolean).returns(Tabs::Tab) }
+    T::Sig::WithoutRuntime.sig { params(tab: Tabs::Tab, found: T::Boolean).returns(Tabs::Tab) }
     def tried(tab, found:)
       return tab if @difficulty.is_a?(Integer) || @difficulty == Arranging::FULL
 
       moved_like(tab, levels_of(tab, placed: found).main)
     end
 
-    sig { returns(Arranging::Comparison) }
+    T::Sig::WithoutRuntime.sig { returns(Arranging::Comparison) }
     def comparison = @comparison ||= T.let(Arranging::Comparison.new(plain_song), T.nilable(Arranging::Comparison))
 
     # The tune over a ringing bass, in the best key unless one was asked for.
-    sig { returns(Tabs::Tab) }
+    T::Sig::WithoutRuntime.sig { returns(Tabs::Tab) }
     def solo = reducer.call(**setting)
 
-    sig { returns({tuning: String, transpose: T.any(Integer, String)}) }
+    T::Sig::WithoutRuntime.sig { returns({tuning: String, transpose: T.any(Integer, String)}) }
     def setting = {tuning: @tuning, transpose: @transpose || Arranging::Converter::AUTO}
 
     # A singer's tune is whole in every key, so the ones that look best are enough to try. In 48 songs it took less than
     # half the time, and 44 came out the same.
-    sig { returns(Arranging::Solo::Reducer) }
+    T::Sig::WithoutRuntime.sig { returns(Arranging::Solo::Reducer) }
     def reducer
       return finder if @tune == :found
 
@@ -352,13 +356,13 @@ module Mertz
     end
 
     # For a tune that has to be found first. quick takes less time to choose a key.
-    sig { params(quick: T::Boolean).returns(Arranging::Solo::Reducer) }
+    T::Sig::WithoutRuntime.sig { params(quick: T::Boolean).returns(Arranging::Solo::Reducer) }
     def finder(quick: false)
       Arranging::Solo::Reducer.new(Voices::FoundTune.split(plain_song), title: @source.heading, tune: :line, quick:)
     end
 
     # As hard as was asked for.
-    sig { params(tab: Tabs::Tab, levels: Arranging::Simplifying::Levels).returns(Tabs::Tab) }
+    T::Sig::WithoutRuntime.sig { params(tab: Tabs::Tab, levels: Arranging::Simplifying::Levels).returns(Tabs::Tab) }
     def eased(tab, levels: levels_of_full)
       ceiling = @difficulty
       return under(tab, ceiling:) if ceiling.is_a?(Integer)
@@ -370,18 +374,18 @@ module Mertz
     end
 
     # What a guitar plays as it was written stays whole, unless there is a number to stay under.
-    sig { returns(T::Boolean) }
+    T::Sig::WithoutRuntime.sig { returns(T::Boolean) }
     def whole? = !@arranged && !@difficulty.is_a?(Integer)
 
     # Everything that fits on the strings, however hard it is.
-    sig { returns(Tabs::Tab) }
+    T::Sig::WithoutRuntime.sig { returns(Tabs::Tab) }
     def full = @full ||= T.let(made.slurred, T.nilable(Tabs::Tab))
 
-    sig { returns(Arranging::Simplifying::Levels) }
+    T::Sig::WithoutRuntime.sig { returns(Arranging::Simplifying::Levels) }
     def levels_of_full = levels_of(full, placed: !@tune.nil?)
 
     # The easier versions of a tab, which take a while. A part of a song may be as hard as the song.
-    sig { params(tab: Tabs::Tab, placed: T::Boolean).returns(Arranging::Simplifying::Levels) }
+    T::Sig::WithoutRuntime.sig { params(tab: Tabs::Tab, placed: T::Boolean).returns(Arranging::Simplifying::Levels) }
     def levels_of(tab, placed:)
       @levels ||= T.let({}.compare_by_identity, T.nilable(T::Hash[Tabs::Tab, Arranging::Simplifying::Levels]))
       @levels[tab] ||= Arranging::Simplifying::Levels.new(
@@ -396,7 +400,7 @@ module Mertz
     end
 
     # Leaves notes out until the tab is under the ceiling.
-    sig { params(tab: Tabs::Tab, ceiling: Integer).returns(Tabs::Tab) }
+    T::Sig::WithoutRuntime.sig { params(tab: Tabs::Tab, ceiling: Integer).returns(Tabs::Tab) }
     def under(tab, ceiling:)
       @found.highlights = @wanted || [Arranging::Simplifying::Climax.new(tab).measures].compact
       simplifier = Arranging::Simplifying::Simplifier.new(
@@ -413,18 +417,18 @@ module Mertz
     end
 
     # Adds what was found to the plan, so that a person can change it.
-    sig { params(draft: String).returns(String) }
+    T::Sig::WithoutRuntime.sig { params(draft: String).returns(String) }
     def note_highlights(draft)
       places = highlights.map { |numbers| Arranging::Piano::Plan.place_of(numbers) }
       draft + YAML.dump("highlights" => places).delete_prefix("---\n")
     end
 
-    sig { returns(Songs::Midi::Song) }
+    T::Sig::WithoutRuntime.sig { returns(Songs::Midi::Song) }
     def song = @tune ? plain_song : @source.song
 
     # Whoever arranges a tune doesn't play trills that are written out. They go first, since the strokes of a trill
     # run on into a chord that is rolled after it.
-    sig { returns(Songs::Midi::Song) }
+    T::Sig::WithoutRuntime.sig { returns(Songs::Midi::Song) }
     def plain_song
       @plain_song ||= T.let(
         Voices::Rolls.new(Voices::Trills.new(@source.song).call).call,
@@ -434,11 +438,11 @@ module Mertz
 
     # A tune that was put in its octave on purpose stays there. Nobody asked for one that Mertz chose to look for, so
     # that may come down for an easy tab.
-    sig { returns(T::Boolean) }
+    T::Sig::WithoutRuntime.sig { returns(T::Boolean) }
     def keep_height? = !@chosen && %i[line found].include?(@tune)
 
     # Nil if no hand can play what the draft asks for.
-    sig { returns(T.nilable(Tabs::Tab)) }
+    T::Sig::WithoutRuntime.sig { returns(T.nilable(Tabs::Tab)) }
     def by_plan
       draft = Arranging::Piano::PlanDraft
         .new(song, title: @source.title, difficulty: (@difficulty unless @difficulty == Arranging::FULL), **asked)
@@ -452,20 +456,20 @@ module Mertz
     end
 
     # Nil if no hand can play it.
-    sig { params(text: String).returns(T.nilable(Tabs::Tab)) }
+    T::Sig::WithoutRuntime.sig { params(text: String).returns(T.nilable(Tabs::Tab)) }
     def followed(text)
       follow(Arranging::Piano::Plan.parse(text))
     rescue Error
       nil
     end
 
-    sig { params(plan: Arranging::Piano::Plan).returns(Tabs::Tab) }
+    T::Sig::WithoutRuntime.sig { params(plan: Arranging::Piano::Plan).returns(Tabs::Tab) }
     def follow(plan) = Arranging::Piano::Arranger.new(song, plan:, title: @source.heading).call
 
-    sig { returns(Tabs::Tab) }
+    T::Sig::WithoutRuntime.sig { returns(Tabs::Tab) }
     def as_written = fingered(transpose: own_key? ? usual_shift : T.must(@transpose))
 
-    sig { params(transpose: T.any(Integer, String)).returns(Tabs::Tab) }
+    T::Sig::WithoutRuntime.sig { params(transpose: T.any(Integer, String)).returns(Tabs::Tab) }
     def fingered(transpose:)
       Arranging::Converter.call(
         song,
@@ -479,7 +483,7 @@ module Mertz
 
     # In another octave or key, if much of it doesn't fit where it is. What somebody asked for stays, and so does a
     # recording, which people play along with.
-    sig { params(written: Tabs::Tab).returns(Tabs::Tab) }
+    T::Sig::WithoutRuntime.sig { params(written: Tabs::Tab).returns(Tabs::Tab) }
     def moved_to_fit(written)
       return written if !@transpose.nil? || @source.heard || Arranging::Height.fits?(written)
 
@@ -492,24 +496,24 @@ module Mertz
     end
 
     # With every note in the octave that it was written in, as far as hands get there.
-    sig { params(tab: Tabs::Tab).returns(Tabs::Tab) }
+    T::Sig::WithoutRuntime.sig { params(tab: Tabs::Tab).returns(Tabs::Tab) }
     def whole(tab) = Arranging::AsWritten.new(song, title: @source.heading, capo: @capo).call(tab)
 
     # Whether it is tried in its own key. Before looking for a tune it is, though any key would do, because
     # guitar music suits the key it is in.
-    sig { returns(T::Boolean) }
+    T::Sig::WithoutRuntime.sig { returns(T::Boolean) }
     def own_key? = @transpose.nil? || (@tune == :found && @transpose == Arranging::Converter::AUTO)
 
     # Guitar music is written an octave above where it sounds, and some files keep the
     # written pitch. Few guitar pieces never go below the open fourth string.
-    sig { returns(Integer) }
+    T::Sig::WithoutRuntime.sig { returns(Integer) }
     def usual_shift
       high = @source.guitar_page || song.notes.all? { |_, _, pitch| pitch > Guitar::OPEN_D }
       high && !@source.heard ? -OCTAVE : 0
     end
 
     # Whether nearly every note is where it was written, though it may be piano music on one track.
-    sig { params(tab: Tabs::Tab).returns(T::Boolean) }
+    T::Sig::WithoutRuntime.sig { params(tab: Tabs::Tab).returns(T::Boolean) }
     def for_guitar?(tab)
       result = tab.result
       result.dropped.size + result.octaved.size <= MOST_LOST * tab.note_count && Arranging::Comparison.reachable?(tab)
@@ -517,7 +521,7 @@ module Mertz
 
     # Music on a single track can't be split between two hands, so it stays as it is. Any other fits if it is nearly all
     # there, and the tune wasn't torn between octaves to keep it so.
-    sig { params(tab: Tabs::Tab).returns(T::Boolean) }
+    T::Sig::WithoutRuntime.sig { params(tab: Tabs::Tab).returns(T::Boolean) }
     def fits?(tab)
       return true if song.tracks.count(&:any?) < 2
 
@@ -530,7 +534,7 @@ module Mertz
 
   # A guitar tab from any music: a file or a web address in, a Tabs::Tab out. options are those of
   # Maker, such as difficulty: 4.
-  sig { params(name: T.any(String, Pathname), options: T.untyped).returns(Tabs::Tab) }
+  T::Sig::WithoutRuntime.sig { params(name: T.any(String, Pathname), options: T.untyped).returns(Tabs::Tab) }
   def self.tab(name, **options)
     source = Source.open(name.to_s, bpm: options[:bpm])
     T.unsafe(Maker).new(source, **options).tab

@@ -14,10 +14,10 @@ module Mertz
         const :unit, Integer
 
         # Steps in a beat.
-        sig { returns(Integer) }
+        T::Sig::WithoutRuntime.sig { returns(Integer) }
         def beat = Songs::Measure.beat_in(beats, unit) / ticks
 
-        sig { returns(String) }
+        T::Sig::WithoutRuntime.sig { returns(String) }
         def to_s = "#{beats}/#{unit}"
       end
 
@@ -30,12 +30,12 @@ module Mertz
         const :bars, T::Array[Barlines::Bar]
 
         # Quarter notes a minute.
-        sig { returns(Float) }
+        T::Sig::WithoutRuntime.sig { returns(Float) }
         def bpm
           BeatFinder::SECONDS_IN_MINUTE * meter.ticks / (section.length * BEAT)
         end
 
-        sig { returns(String) }
+        T::Sig::WithoutRuntime.sig { returns(String) }
         def to_s = "#{meter} at #{bpm.round}"
       end
 
@@ -62,13 +62,13 @@ module Mertz
         FIRST = 5
         LAST = 64
 
-        sig { params(ear: Sections::Ear, pulse: Pulse).void }
+        T::Sig::WithoutRuntime.sig { params(ear: Sections::Ear, pulse: Pulse).void }
         def initialize(ear, pulse:)
           @ear = ear
           @pulse = pulse
         end
 
-        sig { returns(T::Array[Part]) }
+        T::Sig::WithoutRuntime.sig { returns(T::Array[Part]) }
         def parts
           @pulse.sections.map do |section|
             accents = accents_of(section)
@@ -80,7 +80,7 @@ module Mertz
 
         # How much every step sounds like a beginning: by a bass, many notes, another chord, and a long
         # note.
-        sig { params(section: Pulse::Section).returns(MeterJudge::Accents) }
+        T::Sig::WithoutRuntime.sig { params(section: Pulse::Section).returns(MeterJudge::Accents) }
         def accents_of(section)
           rows = T.must(@pulse.times[section.from...section.to]).map { |time| @ear.row_at(time) }
           bass = rows.map { |row| BASS.map { |pitch| @ear.struck(pitch, row:) }.max || 0.0 }
@@ -94,7 +94,7 @@ module Mertz
 
         # How much a section is like itself after each number of steps, next to other numbers: the notes that
         # are struck in both places, as a share of all of them.
-        sig { params(section: Pulse::Section).returns(T::Array[Float]) }
+        T::Sig::WithoutRuntime.sig { params(section: Pulse::Section).returns(T::Array[Float]) }
         def likeness_of(section)
           steps = struck_in(section)
           sizes = steps.map { |notes| notes.values.sum(0.0) }
@@ -113,7 +113,7 @@ module Mertz
         private
 
         # The notes that start on each step, and how clearly.
-        sig { params(section: Pulse::Section).returns(T::Array[T::Hash[Integer, Float]]) }
+        T::Sig::WithoutRuntime.sig { params(section: Pulse::Section).returns(T::Array[T::Hash[Integer, Float]]) }
         def struck_in(section)
           T.must(@pulse.times[section.from...section.to]).map do |time|
             row = @ear.row_at(time)
@@ -123,11 +123,13 @@ module Mertz
           end
         end
 
-        sig { params(one: T::Hash[Integer, Float], other: T::Hash[Integer, Float]).returns(Float) }
+        T::Sig::WithoutRuntime.sig {
+          params(one: T::Hash[Integer, Float], other: T::Hash[Integer, Float]).returns(Float)
+        }
         def shared(one, other) = one.sum(0.0) { |pitch, value| [value, other.fetch(pitch, 0.0)].min }
 
         # Of the longest note that starts there, in doublings.
-        sig { params(row: Integer).returns(Float) }
+        T::Sig::WithoutRuntime.sig { params(row: Integer).returns(Float) }
         def length_at(row)
           clear = Sections::Ear::PITCHES.select { |pitch| @ear.struck(pitch, row:) > CLEAR }
           longest = clear.map { |pitch| (@ear.fades(pitch, row:) - row) * Sections::Ear::STEP }.max || 0.0
@@ -135,7 +137,7 @@ module Mertz
         end
 
         # How different the harmony is from that of the step before.
-        sig { params(rows: T::Array[Integer]).returns(T::Array[Float]) }
+        T::Sig::WithoutRuntime.sig { params(rows: T::Array[Integer]).returns(T::Array[Float]) }
         def changes(rows)
           names = rows.zip(rows.drop(1)).map { |row, stop|
             first = row + SETTLING
@@ -148,7 +150,7 @@ module Mertz
         end
 
         # Moves the average to 0 and the usual distance from it to 1.
-        sig { params(list: T::Array[Float]).returns(T::Array[Float]) }
+        T::Sig::WithoutRuntime.sig { params(list: T::Array[Float]).returns(T::Array[Float]) }
         def standard(list)
           mean = list.sum / list.size
           spread = Math.sqrt(list.sum { |value| (value - mean) ** 2 } / list.size)

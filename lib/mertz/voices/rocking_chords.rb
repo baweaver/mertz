@@ -32,7 +32,7 @@ module Mertz
       Run = T.type_alias { T::Array[T::Array[Span]] }
 
       # The short notes of each moment, for as long as a hand rocks. notes come in order of time.
-      sig { params(notes: T::Array[Span]).returns(T::Array[Run]) }
+      T::Sig::WithoutRuntime.sig { params(notes: T::Array[Span]).returns(T::Array[Run]) }
       def self.in(notes)
         moments = notes.group_by(&:first).values.select { |moment| moment.size >= FEWEST }
         steady = moments.slice_when { |one, other| start_of(other) - start_of(one) > PACE }
@@ -41,7 +41,7 @@ module Mertz
 
       # Whether these notes are a line that somebody could sing: one at a time, now and then by step, and more than two
       # that take turns.
-      sig { params(notes: T::Array[Span]).returns(T::Boolean) }
+      T::Sig::WithoutRuntime.sig { params(notes: T::Array[Span]).returns(T::Boolean) }
       def self.line?(notes)
         struck = notes.group_by(&:first).values.map { |moment| moment.map(&:last) }
         alone = struck.count { |pitches| pitches.map { |pitch| pitch % OCTAVE }.uniq.one? }
@@ -53,7 +53,7 @@ module Mertz
       end
 
       # From the first time that it goes there and back to the last one, unless it stops for long.
-      sig { params(run: Run).returns(T::Array[Run]) }
+      T::Sig::WithoutRuntime.sig { params(run: Run).returns(T::Array[Run]) }
       def self.rocking_in(run)
         chords = run.map { |moment| moment.map(&:last) }
         rounds = (0..run.size - ROUND).select { |at| round?(T.must(chords[at, ROUND])) }
@@ -61,17 +61,17 @@ module Mertz
         stretches.map { |places| T.must(run[places.first...(places.last + ROUND)]) }
       end
 
-      sig { params(chords: T::Array[T::Array[Integer]]).returns(T::Boolean) }
+      T::Sig::WithoutRuntime.sig { params(chords: T::Array[T::Array[Integer]]).returns(T::Boolean) }
       def self.round?(chords)
         one, other = chords
         one != other && chords == [one, other, one, other]
       end
 
-      sig { params(moment: T::Array[Span]).returns(Integer) }
+      T::Sig::WithoutRuntime.sig { params(moment: T::Array[Span]).returns(Integer) }
       def self.start_of(moment) = moment.fetch(0).first
 
       # The share of the moves of a line that are steps.
-      sig { params(pitches: T::Array[Integer]).returns(Float) }
+      T::Sig::WithoutRuntime.sig { params(pitches: T::Array[Integer]).returns(Float) }
       def self.steps(pitches)
         moves = Common::Neighbors.in(pitches).map { |one, other| (other - one).abs }.reject(&:zero?)
         moves.empty? ? 0.0 : moves.count { |move| move <= StillTop::STEP }.fdiv(moves.size)

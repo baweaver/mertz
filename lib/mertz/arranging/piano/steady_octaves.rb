@@ -33,11 +33,11 @@ module Mertz
         Path = T.type_alias { [Integer, T::Array[Integer]] }
 
         # The ticks where a phrase of the tune starts.
-        sig { returns(T::Set[Integer]) }
+        T::Sig::WithoutRuntime.sig { returns(T::Set[Integer]) }
         attr_reader :breaths
 
         # notes are those of the right hand.
-        sig { params(notes: T::Array[Span], measures: T::Array[Songs::Measure]).void }
+        T::Sig::WithoutRuntime.sig { params(notes: T::Array[Span], measures: T::Array[Songs::Measure]).void }
         def initialize(notes, measures:)
           tops = notes.group_by(&:first).map { |_, struck| T.must(struck.max_by(&:last)) }.sort
           @tune = T.let(
@@ -50,7 +50,7 @@ module Mertz
         end
 
         # The cheapest way through all of them.
-        sig { params(parts: T::Array[Part]).returns(T::Array[Integer]) }
+        T::Sig::WithoutRuntime.sig { params(parts: T::Array[Part]).returns(T::Array[Integer]) }
         def call(parts)
           low, high = parts.map(&:octave).minmax
           # From the highest, which wins between equals.
@@ -66,14 +66,16 @@ module Mertz
 
         private
 
-        sig { params(paths: T::Hash[Integer, Path], to: Integer, part: Part, toll: Integer).returns(Path) }
+        T::Sig::WithoutRuntime.sig {
+          params(paths: T::Hash[Integer, Path], to: Integer, part: Part, toll: Integer).returns(Path)
+        }
         def extended(paths, to:, part:, toll:)
           before, (cost, octaves) = T.must(paths.min_by { |from, (cost, _)| cost + toll * (from - to).abs })
           away = part.moments * (part.octave - to).abs
           [cost + toll * (before - to).abs + away, [*octaves, to]]
         end
 
-        sig { params(part: Part).returns(Integer) }
+        T::Sig::WithoutRuntime.sig { params(part: Part).returns(Integer) }
         def toll_at(part)
           return 0 if part.new_texture
 

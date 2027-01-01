@@ -28,7 +28,7 @@ module Mertz
       CHORD_SIZE = 3
 
       # sure says that the notes end where they are said to, so that only the rolled chords are left to do.
-      sig { params(notes: T::Array[HeardNote], frames: T::Array[Frame], sure: T::Boolean).void }
+      T::Sig::WithoutRuntime.sig { params(notes: T::Array[HeardNote], frames: T::Array[Frame], sure: T::Boolean).void }
       def initialize(notes, frames:, sure: false)
         @sure = sure
         @notes = T.let(notes.sort_by(&:start), T::Array[HeardNote])
@@ -36,7 +36,7 @@ module Mertz
       end
 
       # The notes with new starts and stops, in order.
-      sig { returns(T::Array[HeardNote]) }
+      T::Sig::WithoutRuntime.sig { returns(T::Array[HeardNote]) }
       def notes
         together = chords
         together.each_with_index.flat_map do |chord, index|
@@ -56,7 +56,7 @@ module Mertz
       private
 
       # Notes that were struck together or rolled. A string can't take part twice.
-      sig { returns(T::Array[T::Array[HeardNote]]) }
+      T::Sig::WithoutRuntime.sig { returns(T::Array[T::Array[HeardNote]]) }
       def chords
         chords = T.let([], T::Array[T::Array[HeardNote]])
         @notes.each do |note|
@@ -71,7 +71,7 @@ module Mertz
         chords
       end
 
-      sig { params(note: HeardNote, chord: T::Array[HeardNote]).returns(T::Boolean) }
+      T::Sig::WithoutRuntime.sig { params(note: HeardNote, chord: T::Array[HeardNote]).returns(T::Boolean) }
       def joins?(note, chord:)
         note.start -
           T.must(chord.last).start < ROLL_GAP &&
@@ -81,7 +81,7 @@ module Mertz
       end
 
       # Never earlier than the recognizer heard it stop, unless it is struck again.
-      sig { params(note: HeardNote, later: T::Array[T::Array[HeardNote]]).returns(Float) }
+      T::Sig::WithoutRuntime.sig { params(note: HeardNote, later: T::Array[T::Array[HeardNote]]).returns(Float) }
       def end_of(note, later:)
         faded = faded_at(note)
         coming = later.take_while { |chord| T.must(chord.first).start < faded }
@@ -92,14 +92,14 @@ module Mertz
         T.must(stops.compact.min)
       end
 
-      sig { params(chord: T::Array[HeardNote], note: HeardNote).returns(T::Boolean) }
+      T::Sig::WithoutRuntime.sig { params(chord: T::Array[HeardNote], note: HeardNote).returns(T::Boolean) }
       def replaces?(chord, note:)
         chord.size >= CHORD_SIZE ||
           chord.any? { |other| (other.pitch - note.pitch).abs.between?(1, STEPWISE) }
       end
 
       # When the last trace of a note is gone.
-      sig { params(note: HeardNote).returns(Float) }
+      T::Sig::WithoutRuntime.sig { params(note: HeardNote).returns(Float) }
       def faded_at(note)
         key = note.pitch - Recognizer::LOWEST_PITCH
         first = (note.stop / BeatFinder::STEP).round

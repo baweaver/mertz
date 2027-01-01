@@ -27,7 +27,7 @@ module Mertz
         JAGGED = 0.5
         PER_SHARE = 0.4
 
-        sig { override.returns(T::Array[Oddity]) }
+        T::Sig::WithoutRuntime.sig { override.returns(T::Array[Oddity]) }
         def call
           rough = (0..moments.size - PASSAGE).step(STEP).filter_map { |from|
             share = roughness(from)
@@ -42,12 +42,12 @@ module Mertz
         end
 
         # How rough a passage is, where 1 is as rough as other pieces get.
-        sig { params(from: Integer).returns(Float) }
+        T::Sig::WithoutRuntime.sig { params(from: Integer).returns(Float) }
         def roughness(from) = [unevenness(from) / UNEVEN, zigzag(from) / ZIGZAG].max
 
         # The average distance of a gap from the nearest of those a pattern could repeat, in
         # doublings. The best pattern for the passage counts.
-        sig { params(from: Integer).returns(Float) }
+        T::Sig::WithoutRuntime.sig { params(from: Integer).returns(Float) }
         def unevenness(from)
           gaps = T.must(seconds[from, PASSAGE - 1]).map { |gap| Math.log2(gap) }
           (1..PATTERN)
@@ -61,7 +61,7 @@ module Mertz
 
         # The share of the tune's notes that turn back after a wide step, unless that comes back
         # as a figure too.
-        sig { params(from: Integer).returns(Float) }
+        T::Sig::WithoutRuntime.sig { params(from: Integer).returns(Float) }
         def zigzag(from)
           tune = T.must(moments[from, PASSAGE]).filter_map { |one| one.notes.find(&:tune)&.pitch }
           return 0.0 if tune.size < PASSAGE / 2

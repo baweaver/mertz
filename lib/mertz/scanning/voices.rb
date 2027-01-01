@@ -20,11 +20,11 @@ module Mertz
       SURE = 0.93
 
       # The first note of each chord and every rest, by voice.
-      sig { returns(T::Hash[Integer, T::Array[Event]]) }
+      T::Sig::WithoutRuntime.sig { returns(T::Hash[Integer, T::Array[Event]]) }
       attr_reader :lines
 
       # shared says that the staff is one of several that somebody plays, so that voices may cross over between them.
-      sig { params(events: T::Array[Event], space: Float, shared: T::Boolean).void }
+      T::Sig::WithoutRuntime.sig { params(events: T::Array[Event], space: Float, shared: T::Boolean).void }
       def initialize(events, space:, shared:)
         @space = space
         @shared = shared
@@ -35,7 +35,7 @@ module Mertz
       end
 
       # Gives every note its start in a bar of this many quarter notes.
-      sig { params(length: Rational).void }
+      T::Sig::WithoutRuntime.sig { params(length: Rational).void }
       def place(length)
         rhythms(length).each do |voice, rhythm|
           lines.fetch(voice).zip(rhythm.starts, rhythm.tuplets) do |event, start, tuplet|
@@ -45,17 +45,17 @@ module Mertz
       end
 
       # How well each voice fits into a bar of this many quarter notes.
-      sig { params(length: Rational).returns(T::Array[Float]) }
+      T::Sig::WithoutRuntime.sig { params(length: Rational).returns(T::Array[Float]) }
       def fit(length) = rhythms(length).values.map(&:total)
 
       # Quarter notes to the end of the last note.
-      sig { returns(Rational) }
+      T::Sig::WithoutRuntime.sig { returns(Rational) }
       def finish = lines.values.flatten.map(&:finish).max || 0r
 
       private
 
       # A note of a chord goes with the nearest note that isn't one.
-      sig { params(line: T::Array[Event]).returns(T::Array[Event]) }
+      T::Sig::WithoutRuntime.sig { params(line: T::Array[Event]).returns(T::Array[Event]) }
       def chords(line)
         members, others = line.partition { |event| event.note? && event.reading.chord }
         firsts = others.select(&:note?)
@@ -67,7 +67,7 @@ module Mertz
         (others + alone).sort_by(&:x)
       end
 
-      sig { params(length: Rational).returns(T::Hash[Integer, Rhythm::Result]) }
+      T::Sig::WithoutRuntime.sig { params(length: Rational).returns(T::Hash[Integer, Rhythm::Result]) }
       def rhythms(length)
         lines.transform_values do |line|
           Rhythm.new(line, length:, alone: lines.one? && !@shared, triplets: triplets(line, length:)).call
@@ -76,7 +76,7 @@ module Mertz
 
       # After the first few, nobody prints the 3 or the 6 over fast notes any more. If a voice is too long for its bar, and
       # would nearly fit with all its notes of one kind as triplets, that is what they are. This is the length of that kind.
-      sig { params(line: T::Array[Event], length: Rational).returns(T.nilable(Rational)) }
+      T::Sig::WithoutRuntime.sig { params(line: T::Array[Event], length: Rational).returns(T.nilable(Rational)) }
       def triplets(line, length:)
         plain = line.sum(0r) { |event| event.length(nil) }
         return if plain <= length * FULL || line.sum { |event| event.reading.chances.start } / line.size >= SURE

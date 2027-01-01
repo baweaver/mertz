@@ -19,7 +19,7 @@ module Mertz
           const :tune, T::Array[Sound]
         end
 
-        sig { params(moments: Oddities::Moments).void }
+        T::Sig::WithoutRuntime.sig { params(moments: Oddities::Moments).void }
         def initialize(moments)
           @moments = moments
           @all = T.let(
@@ -28,18 +28,18 @@ module Mertz
           )
         end
 
-        sig { returns(T::Array[Bar]) }
+        T::Sig::WithoutRuntime.sig { returns(T::Array[Bar]) }
         attr_reader :all
 
-        sig { returns(Integer) }
+        T::Sig::WithoutRuntime.sig { returns(Integer) }
         def size = @all.size
 
         # Seconds in a measure, on average.
-        sig { returns(Float) }
+        T::Sig::WithoutRuntime.sig { returns(Float) }
         def seconds = T.must(@moments.last).seconds / size
 
         # The tune as [tick, pitch].
-        sig { returns(T::Array[[Integer, Integer]]) }
+        T::Sig::WithoutRuntime.sig { returns(T::Array[[Integer, Integer]]) }
         def tune
           @tune ||= T.let(
             @moments.filter_map { |one| one.notes.find(&:tune)&.then { |note| [one.tick, note.pitch] } },
@@ -49,7 +49,7 @@ module Mertz
 
         private
 
-        sig { params(inside: Oddities::Moments).returns(Bar) }
+        T::Sig::WithoutRuntime.sig { params(inside: Oddities::Moments).returns(Bar) }
         def bar(inside)
           measure = T.must(inside.first).measure
           tune, others = inside

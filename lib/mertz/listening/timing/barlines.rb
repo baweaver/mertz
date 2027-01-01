@@ -19,7 +19,7 @@ module Mertz
           const :from, Integer
           const :places, T::Array[Integer]
 
-          sig { returns(Integer) }
+          T::Sig::WithoutRuntime.sig { returns(Integer) }
           def size = places.size
         end
 
@@ -34,7 +34,7 @@ module Mertz
         Way = T.type_alias { [Float, T.nilable(Integer)] }
 
         # accents say how much every step sounds like a beginning.
-        sig { params(accents: T::Array[Float], meter: Meter).void }
+        T::Sig::WithoutRuntime.sig { params(accents: T::Array[Float], meter: Meter).void }
         def initialize(accents, meter:)
           @accents = accents
           @steps = T.let(meter.steps, Integer)
@@ -42,14 +42,14 @@ module Mertz
         end
 
         # Every measure, and what is left of one at the start and at the end.
-        sig { returns(T::Array[Bar]) }
+        T::Sig::WithoutRuntime.sig { returns(T::Array[Bar]) }
         def call
           edges = [0, *starts, @accents.size].uniq
           edges.each_cons(2).map { |from, to| bar(T.must(from), size: T.must(to) - T.must(from)) }
         end
 
         # The steps on which whole measures start.
-        sig { returns(T::Array[Integer]) }
+        T::Sig::WithoutRuntime.sig { returns(T::Array[Integer]) }
         def starts
           @starts ||= T.let(
             begin
@@ -63,7 +63,7 @@ module Mertz
 
         private
 
-        sig { params(ways: T::Array[Way], from: T.nilable(Integer)).returns(T::Array[Integer]) }
+        T::Sig::WithoutRuntime.sig { params(ways: T::Array[Way], from: T.nilable(Integer)).returns(T::Array[Integer]) }
         def back(ways, from:)
           line = T.let([], T::Array[Integer])
           at = T.let(from, T.nilable(Integer))
@@ -76,7 +76,7 @@ module Mertz
         end
 
         # The best way to have a barline on each step.
-        sig { returns(T::Array[Way]) }
+        T::Sig::WithoutRuntime.sig { returns(T::Array[Way]) }
         def best_ways
           ways = T.let([], T::Array[Way])
           @accents.each_index do |at|
@@ -95,14 +95,14 @@ module Mertz
         end
 
         # How much a measure that starts there stands out.
-        sig { params(at: Integer).returns(Float) }
+        T::Sig::WithoutRuntime.sig { params(at: Integer).returns(Float) }
         def strength(at)
           others = @beats.drop(1).filter_map { |beat| @accents[at + beat] }
           T.must(@accents[at]) + (others.empty? ? 0.0 : BEATS * others.sum(0.0) / others.size)
         end
 
         # The step that slipped is where the beats after it stand out the most.
-        sig { params(from: Integer, size: Integer).returns(Bar) }
+        T::Sig::WithoutRuntime.sig { params(from: Integer, size: Integer).returns(Bar) }
         def bar(from, size:)
           whole = (0...size).to_a
           slip = size - @steps

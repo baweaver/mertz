@@ -23,7 +23,7 @@ module Mertz
 
         # The song of a recording, mended until a tab of it sounds right. What is certain needs no
         # mending.
-        sig { params(reading: Sections::Reading, title: String).returns(Songs::Midi::Song) }
+        T::Sig::WithoutRuntime.sig { params(reading: Sections::Reading, title: String).returns(Songs::Midi::Song) }
         def self.song_of(reading, title:)
           first = reading.song
           return first if reading.certain?
@@ -37,14 +37,14 @@ module Mertz
           end
         end
 
-        sig { params(reading: Sections::Reading, witness: Witness).void }
+        T::Sig::WithoutRuntime.sig { params(reading: Sections::Reading, witness: Witness).void }
         def initialize(reading, witness:)
           @ear = T.let(reading.ear, Sections::Ear)
           @grid = T.let(reading.grid, Timing::Grid)
           @witness = witness
         end
 
-        sig do
+        T::Sig::WithoutRuntime.sig do
           params(song: Songs::Midi::Song, oddities: T::Array[Judging::Oddity])
             .returns(Songs::Midi::Song)
         end
@@ -63,7 +63,7 @@ module Mertz
 
         private
 
-        sig { params(oddity: Judging::Oddity, tune: Spans, others: Spans).void }
+        T::Sig::WithoutRuntime.sig { params(oddity: Judging::Oddity, tune: Spans, others: Spans).void }
         def mend(oddity, tune:, others:)
           tick = oddity.tick
           case oddity.kind
@@ -76,26 +76,28 @@ module Mertz
           end
         end
 
-        sig { params(lines: Spans, blk: T.proc.params(start: Integer, pitch: Integer).returns(T::Boolean)).void }
+        T::Sig::WithoutRuntime.sig {
+          params(lines: Spans, blk: T.proc.params(start: Integer, pitch: Integer).returns(T::Boolean)).void
+        }
         def drop(*lines, &blk)
           lines.each { |line| line.reject! { |start, _, pitch| blk.call(start, pitch) } }
         end
 
         # Every note is meant if the oddity has none of its own.
-        sig { params(pitch: Integer, oddity: Judging::Oddity).returns(T::Boolean) }
+        T::Sig::WithoutRuntime.sig { params(pitch: Integer, oddity: Judging::Oddity).returns(T::Boolean) }
         def same_name?(pitch, oddity)
           odd = oddity.pitch
           odd.nil? || ((pitch + @witness.shift - odd) % OCTAVE).zero?
         end
 
         # The notes of a burst that are on a step stay.
-        sig { params(start: Integer, tick: Integer).returns(T::Boolean) }
+        T::Sig::WithoutRuntime.sig { params(start: Integer, tick: Integer).returns(T::Boolean) }
         def in_burst?(start, tick)
           start.between?(tick + 1, tick + BURST) && (start % Sections::Reading::SIXTEENTH).positive?
         end
 
         # Moves a note of the tune to the octave of its neighbors, or gives it to the others.
-        sig { params(tune: Spans, others: Spans, tick: Integer).void }
+        T::Sig::WithoutRuntime.sig { params(tune: Spans, others: Spans, tick: Integer).void }
         def settle(tune, others:, tick:)
           index = tune.index { |start, _, _| start == tick }
           return if index.nil? || index.zero?

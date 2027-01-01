@@ -24,7 +24,7 @@ module Mertz
         const :rests, T::Array[Holding::Rest]
 
         # Where a moment of it is, between the onsets around it.
-        sig { params(tick: Integer).returns(Float) }
+        T::Sig::WithoutRuntime.sig { params(tick: Integer).returns(Float) }
         def x_at(tick)
           places = [[measure.start, lead], *onsets.map { |onset| [onset.tick, onset.x] }, [measure.stop, width]]
           index = places.rindex { |at, _| at <= tick } || 0
@@ -36,7 +36,7 @@ module Mertz
         end
 
         # Where the first note from a moment on is.
-        sig { params(tick: Integer).returns(Float) }
+        T::Sig::WithoutRuntime.sig { params(tick: Integer).returns(Float) }
         def note_x(tick) = onsets.find { |onset| onset.tick >= tick }&.x || lead
       end
 
@@ -66,18 +66,18 @@ module Mertz
         const :last, T::Boolean
 
         # The extra room that it needs.
-        sig { returns(Float) }
+        T::Sig::WithoutRuntime.sig { returns(Float) }
         def raised = lift + (far.any? ? TEMPO_ROW : 0.0)
 
         # From the strings to the row next to them, and to the one above that.
-        sig { returns(Float) }
+        T::Sig::WithoutRuntime.sig { returns(Float) }
         def near_row = lift + SMALL_SIZE - 1
 
-        sig { returns(Float) }
+        T::Sig::WithoutRuntime.sig { returns(Float) }
         def far_row = near_row + TEMPO_ROW
 
         # From the strings to the middle of its hairpins.
-        sig { returns(Float) }
+        T::Sig::WithoutRuntime.sig { returns(Float) }
         def hairpin_row = lift + (far.any? ? HAIRPIN_ROW + BESIDE_WORDS : HAIRPIN_ROW)
       end
     end

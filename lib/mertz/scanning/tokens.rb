@@ -27,7 +27,7 @@ module Mertz
       # What the model was trained with and never needs.
       UNUSED = T.let({cls_mask: 0, attr_mask: 0, pad: false}.freeze, T::Hash[Symbol, T.untyped])
 
-      sig { params(layout: Layout).void }
+      T::Sig::WithoutRuntime.sig { params(layout: Layout).void }
       def initialize(layout)
         @layout = layout
         @staves = T.let(layout.staves, T::Array[Staff])
@@ -35,7 +35,7 @@ module Mertz
       end
 
       # In the order that music is read: by system, staff and bar, each bar before what is in it.
-      sig { returns(T::Array[Mark]) }
+      T::Sig::WithoutRuntime.sig { returns(T::Array[Mark]) }
       def marks
         @marks ||= T.let(
           @layout.marks.sort_by { |mark| [T.must(mark.staff), T.must(mark.bar), mark.bar? ? 0 : 1, mark.x, mark.y] },
@@ -44,7 +44,7 @@ module Mertz
       end
 
       # All that the model wants to know about these marks. Systems and bars are counted from the first that it sees.
-      sig { params(marks: T::Array[Mark]).returns(T::Hash[Symbol, T.untyped]) }
+      T::Sig::WithoutRuntime.sig { params(marks: T::Array[Mark]).returns(T::Hash[Symbol, T.untyped]) }
       def of(marks)
         rows = marks.map { |mark| row(mark) }
         columns = T.must(rows.first).keys.to_h { |name| [name, rows.map { |row| row.fetch(name) }] }
@@ -59,12 +59,12 @@ module Mertz
       private
 
       # How many bars there are before each system.
-      sig { returns(T::Array[Integer]) }
+      T::Sig::WithoutRuntime.sig { returns(T::Array[Integer]) }
       def first_bars
         @layout.systems.each_with_object([0]) { |staves, sums| sums << sums.last + Layout.bar_count(staves) }
       end
 
-      sig { params(mark: Mark).returns(T::Hash[Symbol, T.untyped]) }
+      T::Sig::WithoutRuntime.sig { params(mark: Mark).returns(T::Hash[Symbol, T.untyped]) }
       def row(mark)
         staff = T.must(@staves[T.must(mark.staff)])
         {
@@ -81,14 +81,14 @@ module Mertz
         }
       end
 
-      sig { params(mark: Mark).returns(T::Hash[Symbol, T.untyped]) }
+      T::Sig::WithoutRuntime.sig { params(mark: Mark).returns(T::Hash[Symbol, T.untyped]) }
       def names(mark)
         names = mark.names.sort_by { |_, odds| -odds }.first(NAMES)
         names << [0, 0.0] while names.size < NAMES
         {cls_ids: names.map(&:first), cls_p: names.map(&:last)}
       end
 
-      sig { params(mark: Mark).returns(T::Hash[Symbol, T.untyped]) }
+      T::Sig::WithoutRuntime.sig { params(mark: Mark).returns(T::Hash[Symbol, T.untyped]) }
       def traits(mark)
         known = mark.traits if mark.timed?
         values = known ? known.serialize.transform_keys(&:to_sym) : NOTHING
@@ -102,13 +102,13 @@ module Mertz
         }
       end
 
-      sig { params(mark: Mark, staff: Staff).returns(T::Array[Float]) }
+      T::Sig::WithoutRuntime.sig { params(mark: Mark, staff: Staff).returns(T::Array[Float]) }
       def places(mark, staff:)
         bar = T.must(staff.bars[T.must(mark.bar)])
         [*in_bar(mark, bar:, staff:), *in_system(mark, staff:), *counted(mark, staff:)]
       end
 
-      sig { params(mark: Mark, bar: Mark, staff: Staff).returns(T::Array[Float]) }
+      T::Sig::WithoutRuntime.sig { params(mark: Mark, bar: Mark, staff: Staff).returns(T::Array[Float]) }
       def in_bar(mark, bar:, staff:)
         space = bar.added ? staff.space : [1.0, bar.box.height / Staves::HEIGHT].max
         middle = bar.added ? staff.middle : bar.y
@@ -123,7 +123,7 @@ module Mertz
         ]
       end
 
-      sig { params(mark: Mark, staff: Staff).returns(T::Array[Float]) }
+      T::Sig::WithoutRuntime.sig { params(mark: Mark, staff: Staff).returns(T::Array[Float]) }
       def in_system(mark, staff:)
         staves = T.must(@layout.systems[staff.system])
         left, right = staves.map(&:left).min.to_f, staves.map(&:right).max.to_f
@@ -131,7 +131,7 @@ module Mertz
         [(mark.x - left) / [1.0, right - left].max, (mark.y - top) / [1.0, bottom - top].max]
       end
 
-      sig { params(mark: Mark, staff: Staff).returns(T::Array[Float]) }
+      T::Sig::WithoutRuntime.sig { params(mark: Mark, staff: Staff).returns(T::Array[Float]) }
       def counted(mark, staff:)
         crowd = @layout.contents.fetch([T.must(mark.staff), T.must(mark.bar)]).size
         yes = [mark.bar == 0, mark.bar == staff.bars.size - 1, mark.added].map { |one| one ? 1.0 : 0.0 }

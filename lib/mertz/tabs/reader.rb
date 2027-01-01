@@ -34,7 +34,7 @@ module Mertz
       LOW_D = "D"
 
       # The notes struck at each moment, in order.
-      sig { params(path: String).returns(T::Array[T::Array[Guitar::Place]]) }
+      T::Sig::WithoutRuntime.sig { params(path: String).returns(T::Array[T::Array[Guitar::Place]]) }
       def self.read(path)
         raise Error, "#{path}: no such file" unless File.file?(path)
 
@@ -44,13 +44,13 @@ module Mertz
         found
       end
 
-      sig { params(text: String).void }
+      T::Sig::WithoutRuntime.sig { params(text: String).void }
       def initialize(text)
         @lines = T.let(text.lines(chomp: true), T::Array[String])
         @tuning = T.let(Guitar::Fretboard.parse_tuning("standard"), T::Array[Integer])
       end
 
-      sig { returns(T::Array[T::Array[Guitar::Place]]) }
+      T::Sig::WithoutRuntime.sig { returns(T::Array[T::Array[Guitar::Place]]) }
       def onsets
         systems.flat_map do |rows|
           @tuning = tuning_of(rows)
@@ -61,7 +61,7 @@ module Mertz
       private
 
       # Each group of six rows, from the highest string to the lowest.
-      sig { returns(T::Array[T::Array[String]]) }
+      T::Sig::WithoutRuntime.sig { returns(T::Array[T::Array[String]]) }
       def systems
         @lines
           .chunk_while { |line, following| row?(line) == row?(following) }
@@ -70,7 +70,7 @@ module Mertz
           .select { |rows| rows.size == ROWS }
       end
 
-      sig { params(line: String).returns(T::Boolean) }
+      T::Sig::WithoutRuntime.sig { params(line: String).returns(T::Boolean) }
       def row?(line)
         row = without_name(line).strip
         row.count("-") >= FEWEST_DASHES &&
@@ -79,12 +79,12 @@ module Mertz
           row.size
       end
 
-      sig { params(line: String).returns(String) }
+      T::Sig::WithoutRuntime.sig { params(line: String).returns(String) }
       def without_name(line) = line.tr(SUSTAIN, "-").sub(STRING_NAME, "")
 
       # Only the sixth string is ever expected to differ. Later systems often leave the
       # names out, and keep the tuning of the one before.
-      sig { params(rows: T::Array[String]).returns(T::Array[Integer]) }
+      T::Sig::WithoutRuntime.sig { params(rows: T::Array[String]).returns(T::Array[Integer]) }
       def tuning_of(rows)
         names = rows.map { |row| row[STRING_NAME, 1]&.upcase }
         return @tuning unless names.all?
@@ -92,7 +92,7 @@ module Mertz
         Guitar::Fretboard.parse_tuning(names.last == LOW_D ? "drop-d" : "standard")
       end
 
-      sig { params(rows: T::Array[String]).returns(T::Array[T::Array[Guitar::Place]]) }
+      T::Sig::WithoutRuntime.sig { params(rows: T::Array[String]).returns(T::Array[T::Array[Guitar::Place]]) }
       def onsets_in(rows)
         columns = places_by_column(rows).sort
         together = columns.slice_when { |(column, places), (following, others)|
@@ -102,7 +102,7 @@ module Mertz
       end
 
       # Column => the notes that start there.
-      sig { params(rows: T::Array[String]).returns(T::Hash[Integer, T::Array[Guitar::Place]]) }
+      T::Sig::WithoutRuntime.sig { params(rows: T::Array[String]).returns(T::Hash[Integer, T::Array[Guitar::Place]]) }
       def places_by_column(rows)
         found = T.let({}, T::Hash[Integer, T::Array[Guitar::Place]])
         rows.map { |row| without_name(row).lstrip }.each_with_index do |row, index|
@@ -120,7 +120,9 @@ module Mertz
 
       # A fret of two digits can start a column before the notes struck with it. Notes
       # on one string can't have been struck together.
-      sig { params(places: T::Array[Guitar::Place], others: T::Array[Guitar::Place]).returns(T::Boolean) }
+      T::Sig::WithoutRuntime.sig {
+        params(places: T::Array[Guitar::Place], others: T::Array[Guitar::Place]).returns(T::Boolean)
+      }
       def share_a_string?(places, others)
         places.map { |_, string, _| string }.intersect?(others.map { |_, string, _| string })
       end

@@ -11,14 +11,14 @@ module Mertz
 
       NAME = T.let(/\A--(?:\[no-\])?([a-z]+)/, Regexp)
 
-      sig { params(parser: OptionParser, given: T::Set[String]).void }
+      T::Sig::WithoutRuntime.sig { params(parser: OptionParser, given: T::Set[String]).void }
       def initialize(parser, given:)
         @parser = parser
         @given = given
       end
 
       # words are those of OptionParser#on.
-      sig { params(words: T.untyped, found: T.proc.params(value: T.untyped).void).void }
+      T::Sig::WithoutRuntime.sig { params(words: T.untyped, found: T.proc.params(value: T.untyped).void).void }
       def on(*words, &found)
         name = T.must(words.grep(String).filter_map { |word| word[NAME, 1] }.first)
         T.unsafe(@parser).on(*words) do |value|
@@ -54,12 +54,12 @@ module Mertz
 
       METER = T.let(%r{\A(\d+)/(2|4|8|16)\z}, Regexp)
 
-      sig { params(options: Options).void }
+      T::Sig::WithoutRuntime.sig { params(options: Options).void }
       def initialize(options)
         @options = options
       end
 
-      sig { returns(OptionParser) }
+      T::Sig::WithoutRuntime.sig { returns(OptionParser) }
       def parser
         OptionParser.new do |parser|
           parser.program_name = "mertz"
@@ -69,7 +69,7 @@ module Mertz
       end
 
       # What to print for somebody who asks for help: what most people need, or the :options or the :tools.
-      sig { params(topic: T.nilable(Symbol)).returns(String) }
+      T::Sig::WithoutRuntime.sig { params(topic: T.nilable(Symbol)).returns(String) }
       def help(topic: nil)
         case topic
         when :options
@@ -85,7 +85,7 @@ module Mertz
 
       private
 
-      sig { returns(String) }
+      T::Sig::WithoutRuntime.sig { returns(String) }
       def options_help
         [
           section("Overrule what Mertz finds:") { |on| finding_options(on) },
@@ -99,7 +99,7 @@ module Mertz
         ].join("\n")
       end
 
-      sig { returns(String) }
+      T::Sig::WithoutRuntime.sig { returns(String) }
       def tools_help
         options = section("Options:") { |on|
           chord_options(on)
@@ -110,7 +110,7 @@ module Mertz
       end
 
       # The options that a block adds, under a title.
-      sig { params(title: String, blk: T.proc.params(on: Switches).void).returns(String) }
+      T::Sig::WithoutRuntime.sig { params(title: String, blk: T.proc.params(on: Switches).void).returns(String) }
       def section(title, &blk)
         parser = OptionParser.new(nil, WIDTH, "  ")
         blk.call(Switches.new(parser, given: Set.new))
@@ -118,7 +118,7 @@ module Mertz
       end
 
       # Every option there is.
-      sig { params(on: Switches).void }
+      T::Sig::WithoutRuntime.sig { params(on: Switches).void }
       def add_options(on)
         wishes(on)
         page_options(on)
@@ -133,7 +133,7 @@ module Mertz
       end
 
       # What no file can tell.
-      sig { params(on: Switches).void }
+      T::Sig::WithoutRuntime.sig { params(on: Switches).void }
       def wishes(on)
         output_option(on)
         difficulty_option(on)
@@ -150,7 +150,7 @@ module Mertz
         on.on("--practice", "also exercises for the hardest measures") { @options.practice = true }
       end
 
-      sig { params(on: Switches).void }
+      T::Sig::WithoutRuntime.sig { params(on: Switches).void }
       def output_option(on)
         kinds = Tabs::Export::KINDS.join(" ")
         on.on("-o", "--out FILE", "write here, as #{kinds}, or - to print it. Repeat it for more") { |path|
@@ -158,7 +158,7 @@ module Mertz
         }
       end
 
-      sig { params(on: Switches).void }
+      T::Sig::WithoutRuntime.sig { params(on: Switches).void }
       def difficulty_option(on)
         on
           .on(
@@ -168,7 +168,7 @@ module Mertz
       end
 
       # For printed music.
-      sig { params(on: Switches).void }
+      T::Sig::WithoutRuntime.sig { params(on: Switches).void }
       def page_options(on)
         on.on("--pages FROM-TO", "only these pages of a PDF, such as 3-5") { |pages|
           @options.pages = Arranging::Piano::Plan.measures(pages)
@@ -183,7 +183,7 @@ module Mertz
       end
 
       # What is playing in a recording.
-      sig { params(on: Switches).void }
+      T::Sig::WithoutRuntime.sig { params(on: Switches).void }
       def kinds_of_recording(on)
         on.on("--sections", "a recording of many instruments, or one that changes speed") { @options.sections = true }
         on
@@ -198,7 +198,7 @@ module Mertz
       end
 
       # How to listen to one.
-      sig { params(on: Switches).void }
+      T::Sig::WithoutRuntime.sig { params(on: Switches).void }
       def recording_options(on)
         kinds_of_recording(on)
         on
@@ -214,7 +214,7 @@ module Mertz
       end
 
       # What Mertz finds out by itself.
-      sig { params(on: Switches).void }
+      T::Sig::WithoutRuntime.sig { params(on: Switches).void }
       def finding_options(on)
         on
           .on(
@@ -234,7 +234,7 @@ module Mertz
       end
 
       # Other plans, and where a tab may be harder.
-      sig { params(on: Switches).void }
+      T::Sig::WithoutRuntime.sig { params(on: Switches).void }
       def plan_options(on)
         on.on("--plan FILE", "another plan than SONG-plan.yml") { |path| @options.plan = path }
         on
@@ -244,7 +244,7 @@ module Mertz
       end
 
       # How to play it.
-      sig { params(on: Switches).void }
+      T::Sig::WithoutRuntime.sig { params(on: Switches).void }
       def playing_options(on)
         patterns = Arranging::Finishing::Tremolo::PATTERNS
         on
@@ -261,7 +261,7 @@ module Mertz
       end
 
       # What else to say about it.
-      sig { params(on: Switches).void }
+      T::Sig::WithoutRuntime.sig { params(on: Switches).void }
       def telling_options(on)
         on.on("--insights", "what you need to know to play it well") { @options.insights = true }
         on.on("--odd", "places that sound like mistakes") { @options.odd = true }
@@ -269,7 +269,7 @@ module Mertz
       end
 
       # What a chord may be.
-      sig { params(on: Switches).void }
+      T::Sig::WithoutRuntime.sig { params(on: Switches).void }
       def chord_options(on)
         on.on("--melody PITCH", "highest note of a voicing") { |pitch| @options.melody = pitch }
         on.on("--bass PITCH", "lowest note of a voicing") { |pitch| @options.bass = pitch }
@@ -282,7 +282,7 @@ module Mertz
       end
 
       # How to join chords and fill them in.
-      sig { params(on: Switches).void }
+      T::Sig::WithoutRuntime.sig { params(on: Switches).void }
       def harmony_options(on)
         on.on("--strategy A,B", Array, "blend only these ways") { |names| @options.strategies = names.map(&:to_sym) }
         on.on("--style NAME", "blend in one style: #{Harmonizing::Blender::STYLES.join(", ")}") { |name|
@@ -295,7 +295,7 @@ module Mertz
       end
 
       # For the tools and for setup.
-      sig { params(on: Switches).void }
+      T::Sig::WithoutRuntime.sig { params(on: Switches).void }
       def tool_options(on)
         on
           .on(
@@ -310,7 +310,7 @@ module Mertz
         on.on("--check", "setup only says what is missing") { @options.check = true }
       end
 
-      sig { params(level: String).returns(Arranging::Difficulty) }
+      T::Sig::WithoutRuntime.sig { params(level: String).returns(Arranging::Difficulty) }
       def difficulty_from(level)
         words = Arranging::DIFFICULTY_WORDS
         word = words.find { |one| one.to_s == level }
@@ -323,7 +323,7 @@ module Mertz
         within("difficulty", level.to_i)
       end
 
-      sig { params(place: String).void }
+      T::Sig::WithoutRuntime.sig { params(place: String).void }
       def add_highlight(place)
         found = @options.highlights || []
         found += [Arranging::Piano::Plan.measures(place)] unless place == "none"
@@ -331,7 +331,7 @@ module Mertz
       end
 
       # The number, if it is one that makes sense.
-      sig {
+      T::Sig::WithoutRuntime.sig {
         type_parameters(:N).params(name: String, number: T.type_parameter(:N)).returns(T.type_parameter(:N))
       }
       def within(name, number)
@@ -345,14 +345,14 @@ module Mertz
         )
       end
 
-      sig { params(name: String).returns(Symbol) }
+      T::Sig::WithoutRuntime.sig { params(name: String).returns(Symbol) }
       def rhythm_from(name)
         rhythms = Harmonizing::ChordFiller::RHYTHMS
         rhythms.find { |rhythm| rhythm.to_s == name } or
           raise(Error, "--rhythm can be #{rhythms.join(", ")}")
       end
 
-      sig { params(text: String).returns(T.any(Integer, String)) }
+      T::Sig::WithoutRuntime.sig { params(text: String).returns(T.any(Integer, String)) }
       def shift_from(text)
         return text if text == Arranging::Converter::AUTO
 
@@ -363,7 +363,7 @@ module Mertz
         within("transpose", text.to_i)
       end
 
-      sig { params(text: String).returns([Integer, Integer]) }
+      T::Sig::WithoutRuntime.sig { params(text: String).returns([Integer, Integer]) }
       def meter_from(text)
         match = METER.match(text)
         raise Error, "--meter takes two numbers, such as 3/4" unless match

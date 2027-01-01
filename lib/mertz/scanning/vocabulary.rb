@@ -71,11 +71,11 @@ module Mertz
       )
 
       # Which family a sign belongs to.
-      sig { params(name: String).returns(String) }
+      T::Sig::WithoutRuntime.sig { params(name: String).returns(String) }
       def self.family(name) = name[/\A[^_]+/].to_s
 
       # What comes after the family, such as quarter for note_quarter.
-      sig { params(name: String).returns(String) }
+      T::Sig::WithoutRuntime.sig { params(name: String).returns(String) }
       def self.kind(name) = name[/_(.*)\z/m, 1].to_s
     end
   end

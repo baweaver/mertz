@@ -14,10 +14,10 @@ module Mertz
       const :kind, String
       const :tones, T::Hash[Integer, Integer]
 
-      sig { override.returns(T::Array[T.untyped]) }
+      T::Sig::WithoutRuntime.sig { override.returns(T::Array[T.untyped]) }
       def contents = [symbol, tones]
 
-      sig { returns(T::Boolean) }
+      T::Sig::WithoutRuntime.sig { returns(T::Boolean) }
       def minor? = tones.key?(Interval[:minor_third].semitones)
     end
 
@@ -131,10 +131,10 @@ module Mertz
       const :semitones, Integer
       const :fifths, Integer
 
-      sig { returns(Integer) }
+      T::Sig::WithoutRuntime.sig { returns(Integer) }
       def pitch_class = Fifths.pitch_class(fifths)
 
-      sig { returns(Symbol) }
+      T::Sig::WithoutRuntime.sig { returns(Symbol) }
       def role
         case semitones
         when 0
@@ -153,10 +153,10 @@ module Mertz
       end
 
       # The root and the fifth can go: the bass or the context supplies them.
-      sig { returns(T::Boolean) }
+      T::Sig::WithoutRuntime.sig { returns(T::Boolean) }
       def essential? = !%i[root fifth].include?(role)
 
-      sig { returns(T::Boolean) }
+      T::Sig::WithoutRuntime.sig { returns(T::Boolean) }
       def altered_fifth? = role == :fifth && semitones != Interval[:perfect_fifth].semitones
     end
 
@@ -216,7 +216,7 @@ module Mertz
       class << self
         extend T::Sig
 
-        sig do
+        T::Sig::WithoutRuntime.sig do
           params(
             root: T.any(String, Symbol, Pitch, PitchClass),
             name: T.any(String, Symbol)
@@ -231,13 +231,15 @@ module Mertz
           build(root: PitchClass[root].fifths, quality: key)
         end
 
-        sig { params(root: Integer, quality: T.any(Symbol, Quality), bass: Integer).returns(Chord) }
+        T::Sig::WithoutRuntime.sig {
+          params(root: Integer, quality: T.any(Symbol, Quality), bass: Integer).returns(Chord)
+        }
         def build(root:, quality:, bass: root)
           quality = QUALITIES.fetch(quality) if quality.is_a?(Symbol)
           new(root:, quality:, bass:)
         end
 
-        sig { params(text: String).returns(Chord) }
+        T::Sig::WithoutRuntime.sig { params(text: String).returns(Chord) }
         def parse(text)
           match = SYMBOL.match(text.strip) or
             raise(Error, "Can't read the chord '#{text}'. Use symbols such as Am7 or D7/F#.")
@@ -254,7 +256,7 @@ module Mertz
         end
 
         # The simplest chord that contains exactly these pitch classes, if there is one.
-        sig do
+        T::Sig::WithoutRuntime.sig do
           params(
             pitch_classes: T::Array[Integer],
             bass: T.nilable(Integer),
@@ -279,7 +281,7 @@ module Mertz
 
         # The third of the major, minor or diminished chord that is in these pitch classes, with the lowest note first, or nil.
         # It is what makes a chord sound happy or sad, so it is the last one to leave out.
-        sig { params(names: T::Array[Integer]).returns(T.nilable(Integer)) }
+        T::Sig::WithoutRuntime.sig { params(names: T::Array[Integer]).returns(T.nilable(Integer)) }
         def third_in(names)
           names.uniq.each do |root|
             above = names.map { |name| (name - root) % OCTAVE }
@@ -293,7 +295,7 @@ module Mertz
         end
 
         # The chord whose tones have exactly these names, with the first as its root.
-        sig { params(notes: T::Array[PitchClass]).returns(T.nilable(Chord)) }
+        T::Sig::WithoutRuntime.sig { params(notes: T::Array[PitchClass]).returns(T.nilable(Chord)) }
         def spelled(notes)
           root = T.must(notes.first).fifths
           names = notes.map(&:fifths).sort
@@ -304,7 +306,7 @@ module Mertz
 
         private
 
-        sig { params(name: String).returns(T.nilable(Symbol)) }
+        T::Sig::WithoutRuntime.sig { params(name: String).returns(T.nilable(Symbol)) }
         def quality_named(name)
           return name.to_sym if QUALITIES.key?(name.to_sym)
 
@@ -314,13 +316,13 @@ module Mertz
         end
       end
 
-      sig { override.returns(T::Array[T.untyped]) }
+      T::Sig::WithoutRuntime.sig { override.returns(T::Array[T.untyped]) }
       def contents = [root, quality, bass]
 
       # Swaps one tone for another, for suspensions and other passing sonorities that
       # have no symbol of their own. drop is a pitch class, or nil to drop nothing.
       # add is a position on the line of fifths.
-      sig { params(drop: T.nilable(Integer), add: Integer, symbol: String).returns(Chord) }
+      T::Sig::WithoutRuntime.sig { params(drop: T.nilable(Integer), add: Integer, symbol: String).returns(Chord) }
       def altering(drop:, add:, symbol:)
         kept = quality.tones.reject { |semitones, _| (root_pc + semitones) % OCTAVE == drop }
         semitones = (Fifths.pitch_class(add) - root_pc) % OCTAVE
@@ -333,36 +335,36 @@ module Mertz
         Chord.new(root:, quality: altered, bass:)
       end
 
-      sig { params(pitch_class: Integer, signature: Integer).returns(Chord) }
+      T::Sig::WithoutRuntime.sig { params(pitch_class: Integer, signature: Integer).returns(Chord) }
       def over(pitch_class, signature: 0)
         bass = tone(pitch_class)&.fifths || Fifths.nearest(pitch_class, signature:)
         Chord.new(root:, quality:, bass:)
       end
 
-      sig { returns(Integer) }
+      T::Sig::WithoutRuntime.sig { returns(Integer) }
       def root_pc = Fifths.pitch_class(root)
 
-      sig { returns(Integer) }
+      T::Sig::WithoutRuntime.sig { returns(Integer) }
       def bass_pc = Fifths.pitch_class(bass)
 
-      sig { returns(T::Boolean) }
+      T::Sig::WithoutRuntime.sig { returns(T::Boolean) }
       def inverted? = bass != root
 
-      sig { returns(T::Array[ChordTone]) }
+      T::Sig::WithoutRuntime.sig { returns(T::Array[ChordTone]) }
       def tones
         quality.tones.map { |semitones, steps| ChordTone.new(semitones:, fifths: root + steps) }
       end
 
-      sig { returns(T::Array[Integer]) }
+      T::Sig::WithoutRuntime.sig { returns(T::Array[Integer]) }
       def pitch_classes = quality.tones.keys.map { |semitones| (root_pc + semitones) % OCTAVE }
 
-      sig { params(pitch_class: Integer).returns(T::Boolean) }
+      T::Sig::WithoutRuntime.sig { params(pitch_class: Integer).returns(T::Boolean) }
       def include?(pitch_class) = pitch_classes.include?(pitch_class)
 
-      sig { params(pitch_class: Integer).returns(T.nilable(ChordTone)) }
+      T::Sig::WithoutRuntime.sig { params(pitch_class: Integer).returns(T.nilable(ChordTone)) }
       def tone(pitch_class) = tones.find { |tone| tone.pitch_class == pitch_class }
 
-      sig { params(midi: Integer, signature: Integer).returns(Pitch) }
+      T::Sig::WithoutRuntime.sig { params(midi: Integer, signature: Integer).returns(Pitch) }
       def spell(midi, signature: 0)
         Pitch.new(
           midi:,
@@ -371,7 +373,7 @@ module Mertz
         )
       end
 
-      sig { returns(String) }
+      T::Sig::WithoutRuntime.sig { returns(String) }
       def to_s
         name = Fifths.spell(root) + quality.symbol
         inverted? ? "#{name}/#{Fifths.spell(bass)}" : name

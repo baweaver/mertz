@@ -10,7 +10,7 @@ module Mertz
         extend T::Sig
 
         # Where the tune is known, quick steps may be slurred.
-        sig { params(tab: Tabs::Tab).void }
+        T::Sig::WithoutRuntime.sig { params(tab: Tabs::Tab).void }
         def initialize(tab)
           @tab = tab
           @slurs = T.let(tab.markings.lead.any?, T::Boolean)
@@ -21,7 +21,7 @@ module Mertz
 
         # A tab with only these notes. lead is the tune, tick => pitch, and shed how many notes are gone. The same notes always
         # give the same tab. calm is what new grips cost, and soft are notes that may go, as Constraints has them.
-        sig {
+        T::Sig::WithoutRuntime.sig {
           params(
             spans: T::Array[Span],
             lead: T::Hash[Integer, Integer],
@@ -43,7 +43,7 @@ module Mertz
         end
 
         # How hard some moments in a row are. The same grips at the same times are as hard in any version.
-        sig { params(steps: T::Array[Guitar::Step], clock: Songs::Clock).returns(Float) }
+        T::Sig::WithoutRuntime.sig { params(steps: T::Array[Guitar::Step], clock: Songs::Clock).returns(Float) }
         def strain(steps, clock:)
           key = [clock.tempos, steps.map { |step| [step.tick, step.shape] }]
           @strains[key] ||= Grading::Grade.for(steps, clock:).strain
@@ -52,12 +52,12 @@ module Mertz
         private
 
         # The markings of the tab, with what is left of the tune.
-        sig { params(lead: T::Hash[Integer, Integer]).returns(Tabs::Markings) }
+        T::Sig::WithoutRuntime.sig { params(lead: T::Hash[Integer, Integer]).returns(Tabs::Markings) }
         def marked(lead)
           @tab.markings.but(lead: @tab.markings.lead.empty? ? {} : lead)
         end
 
-        sig { params(spans: T::Array[Span]).returns(Converter) }
+        T::Sig::WithoutRuntime.sig { params(spans: T::Array[Span]).returns(Converter) }
         def converter(spans)
           Converter.new(
             @tab.song(spans),

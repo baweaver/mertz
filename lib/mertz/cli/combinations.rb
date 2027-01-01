@@ -99,7 +99,7 @@ module Mertz
       # What standard output has no room for next to a text tab.
       ALONE = T.let([*VERSIONS, "json"].freeze, T::Array[String])
 
-      sig { params(command: String, options: Options).void }
+      T::Sig::WithoutRuntime.sig { params(command: String, options: Options).void }
       def initialize(command, options:)
         @command = command
         @options = options
@@ -107,7 +107,7 @@ module Mertz
       end
 
       # Raises if an option or a word would do nothing. arguments come after the command.
-      sig { params(arguments: T::Array[String]).void }
+      T::Sig::WithoutRuntime.sig { params(arguments: T::Array[String]).void }
       def check(arguments)
         useless = @given.find { |name| !used.include?(name) }
         raise Error, "--#{useless} does nothing #{purpose}. mertz help options says what it is for." if useless
@@ -121,16 +121,16 @@ module Mertz
 
       private
 
-      sig { returns(T::Boolean) }
+      T::Sig::WithoutRuntime.sig { returns(T::Boolean) }
       def song? = !COMMANDS.key?(@command)
 
-      sig { returns(T::Array[String]) }
+      T::Sig::WithoutRuntime.sig { returns(T::Array[String]) }
       def used = [*COMMANDS.fetch(@command, SONG), "json"]
 
-      sig { returns(String) }
+      T::Sig::WithoutRuntime.sig { returns(String) }
       def purpose = song? ? "for the tab of a song" : "with mertz #{@command}"
 
-      sig { void }
+      T::Sig::WithoutRuntime.sig { void }
       def check_output
         return unless @options.files.include?(STANDARD)
 
@@ -138,7 +138,7 @@ module Mertz
         raise Error, "-o #{STANDARD} and --#{other} don't go together" if other
       end
 
-      sig { params(arguments: T::Array[String]).void }
+      T::Sig::WithoutRuntime.sig { params(arguments: T::Array[String]).void }
       def check_words(arguments)
         most = song? ? 0 : WORDS.fetch(@command, 1)
         return if most.nil? || arguments.size <= most

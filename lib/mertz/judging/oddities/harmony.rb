@@ -51,12 +51,12 @@ module Mertz
         MUDDY = 4
         MUD = 0.6
 
-        sig { override.returns(T::Array[Oddity]) }
+        T::Sig::WithoutRuntime.sig { override.returns(T::Array[Oddity]) }
         def call = strangers + mud
 
         private
 
-        sig { returns(T::Array[Oddity]) }
+        T::Sig::WithoutRuntime.sig { returns(T::Array[Oddity]) }
         def strangers
           moments.each_with_index.flat_map do |here, index|
             names = names_near(here.tick)
@@ -67,7 +67,7 @@ module Mertz
           end
         end
 
-        sig do
+        T::Sig::WithoutRuntime.sig do
           params(note: Note, index: Integer, names: T::Array[Float]).returns(T.nilable(Float))
         end
         def strangeness(note, index:, names:)
@@ -83,7 +83,7 @@ module Mertz
         end
 
         # What the notes around it say for or against it.
-        sig { params(note: Note, index: Integer).returns(Float) }
+        T::Sig::WithoutRuntime.sig { params(note: Note, index: Integer).returns(Float) }
         def excuses(note, index:)
           (clash?(note, index:) ? CLASH : 0.0) +
             (passing?(note, index:) ? PASSING : 0.0) +
@@ -91,7 +91,7 @@ module Mertz
         end
 
         # The share of each note name in the measures around a tick.
-        sig { params(tick: Integer).returns(T::Array[Float]) }
+        T::Sig::WithoutRuntime.sig { params(tick: Integer).returns(T::Array[Float]) }
         def names_near(tick)
           sums = Array.new(OCTAVE, 0.0)
           first = moments.bsearch_index { |one| one.tick >= tick - REACH * BEAT } || 0
@@ -106,7 +106,7 @@ module Mertz
         end
 
         # The scale that has the most of what sounds.
-        sig { params(names: T::Array[Float]).returns(T::Array[Integer]) }
+        T::Sig::WithoutRuntime.sig { params(names: T::Array[Float]).returns(T::Array[Integer]) }
         def scale_of(names)
           @scales ||= T.let({}, T.nilable(T::Hash[T::Array[Float], T::Array[Integer]]))
           @scales[names] ||= begin
@@ -115,7 +115,7 @@ module Mertz
           end
         end
 
-        sig do
+        T::Sig::WithoutRuntime.sig do
           params(names: T::Array[Float], home: Integer, steps: T::Array[Integer], worth: Float)
             .returns([Float, T::Array[Integer]])
         end
@@ -126,7 +126,7 @@ module Mertz
         end
 
         # Whether it is a semitone from something that still sounds.
-        sig { params(note: Note, index: Integer).returns(T::Boolean) }
+        T::Sig::WithoutRuntime.sig { params(note: Note, index: Integer).returns(T::Boolean) }
         def clash?(note, index:)
           tick = moment(index).tick
           near = T.must(moments[0..index]).reverse.take_while { |one| one.tick > tick - RINGING * BEAT }
@@ -136,7 +136,7 @@ module Mertz
         end
 
         # By a tone or a semitone from one note and by a semitone to another.
-        sig { params(note: Note, index: Integer).returns(T::Boolean) }
+        T::Sig::WithoutRuntime.sig { params(note: Note, index: Integer).returns(T::Boolean) }
         def passing?(note, index:)
           before = T.must(moments[[index - NEIGHBORS, 0].max...index])
           after = moments[index + 1, NEIGHBORS] || []
@@ -145,14 +145,14 @@ module Mertz
         end
 
         # Whether the same note follows the same note anywhere else.
-        sig { params(note: Note, index: Integer).returns(T::Boolean) }
+        T::Sig::WithoutRuntime.sig { params(note: Note, index: Integer).returns(T::Boolean) }
         def figure?(note, index:)
           return false if index.zero?
 
           moment(index - 1).notes.any? { |before| figures.fetch([before.pitch, note.pitch], 0) > 1 }
         end
 
-        sig { returns(T::Hash[[Integer, Integer], Integer]) }
+        T::Sig::WithoutRuntime.sig { returns(T::Hash[[Integer, Integer], Integer]) }
         def figures
           @figures ||= T.let(
             moments
@@ -165,7 +165,7 @@ module Mertz
           )
         end
 
-        sig { returns(T::Array[Oddity]) }
+        T::Sig::WithoutRuntime.sig { returns(T::Array[Oddity]) }
         def mud
           muddy = moments.map { |one|
             low = one.notes.map(&:pitch).select { |pitch| pitch < MUDDY_BELOW }.sort

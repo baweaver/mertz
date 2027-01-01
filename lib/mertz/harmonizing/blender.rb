@@ -39,11 +39,11 @@ module Mertz
       const :voicings, T::Array[Guitar::Voicing]
       const :cost, Float
 
-      sig { returns(T::Array[Theory::Chord]) }
+      T::Sig::WithoutRuntime.sig { returns(T::Array[Theory::Chord]) }
       def chords = voicings.map(&:chord)
 
       # What each voice does at each change, ready to print.
-      sig { returns(T::Array[Step]) }
+      T::Sig::WithoutRuntime.sig { returns(T::Array[Step]) }
       def steps
         Common::Neighbors.in(voicings).map do |before, after|
           held, moved = Theory::VoiceLeading.moves(from: before.midis, to: after.midis).partition(&:held?)
@@ -165,7 +165,9 @@ module Mertz
       # Semitones above the bass => the number a figured bass gives it.
       FIGURES = T.let([8, 9, 9, 3, 3, 4, 5, 5, 6, 6, 7, 7].freeze, T::Array[Integer])
 
-      sig { params(fretboard: Guitar::Fretboard, key: T.nilable(Theory::Key), voices: T::Range[Integer]).void }
+      T::Sig::WithoutRuntime.sig {
+        params(fretboard: Guitar::Fretboard, key: T.nilable(Theory::Key), voices: T::Range[Integer]).void
+      }
       def initialize(fretboard: Guitar::Fretboard.new, key: nil, voices: Guitar::Fretboard::FULL_CHORDS)
         @fretboard = fretboard
         @key = key
@@ -175,7 +177,7 @@ module Mertz
 
       # Routes from one chord to the other, easiest first, one for each strategy that
       # applies. Pass shapes to pin down how the outer chords are already fingered.
-      sig do
+      T::Sig::WithoutRuntime.sig do
         params(
           from: Theory::Chord,
           to: Theory::Chord,
@@ -202,7 +204,7 @@ module Mertz
 
       private
 
-      sig do
+      T::Sig::WithoutRuntime.sig do
         params(only: T.nilable(T::Array[Symbol]), style: T.nilable(Symbol))
           .returns(T::Array[Strategy])
       end
@@ -213,7 +215,9 @@ module Mertz
         end
       end
 
-      sig { params(name: Symbol, from: Theory::Chord, to: Theory::Chord, key: Theory::Key).returns(T::Array[Route]) }
+      T::Sig::WithoutRuntime.sig {
+        params(name: Symbol, from: Theory::Chord, to: Theory::Chord, key: Theory::Key).returns(T::Array[Route])
+      }
       def routes_for(name, from:, to:, key:)
         case name
         when :suspension
@@ -232,7 +236,9 @@ module Mertz
       end
 
       # Routes through chords from outside the key, or straight there for common tones.
-      sig { params(name: Symbol, from: Theory::Chord, to: Theory::Chord).returns(T::Array[Route]) }
+      T::Sig::WithoutRuntime.sig {
+        params(name: Symbol, from: Theory::Chord, to: Theory::Chord).returns(T::Array[Route])
+      }
       def borrowed(name, from:, to:)
         case name
         when :applied_dominant
@@ -253,7 +259,7 @@ module Mertz
       # --- the strategies ----------------------------------------------------------
 
       # A note that isn't in the second chord may fall into it by one or two semitones.
-      sig { params(from: Theory::Chord, to: Theory::Chord).returns(T::Array[Route]) }
+      T::Sig::WithoutRuntime.sig { params(from: Theory::Chord, to: Theory::Chord).returns(T::Array[Route]) }
       def suspension(from:, to:)
         late = from.tones.map(&:pitch_class).reject { |pitch_class|
           to.include?(pitch_class) || pitch_class == to.bass_pc
@@ -270,7 +276,7 @@ module Mertz
       end
 
       # The held note has to stay in its own voice, and then fall in it.
-      sig { params(held: Integer, fall: Integer).returns(Route::Penalty) }
+      T::Sig::WithoutRuntime.sig { params(held: Integer, fall: Integer).returns(Route::Penalty) }
       def suspension_penalty(held, fall:)
         lambda do |before, after, change|
           step = change.zero? ? 0 : fall
@@ -280,10 +286,12 @@ module Mertz
         end
       end
 
-      sig { params(pitch_class: Integer, over: Theory::Chord).returns(Integer) }
+      T::Sig::WithoutRuntime.sig { params(pitch_class: Integer, over: Theory::Chord).returns(Integer) }
       def figure(pitch_class, over:) = FIGURES.fetch((pitch_class - over.bass_pc) % OCTAVE)
 
-      sig { params(from: Theory::Chord, to: Theory::Chord, key: Theory::Key).returns(T::Array[Route]) }
+      T::Sig::WithoutRuntime.sig {
+        params(from: Theory::Chord, to: Theory::Chord, key: Theory::Key).returns(T::Array[Route])
+      }
       def stepwise_bass(from:, to:, key:)
         walks(from:, to:, key:).filter_map do |up, passing|
           line = [from.bass_pc, *passing, to.bass_pc]
@@ -294,7 +302,9 @@ module Mertz
         end
       end
 
-      sig { params(from: Theory::Chord, to: Theory::Chord, key: Theory::Key).returns(T::Array[Route]) }
+      T::Sig::WithoutRuntime.sig {
+        params(from: Theory::Chord, to: Theory::Chord, key: Theory::Key).returns(T::Array[Route])
+      }
       def bass_run(from:, to:, key:)
         walks(from:, to:, key:).map do |up, passing|
           through = passing.map { |pitch_class|
@@ -306,7 +316,7 @@ module Mertz
 
       # The scale notes strictly between two basses, going up and going down, where
       # there are few enough to walk.
-      sig do
+      T::Sig::WithoutRuntime.sig do
         params(
           from: Theory::Chord,
           to: Theory::Chord,
@@ -325,7 +335,7 @@ module Mertz
       end
 
       # Charges a bass that leaps or turns back instead of walking.
-      sig { params(up: T::Boolean).returns(Route::Penalty) }
+      T::Sig::WithoutRuntime.sig { params(up: T::Boolean).returns(Route::Penalty) }
       def walking_penalty(up:)
         lambda do |before, after, _change|
           step = after.midis.first - before.midis.first
@@ -333,15 +343,15 @@ module Mertz
         end
       end
 
-      sig { params(from: Theory::Chord, to: Theory::Chord).returns(T::Array[Route]) }
+      T::Sig::WithoutRuntime.sig { params(from: Theory::Chord, to: Theory::Chord).returns(T::Array[Route]) }
       def applied_dominant(from:, to:) = through_inversions(dominant_of(to), from:)
 
-      sig { params(from: Theory::Chord, to: Theory::Chord).returns(T::Array[Route]) }
+      T::Sig::WithoutRuntime.sig { params(from: Theory::Chord, to: Theory::Chord).returns(T::Array[Route]) }
       def leading_tone_diminished(from:, to:)
         through_inversions(chord_above(to, :major_seventh, quality: :diminished7), from:)
       end
 
-      sig { params(from: Theory::Chord, to: Theory::Chord).returns(T::Array[Route]) }
+      T::Sig::WithoutRuntime.sig { params(from: Theory::Chord, to: Theory::Chord).returns(T::Array[Route]) }
       def two_five(from:, to:)
         two = chord_above(to, :major_second, quality: to.quality.minor? ? :half_diminished7 : :minor7)
         five = dominant_of(to)
@@ -352,14 +362,14 @@ module Mertz
         [root, third, fifth].map { |bass| Route.new(through: [*opening, five.over(T.must(bass))]) }
       end
 
-      sig { params(to: Theory::Chord).returns(T::Array[Route]) }
+      T::Sig::WithoutRuntime.sig { params(to: Theory::Chord).returns(T::Array[Route]) }
       def tritone_substitute(to:)
         [Route.new(through: [chord_above(to, :minor_second, quality: :dominant7)])]
       end
 
       # A sharp ninth above the root is the diminished chord whose top note is the
       # root itself. It only leads to a chord with a major third.
-      sig { params(to: Theory::Chord).returns(T::Array[Route]) }
+      T::Sig::WithoutRuntime.sig { params(to: Theory::Chord).returns(T::Array[Route]) }
       def common_tone_diminished(to:)
         return [] unless to.tones.any? { |tone| tone.semitones == Theory::Interval[:major_third].semitones }
 
@@ -372,7 +382,9 @@ module Mertz
       end
 
       # Fills a gap of two to four semitones between a tone of each chord.
-      sig { params(from: Theory::Chord, to: Theory::Chord, key: Theory::Key).returns(T::Array[Route]) }
+      T::Sig::WithoutRuntime.sig {
+        params(from: Theory::Chord, to: Theory::Chord, key: Theory::Key).returns(T::Array[Route])
+      }
       def chromatic_line(from:, to:, key:)
         from.tones.product(to.tones).filter_map do |start, finish|
           gap = shortest_way(from: start.pitch_class, to: finish.pitch_class)
@@ -389,7 +401,7 @@ module Mertz
 
       # The chords that a moving tone makes with the ones that stay. A moving root leaves
       # the old one behind in the bass.
-      sig do
+      T::Sig::WithoutRuntime.sig do
         params(
           line: T::Array[Integer],
           from: Theory::Chord,
@@ -406,7 +418,7 @@ module Mertz
         }
       end
 
-      sig { params(line: T::Array[Integer], direction: Integer).returns(Route::Penalty) }
+      T::Sig::WithoutRuntime.sig { params(line: T::Array[Integer], direction: Integer).returns(Route::Penalty) }
       def line_penalty(line, direction:)
         lambda do |before, after, change|
           voices = after.midis.select { |midi| midi % OCTAVE == line[change] }
@@ -415,7 +427,9 @@ module Mertz
         end
       end
 
-      sig { params(from: Theory::Chord, to: Theory::Chord, key: Theory::Key).returns(T::Array[Route]) }
+      T::Sig::WithoutRuntime.sig {
+        params(from: Theory::Chord, to: Theory::Chord, key: Theory::Key).returns(T::Array[Route])
+      }
       def pedal(from:, to:, key:)
         return [] if from.bass_pc == to.bass_pc
 
@@ -426,16 +440,18 @@ module Mertz
         [Route.new(through: [to.over(from.bass_pc, signature: key.signature)], penalty:)]
       end
 
-      sig { params(chord: Theory::Chord).returns(Theory::Chord) }
+      T::Sig::WithoutRuntime.sig { params(chord: Theory::Chord).returns(Theory::Chord) }
       def dominant_of(chord) = chord_above(chord, :perfect_fifth, quality: :dominant7)
 
-      sig { params(chord: Theory::Chord, interval: Symbol, quality: Symbol).returns(Theory::Chord) }
+      T::Sig::WithoutRuntime.sig {
+        params(chord: Theory::Chord, interval: Symbol, quality: Symbol).returns(Theory::Chord)
+      }
       def chord_above(chord, interval, quality:)
         Theory::Chord.build(root: chord.root + Theory::Interval[interval].fifths, quality:)
       end
 
       # One route for each inversion of a chord, unless it only repeats the first chord.
-      sig { params(chord: Theory::Chord, from: Theory::Chord).returns(T::Array[Route]) }
+      T::Sig::WithoutRuntime.sig { params(chord: Theory::Chord, from: Theory::Chord).returns(T::Array[Route]) }
       def through_inversions(chord, from:)
         return [] if from.root == chord.root
 
@@ -443,13 +459,13 @@ module Mertz
       end
 
       # Semitones from one pitch class to another, up or down, whichever is nearer.
-      sig { params(from: Integer, to: Integer).returns(Integer) }
+      T::Sig::WithoutRuntime.sig { params(from: Integer, to: Integer).returns(Integer) }
       def shortest_way(from:, to:) = (to - from + OCTAVE / 2) % OCTAVE - OCTAVE / 2
 
       # --- fingering ---------------------------------------------------------------
 
       # The cheapest fingering for a whole progression.
-      sig do
+      T::Sig::WithoutRuntime.sig do
         params(
           chords: T::Array[Theory::Chord],
           strategy: Strategy,
@@ -477,18 +493,18 @@ module Mertz
         Blend.new(strategy:, voicings:, cost: cost.to_f.round(COST_DIGITS).to_f)
       end
 
-      sig { params(chord: Theory::Chord, shape: Guitar::Shape).returns(Guitar::Voicing) }
+      T::Sig::WithoutRuntime.sig { params(chord: Theory::Chord, shape: Guitar::Shape).returns(Guitar::Voicing) }
       def pinned(chord, shape:) = Guitar::Voicing.new(chord:, shape:, missing: [], cost: shape.cost)
 
       # What it takes to get from one shape to the next. The same pairs come up often.
-      sig { params(from: Guitar::Voicing, to: Guitar::Voicing).returns(Float) }
+      T::Sig::WithoutRuntime.sig { params(from: Guitar::Voicing, to: Guitar::Voicing).returns(Float) }
       def change(from:, to:)
         known = @changes[from] ||= {}.compare_by_identity
         known[to] ||= measure(from:, to:)
       end
 
       # The bass counts twice, since it is the voice people hear leap.
-      sig { params(from: Guitar::Voicing, to: Guitar::Voicing).returns(Float) }
+      T::Sig::WithoutRuntime.sig { params(from: Guitar::Voicing, to: Guitar::Voicing).returns(Float) }
       def measure(from:, to:)
         position, next_position = from.shape.position, to.shape.position
         shift = position && next_position ? (position - next_position).abs : 0
@@ -502,7 +518,7 @@ module Mertz
 
       # In a dominant or diminished chord the third wants to rise a semitone and the
       # seventh wants to fall by step. Counts the ones that the next chord ignores.
-      sig { params(from: Guitar::Voicing, to: Guitar::Voicing).returns(Integer) }
+      T::Sig::WithoutRuntime.sig { params(from: Guitar::Voicing, to: Guitar::Voicing).returns(Integer) }
       def unresolved(from:, to:)
         falls_a_fifth = to.chord.root == from.chord.root - 1
         return 0 unless falls_a_fifth || from.chord.quality.kind == "diminished-seventh"

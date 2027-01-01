@@ -32,7 +32,7 @@ module Mertz
       PROGRAMS = T.let(%w[ffmpeg yt-dlp].freeze, T::Array[String])
 
       # install says whether it may install the gem.
-      sig { params(model: String, install: T::Boolean).void }
+      T::Sig::WithoutRuntime.sig { params(model: String, install: T::Boolean).void }
       def initialize(model: Recognizer::MODEL, install: false)
         @model = model
         @install = install
@@ -40,7 +40,7 @@ module Mertz
 
       # Gets everything ready to read a source. Only the first recording has to wait. A piano has a model of its own, so
       # it needs no other.
-      sig { params(source: String, piano: T::Boolean).void }
+      T::Sig::WithoutRuntime.sig { params(source: String, piano: T::Boolean).void }
       def prepare(source, piano: false)
         needed = source.match?(Recording::URL) ? PROGRAMS : PROGRAMS.first(1)
         missing = needed.reject { |name| Common::Programs.find(name) }
@@ -50,13 +50,13 @@ module Mertz
         first_model unless piano || model?
       end
 
-      sig { returns(T::Boolean) }
+      T::Sig::WithoutRuntime.sig { returns(T::Boolean) }
       def gem? = Gem::Specification.find_all_by_name(GEM).any?
 
-      sig { returns(T::Boolean) }
+      T::Sig::WithoutRuntime.sig { returns(T::Boolean) }
       def model? = model.here?
 
-      sig { void }
+      T::Sig::WithoutRuntime.sig { void }
       def add_gem
         # The first gem command on the PATH may belong to another Ruby.
         arguments = ["-S", "gem", "install", GEM, "--version", VERSIONS]
@@ -64,12 +64,12 @@ module Mertz
         Gem.refresh
       end
 
-      sig { void }
+      T::Sig::WithoutRuntime.sig { void }
       def add_model = model.get
 
       private
 
-      sig { void }
+      T::Sig::WithoutRuntime.sig { void }
       def first_gem
         raise Error, ADD_GEM unless @install
 
@@ -77,18 +77,18 @@ module Mertz
         add_gem
       end
 
-      sig { void }
+      T::Sig::WithoutRuntime.sig { void }
       def first_model
         warn("Downloading the basic-pitch model (#{MODEL_SIZE}) to #{@model}.")
         add_model
       end
 
-      sig { returns(Download) }
+      T::Sig::WithoutRuntime.sig { returns(Download) }
       def model
         Download.new(name: "the basic-pitch model", address: ADDRESS, checksum: CHECKSUM, path: @model)
       end
 
-      sig { params(programs: T::Array[String]).returns(String) }
+      T::Sig::WithoutRuntime.sig { params(programs: T::Array[String]).returns(String) }
       def advice(programs)
         "Reading this takes #{programs.join(" and ")}. To get what is missing: mertz setup"
       end

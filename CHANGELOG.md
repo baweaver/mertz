@@ -9,6 +9,10 @@
 - The little finger no longer crosses behind the ring finger where another choice is as near, and is used less where another finger does as well.
 - A tab that goes past fret 19 no longer stops with an error when it is written as a PDF.
 
+**Enhancements**
+
+- Mertz makes a tab about 1.8 times as fast, and every tab stays the same. Its types are checked with Sorbet before a release and no longer while it runs. A program that passes something of the wrong type to one of its classes may get another error than Sorbet's `TypeError`.
+
 ## 0.5.1 (2026-12-30)
 
 **Fixed**

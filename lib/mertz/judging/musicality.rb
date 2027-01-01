@@ -96,11 +96,11 @@ module Mertz
         T::Hash[Symbol, T::Array[Symbol]]
       )
 
-      sig { params(tab: Tabs::Tab).returns(Musicality) }
+      T::Sig::WithoutRuntime.sig { params(tab: Tabs::Tab).returns(Musicality) }
       def self.of(tab) = new(Oddities.moments(tab))
 
       # Question => its weight, and the values that are worth nothing and everything.
-      sig { returns(T::Hash[Symbol, [Float, Float, Float]]) }
+      T::Sig::WithoutRuntime.sig { returns(T::Hash[Symbol, [Float, Float, Float]]) }
       def self.scales
         @scales ||= T.let(
           YAML.load_file(DATA, symbolize_names: true),
@@ -108,7 +108,7 @@ module Mertz
         )
       end
 
-      sig { params(moments: Oddities::Moments).void }
+      T::Sig::WithoutRuntime.sig { params(moments: Oddities::Moments).void }
       def initialize(moments)
         @moments = moments
         @measures = T.let(moments.to_h { |one| [one.tick, one.measure] }, T::Hash[Integer, Songs::Measure])
@@ -123,7 +123,7 @@ module Mertz
       end
 
       # What is right and what is alive, multiplied, since neither makes up for the other.
-      sig { returns(Integer) }
+      T::Sig::WithoutRuntime.sig { returns(Integer) }
       def score
         right = worth(PARTS.except(:life).values.flatten)
         return right unless answers.key?(:contrast)
@@ -132,14 +132,14 @@ module Mertz
       end
 
       # The same for the form, the tune, the rhythm, the sound and the life in it.
-      sig { returns(T::Hash[Symbol, Integer]) }
+      T::Sig::WithoutRuntime.sig { returns(T::Hash[Symbol, Integer]) }
       def parts = PARTS.transform_values { |questions| worth(questions) }
 
-      sig { returns(String) }
+      T::Sig::WithoutRuntime.sig { returns(String) }
       def to_s = "#{score} (#{parts.map { |name, value| "#{name} #{value}" }.join(", ")})"
 
       # The answers as they are measured, by question.
-      sig { returns(T::Hash[Symbol, Float]) }
+      T::Sig::WithoutRuntime.sig { returns(T::Hash[Symbol, Float]) }
       def answers
         @answers ||= T.let(
           @tune.size < FEWEST ? {} : {
@@ -155,7 +155,7 @@ module Mertz
       end
 
       # From 0 to 100 for each question that was asked, the ones that count most first.
-      sig { returns(T::Hash[Symbol, Integer]) }
+      T::Sig::WithoutRuntime.sig { returns(T::Hash[Symbol, Integer]) }
       def by_question
         asked = Musicality.scales.keys.select { |name| answers.key?(name) }
         asked.sort_by { |name| -Musicality.scales.fetch(name).first }.to_h { |name| [name, worth([name])] }
@@ -163,7 +163,7 @@ module Mertz
 
       private
 
-      sig { params(questions: T::Array[Symbol]).returns(Integer) }
+      T::Sig::WithoutRuntime.sig { params(questions: T::Array[Symbol]).returns(Integer) }
       def worth(questions)
         asked = Musicality.scales.select { |name, _| questions.include?(name) && answers.key?(name) }
         return 0 if asked.empty?
@@ -174,11 +174,13 @@ module Mertz
         (100 * total / asked.sum(0.0) { |_, (weight, _, _)| weight }).round
       end
 
-      sig { params(list: T::Array[T.untyped], blk: T.proc.params(one: T.untyped).returns(T.untyped)).returns(Float) }
+      T::Sig::WithoutRuntime.sig {
+        params(list: T::Array[T.untyped], blk: T.proc.params(one: T.untyped).returns(T.untyped)).returns(Float)
+      }
       def share(list, &blk) = list.empty? ? 1.0 : list.count(&blk).fdiv(list.size)
 
       # How the tune moves.
-      sig { returns(T::Hash[Symbol, Float]) }
+      T::Sig::WithoutRuntime.sig { returns(T::Hash[Symbol, Float]) }
       def line
         turns = turns_of(@moves)
         leaps = turns.select { |one, _| one.abs > LEAP }
@@ -195,11 +197,11 @@ module Mertz
         }
       end
 
-      sig { params(moves: T::Array[Integer]).returns(T::Array[[Integer, Integer]]) }
+      T::Sig::WithoutRuntime.sig { params(moves: T::Array[Integer]).returns(T::Array[[Integer, Integer]]) }
       def turns_of(moves) = moves.each_cons(2).map { |one, other| [T.must(one), T.must(other)] }
 
       # How far each note of the tune is from the middle of those around it.
-      sig { returns(T::Array[Integer]) }
+      T::Sig::WithoutRuntime.sig { returns(T::Array[Integer]) }
       def away
         pitches = @tune.map(&:last)
         pitches.each_with_index.map do |pitch, index|
@@ -209,7 +211,7 @@ module Mertz
       end
 
       # How the tune stands out from the rest.
-      sig { returns(T::Hash[Symbol, Float]) }
+      T::Sig::WithoutRuntime.sig { returns(T::Hash[Symbol, Float]) }
       def voice
         together = @moments.filter_map { |one|
           tune, others = one.notes.partition(&:tune).map { |notes| notes.map(&:pitch) }
@@ -224,7 +226,7 @@ module Mertz
         }
       end
 
-      sig { returns(T::Hash[Symbol, Float]) }
+      T::Sig::WithoutRuntime.sig { returns(T::Hash[Symbol, Float]) }
       def rhythm
         places = @moments.group_by { |one| one.measure.number }.values.map { |inside|
           [T.must(inside.first).measure, inside.map { |one| one.tick - one.measure.start }]
@@ -245,14 +247,14 @@ module Mertz
 
       # The share of the measures whose rhythm comes again somewhere. Nothing else tells written music from
       # what was heard in a recording as surely.
-      sig { params(rhythms: T::Array[T::Array[Integer]]).returns(Float) }
+      T::Sig::WithoutRuntime.sig { params(rhythms: T::Array[T::Array[Integer]]).returns(Float) }
       def shared_rhythms(rhythms)
         times = rhythms.tally
         share(rhythms) { |rhythm| times.fetch(rhythm) > 1 }
       end
 
       # The share of the notes that were struck a sixteenth note before, or less.
-      sig { returns(Float) }
+      T::Sig::WithoutRuntime.sig { returns(Float) }
       def stutters
         starts = Hash.new { |hash, pitch| hash[pitch] = [] }
         @moments.each { |one| one.notes.each { |note| starts[note.pitch] << one.tick } }
@@ -261,20 +263,20 @@ module Mertz
       end
 
       # The share of the places in two measures that they have in common.
-      sig { params(one: T::Array[Integer], other: T::Array[Integer]).returns(Float) }
+      T::Sig::WithoutRuntime.sig { params(one: T::Array[Integer], other: T::Array[Integer]).returns(Float) }
       def shared(one, other) = (one & other).size.fdiv((one | other).size)
 
       # In doublings, from each gap to the next.
-      sig { returns(T::Array[Float]) }
+      T::Sig::WithoutRuntime.sig { returns(T::Array[Float]) }
       def unevenness
         gaps = @moments.each_cons(2).map { |one, other| [T.must(other).seconds - T.must(one).seconds, SHORTEST].max }
         gaps.each_cons(2).map { |one, other| Math.log2(T.must(other) / T.must(one)).abs }
       end
 
-      sig { params(list: T::Array[Float]).returns(Float) }
+      T::Sig::WithoutRuntime.sig { params(list: T::Array[Float]).returns(Float) }
       def average(list) = list.sum(0.0) / [list.size, 1].max
 
-      sig { returns(T::Hash[Symbol, Float]) }
+      T::Sig::WithoutRuntime.sig { returns(T::Hash[Symbol, Float]) }
       def sound
         long = @moments.sum(0.0) { |one| one.notes.sum(0) { |note| note.stop - one.tick } }
         {
@@ -284,7 +286,7 @@ module Mertz
       end
 
       # Whether two notes a semitone apart sound at once.
-      sig { params(here: Oddities::Moment, index: Integer).returns(T::Boolean) }
+      T::Sig::WithoutRuntime.sig { params(here: Oddities::Moment, index: Integer).returns(T::Boolean) }
       def rubs?(here, index)
         before = T.must(@moments[0...index]).reverse.take_while { |one| one.tick > here.tick - RINGING }
         still = before.flat_map { |one| one.notes.select { |note| note.stop > here.tick } }.map(&:pitch)

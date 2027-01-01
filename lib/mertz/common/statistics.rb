@@ -8,7 +8,7 @@ module Mertz
       extend T::Sig
 
       # Moves the average to 0 and the usual distance from it to 1.
-      sig { params(list: T::Array[Float]).returns(T::Array[Float]) }
+      T::Sig::WithoutRuntime.sig { params(list: T::Array[Float]).returns(T::Array[Float]) }
       def self.standard(list)
         return [] if list.empty?
 

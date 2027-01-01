@@ -31,7 +31,7 @@ module Mertz
         extend T::Sig
 
         # Yields the pages of a file, which are gone afterwards. numbers are the pages to take of a PDF, or nil for all.
-        sig do
+        T::Sig::WithoutRuntime.sig do
           type_parameters(:Result)
             .params(
               name: String,
@@ -52,32 +52,32 @@ module Mertz
 
         private
 
-        sig { params(name: String, folder: String, numbers: T.nilable(T::Range[Integer])).void }
+        T::Sig::WithoutRuntime.sig { params(name: String, folder: String, numbers: T.nilable(T::Range[Integer])).void }
         def draw(name, folder:, numbers:)
           wanted = numbers ? ["-f", numbers.min.to_s, "-l", numbers.max.to_s] : []
           arguments = ["-gray", "-r", DENSITY.to_s, *wanted, name, File.join(folder, "page")]
           Common::Programs.run("pdftoppm", arguments, purpose: "read the PDF")
         end
 
-        sig { params(name: String, folder: String).void }
+        T::Sig::WithoutRuntime.sig { params(name: String, folder: String).void }
         def copy(name, folder:)
           arguments = ["-v", "error", "-i", name, "-frames:v", "1", "-pix_fmt", "gray", File.join(folder, "page.pgm")]
           Common::Programs.run("ffmpeg", arguments, purpose: "read the picture")
         end
 
-        sig { params(path: String).returns(Page) }
+        T::Sig::WithoutRuntime.sig { params(path: String).returns(Page) }
         def at(path)
           size = File.binread(path, HEADER_BYTES).to_s.match(HEADER) or raise(Error, "The picture can't be read")
           new(path:, width: size[1].to_i, height: size[2].to_i)
         end
       end
 
-      sig { returns(Integer) }
+      T::Sig::WithoutRuntime.sig { returns(Integer) }
       def longest = [width, height].max
 
       # The page with its longer side that many pixels, and white at the right and at the bottom to fill it up. A row for
       # each line, from 0 for black to 1 for white.
-      sig { params(length: Integer).returns(T::Array[T::Array[Float]]) }
+      T::Sig::WithoutRuntime.sig { params(length: Integer).returns(T::Array[T::Array[Float]]) }
       def pixels(length)
         columns, rows = scaled(width, length:), scaled(height, length:)
         filter = "scale=#{columns}:#{rows}:flags=lanczos,pad=#{filled(columns)}:#{filled(rows)}:0:0:white,format=gray"
@@ -88,10 +88,10 @@ module Mertz
 
       private
 
-      sig { params(side: Integer, length: Integer).returns(Integer) }
+      T::Sig::WithoutRuntime.sig { params(side: Integer, length: Integer).returns(Integer) }
       def scaled(side, length:) = [MULTIPLE, (side * length.fdiv(longest)).round].max
 
-      sig { params(side: Integer).returns(Integer) }
+      T::Sig::WithoutRuntime.sig { params(side: Integer).returns(Integer) }
       def filled(side) = (side.fdiv(MULTIPLE)).ceil * MULTIPLE
     end
   end

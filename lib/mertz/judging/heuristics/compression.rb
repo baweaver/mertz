@@ -31,7 +31,7 @@ module Mertz
         # An interval in semitones, and the ticks to the next note.
         Move = T.type_alias { [Integer, Integer] }
 
-        sig { params(bars: Bars).void }
+        T::Sig::WithoutRuntime.sig { params(bars: Bars).void }
         def initialize(bars)
           @moves = T.let(
             bars.tune.each_cons(2).map { |one, other|
@@ -42,12 +42,12 @@ module Mertz
         end
 
         # Notes for each stretch that has to be named, as doublings.
-        sig { returns(T::Hash[Symbol, Float]) }
+        T::Sig::WithoutRuntime.sig { returns(T::Hash[Symbol, Float]) }
         def answers = {compression: Math.log2([@moves.size, 1].max.fdiv([stretches, 1].max))}
 
         private
 
-        sig { returns(Integer) }
+        T::Sig::WithoutRuntime.sig { returns(Integer) }
         def stretches
           at = count = 0
           while at < @moves.size
@@ -59,7 +59,7 @@ module Mertz
         end
 
         # How far what comes next has been before.
-        sig { params(at: Integer).returns(Integer) }
+        T::Sig::WithoutRuntime.sig { params(at: Integer).returns(Integer) }
         def longest(at)
           starts = places.fetch(@moves.fetch(at)).take_while { |place| place < at }
           starts
@@ -72,7 +72,7 @@ module Mertz
             0
         end
 
-        sig { returns(T::Hash[Move, T::Array[Integer]]) }
+        T::Sig::WithoutRuntime.sig { returns(T::Hash[Move, T::Array[Integer]]) }
         def places
           @places ||= T.let(
             @moves.each_index.group_by { |index| @moves.fetch(index) },

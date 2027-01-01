@@ -33,14 +33,14 @@ module Mertz
       FEWEST = 6
 
       # notes come in order of time, and places are those of the tune.
-      sig { params(notes: T::Array[Span], places: T::Array[Integer]).void }
+      T::Sig::WithoutRuntime.sig { params(notes: T::Array[Span], places: T::Array[Integer]).void }
       def initialize(notes, places:)
         @notes = notes
         @places = places
       end
 
       # The places of the tune, with only the upper strand where there are two.
-      sig { returns(T::Array[Integer]) }
+      T::Sig::WithoutRuntime.sig { returns(T::Array[Integer]) }
       def call
         top = highest
         upper = @places.map { |place| woven.include?(start(place)) ? top.fetch(start(place)) : place }.uniq
@@ -49,7 +49,7 @@ module Mertz
       end
 
       # The places of the rest of such a figure: the lower strand, and what leads to it. It goes where the tune goes.
-      sig { returns(T::Array[Integer]) }
+      T::Sig::WithoutRuntime.sig { returns(T::Array[Integer]) }
       def figure
         tune = call
         ticks = (woven | highest.keys.select { |tick| amid?(tick) }).sort
@@ -61,7 +61,7 @@ module Mertz
 
       # The notes of the lower strand, whether the line went through them or not: the highest where the tune has none,
       # shortly after a note of it that lies not too far above.
-      sig { params(tune: T::Array[Integer]).returns(T::Array[Integer]) }
+      T::Sig::WithoutRuntime.sig { params(tune: T::Array[Integer]).returns(T::Array[Integer]) }
       def answers(tune)
         sung = tune.to_h { |place| [start(place), pitch(place)] }
         highest.filter_map do |tick, place|
@@ -73,7 +73,7 @@ module Mertz
       end
 
       # Whether the tune goes back and forth around there.
-      sig { params(tick: Integer).returns(T::Boolean) }
+      T::Sig::WithoutRuntime.sig { params(tick: Integer).returns(T::Boolean) }
       def amid?(tick)
         @ticks ||= T.let(woven.sort, T.nilable(T::Array[Integer]))
         following = @ticks.bsearch_index { |at| at >= tick } || @ticks.size
@@ -82,7 +82,7 @@ module Mertz
       end
 
       # The notes right before one of the lower strand that are a step from it, such as the wrong notes of the étude.
-      sig { params(low: Integer, ticks: T::Array[Integer]).returns(T::Array[Integer]) }
+      T::Sig::WithoutRuntime.sig { params(low: Integer, ticks: T::Array[Integer]).returns(T::Array[Integer]) }
       def leading_to(low, ticks:)
         before = ticks[(ticks.bsearch_index { |tick| tick >= start(low) } || 0) - 1]
         @notes.each_index.select { |other|
@@ -91,7 +91,7 @@ module Mertz
       end
 
       # The highest note just before one of the lower strand, which the line may have missed.
-      sig { params(low: Integer, top: T::Hash[Integer, Integer]).returns(T.nilable(Integer)) }
+      T::Sig::WithoutRuntime.sig { params(low: Integer, top: T::Hash[Integer, Integer]).returns(T.nilable(Integer)) }
       def above(low, top)
         near = (start(low) - SOON...start(low)).filter_map { |tick| top[tick] }
         place = near.max_by { |one| pitch(one) }
@@ -99,7 +99,7 @@ module Mertz
       end
 
       # The ticks of the tune at which it goes back and forth.
-      sig { returns(T::Set[Integer]) }
+      T::Sig::WithoutRuntime.sig { returns(T::Set[Integer]) }
       def woven
         @woven ||= T.let(
           begin
@@ -112,17 +112,17 @@ module Mertz
         )
       end
 
-      sig { params(place: Integer).returns(Integer) }
+      T::Sig::WithoutRuntime.sig { params(place: Integer).returns(Integer) }
       def start(place) = T.must(@notes[place]).first
 
-      sig { params(place: Integer).returns(Integer) }
+      T::Sig::WithoutRuntime.sig { params(place: Integer).returns(Integer) }
       def pitch(place) = T.must(@notes[place]).last
 
-      sig { params(places: T::Array[Integer]).returns(T::Array[Integer]) }
+      T::Sig::WithoutRuntime.sig { params(places: T::Array[Integer]).returns(T::Array[Integer]) }
       def starts(places) = places.map { |place| start(place) }
 
       # Tick => the place of the highest note that starts there.
-      sig { returns(T::Hash[Integer, Integer]) }
+      T::Sig::WithoutRuntime.sig { returns(T::Hash[Integer, Integer]) }
       def highest
         @notes.each_index.group_by { |place| start(place) }.transform_values { |struck|
           T.must(struck.max_by { |place| pitch(place) })
@@ -130,7 +130,9 @@ module Mertz
       end
 
       # Whether the tops of these moments go back and forth. indexes are places in the tune.
-      sig { params(indexes: T::Array[Integer], top: T::Hash[Integer, Integer]).returns(T::Boolean) }
+      T::Sig::WithoutRuntime.sig {
+        params(indexes: T::Array[Integer], top: T::Hash[Integer, Integer]).returns(T::Boolean)
+      }
       def woven?(indexes, top)
         tops = indexes.sort.map { |index| top.fetch(start(@places.fetch(index))) }
         return false if tops.size < FEWEST
@@ -141,7 +143,7 @@ module Mertz
 
       # Whether it leaps away and comes back, one way or the other so soon that it is one hand going back and forth.
       # All three are places.
-      sig { params(before: Integer, here: Integer, after: Integer).returns(T::Boolean) }
+      T::Sig::WithoutRuntime.sig { params(before: Integer, here: Integer, after: Integer).returns(T::Boolean) }
       def hop?(before, here, after)
         away, back = pitch(here) - pitch(before), pitch(here) - pitch(after)
         soon = [start(here) - start(before), start(after) - start(here)].min <= SOON
@@ -149,7 +151,7 @@ module Mertz
       end
 
       # Without the notes of the lower strand, which have a higher one on both sides.
-      sig { params(places: T::Array[Integer]).returns(T::Array[Integer]) }
+      T::Sig::WithoutRuntime.sig { params(places: T::Array[Integer]).returns(T::Array[Integer]) }
       def without_low(places)
         places
           .each_with_index

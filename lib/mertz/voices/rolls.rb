@@ -19,13 +19,13 @@ module Mertz
 
       Note = T.type_alias { [Songs::Midi::Tick, Songs::Midi::Tick, Integer] }
 
-      sig { params(song: Songs::Midi::Song).void }
+      T::Sig::WithoutRuntime.sig { params(song: Songs::Midi::Song).void }
       def initialize(song)
         @song = song
         @starts = T.let(song.notes.map(&:first).uniq.sort, T::Array[Songs::Midi::Tick])
       end
 
-      sig { returns(Songs::Midi::Song) }
+      T::Sig::WithoutRuntime.sig { returns(Songs::Midi::Song) }
       def call
         moves = rolled
         return @song if moves.empty?
@@ -44,7 +44,7 @@ module Mertz
       private
 
       # Where a half starts => where the chord does, and how long it rings.
-      sig { returns(T::Hash[Songs::Midi::Tick, [Songs::Midi::Tick, Songs::Midi::Tick]]) }
+      T::Sig::WithoutRuntime.sig { returns(T::Hash[Songs::Midi::Tick, [Songs::Midi::Tick, Songs::Midi::Tick]]) }
       def rolled
         chords = @starts.slice_when { |one, other| other - one >= SOON }.to_a
         chords.each_with_index.with_object({}) do |(halves, index), moves|
@@ -57,7 +57,9 @@ module Mertz
       end
 
       # Whether these are the halves of one chord, with silence after it.
-      sig { params(halves: T::Array[Songs::Midi::Tick], following: Songs::Midi::Tick).returns(T::Boolean) }
+      T::Sig::WithoutRuntime.sig {
+        params(halves: T::Array[Songs::Midi::Tick], following: Songs::Midi::Tick).returns(T::Boolean)
+      }
       def rolled?(halves, following:)
         first, last = halves.fetch(0), halves.fetch(-1)
         return false if halves.one? || last - first >= SOON || following - last < SILENCE
@@ -65,13 +67,13 @@ module Mertz
         !steps?(notes_at(first), halves.drop(1).flat_map { |half| notes_at(half) })
       end
 
-      sig { params(tick: Songs::Midi::Tick).returns(T::Array[Note]) }
+      T::Sig::WithoutRuntime.sig { params(tick: Songs::Midi::Tick).returns(T::Array[Note]) }
       def notes_at(tick)
         @notes_at ||= T.let(@song.notes.group_by(&:first), T.nilable(T::Hash[Songs::Midi::Tick, T::Array[Note]]))
         @notes_at.fetch(tick)
       end
 
-      sig { params(first: T::Array[Note], second: T::Array[Note]).returns(T::Boolean) }
+      T::Sig::WithoutRuntime.sig { params(first: T::Array[Note], second: T::Array[Note]).returns(T::Boolean) }
       def steps?(first, second)
         first.product(second).any? { |one, other| (one.last - other.last).abs.between?(1, STEP) }
       end

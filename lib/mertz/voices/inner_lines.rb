@@ -19,7 +19,9 @@ module Mertz
       Names = T.type_alias { T::Hash[Integer, T::Array[Integer]] }
 
       # notes are everything but the tune, in order of time.
-      sig { params(notes: T::Array[Span], count: Integer, measures: T::Array[Songs::Measure]).void }
+      T::Sig::WithoutRuntime.sig {
+        params(notes: T::Array[Span], count: Integer, measures: T::Array[Songs::Measure]).void
+      }
       def initialize(notes, count:, measures:)
         @measures = measures
         @notes = notes
@@ -27,7 +29,7 @@ module Mertz
       end
 
       # The most important first.
-      sig { returns(T::Array[T::Array[Span]]) }
+      T::Sig::WithoutRuntime.sig { returns(T::Array[T::Array[Span]]) }
       def call
         left = @notes - bass
         lines = T.let([], T::Array[T::Array[Span]])
@@ -42,13 +44,13 @@ module Mertz
         lines
       end
 
-      sig { returns(Names) }
+      T::Sig::WithoutRuntime.sig { returns(Names) }
       def names
         call.flatten(1).group_by(&:first).transform_values { |notes| notes.map { |_, _, pitch| pitch % OCTAVE } }
       end
 
       # The lowest at each moment, unless a lower one still sounds.
-      sig { returns(T::Array[Span]) }
+      T::Sig::WithoutRuntime.sig { returns(T::Array[Span]) }
       def bass
         sounding = T.let([], T::Array[Span])
         @notes.chunk_while { |one, other| one.first == other.first }.filter_map do |struck|

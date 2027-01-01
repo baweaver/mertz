@@ -23,7 +23,7 @@ module Mertz
       # A model that is this sure of something else is right.
       SURE = 0.97
 
-      sig { params(signs: T::Array[[Mark, Reading]], space: Float).void }
+      T::Sig::WithoutRuntime.sig { params(signs: T::Array[[Mark, Reading]], space: Float).void }
       def initialize(signs, space:)
         printed = signs.select { |_, reading| reading.family == "accid" && SEMITONES.key?(reading.kind) }
         @printed = T.let(printed.map { |mark, reading| [mark, reading.kind] }, T::Array[[Mark, String]])
@@ -31,7 +31,7 @@ module Mertz
       end
 
       # The same notes, with what the accidentals make of them.
-      sig { params(events: T::Array[Event]).returns(T::Array[Event]) }
+      T::Sig::WithoutRuntime.sig { params(events: T::Array[Event]).returns(T::Array[Event]) }
       def apply(events)
         notes = events.select(&:note?)
         own = owners(notes)
@@ -49,7 +49,7 @@ module Mertz
       private
 
       # Which accidental each note has, the closest first. Each is for one note.
-      sig { params(notes: T::Array[Event]).returns(T::Hash[Event, String]) }
+      T::Sig::WithoutRuntime.sig { params(notes: T::Array[Event]).returns(T::Hash[Event, String]) }
       def owners(notes)
         pairs = @printed.product(notes).filter_map { |(mark, kind), note|
           distance = distance(mark, kind:, note:)
@@ -65,7 +65,7 @@ module Mertz
       end
 
       # Nil if it can't be for this note.
-      sig { params(mark: Mark, kind: String, note: Event).returns(T.nilable(Float)) }
+      T::Sig::WithoutRuntime.sig { params(mark: Mark, kind: String, note: Event).returns(T.nilable(Float)) }
       def distance(mark, kind:, note:)
         across = (note.mark.box.left - mark.box.right) / @space
         down = ((note.mark.y - mark.y) / @space - LOWER.fetch(kind, 0.0)).abs

@@ -31,7 +31,7 @@ module Mertz
       # pins plays a measure in a hand position, or keeps its notes in their own
       # octave: { 2 => 1, 5 => Constraints::WRITTEN }. max_span is the widest reach of the
       # hand in millimeters. octaves allows notes to change octave when that keeps the hand in place.
-      sig do
+      T::Sig::WithoutRuntime.sig do
         params(
           music: T.any(String, Songs::Midi::Song),
           title: String,
@@ -68,11 +68,11 @@ module Mertz
         )
       end
 
-      sig { returns(T::Array[Songs::Measure]) }
+      T::Sig::WithoutRuntime.sig { returns(T::Array[Songs::Measure]) }
       attr_reader :measures
 
       # beginnings is for whoever fingers versions of the same music, one after the other.
-      sig do
+      T::Sig::WithoutRuntime.sig do
         params(
           song: Songs::Midi::Song,
           title: String,
@@ -114,7 +114,7 @@ module Mertz
       # markings are the song's own dynamics unless others are given. bpm replaces the
       # song's tempos, and shed counts the notes left out on purpose. The fingering is always solved at the
       # song's own. beam is how many ways to finger it to keep in mind.
-      sig do
+      T::Sig::WithoutRuntime.sig do
         params(
           tuning: String,
           transpose: Integer,
@@ -153,7 +153,9 @@ module Mertz
       end
 
       # Ranks tunings and keys with a quick search.
-      sig { params(tuning: String, transpose: T.any(Integer, String)).returns([String, Integer]) }
+      T::Sig::WithoutRuntime.sig {
+        params(tuning: String, transpose: T.any(Integer, String)).returns([String, Integer])
+      }
       def best_setting(tuning:, transpose:)
         shifts = transpose.is_a?(Integer) ? [transpose] : SHIFTS.to_a
         tunings = if tuning == AUTO
@@ -174,7 +176,7 @@ module Mertz
 
       private
 
-      sig { params(capo: Integer).void }
+      T::Sig::WithoutRuntime.sig { params(capo: Integer).void }
       def check_capo(capo)
         return if (0...Guitar::Hand::MAX_FRET).cover?(capo)
 
@@ -182,16 +184,16 @@ module Mertz
       end
 
       # The dynamics, words and slurs that came with the song.
-      sig { params(transpose: Integer).returns(Tabs::Markings) }
+      T::Sig::WithoutRuntime.sig { params(transpose: Integer).returns(Tabs::Markings) }
       def printed(transpose)
         Tabs::Markings.new(cues: @song.cues, slurs: slurs(transpose))
       end
 
       # Hammer-ons and pull-offs that the song came with.
-      sig { params(transpose: Integer).returns(T::Set[Strike]) }
+      T::Sig::WithoutRuntime.sig { params(transpose: Integer).returns(T::Set[Strike]) }
       def slurs(transpose) = @song.slurs.to_set { |tick, pitch| [tick, pitch + transpose] }
 
-      sig do
+      T::Sig::WithoutRuntime.sig do
         params(tuning: String, transpose: Integer, beam: Integer, constraints: Guitar::Constraints)
           .returns(Guitar::Solver)
       end
@@ -210,13 +212,13 @@ module Mertz
         )
       end
 
-      sig { params(shift: Integer).returns(T::Array[String]) }
+      T::Sig::WithoutRuntime.sig { params(shift: Integer).returns(T::Array[String]) }
       def usual_tunings(shift:)
         low = @notes.any? { |_, _, pitch| DROP_D_ONLY.include?(pitch + shift) }
         low ? %w[standard drop-d] : %w[standard]
       end
 
-      sig { params(notes: T::Array[Span], fixes: T::Array[Fix]).returns(T::Array[Span]) }
+      T::Sig::WithoutRuntime.sig { params(notes: T::Array[Span], fixes: T::Array[Fix]).returns(T::Array[Span]) }
       def corrected(notes, fixes:)
         fixes.reduce(notes) do |current, fix|
           measure = @measures.find { |candidate| candidate.number == fix.measure } or

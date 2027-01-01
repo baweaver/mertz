@@ -31,7 +31,7 @@ module Mertz
         # Fewer kinds have no line.
         FEWEST = 3
 
-        sig { params(bars: Bars).void }
+        T::Sig::WithoutRuntime.sig { params(bars: Bars).void }
         def initialize(bars)
           moves = bars.tune.each_cons(2).map { |one, other|
             [T.must(other).last - T.must(one).last, T.must(other).first - T.must(one).first]
@@ -44,12 +44,12 @@ module Mertz
         end
 
         # How near the lines are to that one.
-        sig { returns(T::Hash[Symbol, Float]) }
+        T::Sig::WithoutRuntime.sig { returns(T::Hash[Symbol, Float]) }
         def answers = {zipf: -@kinds.sum(0.0) { |list| (slope(list.tally.values) - SLOPE).abs } / @kinds.size}
 
         private
 
-        sig { params(counts: T::Array[Integer]).returns(Float) }
+        T::Sig::WithoutRuntime.sig { params(counts: T::Array[Integer]).returns(Float) }
         def slope(counts)
           return 0.0 if counts.size < FEWEST
 

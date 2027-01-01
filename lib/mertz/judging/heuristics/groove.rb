@@ -27,7 +27,7 @@ module Mertz
         # Places in a measure.
         PLACES = 64
 
-        sig { params(bars: Bars).void }
+        T::Sig::WithoutRuntime.sig { params(bars: Bars).void }
         def initialize(bars)
           @patterns = T.let(
             bars.all.map { |bar| bar.notes.map { |place, _, _| place * PLACES / bar.length }.uniq },
@@ -35,7 +35,7 @@ module Mertz
           )
         end
 
-        sig { returns(T::Hash[Symbol, Float]) }
+        T::Sig::WithoutRuntime.sig { returns(T::Hash[Symbol, Float]) }
         def answers
           pairs = @patterns.combination(2).map { |pair|
             one, other = pair

@@ -22,14 +22,14 @@ module Mertz
       # How a chord shape writes a string that isn't played.
       MUTED = "x"
 
-      sig { returns(T::Array[Integer]) }
+      T::Sig::WithoutRuntime.sig { returns(T::Array[Integer]) }
       def midis = places.map(&:first).sort
 
-      sig { returns(Integer) }
+      T::Sig::WithoutRuntime.sig { returns(Integer) }
       def open_strings = places.count { |_, _, fret| fret.zero? }
 
       # Sixth string first: x32010, or x-10-12-12-12-10 above the ninth fret.
-      sig { returns(String) }
+      T::Sig::WithoutRuntime.sig { returns(String) }
       def to_s
         frets = Array.new(STRINGS, MUTED)
         places.each { |_, string, fret| frets[string] = fret.to_s }
@@ -46,13 +46,13 @@ module Mertz
       const :missing, T::Array[Symbol]
       const :cost, Float
 
-      sig { returns(T::Array[Integer]) }
+      T::Sig::WithoutRuntime.sig { returns(T::Array[Integer]) }
       def midis = shape.midis
 
-      sig { returns(T::Array[Theory::Pitch]) }
+      T::Sig::WithoutRuntime.sig { returns(T::Array[Theory::Pitch]) }
       def pitches = midis.map { |midi| chord.spell(midi) }
 
-      sig { returns(String) }
+      T::Sig::WithoutRuntime.sig { returns(String) }
       def to_s = "#{chord} #{shape}"
     end
 
@@ -152,14 +152,14 @@ module Mertz
         T::Hash[Symbol, Float]
       )
 
-      sig { returns(T::Array[Integer]) }
+      T::Sig::WithoutRuntime.sig { returns(T::Array[Integer]) }
       attr_reader :open_strings
 
-      sig { returns(String) }
+      T::Sig::WithoutRuntime.sig { returns(String) }
       attr_reader :tuning_name
 
       # A name from TUNINGS, or six pitches such as "D2,A2,D3,G3,B3,D4".
-      sig { params(name: String).returns(T::Array[Integer]) }
+      T::Sig::WithoutRuntime.sig { params(name: String).returns(T::Array[Integer]) }
       def self.parse_tuning(name)
         known = TUNINGS[name]
         return known if known
@@ -175,7 +175,7 @@ module Mertz
       end
 
       # stretch is hand size: 1.1 for a large hand.
-      sig { params(tuning: String, stretch: Float, frets: Integer).void }
+      T::Sig::WithoutRuntime.sig { params(tuning: String, stretch: Float, frets: Integer).void }
       def initialize(tuning: "standard", stretch: 1.0, frets: INSTRUMENT.fetch("frets"))
         @tuning_name = tuning
         @open_strings = T.let(self.class.parse_tuning(tuning), T::Array[Integer])
@@ -185,12 +185,12 @@ module Mertz
         @voicings = T.let({}, T::Hash[T.untyped, T::Array[Voicing]])
       end
 
-      sig { returns(T::Range[Integer]) }
+      T::Sig::WithoutRuntime.sig { returns(T::Range[Integer]) }
       def range = T.must(open_strings.first)..(T.must(open_strings.last) + @frets)
 
       # Every way to hold these notes at once, easiest first. fixed pins a note to a
       # [string, fret] it already occupies.
-      sig do
+      T::Sig::WithoutRuntime.sig do
         params(
           midis: T::Array[Integer],
           fixed: T::Hash[Integer, [Integer, Integer]]
@@ -207,12 +207,12 @@ module Mertz
           .first(MOST_GRIPS)
       end
 
-      sig { params(midis: T::Array[Integer]).returns(T::Boolean) }
+      T::Sig::WithoutRuntime.sig { params(midis: T::Array[Integer]).returns(T::Boolean) }
       def playable?(midis) = grips(midis).any?
 
       # Shapes for a chord symbol, best first. melody and bass are the pitches that
       # must be the highest and lowest notes.
-      sig do
+      T::Sig::WithoutRuntime.sig do
         params(
           chord: Theory::Chord,
           melody: T.nilable(Theory::Pitch),
@@ -231,7 +231,7 @@ module Mertz
       end
 
       # Reads x32010 or x-10-12-12-12-10.
-      sig { params(text: String).returns(Shape) }
+      T::Sig::WithoutRuntime.sig { params(text: String).returns(Shape) }
       def parse_shape(text)
         cells = text.match?(/[-\s]/) ? text.split(/[-\s]+/) : text.chars
         unless cells.size == STRINGS && cells.all? { |cell| cell.match?(SHAPE) }
@@ -249,18 +249,18 @@ module Mertz
       private
 
       # Millimeters between two frets, counting an open string as the first fret.
-      sig { params(one: Integer, other: Integer).returns(Float) }
+      T::Sig::WithoutRuntime.sig { params(one: Integer, other: Integer).returns(Float) }
       def distance(one, other)
         low, high = [one, other].sort.map { |fret| [fret, 1].max }
         string_left(T.must(low)) - string_left(T.must(high))
       end
 
       # Millimeters of string that still sound past a fret. An octave halves it.
-      sig { params(fret: Integer).returns(Float) }
+      T::Sig::WithoutRuntime.sig { params(fret: Integer).returns(Float) }
       def string_left(fret) = SCALE_MM / 2.0 ** fret.fdiv(OCTAVE)
 
       # Every way to spread the notes over the strings, one note to a string.
-      sig do
+      T::Sig::WithoutRuntime.sig do
         params(
           wanted: T::Array[Integer],
           fixed: T::Hash[Integer, [Integer, Integer]]
@@ -278,7 +278,7 @@ module Mertz
       end
 
       # Where a note can go while the other notes stay put.
-      sig { params(midi: Integer, taken: T::Array[Place]).returns(T::Array[Place]) }
+      T::Sig::WithoutRuntime.sig { params(midi: Integer, taken: T::Array[Place]).returns(T::Array[Place]) }
       def free_places(midi, taken:)
         open_strings.each_with_index.filter_map do |open, string|
           fret = midi - open
@@ -288,7 +288,7 @@ module Mertz
         end
       end
 
-      sig { params(taken: T::Array[Place], fret: Integer).returns(T::Boolean) }
+      T::Sig::WithoutRuntime.sig { params(taken: T::Array[Place], fret: Integer).returns(T::Boolean) }
       def within_reach?(taken, fret:)
         stopped = [*taken.map(&:last), fret].select(&:positive?)
         stopped.empty? ||
@@ -298,11 +298,11 @@ module Mertz
         ) <= reach_between(T.must(FINGERS.first), T.must(FINGERS.last))
       end
 
-      sig { params(finger: Integer, other: Integer).returns(Float) }
+      T::Sig::WithoutRuntime.sig { params(finger: Integer, other: Integer).returns(Float) }
       def reach_between(finger, other) = REACH_MM.fetch([finger, other]) * @stretch
 
       # Finger assignments for a set of places: four separate fingers, or a barre.
-      sig { params(places: T::Array[Place]).returns(T::Array[Shape]) }
+      T::Sig::WithoutRuntime.sig { params(places: T::Array[Place]).returns(T::Array[Shape]) }
       def shapes_at(places)
         places = places.sort
         stopped = places.select { |_, _, fret| fret.positive? }
@@ -319,12 +319,12 @@ module Mertz
       end
 
       # What it costs to stop a fret past the neck joint.
-      sig { params(fret: Integer).returns(Float) }
+      T::Sig::WithoutRuntime.sig { params(fret: Integer).returns(Float) }
       def above_joint(fret)
         fret > NECK_JOINT ? ABOVE_JOINT + PER_FRET_ABOVE_JOINT * (fret - NECK_JOINT) : 0.0
       end
 
-      sig { params(stopped: T::Array[[Integer, Integer]]).returns(T::Array[Fingering]) }
+      T::Sig::WithoutRuntime.sig { params(stopped: T::Array[[Integer, Integer]]).returns(T::Array[Fingering]) }
       def fingered(stopped)
         return [] if stopped.size > FINGERS.size
 
@@ -340,7 +340,7 @@ module Mertz
         end
       end
 
-      sig do
+      T::Sig::WithoutRuntime.sig do
         params(
           stopped: T::Array[[Integer, Integer]],
           places: T::Array[Place]
@@ -361,14 +361,14 @@ module Mertz
       end
 
       # A finger across the strings would stop an open one.
-      sig { params(strings: T::Range[Integer], places: T::Array[Place]).returns(T::Boolean) }
+      T::Sig::WithoutRuntime.sig { params(strings: T::Range[Integer], places: T::Array[Place]).returns(T::Boolean) }
       def open_under?(strings, places:)
         places.any? { |_, string, fret| fret.zero? && strings.cover?(string) }
       end
 
       # The worst stretch between two fingers as a share of its limit, or nil when a
       # hand can't make it. Takes [finger, fret] pairs.
-      sig { params(fingers: T::Array[T.untyped]).returns(T.nilable(Float)) }
+      T::Sig::WithoutRuntime.sig { params(fingers: T::Array[T.untyped]).returns(T.nilable(Float)) }
       def worst_stretch(fingers)
         stretches = fingers.combination(2).map { |(finger, fret), (other, other_fret)|
           distance(fret, other_fret) / reach_between(finger, other)
@@ -377,7 +377,7 @@ module Mertz
         worst if worst <= 1
       end
 
-      sig do
+      T::Sig::WithoutRuntime.sig do
         params(
           chord: Theory::Chord,
           melody: T.nilable(Integer),
@@ -402,7 +402,7 @@ module Mertz
       end
 
       # The same notes with one more, for each place that adds a new pitch within reach.
-      sig do
+      T::Sig::WithoutRuntime.sig do
         params(taken: T::Array[Place], places: T::Array[Place]).returns(T::Array[T::Array[Place]])
       end
       def extensions(taken, places:)
@@ -415,7 +415,7 @@ module Mertz
       end
 
       # The notes on one string that belong in a voicing.
-      sig do
+      T::Sig::WithoutRuntime.sig do
         params(
           open: Integer,
           chord: Theory::Chord,
@@ -438,7 +438,7 @@ module Mertz
       end
 
       # Whether the outside notes are the ones asked for.
-      sig do
+      T::Sig::WithoutRuntime.sig do
         params(
           places: T::Array[Place],
           chord: Theory::Chord,
@@ -458,7 +458,9 @@ module Mertz
         strangers.empty? && right_bass && (melody.nil? || high == melody)
       end
 
-      sig { params(shape: Shape, chord: Theory::Chord, melody: T.nilable(Integer)).returns(Voicing) }
+      T::Sig::WithoutRuntime.sig {
+        params(shape: Shape, chord: Theory::Chord, melody: T.nilable(Integer)).returns(Voicing)
+      }
       def rate(shape, chord:, melody:)
         midis = shape.midis
         present = midis.map { |midi| midi % OCTAVE }
@@ -476,7 +478,9 @@ module Mertz
       end
 
       # Thirds, sevenths and altered notes want to move somewhere, and shouldn't be doubled.
-      sig { params(midis: T::Array[Integer], chord: Theory::Chord).returns(T.any(Integer, Float)) }
+      T::Sig::WithoutRuntime.sig {
+        params(midis: T::Array[Integer], chord: Theory::Chord).returns(T.any(Integer, Float))
+      }
       def doubled_tendencies(midis, chord:)
         counts = midis.map { |midi| midi % OCTAVE }.tally
         counts.sum do |pitch_class, count|
@@ -486,7 +490,7 @@ module Mertz
 
       # Close intervals low down blur, so it asks for a fourth or more below C3. Above the
       # bass, more than an octave leaves a hole.
-      sig { params(midis: T::Array[Integer]).returns(T.any(Integer, Float)) }
+      T::Sig::WithoutRuntime.sig { params(midis: T::Array[Integer]).returns(T.any(Integer, Float)) }
       def spacing(midis)
         blurred = Common::Neighbors.in(midis).count { |low, high| low < LOW && high - low < CLOSE }
         holes = Common::Neighbors.in(midis.drop(1)).count { |low, high| high - low > OCTAVE }
@@ -495,7 +499,7 @@ module Mertz
 
       # Prefers the low positions, and avoids mixing open strings with high stopped
       # notes unless something else asks for it, since the tone colors don't match.
-      sig { params(shape: Shape).returns(Float) }
+      T::Sig::WithoutRuntime.sig { params(shape: Shape).returns(Float) }
       def neck_cost(shape)
         position = shape.position or return 0.0
 

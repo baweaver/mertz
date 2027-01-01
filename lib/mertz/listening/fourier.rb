@@ -19,7 +19,7 @@ module Mertz
       Row = T.type_alias { T::Array[Float] }
 
       # size is a power of two.
-      sig { params(size: Integer).void }
+      T::Sig::WithoutRuntime.sig { params(size: Integer).void }
       def initialize(size)
         @size = size
         bits = size.bit_length - 1
@@ -30,7 +30,7 @@ module Mertz
       end
 
       # The power of every frequency up to half of the size, in each of two stretches.
-      sig { params(one: Row, other: Row).returns([Row, Row]) }
+      T::Sig::WithoutRuntime.sig { params(one: Row, other: Row).returns([Row, Row]) }
       def powers(one, other)
         real = @order.map { |index| one[index] }
         imaginary = @order.map { |index| other[index] }
@@ -46,14 +46,16 @@ module Mertz
       private
 
       # One round: pairs of parts that are half as long become one. Every number is there, so nothing is checked.
-      sig { params(real: T.untyped, imaginary: T.untyped, half: Integer).void }
+      T::Sig::WithoutRuntime.sig { params(real: T.untyped, imaginary: T.untyped, half: Integer).void }
       def combine(real, imaginary, half)
         stride = @size / (2 * half)
         half.times { |place| turn(real, imaginary, place, half:, by: place * stride) }
       end
 
       # The pairs that are turned by the same angle.
-      sig { params(real: T.untyped, imaginary: T.untyped, place: Integer, half: Integer, by: Integer).void }
+      T::Sig::WithoutRuntime.sig {
+        params(real: T.untyped, imaginary: T.untyped, place: Integer, half: Integer, by: Integer).void
+      }
       def turn(real, imaginary, place, half:, by:)
         cosine, sine = T.unsafe(@cosines)[by], T.unsafe(@sines)[by]
         at = place
@@ -69,7 +71,7 @@ module Mertz
       end
 
       # What is the same forwards and backwards belongs to the first stretch, and the rest to the second.
-      sig { params(real: T.untyped, imaginary: T.untyped).returns([Row, Row]) }
+      T::Sig::WithoutRuntime.sig { params(real: T.untyped, imaginary: T.untyped).returns([Row, Row]) }
       def apart(real, imaginary)
         found = (0..@size / 2).map do |index|
           back = -index

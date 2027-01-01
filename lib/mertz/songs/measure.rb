@@ -22,7 +22,7 @@ module Mertz
 
       # Every measure up to a tick. MIDI doesn't mark a pickup, so its length has to
       # be given. meters are [tick, beats, beat type], in order.
-      sig do
+      T::Sig::WithoutRuntime.sig do
         params(
           meters: T::Array[[Integer, Integer, Integer]],
           finish: Integer,
@@ -49,43 +49,43 @@ module Mertz
       end
 
       # Whether a measure of so many beats lasts at all. In a damaged file it may not.
-      sig { params(beats: Integer, beat_type: Integer).returns(T::Boolean) }
+      T::Sig::WithoutRuntime.sig { params(beats: Integer, beat_type: Integer).returns(T::Boolean) }
       def self.possible?(beats, beat_type) = beat_type.positive? && (BAR * beats / beat_type).positive?
 
       # The one that a tick is in, or the last.
-      sig { params(measures: T::Array[Measure], tick: Integer).returns(Measure) }
+      T::Sig::WithoutRuntime.sig { params(measures: T::Array[Measure], tick: Integer).returns(Measure) }
       def self.at(measures, tick:) = T.must(measures.bsearch { |measure| measure.stop > tick } || measures.last)
 
-      sig { params(tick: Integer).returns(T::Boolean) }
+      T::Sig::WithoutRuntime.sig { params(tick: Integer).returns(T::Boolean) }
       def include?(tick) = tick >= start && tick < stop
 
-      sig { returns([Integer, Integer]) }
+      T::Sig::WithoutRuntime.sig { returns([Integer, Integer]) }
       def meter = [beats, beat_type]
 
-      sig { returns(Integer) }
+      T::Sig::WithoutRuntime.sig { returns(Integer) }
       def length = stop - start
 
       # Ticks in a beat: a quarter note, or a dotted one where eighths go in threes, as in 6/8.
-      sig { params(beats: Integer, beat_type: Integer).returns(Integer) }
+      T::Sig::WithoutRuntime.sig { params(beats: Integer, beat_type: Integer).returns(Integer) }
       def self.beat_in(beats, beat_type) = beat_type == COMPOUND && (beats % THREES).zero? ? THREES * EIGHTH : BEAT
 
-      sig { returns(Integer) }
+      T::Sig::WithoutRuntime.sig { returns(Integer) }
       def beat = Measure.beat_in(beats, beat_type)
 
       # The ticks from its start to each of its beats.
-      sig { returns(T::Array[Integer]) }
+      T::Sig::WithoutRuntime.sig { returns(T::Array[Integer]) }
       def beat_places = (0...length).step(beat).to_a
 
       # Whether a tick is on one of its beats.
-      sig { params(tick: Integer).returns(T::Boolean) }
+      T::Sig::WithoutRuntime.sig { params(tick: Integer).returns(T::Boolean) }
       def on_beat?(tick) = into_beat(tick).zero?
 
       # Whether a tick is on its first beat, or on the one in the middle if there is one.
-      sig { params(tick: Integer).returns(T::Boolean) }
+      T::Sig::WithoutRuntime.sig { params(tick: Integer).returns(T::Boolean) }
       def on_strong_beat?(tick) = on_beat?(tick) && [0, length].include?((tick - start) * 2)
 
       # How many ticks ago the beat started that a tick is in.
-      sig { params(tick: Integer).returns(Integer) }
+      T::Sig::WithoutRuntime.sig { params(tick: Integer).returns(Integer) }
       def into_beat(tick) = (tick - start) % beat
     end
   end

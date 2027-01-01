@@ -32,19 +32,19 @@ module Mertz
       )
 
       # The one that is on the PATH, or nil if none of them is.
-      sig { returns(T.nilable(Installer)) }
+      T::Sig::WithoutRuntime.sig { returns(T.nilable(Installer)) }
       def self.here
         name = KNOWN.keys.find { |one| Programs.find(one) }
         new(name) if name
       end
 
-      sig { params(name: String).void }
+      T::Sig::WithoutRuntime.sig { params(name: String).void }
       def initialize(name)
         @name = name
       end
 
       # What to type to get a program. Whoever is root already, as in a container, may have no sudo.
-      sig { params(program: String).returns(T::Array[String]) }
+      T::Sig::WithoutRuntime.sig { params(program: String).returns(T::Array[String]) }
       def command(program)
         words = [*KNOWN.fetch(@name), PACKAGES.dig(@name, program) || program]
         Process.uid.zero? ? words - [SUDO] : words
@@ -52,7 +52,7 @@ module Mertz
 
       # Runs it where the user can see it and type a password. What it prints isn't an answer of Mertz, so it goes to
       # standard error. Returns whether the program is there now.
-      sig { params(program: String).returns(T::Boolean) }
+      T::Sig::WithoutRuntime.sig { params(program: String).returns(T::Boolean) }
       def install(program)
         T.unsafe(Kernel).system(*command(program), out: :err)
         !Programs.find(program).nil?

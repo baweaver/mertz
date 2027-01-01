@@ -26,25 +26,25 @@ module Mertz
         LISTENED = 0.4
 
         # starts are the notes of the first recording, as seconds and pitches.
-        sig { params(ear: Sections::Ear, starts: T::Array[Alignment::Start]).void }
+        T::Sig::WithoutRuntime.sig { params(ear: Sections::Ear, starts: T::Array[Alignment::Start]).void }
         def initialize(ear, starts:)
           @ear = ear
           @path = T.let(Alignment.new(starts, ear:), Alignment)
         end
 
         # Whether it is the same music at all. If not, it has nothing to say.
-        sig { returns(T::Boolean) }
+        T::Sig::WithoutRuntime.sig { returns(T::Boolean) }
         def sure? = @path.sure?
 
         # Whether the same notes follow each other as quickly in the same place.
-        sig { params(run: Sections::Run).returns(T::Boolean) }
+        T::Sig::WithoutRuntime.sig { params(run: Sections::Run).returns(T::Boolean) }
         def run?(run)
           middle = @ear.row_at(@path.time_of(run.fetch(0).first))
           (-LOOSE..LOOSE).step(STRIDE).any? { |by| follows?(run, from: middle + by) }
         end
 
         # How much of a note sounds here on average, from a second of the first recording on.
-        sig { params(pitch: Integer, from: Float).returns(Float) }
+        T::Sig::WithoutRuntime.sig { params(pitch: Integer, from: Float).returns(Float) }
         def held(pitch, from:)
           first = @path.time_of(from)
           rows = @ear.row_at(first)..@ear.row_at(first + LISTENED)
@@ -58,7 +58,7 @@ module Mertz
         end
 
         # Whether a note starts here too, at a second of the first recording, there or an octave away.
-        sig { params(pitch: Integer, at: Float).returns(T::Boolean) }
+        T::Sig::WithoutRuntime.sig { params(pitch: Integer, at: Float).returns(T::Boolean) }
         def starts?(pitch, at:)
           row = @ear.row_at(@path.time_of(at))
           places = [0, OCTAVE, -OCTAVE].map { |by| pitch + @path.up + by }
@@ -67,7 +67,7 @@ module Mertz
 
         private
 
-        sig { params(run: Sections::Run, from: Integer).returns(T::Boolean) }
+        T::Sig::WithoutRuntime.sig { params(run: Sections::Run, from: Integer).returns(T::Boolean) }
         def follows?(run, from:)
           at = T.let(from - EARLY, Integer)
           run.all? do |_, pitch, _|
@@ -78,13 +78,13 @@ module Mertz
         end
 
         # The next time that a note starts, in any octave.
-        sig { params(pitch: Integer, row: Integer).returns(T.nilable(Integer)) }
+        T::Sig::WithoutRuntime.sig { params(pitch: Integer, row: Integer).returns(T.nilable(Integer)) }
         def after(pitch, row:)
           starts.fetch((pitch + @path.up) % OCTAVE, []).bsearch { |start| start >= row }
         end
 
         # Where each note name starts.
-        sig { returns(T::Hash[Integer, T::Array[Integer]]) }
+        T::Sig::WithoutRuntime.sig { returns(T::Hash[Integer, T::Array[Integer]]) }
         def starts
           @starts ||= T.let(
             Sections::Ear::PITCHES

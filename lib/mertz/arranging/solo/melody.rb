@@ -9,7 +9,7 @@ module Mertz
       class Melody
         extend T::Sig
 
-        sig { params(notes: Line).void }
+        T::Sig::WithoutRuntime.sig { params(notes: Line).void }
         def initialize(notes)
           @notes = notes
           @struck = T.let(notes.group_by(&:start), T::Hash[Integer, Line])
@@ -18,25 +18,25 @@ module Mertz
           @heard = T.let({}, T::Hash[Integer, T.nilable(Sounding)])
         end
 
-        sig { returns(Line) }
+        T::Sig::WithoutRuntime.sig { returns(Line) }
         attr_reader :notes
 
         # Every note, as when it starts and its pitch.
-        sig { returns(T::Set[Strike]) }
+        T::Sig::WithoutRuntime.sig { returns(T::Set[Strike]) }
         attr_reader :strikes
 
         # The pitches that it strikes there.
-        sig { params(tick: Integer).returns(T::Array[Integer]) }
+        T::Sig::WithoutRuntime.sig { params(tick: Integer).returns(T::Array[Integer]) }
         def struck_at(tick) = @struck.fetch(tick, []).map(&:pitch)
 
         # The note that sounds there.
-        sig { params(tick: Integer).returns(T.nilable(Sounding)) }
+        T::Sig::WithoutRuntime.sig { params(tick: Integer).returns(T.nilable(Sounding)) }
         def at(tick)
           @sounding.fetch(tick) { @sounding[tick] = @notes.reverse_each.find { |note| note.at?(tick) } }
         end
 
         # The same, or one that has just stopped, which the ear still has.
-        sig { params(tick: Integer).returns(T.nilable(Sounding)) }
+        T::Sig::WithoutRuntime.sig { params(tick: Integer).returns(T.nilable(Sounding)) }
         def heard_at(tick)
           @heard.fetch(tick) {
             @heard[tick] = @notes.reverse_each.find { |note| note.start <= tick && note.stop > tick - BEAT }

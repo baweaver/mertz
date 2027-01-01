@@ -35,7 +35,7 @@ module Mertz
       const :rate, Integer, default: RATE
 
       # The same with half as many samples a second.
-      sig { returns(Recording) }
+      T::Sig::WithoutRuntime.sig { returns(Recording) }
       def halved
         pairs = samples.each_slice(2).map { |pair| pair.sum(0.0) / pair.size }
         Recording.new(title:, samples: pairs, rate: rate / 2)
@@ -46,7 +46,7 @@ module Mertz
 
         # Takes a sound or video file, a web address, or a YouTube video's id. Only
         # fetch what you're allowed to copy.
-        sig { params(source: String, rate: Integer).returns(Recording) }
+        T::Sig::WithoutRuntime.sig { params(source: String, rate: Integer).returns(Recording) }
         def load(source, rate: RATE)
           return from_file(source, rate:) if File.file?(source)
           return download(source, rate:) if source.match?(URL)
@@ -57,7 +57,7 @@ module Mertz
 
         private
 
-        sig { params(path: String, rate: Integer, title: String).returns(Recording) }
+        T::Sig::WithoutRuntime.sig { params(path: String, rate: Integer, title: String).returns(Recording) }
         def from_file(path, rate:, title: File.basename(path, ".*"))
           samples = mixed(path, rate:)
           raise Error, "#{path}: there is no sound in it" if peak(samples) < SILENCE
@@ -66,7 +66,7 @@ module Mertz
         end
 
         # Both channels together, or the first one if together they are nearly silent.
-        sig { params(path: String, rate: Integer).returns(T::Array[Float]) }
+        T::Sig::WithoutRuntime.sig { params(path: String, rate: Integer).returns(T::Array[Float]) }
         def mixed(path, rate:)
           mix = decoded(path, rate:)
           return mix if peak(mix) >= QUIET
@@ -76,7 +76,9 @@ module Mertz
         end
 
         # Without "file:", FFmpeg takes what is before a colon in a name for a protocol.
-        sig { params(path: String, rate: Integer, filter: T::Array[String]).returns(T::Array[Float]) }
+        T::Sig::WithoutRuntime.sig {
+          params(path: String, rate: Integer, filter: T::Array[String]).returns(T::Array[Float])
+        }
         def decoded(path, rate:, filter: [])
           arguments = ["-loglevel", "error", "-i", "file:#{path}", *filter]
           arguments += ["-ac", "1", "-ar", rate.to_s, "-f", "f32le", "-"]
@@ -84,12 +86,12 @@ module Mertz
           T.cast(sound.unpack("e*"), T::Array[Float])
         end
 
-        sig { params(samples: T::Array[Float]).returns(Float) }
+        T::Sig::WithoutRuntime.sig { params(samples: T::Array[Float]).returns(Float) }
         def peak(samples) = samples.minmax.compact.map(&:abs).max || 0.0
 
         # The user's own settings for yt-dlp may leave other files beside the sound, or print more, so it says last where
         # the sound went. The settings count, since a site may want what is in them.
-        sig { params(address: String, rate: Integer).returns(Recording) }
+        T::Sig::WithoutRuntime.sig { params(address: String, rate: Integer).returns(Recording) }
         def download(address, rate:)
           Dir.mktmpdir("mertz") do |folder|
             arguments = ["--no-playlist", "--quiet", "--format", "bestaudio/best"]

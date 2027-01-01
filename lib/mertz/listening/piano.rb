@@ -63,10 +63,10 @@ module Mertz
         prop :ends, T::Boolean
       end
 
-      sig { returns(T::Boolean) }
+      T::Sig::WithoutRuntime.sig { returns(T::Boolean) }
       def self.here? = File.file?(File.join(FOLDER, "transkun.onnx"))
 
-      sig { params(folder: String).void }
+      T::Sig::WithoutRuntime.sig { params(folder: String).void }
       def initialize(folder: FOLDER)
         require "onnxruntime"
 
@@ -81,7 +81,7 @@ module Mertz
       end
 
       # The notes in order of time. samples are at RATE.
-      sig { params(samples: T::Array[Float]).returns(T::Array[Note]) }
+      T::Sig::WithoutRuntime.sig { params(samples: T::Array[Float]).returns(T::Array[Note]) }
       def call(samples)
         from = Array.new(KEYS, ((STRETCH - STEP) / @moment).floor)
         lines = Hash.new { |hash, pitch| hash[pitch] = [] }
@@ -96,11 +96,11 @@ module Mertz
       end
 
       # When it starts to listen anew, in seconds. The first time is before the recording.
-      sig { params(samples: T::Array[Float]).returns(T::Array[Float]) }
+      T::Sig::WithoutRuntime.sig { params(samples: T::Array[Float]).returns(T::Array[Float]) }
       def times(samples) = starts(samples).map { |first| time_of(first) }
 
       # The notes of the stretch that starts at one of the times. call with the same samples doesn't hear that again.
-      sig { params(samples: T::Array[Float], time: Float).returns(T::Array[Note]) }
+      T::Sig::WithoutRuntime.sig { params(samples: T::Array[Float], time: Float).returns(T::Array[Note]) }
       def try(samples, time:)
         first = T.must(starts(samples).min_by { |one| (time_of(one) - time).abs })
         found = heard(samples).answers[first] = answer(samples, first)
@@ -125,16 +125,16 @@ module Mertz
       end
 
       # Hops at which the stretches start, counted from the silence before the recording.
-      sig { params(samples: T::Array[Float]).returns(T::Array[Integer]) }
+      T::Sig::WithoutRuntime.sig { params(samples: T::Array[Float]).returns(T::Array[Integer]) }
       def starts(samples)
         around = 2 * (STRETCH - STEP) * RATE
         (0...(samples.size + around).fdiv(@spectrum.hop).ceil).step(@step).to_a
       end
 
-      sig { params(first: Integer).returns(Float) }
+      T::Sig::WithoutRuntime.sig { params(first: Integer).returns(Float) }
       def time_of(first) = (first * @spectrum.hop).fdiv(RATE) - (STRETCH - STEP)
 
-      sig { params(samples: T::Array[Float]).returns(Heard) }
+      T::Sig::WithoutRuntime.sig { params(samples: T::Array[Float]).returns(Heard) }
       def heard(samples)
         last = @heard
         return last if last && last.samples.equal?(samples)
@@ -143,7 +143,7 @@ module Mertz
       end
 
       # From before, if the stretch was tried.
-      sig { params(samples: T::Array[Float], first: Integer).returns(Answer) }
+      T::Sig::WithoutRuntime.sig { params(samples: T::Array[Float], first: Integer).returns(Answer) }
       def answer(samples, first)
         heard = heard(samples)
         kept = heard.answers[first]
@@ -158,7 +158,7 @@ module Mertz
       end
 
       # With silence where there is no recording.
-      sig { params(samples: T::Array[Float], from: Integer).returns(T::Array[Float]) }
+      T::Sig::WithoutRuntime.sig { params(samples: T::Array[Float], from: Integer).returns(T::Array[Float]) }
       def stretch(samples, from:)
         before = [-from, 0].max
         inside = samples[[from, 0].max, STRETCH * RATE - before] || []
@@ -166,7 +166,9 @@ module Mertz
       end
 
       # The notes of one stretch. from says where each key goes on, and is set for the next one.
-      sig { params(answer: Answer, from: T::Array[Integer], first: Integer).returns(T::Array[Note]) }
+      T::Sig::WithoutRuntime.sig {
+        params(answer: Answer, from: T::Array[Integer], first: Integer).returns(T::Array[Note])
+      }
       def hear(answer, from:, first:)
         intervals = answer.ways.follow(from:)
         found = intervals.each_with_index.flat_map { |list, key| list.map { |start, last| [key, start, last] } }
@@ -177,18 +179,18 @@ module Mertz
       end
 
       # The numbers of an answer as they are, since a Ruby array of forty million would take long.
-      sig { params(value: T.untyped, count: Integer).returns(String) }
+      T::Sig::WithoutRuntime.sig { params(value: T.untyped, count: Integer).returns(String) }
       def raw(value, count) = value.data_ptr.read_bytes(count * BYTES)
 
       # Where the last note that ended lies in the next stretch.
-      sig { params(list: T.untyped).returns(Integer) }
+      T::Sig::WithoutRuntime.sig { params(list: T.untyped).returns(Integer) }
       def goes_on(list)
         ended = list.select { |(_, _, last), told| last < @last || told.fetch(:ends) }.map { |(_, _, last), _| last }
         [(ended.last || 0) - @step, 0].max
       end
 
       # How loud each note is, how far it is from its moments, and whether it begins and ends there.
-      sig { params(states: String, found: T.untyped, size: Integer).returns(T.untyped) }
+      T::Sig::WithoutRuntime.sig { params(states: String, found: T.untyped, size: Integer).returns(T.untyped) }
       def attributes(states, found, size:)
         return [] if found.empty?
 
@@ -201,12 +203,12 @@ module Mertz
       end
 
       # What a key is like at a moment.
-      sig { params(states: String, place: Integer).returns(T::Array[Float]) }
+      T::Sig::WithoutRuntime.sig { params(states: String, place: Integer).returns(T::Array[Float]) }
       def state(states, place)
         T.cast(T.unsafe(states).unpack("e#{WIDTH}", offset: place * WIDTH * BYTES), T::Array[Float])
       end
 
-      sig { params(levels: T.untyped, answers: T.untyped).returns(T::Hash[Symbol, T.untyped]) }
+      T::Sig::WithoutRuntime.sig { params(levels: T.untyped, answers: T.untyped).returns(T::Hash[Symbol, T.untyped]) }
       def attribute(levels, answers)
         early, late, begins, ends = answers
         {
@@ -220,7 +222,7 @@ module Mertz
 
       # The mean of a continuous Bernoulli distribution, as a part of a moment to either side.
       # https://en.wikipedia.org/wiki/Continuous_Bernoulli_distribution
-      sig { params(answer: Float).returns(Float) }
+      T::Sig::WithoutRuntime.sig { params(answer: Float).returns(Float) }
       def middle(answer)
         share = 1 / (1 + Math.exp(-answer))
         away = share - FARTHEST
@@ -230,7 +232,7 @@ module Mertz
         ((mean - FARTHEST) / WIDER).clamp(-FARTHEST, FARTHEST)
       end
 
-      sig { params(told: T.untyped, at: Float).returns(T::Array[Note]) }
+      T::Sig::WithoutRuntime.sig { params(told: T.untyped, at: Float).returns(T::Array[Note]) }
       def notes_of(told, at:)
         stops = Hash.new(0.0)
         notes = told.map do |place, one|
@@ -243,7 +245,7 @@ module Mertz
         notes.reject { |note| note.pitch < LOWEST }.sort_by { |note| [note.start, note.stop] }
       end
 
-      sig { params(place: T.untyped, one: T.untyped, start: Float, stop: Float).returns(Note) }
+      T::Sig::WithoutRuntime.sig { params(place: T.untyped, one: T.untyped, start: Float, stop: Float).returns(Note) }
       def note(place, one, start:, stop:)
         key, first, last = place
         Note.new(
@@ -257,7 +259,7 @@ module Mertz
       end
 
       # What overlaps with the note before is the same one, heard better if its beginning is there too.
-      sig { params(line: T::Array[Note], note: Note).void }
+      T::Sig::WithoutRuntime.sig { params(line: T::Array[Note], note: Note).void }
       def join(line, note)
         before = line.last
         if before.nil? || note.start >= before.stop
@@ -271,7 +273,7 @@ module Mertz
       end
 
       # A note ends where the next one of its key starts, and the last one with the recording.
-      sig { params(line: T::Array[Note]).returns(T::Array[Note]) }
+      T::Sig::WithoutRuntime.sig { params(line: T::Array[Note]).returns(T::Array[Note]) }
       def finished(line)
         line.last&.ends = true
         whole = line.select(&:ends)

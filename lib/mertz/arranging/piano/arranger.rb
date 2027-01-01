@@ -14,7 +14,7 @@ module Mertz
       class Arranger
         extend T::Sig
 
-        sig { params(song: Songs::Midi::Song, plan: Plan, title: String).void }
+        T::Sig::WithoutRuntime.sig { params(song: Songs::Midi::Song, plan: Plan, title: String).void }
         def initialize(song, plan:, title:)
           @song = T.let(song.with_pickup(plan.pickup), Songs::Midi::Song)
           @plan = plan
@@ -27,7 +27,7 @@ module Mertz
           @starts = T.let(section_starts, T::Array[[Integer, Section]])
         end
 
-        sig { returns(Tabs::Tab) }
+        T::Sig::WithoutRuntime.sig { returns(Tabs::Tab) }
         def call
           moments = @score.ticks.map { |tick| moment_at(tick) }
           clock = Songs::Clock.new(tempos)
@@ -46,7 +46,7 @@ module Mertz
         private
 
         # The chosen notes at the tempo of the plan.
-        sig { params(notes: T::Array[Span]).returns(Songs::Midi::Song) }
+        T::Sig::WithoutRuntime.sig { params(notes: T::Array[Span]).returns(Songs::Midi::Song) }
         def song_of(notes)
           Songs::Midi::Song.new(
             tracks: [notes],
@@ -58,7 +58,9 @@ module Mertz
           )
         end
 
-        sig { params(moments: T::Array[Moment], clock: Songs::Clock).returns(T::Array[Guitar::Hand::Shape]) }
+        T::Sig::WithoutRuntime.sig {
+          params(moments: T::Array[Moment], clock: Songs::Clock).returns(T::Array[Guitar::Hand::Shape])
+        }
         def shapes_for(moments, clock:)
           EasiestWay.new(tuning: @tuning, clock:).shapes(moments)
         rescue Stuck => e
@@ -69,7 +71,7 @@ module Mertz
           )
         end
 
-        sig { returns(T::Array[[Integer, Section]]) }
+        T::Sig::WithoutRuntime.sig { returns(T::Array[[Integer, Section]]) }
         def section_starts
           starts = @plan.sections.map { |section| [@score.tick_at(section.from), section] }
           first = starts.first or raise(Error, "the plan has no sections")
@@ -81,7 +83,7 @@ module Mertz
           starts
         end
 
-        sig { params(tick: Integer).returns(Moment) }
+        T::Sig::WithoutRuntime.sig { params(tick: Integer).returns(Moment) }
         def moment_at(tick)
           _, section = T.must(@starts.reverse_each.find { |start, _| start <= tick })
           Voicer.new(tuning: @tuning, transpose: @plan.transpose).moment(
@@ -94,7 +96,7 @@ module Mertz
           )
         end
 
-        sig { returns(T::Array[Integer]) }
+        T::Sig::WithoutRuntime.sig { returns(T::Array[Integer]) }
         def bells
           @bells ||= T.let(
             @plan.bells.map { |place| @score.tick_at(place) },
@@ -102,7 +104,7 @@ module Mertz
           )
         end
 
-        sig { returns(T::Array[[Float, Float]]) }
+        T::Sig::WithoutRuntime.sig { returns(T::Array[[Float, Float]]) }
         def tempos
           @starts
             .each_with_index
@@ -115,10 +117,10 @@ module Mertz
         end
 
         # Where a section ends.
-        sig { params(index: Integer).returns(Integer) }
+        T::Sig::WithoutRuntime.sig { params(index: Integer).returns(Integer) }
         def stop_of(index) = @starts[index + 1]&.first || T.must(@score.ticks.last)
 
-        sig do
+        T::Sig::WithoutRuntime.sig do
           params(section: Section, start: Integer, stop: Integer)
             .returns(T::Array[Songs::Tempos::Change])
         end
@@ -130,13 +132,13 @@ module Mertz
           steps.reject { |tick, _| tick >= stop }
         end
 
-        sig { returns([Float, Integer]) }
+        T::Sig::WithoutRuntime.sig { returns([Float, Integer]) }
         def key
           fifths = T.must(@song.keys.first).last
           [0.0, Theory::Semitones.transposed_key(fifths, by: @plan.transpose)]
         end
 
-        sig { returns(T::Array[Tabs::Cue]) }
+        T::Sig::WithoutRuntime.sig { returns(T::Array[Tabs::Cue]) }
         def cues
           written = @plan.cues.map { |cue|
             Tabs::Cue.new(
@@ -150,7 +152,7 @@ module Mertz
         end
 
         # The words for sections that speed up or slow down.
-        sig { returns(T::Array[Tabs::Cue]) }
+        T::Sig::WithoutRuntime.sig { returns(T::Array[Tabs::Cue]) }
         def gradual_changes
           @starts.filter_map do |start, section|
             goal = section.bpm_at_end
@@ -159,11 +161,11 @@ module Mertz
         end
 
         # Tick => pitch.
-        sig { params(moments: T::Array[Moment]).returns(T::Hash[Integer, Integer]) }
+        T::Sig::WithoutRuntime.sig { params(moments: T::Array[Moment]).returns(T::Hash[Integer, Integer]) }
         def tune(moments) = moments.to_h { |moment| [moment.tick, moment.tune] }.compact
 
         # The chosen notes, with how long each one sounds.
-        sig do
+        T::Sig::WithoutRuntime.sig do
           params(moments: T::Array[Moment], shapes: T::Array[Guitar::Hand::Shape])
             .returns(T::Array[Span])
         end
@@ -184,13 +186,13 @@ module Mertz
         end
 
         # A bell rings until the next one, for a measure at most.
-        sig { params(tick: Integer, strokes: T::Array[Integer]).returns(Integer) }
+        T::Sig::WithoutRuntime.sig { params(tick: Integer, strokes: T::Array[Integer]).returns(Integer) }
         def bell_stops(tick, strokes:)
           [strokes.find { |stroke| stroke > tick } || @score.finish, tick + BAR].min
         end
 
         # An arpeggio rings together until the beat is over.
-        sig { params(moment: Moment, following: Integer).returns(Integer) }
+        T::Sig::WithoutRuntime.sig { params(moment: Moment, following: Integer).returns(Integer) }
         def note_stops(moment, following:)
           return following unless moment.section.texture == "arpeggio"
 
@@ -198,7 +200,7 @@ module Mertz
         end
 
         # Holds the solver to the voicings and shapes that were chosen.
-        sig do
+        T::Sig::WithoutRuntime.sig do
           params(
             moments: T::Array[Moment],
             shapes: T::Array[Guitar::Hand::Shape],

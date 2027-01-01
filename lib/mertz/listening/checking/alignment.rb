@@ -48,7 +48,7 @@ module Mertz
         # What the best way is worth, how many semitones it goes up, and its slices.
         Way = T.type_alias { [Float, Integer, T::Array[Integer]] }
 
-        sig { params(starts: T::Array[Start], ear: Sections::Ear).void }
+        T::Sig::WithoutRuntime.sig { params(starts: T::Array[Start], ear: Sections::Ear).void }
         def initialize(starts, ear:)
           @names = T.let(names_of(starts), T::Array[T::Array[Integer]])
           heard = ear.starting_names(SLICE)
@@ -62,15 +62,15 @@ module Mertz
         end
 
         # Semitones from the first recording up to the other, whichever way is shorter.
-        sig { returns(Integer) }
+        T::Sig::WithoutRuntime.sig { returns(Integer) }
         def up = @up > OCTAVE / 2 ? @up - OCTAVE : @up
 
         # Whether they are the same music at all.
-        sig { returns(T::Boolean) }
+        T::Sig::WithoutRuntime.sig { returns(T::Boolean) }
         def sure? = @worth > SURE * @next
 
         # Seconds in the other recording for seconds in the first.
-        sig { params(seconds: Float).returns(Float) }
+        T::Sig::WithoutRuntime.sig { params(seconds: Float).returns(Float) }
         def time_of(seconds)
           slice = (seconds / SLICE).floor.clamp(0, @path.size - 1)
           (@path.fetch(slice) - slice) * SLICE + seconds
@@ -78,7 +78,7 @@ module Mertz
 
         private
 
-        sig { params(starts: T::Array[Start]).returns(T::Array[T::Array[Integer]]) }
+        T::Sig::WithoutRuntime.sig { params(starts: T::Array[Start]).returns(T::Array[T::Array[Integer]]) }
         def names_of(starts)
           last = starts.map(&:first).max || 0.0
           names = Array.new((last / SLICE).round + 1) { T.let([], T::Array[Integer]) }
@@ -87,7 +87,7 @@ module Mertz
         end
 
         # What is more than chance around it.
-        sig { params(line: T::Array[Float]).returns(T::Array[Float]) }
+        T::Sig::WithoutRuntime.sig { params(line: T::Array[Float]).returns(T::Array[Float]) }
         def standing_out(line)
           sums = line.each_with_object([0.0]) { |value, all| all << all.fetch(-1) + value }
           line.each_with_index.map do |value, at|
@@ -97,7 +97,7 @@ module Mertz
           end
         end
 
-        sig { params(starts: T::Array[Start], heard: Lines).returns(T::Array[Integer]) }
+        T::Sig::WithoutRuntime.sig { params(starts: T::Array[Start], heard: Lines).returns(T::Array[Integer]) }
         def keys_for(starts, heard:)
           mine = starts.map { |_, pitch| pitch % OCTAVE }.tally
           theirs = heard.map { |line| line.sum(0.0) }
@@ -107,7 +107,7 @@ module Mertz
         end
 
         # The best way in a key. steps has a byte for each pair of slices, which says where the way came from.
-        sig { params(up: Integer).returns(Way) }
+        T::Sig::WithoutRuntime.sig { params(up: Integer).returns(Way) }
         def way(up)
           size = @lines.fetch(0).size
           before = Array.new(size + 1, 0.0)
@@ -122,7 +122,9 @@ module Mertz
         end
 
         # What the ways are worth after one more slice of the first recording.
-        sig { params(before: T::Array[Float], lines: Lines, steps: String).returns(T::Array[Float]) }
+        T::Sig::WithoutRuntime.sig {
+          params(before: T::Array[Float], lines: Lines, steps: String).returns(T::Array[Float])
+        }
         def onward(before, lines:, steps:)
           left = 0.0
           found = together(lines, size: before.size - 1).each_with_index.map do |worth, at|
@@ -143,7 +145,7 @@ module Mertz
 
         # What starts in each slice of the other recording. A chord counts for more than one note, but not as much as
         # its notes one by one.
-        sig { params(lines: Lines, size: Integer).returns(T::Array[Float]) }
+        T::Sig::WithoutRuntime.sig { params(lines: Lines, size: Integer).returns(T::Array[Float]) }
         def together(lines, size:)
           return Array.new(size, 0.0) if lines.empty?
           return lines.fetch(0) if lines.one?
@@ -153,7 +155,7 @@ module Mertz
         end
 
         # The slice of the other recording for each of the first.
-        sig { params(steps: T::Array[String], last: Integer).returns(T::Array[Integer]) }
+        T::Sig::WithoutRuntime.sig { params(steps: T::Array[String], last: Integer).returns(T::Array[Integer]) }
         def followed(steps, last:)
           row, column = steps.size - 1, last
           path = Array.new(steps.size, 0)

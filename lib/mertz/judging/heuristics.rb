@@ -24,12 +24,12 @@ module Mertz
         const :by, String
         const :url, T.nilable(String)
 
-        sig { returns(String) }
+        T::Sig::WithoutRuntime.sig { returns(String) }
         def to_s = "#{name} (#{by})"
       end
 
       # For every question of Musicality.
-      sig { returns(T::Hash[Symbol, Credit]) }
+      T::Sig::WithoutRuntime.sig { returns(T::Hash[Symbol, Credit]) }
       def self.credits
         @credits ||= T.let(
           YAML
@@ -40,7 +40,7 @@ module Mertz
       end
 
       # The answers of all of them. Without two whole measures there is nothing to compare.
-      sig { params(moments: Oddities::Moments).returns(T::Hash[Symbol, Float]) }
+      T::Sig::WithoutRuntime.sig { params(moments: Oddities::Moments).returns(T::Hash[Symbol, Float]) }
       def self.answers(moments)
         bars = Bars.new(moments)
         return {} if bars.size < 2

@@ -43,12 +43,12 @@ module Mertz
       # What a mark needs to have to be asked about its place and its dots.
       ASKED = T.let(%w[note rest mRest multiRest].freeze, T::Array[String])
 
-      sig { params(files: Files).void }
+      T::Sig::WithoutRuntime.sig { params(files: Files).void }
       def initialize(files: Files.new)
         @model = T.let(files.model(Files::FINDER), T.untyped)
       end
 
-      sig { params(page: Page).returns(T::Array[Mark]) }
+      T::Sig::WithoutRuntime.sig { params(page: Page).returns(T::Array[Mark]) }
       def call(page)
         first = look(page, length: FIRST_LENGTH)
         space = space_of(first) or return []
@@ -61,13 +61,13 @@ module Mertz
       private
 
       # Pixels between two lines, from the bars that are clear. Nil on a page without music.
-      sig { params(marks: T::Array[Mark]).returns(T.nilable(Float)) }
+      T::Sig::WithoutRuntime.sig { params(marks: T::Array[Mark]).returns(T.nilable(Float)) }
       def space_of(marks)
         heights = marks.select { |mark| mark.bar? && mark.odds >= CLEAR }.map { |mark| mark.box.height }.sort
         heights[heights.size / 2]&.fdiv(STAFF)
       end
 
-      sig { params(page: Page, length: Integer).returns(T::Array[Mark]) }
+      T::Sig::WithoutRuntime.sig { params(page: Page, length: Integer).returns(T::Array[Mark]) }
       def look(page, length:)
         boxes, scores, names, answers = @model.run(nil, {page: [[page.pixels(length)]]})
         seen = scores.each_index.select { |index| scores[index] > LEAST }.sort_by { |index| -scores[index] }
@@ -85,7 +85,7 @@ module Mertz
       end
 
       # Without those that lie on a likelier one of the same name.
-      sig { params(marks: T::Array[Mark]).returns(T::Array[Mark]) }
+      T::Sig::WithoutRuntime.sig { params(marks: T::Array[Mark]).returns(T::Array[Mark]) }
       def single(marks)
         marks.group_by(&:name).values.flat_map do |same|
           same.each_with_object(T.let([], T::Array[Mark])) do |mark, kept|
@@ -94,7 +94,7 @@ module Mertz
         end
       end
 
-      sig { params(name: Integer, answers: T::Array[Float]).returns(T.nilable(Traits)) }
+      T::Sig::WithoutRuntime.sig { params(name: Integer, answers: T::Array[Float]).returns(T.nilable(Traits)) }
       def traits(name, answers)
         return unless ASKED.include?(Vocabulary.family(Vocabulary::SIGNS.fetch(name)))
 
@@ -112,7 +112,7 @@ module Mertz
         )
       end
 
-      sig { params(odds: T::Array[Float]).returns(T::Array[Float]) }
+      T::Sig::WithoutRuntime.sig { params(odds: T::Array[Float]).returns(T::Array[Float]) }
       def folded(odds) = Weighing.shares([*odds.first(MOST - 1), odds.drop(MOST - 1).sum(0.0)])
     end
   end

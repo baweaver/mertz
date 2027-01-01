@@ -78,7 +78,7 @@ module Mertz
 
         # length is that of a step, in seconds, and likeness how much the section is like itself after each
         # number of steps.
-        sig { params(accents: Accents, length: Float, likeness: T::Array[Float]).void }
+        T::Sig::WithoutRuntime.sig { params(accents: Accents, length: Float, likeness: T::Array[Float]).void }
         def initialize(accents, length:, likeness:)
           @likeness = likeness
           @accents = accents
@@ -87,7 +87,7 @@ module Mertz
         end
 
         # Whether it is in two or in three is one question, and how to write it down another.
-        sig { returns(Meter) }
+        T::Sig::WithoutRuntime.sig { returns(Meter) }
         def call
           same = CANDIDATES.zip(answers).group_by { |meter, _| meter.to_s }
           best = same.values.max_by { |pairs|
@@ -99,15 +99,15 @@ module Mertz
         end
 
         # For each of the candidates.
-        sig { returns(T::Array[T::Array[Float]]) }
+        T::Sig::WithoutRuntime.sig { returns(T::Array[T::Array[Float]]) }
         def answers = CANDIDATES.map { |meter| answers_of(meter) }
 
-        sig { params(answers: T::Array[Float], weights: T::Array[Float]).returns(Float) }
+        T::Sig::WithoutRuntime.sig { params(answers: T::Array[Float], weights: T::Array[Float]).returns(Float) }
         def self.worth(answers, weights:) = answers.zip(weights).sum(0.0) { |answer, weight| answer * weight.to_f }
 
         private
 
-        sig { params(meter: Meter).returns(T::Array[Float]) }
+        T::Sig::WithoutRuntime.sig { params(meter: Meter).returns(T::Array[Float]) }
         def answers_of(meter)
           starts = Barlines.new(@sum, meter:).starts
           [
@@ -120,7 +120,7 @@ module Mertz
           ]
         end
 
-        sig do
+        T::Sig::WithoutRuntime.sig do
           params(accents: T::Array[Float], meter: Meter, starts: T::Array[Integer]).returns(T::Array[Float])
         end
         def standing_out(accents, meter:, starts:)
@@ -136,10 +136,10 @@ module Mertz
           ]
         end
 
-        sig { params(accents: T::Array[Float], step: Integer).returns(Float) }
+        T::Sig::WithoutRuntime.sig { params(accents: T::Array[Float], step: Integer).returns(Float) }
         def at(accents, step) = accents[step] || 0.0
 
-        sig { params(list: T::Array[Float]).returns(Float) }
+        T::Sig::WithoutRuntime.sig { params(list: T::Array[Float]).returns(Float) }
         def average(list) = list.sum(0.0) / [list.size, 1].max
       end
     end

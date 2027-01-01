@@ -27,21 +27,21 @@ module Mertz
       # Eighth notes or shorter can group in threes.
       COMPOUND_BEAT_TYPE = 8
 
-      sig { returns(Rational) }
+      T::Sig::WithoutRuntime.sig { returns(Rational) }
       def finish = start + length
 
-      sig { returns(Rational) }
+      T::Sig::WithoutRuntime.sig { returns(Rational) }
       def beat_length
         Rational(compound? ? BEATS_IN_GROUP * QUARTERS_IN_WHOLE : QUARTERS_IN_WHOLE, beat_type)
       end
 
       # 6/8, 9/8 and so on, felt in groups of three.
-      sig { returns(T::Boolean) }
+      T::Sig::WithoutRuntime.sig { returns(T::Boolean) }
       def compound?
         beat_type >= COMPOUND_BEAT_TYPE && beats > BEATS_IN_GROUP && (beats % BEATS_IN_GROUP).zero?
       end
 
-      sig { params(time: Rational).returns(Float) }
+      T::Sig::WithoutRuntime.sig { params(time: Rational).returns(Float) }
       def accent(time)
         place = time - downbeat
         return DOWNBEAT if place.zero?
@@ -52,12 +52,12 @@ module Mertz
       end
 
       # Counted from the barline that a pickup bar leads into.
-      sig { returns(Rational) }
+      T::Sig::WithoutRuntime.sig { returns(Rational) }
       def downbeat = index.zero? && length < full_length ? finish - full_length : start
 
       private
 
-      sig { returns(Rational) }
+      T::Sig::WithoutRuntime.sig { returns(Rational) }
       def full_length = Rational(QUARTERS_IN_WHOLE * beats, beat_type)
     end
 
@@ -76,23 +76,23 @@ module Mertz
       # Whether it is a hammer-on or a pull-off in guitar music.
       const :slurred, T::Boolean, default: false
 
-      sig { returns(Integer) }
+      T::Sig::WithoutRuntime.sig { returns(Integer) }
       def midi = pitch.midi
 
       # The same note, held for longer.
-      sig { params(by: Rational).returns(Note) }
+      T::Sig::WithoutRuntime.sig { params(by: Rational).returns(Note) }
       def extended(by:)
         Note.new(pitch:, onset:, duration: duration + by, bar:, part:, staff:, voice:, slurred:)
       end
 
-      sig { returns(Rational) }
+      T::Sig::WithoutRuntime.sig { returns(Rational) }
       def finish = onset + duration
 
-      sig { params(time: Rational).returns(T::Boolean) }
+      T::Sig::WithoutRuntime.sig { params(time: Rational).returns(T::Boolean) }
       def sounding_at?(time) = onset <= time && time < finish
 
       # How long the note sounds between two moments.
-      sig { params(from: Rational, to: Rational).returns(Rational) }
+      T::Sig::WithoutRuntime.sig { params(from: Rational, to: Rational).returns(Rational) }
       def overlap(from:, to:) = [[finish, to].min - [onset, from].max, 0r].max
     end
 
@@ -103,43 +103,43 @@ module Mertz
       # A syllable that ends a line, with any quotation mark after it.
       PAUSE = /[,.;:!?…]\W*\z/
 
-      sig { returns(REXML::Document) }
+      T::Sig::WithoutRuntime.sig { returns(REXML::Document) }
       attr_reader :document
 
-      sig { returns(T::Array[Note]) }
+      T::Sig::WithoutRuntime.sig { returns(T::Array[Note]) }
       attr_reader :notes
 
-      sig { returns(T::Array[Bar]) }
+      T::Sig::WithoutRuntime.sig { returns(T::Array[Bar]) }
       attr_reader :bars
 
       # When each tempo starts, in quarter notes, and its beats per minute.
-      sig { returns(T::Array[[Rational, Float]]) }
+      T::Sig::WithoutRuntime.sig { returns(T::Array[[Rational, Float]]) }
       attr_reader :tempos
 
       # When each printed dynamic comes, in quarter notes, and its name.
-      sig { returns(T::Array[[Rational, String]]) }
+      T::Sig::WithoutRuntime.sig { returns(T::Array[[Rational, String]]) }
       attr_reader :dynamics
 
       # When each hairpin starts and stops, in quarter notes, and crescendo or diminuendo.
-      sig { returns(T::Array[[Rational, Rational, String]]) }
+      T::Sig::WithoutRuntime.sig { returns(T::Array[[Rational, Rational, String]]) }
       attr_reader :hairpins
 
       # What is printed over the music, and when, in quarter notes.
-      sig { returns(T::Array[[Rational, String]]) }
+      T::Sig::WithoutRuntime.sig { returns(T::Array[[Rational, String]]) }
       attr_reader :words
 
       # The first verse, one syllable at a time, and when each is sung, in quarter notes.
-      sig { returns(T::Array[[Rational, String]]) }
+      T::Sig::WithoutRuntime.sig { returns(T::Array[[Rational, String]]) }
       attr_reader :verse
 
       # Semitones from sounding pitch up to the written page.
-      sig { returns(Integer) }
+      T::Sig::WithoutRuntime.sig { returns(Integer) }
       attr_reader :written_shift
 
       # Reads MusicXML (.musicxml, .xml or .mxl). guitar: true lowers a plain treble
       # clef by an octave, since guitar music is written an octave above where it sounds. nil lowers what looks like it.
       # The measures come as they are printed. For the order in which they are played, see route and played.
-      sig { params(path: String, guitar: T.nilable(T::Boolean), reader: Reader).void }
+      T::Sig::WithoutRuntime.sig { params(path: String, guitar: T.nilable(T::Boolean), reader: Reader).void }
       def initialize(path, guitar: false, reader: Reader.new(path, guitar:))
         @path = path
         @reader = reader
@@ -157,11 +157,11 @@ module Mertz
       end
 
       # Whether it looks like guitar music that sounds an octave lower than it says.
-      sig { returns(T::Boolean) }
+      T::Sig::WithoutRuntime.sig { returns(T::Boolean) }
       def guitar_page? = @reader.guitar_page?
 
       # How its repeats, endings and jumps are played, if it has any.
-      sig { returns(T.nilable(Route)) }
+      T::Sig::WithoutRuntime.sig { returns(T.nilable(Route)) }
       def route
         signs = Signs.new(document, size: bars.size)
         Route.new(signs, bars:) if signs.any?
@@ -169,17 +169,17 @@ module Mertz
 
       # The same score with its measures in the order that they are played, by their indexes. Its document stays
       # as it is printed, so a Writer can't write this one.
-      sig { params(order: T::Array[Integer]).returns(Score) }
+      T::Sig::WithoutRuntime.sig { params(order: T::Array[Integer]).returns(Score) }
       def played(order) = Score.new(@path, reader: @reader.in_order(order))
 
-      sig { returns(Rational) }
+      T::Sig::WithoutRuntime.sig { returns(Rational) }
       def finish = T.must(bars.last).finish
 
-      sig { params(time: Rational).returns(T::Array[Note]) }
+      T::Sig::WithoutRuntime.sig { params(time: Rational).returns(T::Array[Note]) }
       def at(time) = T.must(@by_bar[bar_at(time).index]).select { |note| note.sounding_at?(time) }
 
       # Every note that sounds between two moments.
-      sig { params(from: Rational, to: Rational).returns(T::Array[Note]) }
+      T::Sig::WithoutRuntime.sig { params(from: Rational, to: Rational).returns(T::Array[Note]) }
       def between(from:, to:)
         near = bars.select { |bar| bar.start < to && bar.finish > from }.flat_map { |bar|
           T.must(@by_bar[bar.index])
@@ -188,37 +188,37 @@ module Mertz
       end
 
       # Moments when a note starts.
-      sig { params(from: Rational, to: Rational).returns(T::Array[Rational]) }
+      T::Sig::WithoutRuntime.sig { params(from: Rational, to: Rational).returns(T::Array[Rational]) }
       def onsets(from: 0r, to: finish)
         between(from:, to:).map(&:onset).select { |time| time >= from && time < to }.uniq.sort
       end
 
-      sig { params(time: Rational).returns(Bar) }
+      T::Sig::WithoutRuntime.sig { params(time: Rational).returns(Bar) }
       def bar_at(time)
         following = bars.bsearch_index { |bar| bar.start > time } || bars.size
         T.must(bars[following - 1])
       end
 
       # True when no two notes ever sound together, as in most solo violin or cello music.
-      sig { returns(T::Boolean) }
+      T::Sig::WithoutRuntime.sig { returns(T::Boolean) }
       def single_line? = onsets.all? { |time| at(time).map(&:midi).uniq.one? }
 
       # What the voice that has the words sings, one note at a time.
-      sig { returns(T::Array[Note]) }
+      T::Sig::WithoutRuntime.sig { returns(T::Array[Note]) }
       def sung = notes.select { |note| note.part == @singer }.sort_by(&:onset).uniq(&:onset)
 
       # Every part that has words.
-      sig { returns(T::Set[String]) }
+      T::Sig::WithoutRuntime.sig { returns(T::Set[String]) }
       def singers = @reader.singers
 
       # Where the words pause: when the syllable after a comma, a full stop and the like is sung.
-      sig { returns(T::Array[Rational]) }
+      T::Sig::WithoutRuntime.sig { returns(T::Array[Rational]) }
       def pauses
         verse.each_cons(2).filter_map { |one, other| T.must(other).first if T.must(one).last.match?(PAUSE) }
       end
 
       # The highest note struck at each onset that nothing higher sounds over.
-      sig { returns(T::Array[Note]) }
+      T::Sig::WithoutRuntime.sig { returns(T::Array[Note]) }
       def melody
         onsets.filter_map do |time|
           note = T.must(at(time).max_by(&:midi))
@@ -227,7 +227,7 @@ module Mertz
       end
 
       # The lowest note struck at each onset that nothing lower sounds under.
-      sig { returns(T::Array[Note]) }
+      T::Sig::WithoutRuntime.sig { returns(T::Array[Note]) }
       def bass
         onsets.filter_map do |time|
           note = T.must(at(time).min_by(&:midi))
@@ -238,7 +238,7 @@ module Mertz
       private
 
       # The notes sounding in each bar, including those held over from earlier ones.
-      sig { returns(T::Array[T::Array[Note]]) }
+      T::Sig::WithoutRuntime.sig { returns(T::Array[T::Array[Note]]) }
       def notes_by_bar
         found = bars.map { T.let([], T::Array[Note]) }
         notes.each do |note|

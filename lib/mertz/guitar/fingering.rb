@@ -56,24 +56,86 @@ module Mertz
       # What a finger did last: where it was, and when it was put there.
       Spot = T.type_alias { [Integer, Integer, Integer] }
 
-      class Path < T::Struct
-        const :total, Float, default: 0.0
-        const :holding, T::Array[Held], default: []
-        const :spots, T::Hash[Integer, Spot], default: {}
+      class Path
+        extend T::Sig
+
+        T::Sig::WithoutRuntime.sig { returns(Float) }
+        attr_reader :total
+
+        T::Sig::WithoutRuntime.sig { returns(T::Array[Held]) }
+        attr_reader :holding
+
+        T::Sig::WithoutRuntime.sig { returns(T::Hash[Integer, Spot]) }
+        attr_reader :spots
 
         # The last note of each string.
-        const :strings, T::Hash[Integer, Held], default: {}
-        const :seat, T.nilable(Integer)
-        const :at, Integer, default: 0
-        const :previous, T.nilable(Path)
-        const :shape, T.nilable(Hand::Shape)
+        T::Sig::WithoutRuntime.sig { returns(T::Hash[Integer, Held]) }
+        attr_reader :strings
+
+        T::Sig::WithoutRuntime.sig { returns(T.nilable(Integer)) }
+        attr_reader :seat
+
+        T::Sig::WithoutRuntime.sig { returns(Integer) }
+        attr_reader :at
+
+        T::Sig::WithoutRuntime.sig { returns(T.nilable(Path)) }
+        attr_reader :previous
+
+        T::Sig::WithoutRuntime.sig { returns(T.nilable(Hand::Shape)) }
+        attr_reader :shape
 
         # The last chord with a finger in it, and the fret where the solver would have the hand then.
-        const :grip, T.nilable(Hand::Shape)
-        const :hand, T.nilable(Integer)
+        T::Sig::WithoutRuntime.sig { returns(T.nilable(Hand::Shape)) }
+        attr_reader :grip
+
+        T::Sig::WithoutRuntime.sig { returns(T.nilable(Integer)) }
+        attr_reader :hand
 
         # Notes that end now, though they were written longer.
-        const :cut, T::Array[Held], default: []
+        T::Sig::WithoutRuntime.sig { returns(T::Array[Held]) }
+        attr_reader :cut
+
+        T::Sig::WithoutRuntime.sig {
+          params(
+            total: Float,
+            holding: T::Array[Held],
+            spots: T::Hash[Integer, Spot],
+            strings: T::Hash[Integer, Held],
+            seat: T.nilable(Integer),
+            at: Integer,
+            previous: T.nilable(Path),
+            shape: T.nilable(Hand::Shape),
+            grip: T.nilable(Hand::Shape),
+            hand: T.nilable(Integer),
+            cut: T::Array[Held]
+          )
+            .void
+        }
+        def initialize(
+          total: 0.0,
+          holding: [],
+          spots: {},
+          strings: {},
+          seat: nil,
+          at: 0,
+          previous: nil,
+          shape: nil,
+          grip: nil,
+          hand: nil,
+          cut: []
+        )
+          @total = total
+          @holding = holding
+          @spots = spots
+          @strings = strings
+          @seat = seat
+          @at = at
+          @previous = previous
+          @shape = shape
+          @grip = grip
+          @hand = hand
+          @cut = cut
+        end
       end
 
       # A shape for a chord, what it costs more than the one that the solver chose, its open strings, and the ways to
@@ -87,22 +149,63 @@ module Mertz
 
       # What a path costs with one more chord. There are thousands of these for each chord, and only the few dozen that
       # stay become paths.
-      class Arrival < T::Struct
-        const :path, Path
-        const :shape, Hand::Shape
-        const :fingers, T::Array[Held]
-        const :total, Float
-        const :holding, T::Array[Held]
-        const :cut, T::Array[Held]
-        const :seat, T.nilable(Integer)
-        const :hand, T.nilable(Integer)
+      class Arrival
+        extend T::Sig
+
+        T::Sig::WithoutRuntime.sig { returns(Path) }
+        attr_reader :path
+
+        T::Sig::WithoutRuntime.sig { returns(Hand::Shape) }
+        attr_reader :shape
+
+        T::Sig::WithoutRuntime.sig { returns(T::Array[Held]) }
+        attr_reader :fingers
+
+        T::Sig::WithoutRuntime.sig { returns(Float) }
+        attr_reader :total
+
+        T::Sig::WithoutRuntime.sig { returns(T::Array[Held]) }
+        attr_reader :holding
+
+        T::Sig::WithoutRuntime.sig { returns(T::Array[Held]) }
+        attr_reader :cut
+
+        T::Sig::WithoutRuntime.sig { returns(T.nilable(Integer)) }
+        attr_reader :seat
+
+        T::Sig::WithoutRuntime.sig { returns(T.nilable(Integer)) }
+        attr_reader :hand
+
+        T::Sig::WithoutRuntime.sig {
+          params(
+            path: Path,
+            shape: Hand::Shape,
+            fingers: T::Array[Held],
+            total: Float,
+            holding: T::Array[Held],
+            cut: T::Array[Held],
+            seat: T.nilable(Integer),
+            hand: T.nilable(Integer)
+          )
+            .void
+        }
+        def initialize(path:, shape:, fingers:, total:, holding:, cut:, seat: nil, hand: nil)
+          @path = path
+          @shape = shape
+          @fingers = fingers
+          @total = total
+          @holding = holding
+          @cut = cut
+          @seat = seat
+          @hand = hand
+        end
       end
 
-      sig { params(tab: Tabs::Tab, stay: T::Boolean).returns(Tabs::Tab) }
+      T::Sig::WithoutRuntime.sig { params(tab: Tabs::Tab, stay: T::Boolean).returns(Tabs::Tab) }
       def self.of(tab, stay: false) = new(tab, stay:).call
 
       # stay keeps every note on the string that it is on.
-      sig { params(tab: Tabs::Tab, stay: T::Boolean).void }
+      T::Sig::WithoutRuntime.sig { params(tab: Tabs::Tab, stay: T::Boolean).void }
       def initialize(tab, stay: false)
         @tab = tab
         @stay = stay
@@ -110,7 +213,7 @@ module Mertz
         @ways = T.let({}, T::Hash[T::Array[Place], T::Array[T::Array[[Place, Integer]]]])
       end
 
-      sig { returns(Tabs::Tab) }
+      T::Sig::WithoutRuntime.sig { returns(Tabs::Tab) }
       def call
         steps = @tab.steps
         paths = steps.each_with_index.reduce([Path.new]) { |found, (step, index)|
@@ -121,7 +224,9 @@ module Mertz
 
       private
 
-      sig { params(paths: T::Array[Path], step: Step, following: T.nilable(Step)).returns(T::Array[Path]) }
+      T::Sig::WithoutRuntime.sig {
+        params(paths: T::Array[Path], step: Step, following: T.nilable(Step)).returns(T::Array[Path])
+      }
       def advance(paths, step:, following:)
         options = options_for(step)
         found = paths.flat_map { |path| options.flat_map { |option| arrivals(path, option:, tick: step.tick) } }
@@ -135,7 +240,7 @@ module Mertz
       end
 
       # Whether the next note may be slurred from this one. Then it matters which finger is on it.
-      sig { params(step: Step, following: T.nilable(Step)).returns(T::Boolean) }
+      T::Sig::WithoutRuntime.sig { params(step: Step, following: T.nilable(Step)).returns(T::Boolean) }
       def slurs_on?(step, following:)
         return false if following.nil? || @tab.markings.lead.empty?
 
@@ -144,14 +249,13 @@ module Mertz
 
       # A few of each kind, without those that go on like a cheaper one. The block says of what kind one is. It stops once
       # every kind has enough, if anybody knows how many there are.
-      sig {
+      T::Sig::WithoutRuntime.sig {
         params(
           found: T::Array[Arrival],
           kinds: T.nilable(Integer),
           kind: T.proc.params(arrival: Arrival).returns(T::Array[T.untyped])
         )
           .returns(T::Array[Arrival])
-          .checked(:never)
       }
       def cheapest(found, kinds: nil, &kind)
         seen = T.let(Set.new, T::Set[T::Array[T.untyped]])
@@ -168,7 +272,7 @@ module Mertz
       end
 
       # Two arrivals that agree in this go on alike.
-      sig { params(arrival: Arrival).returns(T::Array[T.untyped]).checked(:never) }
+      T::Sig::WithoutRuntime.sig { params(arrival: Arrival).returns(T::Array[T.untyped]) }
       def hand_of(arrival)
         holding = arrival.holding.map { |one| [one.finger, one.string, one.fret] }
         spots = arrival.path.spots.transform_values { |spot| spot.first(2) }
@@ -176,7 +280,7 @@ module Mertz
         [holding, arrival.seat, spots]
       end
 
-      sig { params(step: Step).returns(T::Array[Option]) }
+      T::Sig::WithoutRuntime.sig { params(step: Step).returns(T::Array[Option]) }
       def options_for(step)
         shapes_for(step).map { |shape, price|
           Option.new(
@@ -189,7 +293,7 @@ module Mertz
       end
 
       # The places to try for a chord, with what each costs more than the one that the solver chose.
-      sig { params(step: Step).returns(T::Array[[Hand::Shape, Float]]) }
+      T::Sig::WithoutRuntime.sig { params(step: Step).returns(T::Array[[Hand::Shape, Float]]) }
       def shapes_for(step)
         own = [step.shape, 0.0]
         fixed = @stay ||
@@ -204,7 +308,7 @@ module Mertz
       end
 
       # The easiest ways to finger a chord by itself.
-      sig { params(places: T::Array[Place]).returns(T::Array[T::Array[[Place, Integer]]]) }
+      T::Sig::WithoutRuntime.sig { params(places: T::Array[Place]).returns(T::Array[T::Array[[Place, Integer]]]) }
       def ways(places)
         @ways[places] ||= begin
           fretted, open = places.partition { |place| place.last.positive? }
@@ -217,19 +321,19 @@ module Mertz
         end
       end
 
-      sig { params(place: Place, finger: Integer, stop: Integer, worth: Float).returns(Held) }
+      T::Sig::WithoutRuntime.sig { params(place: Place, finger: Integer, stop: Integer, worth: Float).returns(Held) }
       def finger_on(place, finger:, stop: 0, worth: OTHER)
         Held.new(finger:, pitch: place[0], string: place[1], fret: place[2], stop:, worth:)
       end
 
-      sig { params(way: T::Array[[Place, Integer]], step: Step).returns(T::Array[Held]) }
+      T::Sig::WithoutRuntime.sig { params(way: T::Array[[Place, Integer]], step: Step).returns(T::Array[Held]) }
       def held(way, step:)
         way.map { |place, finger|
           finger_on(place, finger:, stop: step.ends.fetch(place[0]), worth: worth_of(place, step:))
         }
       end
 
-      sig { params(place: Place, step: Step).returns(Float) }
+      T::Sig::WithoutRuntime.sig { params(place: Place, step: Step).returns(Float) }
       def worth_of(place, step:)
         return TUNE if place[0] == @tab.markings.lead[step.tick]
 
@@ -237,7 +341,7 @@ module Mertz
       end
 
       # Every way to finger a chord in one shape after a path. What depends on the shape alone is only asked once.
-      sig { params(path: Path, option: Option, tick: Integer).returns(T::Array[Arrival]).checked(:never) }
+      T::Sig::WithoutRuntime.sig { params(path: Path, option: Option, tick: Integer).returns(T::Array[Arrival]) }
       def arrivals(path, option:, tick:)
         shape = option.shape
         still, choked = sounding(path, shape:, tick:), choked(path, shape:, tick:)
@@ -255,7 +359,7 @@ module Mertz
       end
 
       # The path that it becomes.
-      sig { params(arrival: Arrival, step: Step).returns(Path) }
+      T::Sig::WithoutRuntime.sig { params(arrival: Arrival, step: Step).returns(Path) }
       def arrived(arrival, step:)
         path, shape, fingers, cut = arrival.path, arrival.shape, arrival.fingers, arrival.cut
         Path.new(
@@ -272,10 +376,9 @@ module Mertz
       end
 
       # String => what is struck there, with a finger or without.
-      sig {
+      T::Sig::WithoutRuntime.sig {
         params(step: Step, shape: Hand::Shape, fingers: T::Array[Held])
           .returns(T::Hash[Integer, Held])
-          .checked(:never)
       }
       def struck(step, shape:, fingers:)
         own = fingers.to_h { |one| [one.string, one] }
@@ -288,16 +391,15 @@ module Mertz
       end
 
       # What still sounded on the strings that are struck now.
-      sig { params(path: Path, shape: Hand::Shape, tick: Integer).returns(T::Array[Held]).checked(:never) }
+      T::Sig::WithoutRuntime.sig { params(path: Path, shape: Hand::Shape, tick: Integer).returns(T::Array[Held]) }
       def choked(path, shape:, tick:)
         shape.strings.filter_map { |string| path.strings[string] }.select { |one| one.stop > tick }
       end
 
       # Where the fingers were last, and when, and the last chord that had one in it.
-      sig {
+      T::Sig::WithoutRuntime.sig {
         params(path: Path, tick: Integer, shape: Hand::Shape, fingers: T::Array[Held])
           .returns(T::Hash[Symbol, T.untyped])
-          .checked(:never)
       }
       def touched(path, tick:, shape:, fingers:)
         return {spots: path.spots, at: path.at, grip: path.grip} if fingers.empty?
@@ -307,24 +409,23 @@ module Mertz
       end
 
       # What still sounds when a chord is struck: all that is written to, on strings that it leaves alone.
-      sig { params(path: Path, shape: Hand::Shape, tick: Integer).returns(T::Array[Held]).checked(:never) }
+      T::Sig::WithoutRuntime.sig { params(path: Path, shape: Hand::Shape, tick: Integer).returns(T::Array[Held]) }
       def sounding(path, shape:, tick:)
         path.holding.select { |one| one.stop > tick && !shape.strings.include?(one.string) }
       end
 
-      sig { params(shape: Hand::Shape).returns(T::Array[Integer]).checked(:never) }
+      T::Sig::WithoutRuntime.sig { params(shape: Hand::Shape).returns(T::Array[Integer]) }
       def open_strings(shape) = shape.places.filter_map { |place| place[1] if place[2].zero? }
 
       # What the hand goes on holding, and what it has to let go. The notes that are worth the least go first.
-      sig {
+      T::Sig::WithoutRuntime.sig {
         params(still: T::Array[Held], fingers: T::Array[Held], open: T::Array[Integer])
           .returns([T::Array[Held], T::Array[Held]])
-          .checked(:never)
       }
       def keep(still, fingers:, open:)
         return [still, []] if still.empty?
 
-        kept = T.let([], T::Array[Held])
+        kept = []
         still.sort_by { |one| [-one.worth, -one.stop] }.each do |one|
           kept << one if Grasp.holds?([*kept, one, *fingers], open:)
         end
@@ -332,12 +433,12 @@ module Mertz
         [kept, still - kept]
       end
 
-      sig { params(cut: T::Array[Held], tick: Integer).returns(Float).checked(:never) }
+      T::Sig::WithoutRuntime.sig { params(cut: T::Array[Held], tick: Integer).returns(Float) }
       def lost(cut, tick:)
         cut.sum(0.0) { |one| LET_GO + one.worth * [seconds(tick, one.stop), 1.0].min }
       end
 
-      sig { params(path: Path, seat: T.nilable(Integer), tick: Integer).returns(Float).checked(:never) }
+      T::Sig::WithoutRuntime.sig { params(path: Path, seat: T.nilable(Integer), tick: Integer).returns(Float) }
       def moved(path, seat:, tick:)
         before = path.seat
         return 0.0 if before.nil? || seat.nil? || before == seat
@@ -347,7 +448,7 @@ module Mertz
       end
 
       # Whether the fingers can slur into a note from the last one on its string.
-      sig { params(path: Path, fingers: T::Array[Held]).returns(T::Boolean).checked(:never) }
+      T::Sig::WithoutRuntime.sig { params(path: Path, fingers: T::Array[Held]).returns(T::Boolean) }
       def slurs?(path, fingers:)
         fingers.all? { |one|
           before = path.strings[one.string]
@@ -357,10 +458,9 @@ module Mertz
 
       # Where the hand is after a chord, what it costs if that comes too soon, and whether only a slur gets it there in
       # time.
-      sig {
+      T::Sig::WithoutRuntime.sig {
         params(path: Path, shape: Hand::Shape, tick: Integer)
           .returns([T.nilable(Integer), Float, T::Boolean])
-          .checked(:never)
       }
       def rushed(path, shape:, tick:)
         from = path.grip
@@ -378,8 +478,8 @@ module Mertz
 
       # Without a tune that is known nothing is slurred but what came with slurs. What the hand can't hold with the
       # note it lets go anyway.
-      sig {
-        params(path: Path, from: Hand::Shape, to: Hand::Shape, time: Float).returns(T::Boolean).checked(:never)
+      T::Sig::WithoutRuntime.sig {
+        params(path: Path, from: Hand::Shape, to: Hand::Shape, time: Float).returns(T::Boolean)
       }
       def joins?(path, from:, to:, time:)
         return false if @tab.markings.lead.empty? || from.places != path.shape&.places
@@ -388,7 +488,7 @@ module Mertz
       end
 
       # What it costs that this finger was somewhere else just now, or that another one played this place.
-      sig { params(path: Path, one: Held, tick: Integer).returns(Float).checked(:never) }
+      T::Sig::WithoutRuntime.sig { params(path: Path, one: Held, tick: Integer).returns(Float) }
       def hop(path, one:, tick:)
         other = path.spots.find { |finger, spot| finger != one.finger && there?(spot, one:) }
         swap = other && seconds(other.last[2], tick) < REMEMBERED ? SWAP : 0.0
@@ -399,13 +499,13 @@ module Mertz
         swap + (2 - since / SOON) * (spot[0] == one.string ? SLIDE : JUMP)
       end
 
-      sig { params(spot: Spot, one: Held).returns(T::Boolean).checked(:never) }
+      T::Sig::WithoutRuntime.sig { params(spot: Spot, one: Held).returns(T::Boolean) }
       def there?(spot, one:) = spot[0] == one.string && spot[1] == one.fret
 
-      sig { params(from: Integer, to: Integer).returns(Float).checked(:never) }
+      T::Sig::WithoutRuntime.sig { params(from: Integer, to: Integer).returns(Float) }
       def seconds(from, to) = @tab.clock.seconds_at(to) - @tab.clock.seconds_at(from)
 
-      sig { params(shape: Hand::Shape, fingers: T::Array[Held]).returns(Hand::Shape).checked(:never) }
+      T::Sig::WithoutRuntime.sig { params(shape: Hand::Shape, fingers: T::Array[Held]).returns(Hand::Shape) }
       def printed(shape, fingers:)
         first = fingers.count { |one| one.finger == 1 }
         barre = first > 1 ? STRINGS - T.must(fingers.select { |one| one.finger == 1 }.map(&:string).min) : 0
@@ -418,7 +518,7 @@ module Mertz
       end
 
       # The steps again, with these fingers, and with the notes that had to end earlier.
-      sig { params(path: Path).returns(T::Array[Step]) }
+      T::Sig::WithoutRuntime.sig { params(path: Path).returns(T::Array[Step]) }
       def written(path)
         way = T.let([], T::Array[Path])
         while (before = path.previous)
@@ -434,7 +534,7 @@ module Mertz
       end
 
       # Ends notes where the hand lets go of them, and where their string is struck again.
-      sig { params(ends: T::Array[T::Hash[Integer, Integer]], way: T::Array[Path]).void }
+      T::Sig::WithoutRuntime.sig { params(ends: T::Array[T::Hash[Integer, Integer]], way: T::Array[Path]).void }
       def shorten(ends, way:)
         last = T.let({}, T::Hash[Integer, [T::Hash[Integer, Integer], Integer]])
         @tab.steps.zip(way, ends) do |step, path, own|

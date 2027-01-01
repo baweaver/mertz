@@ -32,10 +32,10 @@ module Mertz
       end
 
       # Tick => what to print there.
-      sig { params(steps: T::Array[Guitar::Step]).returns(T::Hash[Integer, Mark]) }
+      T::Sig::WithoutRuntime.sig { params(steps: T::Array[Guitar::Step]).returns(T::Hash[Integer, Mark]) }
       def self.marks(steps) = new(steps).marks
 
-      sig { params(steps: T::Array[Guitar::Step]).void }
+      T::Sig::WithoutRuntime.sig { params(steps: T::Array[Guitar::Step]).void }
       def initialize(steps)
         @steps = T.let(steps.reject { |step| step.shape.fingers.empty? }, T::Array[Guitar::Step])
 
@@ -48,7 +48,7 @@ module Mertz
       end
 
       # The first position is where a guitarist starts, so it isn't printed there.
-      sig { returns(T::Hash[Integer, Mark]) }
+      T::Sig::WithoutRuntime.sig { returns(T::Hash[Integer, Mark]) }
       def marks
         position = 1
         stays.each_with_object({}) do |stay, found|
@@ -60,7 +60,7 @@ module Mertz
 
       private
 
-      sig do
+      T::Sig::WithoutRuntime.sig do
         params(stay: Stay, position: Integer, moved: T::Boolean).returns(T::Hash[Integer, Mark])
       end
       def marks_in(stay, position:, moved:)
@@ -79,7 +79,7 @@ module Mertz
 
       # Where the fewest fingers have to reach, and of those the nearest to where the hand was. Without a barre that may
       # be one fret from where most of it was found.
-      sig { params(stay: Stay, before: Integer).returns(Integer) }
+      T::Sig::WithoutRuntime.sig { params(stay: Stay, before: Integer).returns(Integer) }
       def position_in(stay, before:)
         ranges = stay.steps.map { |step| positions(step.shape) }
         near = [stay.range.begin - 1, 1].max..stay.range.end + 1
@@ -88,7 +88,7 @@ module Mertz
       end
 
       # As many onsets in a row as one position covers. A finger that reaches out of it for a moment doesn't move the hand.
-      sig { returns(T::Array[Stay]) }
+      T::Sig::WithoutRuntime.sig { returns(T::Array[Stay]) }
       def stays
         @steps.each_with_index.with_object(T.let([], T::Array[Stay])) do |(step, index), found|
           range = positions(step.shape)
@@ -106,7 +106,7 @@ module Mertz
       end
 
       # Where the hand can play this and all of the stay, or nil if it can't.
-      sig { params(stay: Stay, range: T::Range[Integer]).returns(T.nilable(T::Range[Integer])) }
+      T::Sig::WithoutRuntime.sig { params(stay: Stay, range: T::Range[Integer]).returns(T.nilable(T::Range[Integer])) }
       def shared(stay, range)
         lowest = [stay.range.begin, range.begin].max
         highest = [stay.range.end, range.end].min
@@ -114,7 +114,7 @@ module Mertz
       end
 
       # Whether it is one fret out of the hand's position, and what follows is back in it.
-      sig do
+      T::Sig::WithoutRuntime.sig do
         params(stay: Stay, step: Guitar::Step, following: T.nilable(Guitar::Step)).returns(T::Boolean)
       end
       def reached?(stay, step, following:)
@@ -126,7 +126,7 @@ module Mertz
       end
 
       # Where the first finger may be for a grip. A barre leaves no choice.
-      sig { params(shape: Guitar::Hand::Shape).returns(T::Range[Integer]) }
+      T::Sig::WithoutRuntime.sig { params(shape: Guitar::Hand::Shape).returns(T::Range[Integer]) }
       def positions(shape)
         low = T.must(shape.lowest)
         return low..low if shape.barre.positive?
@@ -137,7 +137,7 @@ module Mertz
       end
 
       # Wherever its four frets cover the grip and there are fingers left for it.
-      sig { params(shape: Guitar::Hand::Shape).returns(T::Range[Integer]) }
+      T::Sig::WithoutRuntime.sig { params(shape: Guitar::Hand::Shape).returns(T::Range[Integer]) }
       def loose_positions(shape)
         low, high = T.must(shape.lowest), T.must(shape.highest)
         spare = Guitar::Hand::FINGERS - T.must(shape.fingers.values.max)
@@ -146,12 +146,12 @@ module Mertz
       end
 
       # String => fret, for those that a finger is on.
-      sig { params(shape: Guitar::Hand::Shape).returns(T::Hash[Integer, Integer]) }
+      T::Sig::WithoutRuntime.sig { params(shape: Guitar::Hand::Shape).returns(T::Hash[Integer, Integer]) }
       def fretted(shape)
         shape.places.to_h { |place| [place[1], place[2]] }.select { |string, _| shape.fingers.key?(string) }
       end
 
-      sig { params(position: Integer, shape: Guitar::Hand::Shape).returns(String) }
+      T::Sig::WithoutRuntime.sig { params(position: Integer, shape: Guitar::Hand::Shape).returns(String) }
       def label(position, shape:)
         numeral = NUMERALS.fetch(position)
         return numeral unless shape.barre.positive?
@@ -160,7 +160,9 @@ module Mertz
       end
 
       # The first finger of a barre has its mark already.
-      sig { params(shape: Guitar::Hand::Shape, position: Integer).returns(T::Hash[Integer, Integer]) }
+      T::Sig::WithoutRuntime.sig {
+        params(shape: Guitar::Hand::Shape, position: Integer).returns(T::Hash[Integer, Integer])
+      }
       def fingers(shape, position:)
         return shape.fingers.reject { |_, finger| finger == 1 } if shape.barre.positive?
         return shape.fingers unless @loose

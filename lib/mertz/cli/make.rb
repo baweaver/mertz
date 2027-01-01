@@ -60,7 +60,7 @@ module Mertz
       )
 
       # name is the music itself.
-      sig { override.params(name: String).returns(Answer) }
+      T::Sig::WithoutRuntime.sig { override.params(name: String).returns(Answer) }
       def answer(name)
         @name = T.let(name, T.nilable(String))
         check_files(@options.files)
@@ -79,7 +79,7 @@ module Mertz
       private
 
       # Everything there is to say about one tab. Where the tab itself is printed, the rest goes beside it.
-      sig { params(tab: Tabs::Tab, source: Source, said: T::Array[String]).returns(Answer) }
+      T::Sig::WithoutRuntime.sig { params(tab: Tabs::Tab, source: Source, said: T::Array[String]).returns(Answer) }
       def whole_answer(tab, source:, said:)
         insights = insights_for({"" => tab})
         odd = @options.odd ? odd_places(tab, source:) : []
@@ -92,17 +92,17 @@ module Mertz
       end
 
       # How hard a tab is, and where the left hand has the most to do.
-      sig { params(tab: Tabs::Tab).returns(T::Hash[Symbol, T.untyped]) }
+      T::Sig::WithoutRuntime.sig { params(tab: Tabs::Tab).returns(T::Hash[Symbol, T.untyped]) }
       def numbers(tab)
         {difficulty: tab.difficulty, abrsm: Grading::Abrsm.estimate(tab).round(1), **Tabs::Data.new(tab).haste}
       end
 
       # Lines for a program, without those that only make room, and without names that have nothing.
-      sig { params(lines: T::Array[String]).returns(T::Hash[Symbol, T::Array[String]]) }
+      T::Sig::WithoutRuntime.sig { params(lines: T::Array[String]).returns(T::Hash[Symbol, T::Array[String]]) }
       def listed(**lines) = lines.transform_values { |some| some.reject(&:empty?) }.reject { |_, some| some.empty? }
 
       # Raises if a file can't be written, or is what the tab is made from.
-      sig { params(paths: T::Array[String]).void }
+      T::Sig::WithoutRuntime.sig { params(paths: T::Array[String]).void }
       def check_files(paths)
         named = paths - [STANDARD]
         Tabs::Export.check(named)
@@ -110,7 +110,7 @@ module Mertz
       end
 
       # The music, or the part of it that was asked for.
-      sig { params(name: String).returns(Source) }
+      T::Sig::WithoutRuntime.sig { params(name: String).returns(Source) }
       def source_from(name)
         source = name == STANDARD ? from_input : opened(name)
         measures, key = @options.measures, @options.key
@@ -120,11 +120,11 @@ module Mertz
       end
 
       # Whether the pickup has to be set before the measures are counted. A score that is written out has one already.
-      sig { params(source: Source).returns(T::Boolean) }
+      T::Sig::WithoutRuntime.sig { params(source: Source).returns(T::Boolean) }
       def pickup_first?(source) = !@options.pickup.nil? && !@options.measures.nil? && source.score.nil?
 
       # Whatever comes from standard input, which has no name to say what it is.
-      sig { returns(Source) }
+      T::Sig::WithoutRuntime.sig { returns(Source) }
       def from_input
         data = $stdin.binmode.read.to_s
         _, ending = BEGINNINGS.find { |beginning, _| data.start_with?(beginning.b) }
@@ -135,7 +135,7 @@ module Mertz
         end
       end
 
-      sig { params(name: String).returns(Source) }
+      T::Sig::WithoutRuntime.sig { params(name: String).returns(Source) }
       def opened(name)
         kind = Source.kind_of(name)
         check_kind(name, kind:)
@@ -154,7 +154,7 @@ module Mertz
       end
 
       # Raises if an option is for another kind of music.
-      sig { params(name: String, kind: Symbol).void }
+      T::Sig::WithoutRuntime.sig { params(name: String, kind: Symbol).void }
       def check_kind(name, kind:)
         useless, what = USELESS[kind]
         option = useless&.find { |one| @options.names.include?(one) }
@@ -165,7 +165,7 @@ module Mertz
       end
 
       # One line for somebody who watches, since nothing else is printed until the end.
-      sig { params(name: String, kind: Symbol).void }
+      T::Sig::WithoutRuntime.sig { params(name: String, kind: Symbol).void }
       def ask_for_patience(name, kind:)
         return unless $stderr.tty?
 
@@ -182,7 +182,7 @@ module Mertz
       end
 
       # What was asked for if that is more than one tab.
-      sig { params(maker: Maker, source: Source).returns(T.nilable(Answer)) }
+      T::Sig::WithoutRuntime.sig { params(maker: Maker, source: Source).returns(T.nilable(Answer)) }
       def several_from(maker, source:)
         if @options.levels
           named = maker.levels.transform_keys { |name| name == :main ? "" : "-#{name}" }
@@ -203,7 +203,7 @@ module Mertz
 
       # A file for each, such as song-guitar.pdf and song-guitar-easy.pdf. named is what to
       # add to the name of the file.
-      sig do
+      T::Sig::WithoutRuntime.sig do
         params(named: T::Hash[String, Tabs::Tab], source: Source, maker: Maker)
           .returns(Answer)
       end
@@ -223,7 +223,7 @@ module Mertz
       end
 
       # A tab for each guitar, and one recording of both.
-      sig do
+      T::Sig::WithoutRuntime.sig do
         params(tabs: T::Array[Tabs::Tab], source: Source, maker: Maker).returns(Answer)
       end
       def duet(tabs, source:, maker:)
@@ -245,10 +245,10 @@ module Mertz
         Answer.new(lines: [*lines, *found_out(source, maker:), *full_hint(maker), *insights], data:)
       end
 
-      sig { params(path: String, suffix: String).returns(String) }
+      T::Sig::WithoutRuntime.sig { params(path: String, suffix: String).returns(String) }
       def with_suffix(path, suffix:) = path.sub(/(\.\w+)\z/, "#{suffix}\\1")
 
-      sig { params(tab: Tabs::Tab, path: String).returns(String) }
+      T::Sig::WithoutRuntime.sig { params(tab: Tabs::Tab, path: String).returns(String) }
       def write_as(tab, path:)
         # With what was added to its name it may be the song after all.
         check_files([path])
@@ -257,13 +257,13 @@ module Mertz
         [said, Grading::Spikes.of(tab).to_s_or_nil].compact.join(" ")
       end
 
-      sig { params(source: Source).returns(T::Array[String]) }
+      T::Sig::WithoutRuntime.sig { params(source: Source).returns(T::Array[String]) }
       def files(source)
         @options.files.any? ? @options.files : ["#{stem(source)}#{part}-guitar.pdf"]
       end
 
       # What to add to the name of a song if only a part of it was asked for, so that it doesn't write over the whole.
-      sig { returns(T.nilable(String)) }
+      T::Sig::WithoutRuntime.sig { returns(T.nilable(String)) }
       def part
         measures = @options.measures
         "-measures-#{Arranging::Piano::Plan.place_of(measures)}" if measures
@@ -271,11 +271,11 @@ module Mertz
 
       # The plan to go by: the one that was asked for, or the one from the last time. What was heard section by
       # section has other tracks than the plan was made for, and a tune and a duet are arranged without one.
-      sig { params(source: Source).returns(T.nilable(Arranging::Piano::Plan)) }
+      T::Sig::WithoutRuntime.sig { params(source: Source).returns(T.nilable(Arranging::Piano::Plan)) }
       def plan_for(source) = plan_file(source)&.plan
 
       # The file that the plan is in, or will be.
-      sig { params(source: Source).returns(T.nilable(PlanFile)) }
+      T::Sig::WithoutRuntime.sig { params(source: Source).returns(T.nilable(PlanFile)) }
       def plan_file(source)
         named = @options.plan
         path = plan_path(source)
@@ -285,7 +285,7 @@ module Mertz
       end
 
       # Highlights are an exception to a ceiling, so there has to be one.
-      sig { params(source: Source).void }
+      T::Sig::WithoutRuntime.sig { params(source: Source).void }
       def check_highlights(source)
         return if @options.highlights.nil? || @options.levels
 
@@ -299,7 +299,7 @@ module Mertz
         )
       end
 
-      sig { params(source: Source).returns(Maker) }
+      T::Sig::WithoutRuntime.sig { params(source: Source).returns(Maker) }
       def maker_for(source)
         check_highlights(source)
         Maker.new(
@@ -319,12 +319,12 @@ module Mertz
       end
 
       # What the files are called when nobody says.
-      sig { params(source: Source).returns(String) }
+      T::Sig::WithoutRuntime.sig { params(source: Source).returns(String) }
       def stem(source) = source.title.gsub(AWKWARD, " ").squeeze(" ").strip
 
       # A part of a song has a plan of its own. What comes from standard input has no name of its own, so its plan
       # would be taken for that of the next song.
-      sig { params(source: Source).returns(T.nilable(String)) }
+      T::Sig::WithoutRuntime.sig { params(source: Source).returns(T.nilable(String)) }
       def plan_path(source)
         plan = @options.plan
         return plan if plan || @name == STANDARD
@@ -332,7 +332,7 @@ module Mertz
         "#{stem(source)}#{part}-plan.yml"
       end
 
-      sig { params(tab: Tabs::Tab, source: Source).returns(T::Array[String]) }
+      T::Sig::WithoutRuntime.sig { params(tab: Tabs::Tab, source: Source).returns(T::Array[String]) }
       def write(tab, source:)
         (files(source) - [STANDARD]).map do |path|
           Tabs::Export.write(tab, path:)
@@ -341,7 +341,7 @@ module Mertz
       end
 
       # Where it sounds like a mistake, and how much of a recording it carries.
-      sig { params(tab: Tabs::Tab, source: Source).returns(T::Array[String]) }
+      T::Sig::WithoutRuntime.sig { params(tab: Tabs::Tab, source: Source).returns(T::Array[String]) }
       def odd_places(tab, source:)
         reading = source.reading
         witness = Listening::Checking::Witness.for(reading, tab:) if reading
@@ -358,7 +358,7 @@ module Mertz
         ].compact
       end
 
-      sig { params(number: Integer).returns(String) }
+      T::Sig::WithoutRuntime.sig { params(number: Integer).returns(String) }
       def how_many_odd(number)
         return "Nothing sounds odd." if number.zero?
         return "1 place sounds odd. It may not be a mistake." if number == 1
@@ -367,7 +367,7 @@ module Mertz
       end
 
       # The score, and what each question gave and whose it is.
-      sig { params(tab: Tabs::Tab, source: Source).returns(T::Array[String]) }
+      T::Sig::WithoutRuntime.sig { params(tab: Tabs::Tab, source: Source).returns(T::Array[String]) }
       def musicality(tab, source:)
         found = Judging::Musicality.of(tab)
         # Music that is played as written says nothing about which notes are the tune.
@@ -385,7 +385,7 @@ module Mertz
       end
 
       # For the main tab, or for each if they are all as important, such as the parts of a duet.
-      sig { params(named: T::Hash[String, Tabs::Tab]).returns(T::Array[String]) }
+      T::Sig::WithoutRuntime.sig { params(named: T::Hash[String, Tabs::Tab]).returns(T::Array[String]) }
       def insights_for(named)
         return [] unless @options.insights
 
@@ -396,7 +396,7 @@ module Mertz
       end
 
       # The techniques that it needs, what to know about the music, and what to do first.
-      sig { params(tab: Tabs::Tab, name: String).returns(T::Array[String]) }
+      T::Sig::WithoutRuntime.sig { params(tab: Tabs::Tab, name: String).returns(T::Array[String]) }
       def insights(tab, name:)
         steps = Teaching::Insights.plan(tab, practice: "--practice")
         [
@@ -411,7 +411,7 @@ module Mertz
       end
 
       # Each with where it is needed and how to practice it.
-      sig { params(tab: Tabs::Tab).returns(T::Array[String]) }
+      T::Sig::WithoutRuntime.sig { params(tab: Tabs::Tab).returns(T::Array[String]) }
       def techniques(tab)
         Teaching::Insights.techniques(tab).map { |one|
           places = one.places.map { |numbers| numbers.minmax.uniq.join("-") }.join(", ")
@@ -421,7 +421,7 @@ module Mertz
       end
 
       # What there is to know about this tab, and how to change it.
-      sig { params(tab: Tabs::Tab, source: Source, maker: Maker).returns(T::Array[String]) }
+      T::Sig::WithoutRuntime.sig { params(tab: Tabs::Tab, source: Source, maker: Maker).returns(T::Array[String]) }
       def remarks(tab, source:, maker:)
         lost, shed = tab.result.dropped.size, tab.shed
         [
@@ -440,11 +440,11 @@ module Mertz
       end
 
       # A line if there is more to have.
-      sig { params(maker: Maker).returns(T::Array[String]) }
+      T::Sig::WithoutRuntime.sig { params(maker: Maker).returns(T::Array[String]) }
       def full_hint(maker) = maker.fuller? ? [FULL_HINT] : []
 
       # What went, and how to have it back if nobody asked for less.
-      sig { params(shed: Integer, maker: Maker).returns(T.nilable(String)) }
+      T::Sig::WithoutRuntime.sig { params(shed: Integer, maker: Maker).returns(T.nilable(String)) }
       def easier_hint(shed, maker:)
         return ("Left out #{counted(shed, "note")} to make it easier." if shed.positive?) unless maker.fuller?
 
@@ -453,18 +453,18 @@ module Mertz
       end
 
       # Whether it changed the music without being asked how.
-      sig { params(maker: Maker).returns(T::Boolean) }
+      T::Sig::WithoutRuntime.sig { params(maker: Maker).returns(T::Boolean) }
       def arranged?(maker) = maker.found_tune? || !maker.draft.nil?
 
       # What it was arranged by, and what became of the plan from the last time.
-      sig { params(source: Source, maker: Maker).returns(T::Array[T.nilable(String)]) }
+      T::Sig::WithoutRuntime.sig { params(source: Source, maker: Maker).returns(T::Array[T.nilable(String)]) }
       def plan_hints(source, maker:)
         remark = plan_file(source)&.remark(draft: maker.draft)
         [*way_hints(source, maker:), ceiling_hint(source), remark]
       end
 
       # Which plan the tab goes by, or what else it was arranged by.
-      sig { params(source: Source, maker: Maker).returns(T::Array[T.nilable(String)]) }
+      T::Sig::WithoutRuntime.sig { params(source: Source, maker: Maker).returns(T::Array[T.nilable(String)]) }
       def way_hints(source, maker:)
         path = plan_path(source)
         return ["Followed #{path}."] if maker.follows_plan?
@@ -476,7 +476,7 @@ module Mertz
       end
 
       # What Mertz found out about the music that the file doesn't say, and how to overrule it.
-      sig { params(source: Source, maker: Maker).returns(T::Array[String]) }
+      T::Sig::WithoutRuntime.sig { params(source: Source, maker: Maker).returns(T::Array[String]) }
       def found_out(source, maker:)
         [
           source.repeats,
@@ -488,7 +488,7 @@ module Mertz
       end
 
       # semitones is how far up it went, or nil if it stayed.
-      sig { params(semitones: T.nilable(Integer)).returns(T.nilable(String)) }
+      T::Sig::WithoutRuntime.sig { params(semitones: T.nilable(Integer)).returns(T.nilable(String)) }
       def refit_hint(semitones)
         return unless semitones
 
@@ -497,7 +497,7 @@ module Mertz
       end
 
       # A plan has its own pickup.
-      sig { params(source: Source, maker: Maker).returns(T.nilable(String)) }
+      T::Sig::WithoutRuntime.sig { params(source: Source, maker: Maker).returns(T.nilable(String)) }
       def pickup_hint(source, maker:)
         beats = source.found_pickup
         return if beats.nil? || @options.pickup || maker.follows_plan?
@@ -506,7 +506,7 @@ module Mertz
       end
 
       # The first run writes its difficulty into the plan, where it is easily forgotten.
-      sig { params(source: Source).returns(T.nilable(String)) }
+      T::Sig::WithoutRuntime.sig { params(source: Source).returns(T.nilable(String)) }
       def ceiling_hint(source)
         plan = plan_for(source)
         level = plan ? plan.difficulty || Arranging::FULL : plan_file(source)&.difficulty
@@ -518,7 +518,7 @@ module Mertz
         "#{plan_path(source)} asks for difficulty #{level}. For another, add --difficulty or change it there."
       end
 
-      sig { params(highlights: T::Array[T::Range[Integer]]).returns(T.nilable(String)) }
+      T::Sig::WithoutRuntime.sig { params(highlights: T::Array[T::Range[Integer]]).returns(T.nilable(String)) }
       def highlight_hint(highlights)
         return if highlights.empty?
 
@@ -527,7 +527,7 @@ module Mertz
       end
 
       # Going past the twelfth fret is worth knowing about before you start.
-      sig { params(tab: Tabs::Tab).returns(T.nilable(String)) }
+      T::Sig::WithoutRuntime.sig { params(tab: Tabs::Tab).returns(T.nilable(String)) }
       def high_hint(tab)
         high = tab.steps.select { |step| (step.shape.frets.max || 0) > Grading::Abrsm::HIGHEST }
         return if high.empty?
@@ -537,7 +537,7 @@ module Mertz
         "It goes up to fret #{highest}, in #{measures.size} of #{tab.measures.size} measures."
       end
 
-      sig { params(share: T.nilable(Float)).returns(String) }
+      T::Sig::WithoutRuntime.sig { params(share: T.nilable(Float)).returns(String) }
       def slower_hint(share)
         as_easy = "That is as easy as it gets"
         return "#{as_easy}." unless share
@@ -547,7 +547,7 @@ module Mertz
       end
 
       # No hand gets through that at full speed.
-      sig { params(tab: Tabs::Tab).returns(T.nilable(String)) }
+      T::Sig::WithoutRuntime.sig { params(tab: Tabs::Tab).returns(T.nilable(String)) }
       def busy_hint(tab)
         busiest = Tabs::Data.new(tab).haste[:busiest]
         return unless busiest&.fetch(:over)
@@ -557,7 +557,7 @@ module Mertz
       end
 
       # The rhythm depends on the tempo, and these are the ones that are easy to confuse.
-      sig { params(bpm: T.nilable(Float)).returns(T.nilable(String)) }
+      T::Sig::WithoutRuntime.sig { params(bpm: T.nilable(Float)).returns(T.nilable(String)) }
       def tempo_hint(bpm)
         return unless bpm
 

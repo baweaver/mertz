@@ -40,15 +40,15 @@ module Mertz
         const :moves, Integer
 
         # How much of what a hand can do that is. More than 1 is too much.
-        sig { returns(Float) }
+        T::Sig::WithoutRuntime.sig { returns(Float) }
         def load = grips.fdiv(MOST.fetch(seconds))
 
-        sig { returns(T::Boolean) }
+        T::Sig::WithoutRuntime.sig { returns(T::Boolean) }
         def over? = load > 1
       end
 
       # What is still held when a shape is struck.
-      sig { params(held: Held, shape: Hand::Shape, now: Float).returns(Held).checked(:never) }
+      T::Sig::WithoutRuntime.sig { params(held: Held, shape: Hand::Shape, now: Float).returns(Held) }
       def self.staying(held, shape:, now:)
         held.select { |place, at|
           now - at <= HOLD && (!shape.strings.include?(place[1]) || shape.places.include?(place))
@@ -57,8 +57,8 @@ module Mertz
 
       # Whether the hand has to give up its grip for a shape. moved says whether it goes to another position. That alone
       # is no new grip: a finger on the third fret may be the ring finger of a hand that is on the first.
-      sig {
-        params(held: Held, shape: Hand::Shape, now: Float, moved: T::Boolean).returns(T::Boolean).checked(:never)
+      T::Sig::WithoutRuntime.sig {
+        params(held: Held, shape: Hand::Shape, now: Float, moved: T::Boolean).returns(T::Boolean)
       }
       def self.new?(held, shape:, now:, moved:)
         fretted = fretted(shape)
@@ -69,7 +69,7 @@ module Mertz
       end
 
       # Whether what was played last and what comes are further apart than a hand is wide.
-      sig { params(held: Held, fretted: T::Array[Place], now: Float).returns(T::Boolean).checked(:never) }
+      T::Sig::WithoutRuntime.sig { params(held: Held, fretted: T::Array[Place], now: Float).returns(T::Boolean) }
       def self.far?(held, fretted, now:)
         recent = held.filter_map { |place, at| place[2] if now - at <= HOLD }
         low, high = [*recent, *fretted.map { |place| place[2] }].minmax
@@ -77,7 +77,7 @@ module Mertz
       end
 
       # What is held once a shape is down. A new grip keeps the fingers that played last, as far as they fit.
-      sig { params(held: Held, shape: Hand::Shape, now: Float, anew: T::Boolean).returns(Held).checked(:never) }
+      T::Sig::WithoutRuntime.sig { params(held: Held, shape: Hand::Shape, now: Float, anew: T::Boolean).returns(Held) }
       def self.after(held, shape:, now:, anew:)
         down = fretted(shape)
         held = staying(held, shape:, now:)
@@ -92,15 +92,15 @@ module Mertz
         held.select { |place, _| kept.include?(place) }.merge(down.to_h { |place| [place, now] })
       end
 
-      sig { params(one: T::Array[Place], other: T::Array[Place]).returns(T::Boolean).checked(:never) }
+      T::Sig::WithoutRuntime.sig { params(one: T::Array[Place], other: T::Array[Place]).returns(T::Boolean) }
       def self.together?(one, other) = !Hand.yardstick.finger((one | other).sort).nil?
 
-      sig { params(shape: Hand::Shape).returns(T::Array[Place]).checked(:never) }
+      T::Sig::WithoutRuntime.sig { params(shape: Hand::Shape).returns(T::Array[Place]) }
       def self.fretted(shape) = shape.places.select { |place| place[2].positive? }
 
       private_class_method :staying, :far?, :fretted, :together?
 
-      sig { params(steps: T::Array[Step], clock: Songs::Clock).void }
+      T::Sig::WithoutRuntime.sig { params(steps: T::Array[Step], clock: Songs::Clock).void }
       def initialize(steps, clock:)
         @steps = steps
         @clock = clock
@@ -111,25 +111,25 @@ module Mertz
       end
 
       # Ticks of all new grips.
-      sig { returns(T::Array[Integer]) }
+      T::Sig::WithoutRuntime.sig { returns(T::Array[Integer]) }
       attr_reader :grips
 
       # Ticks where the hand goes to another position.
-      sig { returns(T::Array[Integer]) }
+      T::Sig::WithoutRuntime.sig { returns(T::Array[Integer]) }
       attr_reader :moves
 
       # The passage where the hand has the most to do for its length, or nil if it never takes a new grip in a hurry.
-      sig { returns(T.nilable(Passage)) }
+      T::Sig::WithoutRuntime.sig { returns(T.nilable(Passage)) }
       def busiest = passages.max_by(&:load)
 
       # Every passage with too many.
-      sig { returns(T::Array[Passage]) }
+      T::Sig::WithoutRuntime.sig { returns(T::Array[Passage]) }
       def over = passages.select(&:over?)
 
       private
 
       # One for each new grip and each length, beginning with it.
-      sig { returns(T::Array[Passage]) }
+      T::Sig::WithoutRuntime.sig { returns(T::Array[Passage]) }
       def passages
         @passages ||= T.let(
           MOST.keys.product(@grips).map { |seconds, start| passage(start, seconds:) },
@@ -137,7 +137,7 @@ module Mertz
         )
       end
 
-      sig { params(start: Integer, seconds: Float).returns(Passage) }
+      T::Sig::WithoutRuntime.sig { params(start: Integer, seconds: Float).returns(Passage) }
       def passage(start, seconds:)
         finish = @clock.seconds_at(start) + seconds
         after = @steps.bsearch_index { |step| @clock.seconds_at(step.tick) >= finish } || @steps.size
@@ -147,7 +147,7 @@ module Mertz
       end
 
       # Goes through the piece with the hand.
-      sig { void }
+      T::Sig::WithoutRuntime.sig { void }
       def follow
         held = T.let({}, Held)
         hand = T.let(nil, T.nilable(Integer))

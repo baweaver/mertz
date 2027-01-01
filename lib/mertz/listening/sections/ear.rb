@@ -44,7 +44,7 @@ module Mertz
         # Frames on each side whose average is the background.
         BACKGROUND = 9
 
-        sig { params(frames: T::Array[Frame]).void }
+        T::Sig::WithoutRuntime.sig { params(frames: T::Array[Frame]).void }
         def initialize(frames)
           frames = evenly(frames)
           @size = T.let(frames.size, Integer)
@@ -52,28 +52,28 @@ module Mertz
           @sounding = T.let(by_pitch(frames.map(&:sounding)), T::Array[T::Array[Float]])
         end
 
-        sig { returns(Integer) }
+        T::Sig::WithoutRuntime.sig { returns(Integer) }
         attr_reader :size
 
-        sig { params(time: Float).returns(Integer) }
+        T::Sig::WithoutRuntime.sig { params(time: Float).returns(Integer) }
         def row_at(time) = (time / STEP).round
 
-        sig { params(pitch: Integer, row: Integer).returns(Float) }
+        T::Sig::WithoutRuntime.sig { params(pitch: Integer, row: Integer).returns(Float) }
         def onset(pitch, row:) = row.between?(0, size - 1) ? T.must(row_of(@onsets, pitch)[row]) : 0.0
 
         # The strongest start around a moment.
-        sig { params(pitch: Integer, row: Integer).returns(Float) }
+        T::Sig::WithoutRuntime.sig { params(pitch: Integer, row: Integer).returns(Float) }
         def struck(pitch, row:)
           first = [row + AROUND.begin, 0].max
           row_of(@onsets, pitch)[first..row + AROUND.end]&.max || 0.0
         end
 
         # The most that a pitch sounds in some frames.
-        sig { params(pitch: Integer, rows: T::Range[Integer]).returns(Float) }
+        T::Sig::WithoutRuntime.sig { params(pitch: Integer, rows: T::Range[Integer]).returns(Float) }
         def loudest(pitch, rows:) = row_of(@sounding, pitch)[[rows.begin, 0].max..rows.max]&.max || 0.0
 
         # The average over some frames. Before the first one there was silence.
-        sig { params(pitch: Integer, rows: T::Range[Integer]).returns(Float) }
+        T::Sig::WithoutRuntime.sig { params(pitch: Integer, rows: T::Range[Integer]).returns(Float) }
         def sound(pitch, rows:)
           return 0.0 if rows.end.negative?
 
@@ -81,11 +81,11 @@ module Mertz
           inside.empty? ? 0.0 : inside.sum(0.0) / rows.count
         end
 
-        sig { params(pitch: Integer, row: Integer).returns(Float) }
+        T::Sig::WithoutRuntime.sig { params(pitch: Integer, row: Integer).returns(Float) }
         def loudness(pitch, row:) = sound(pitch, rows: row..row + FIRST - 1)
 
         # The frames in which a pitch starts. That may be the very first.
-        sig { params(pitch: Integer, least: Float).returns(T::Array[Integer]) }
+        T::Sig::WithoutRuntime.sig { params(pitch: Integer, least: Float).returns(T::Array[Integer]) }
         def starts(pitch, least: QUIET)
           line = row_of(@onsets, pitch)
           peaks = (0...size).select { |row|
@@ -96,7 +96,9 @@ module Mertz
         end
 
         # The last frame in which a note still sounds.
-        sig { params(pitch: Integer, row: Integer, before: T.nilable(Integer)).returns(Integer) }
+        T::Sig::WithoutRuntime.sig {
+          params(pitch: Integer, row: Integer, before: T.nilable(Integer)).returns(Integer)
+        }
         def fades(pitch, row:, before: nil)
           line = row_of(@sounding, pitch)
           last = row
@@ -109,7 +111,7 @@ module Mertz
         end
 
         # How much starts in every frame, next to what goes on around it.
-        sig { returns(T::Array[Float]) }
+        T::Sig::WithoutRuntime.sig { returns(T::Array[Float]) }
         def activity
           @activity ||= T.let(
             begin
@@ -124,13 +126,13 @@ module Mertz
         end
 
         # Everything that starts in a frame, added up.
-        sig { params(row: Integer, least: Float).returns(Float) }
+        T::Sig::WithoutRuntime.sig { params(row: Integer, least: Float).returns(Float) }
         def starting(row, least:)
           @onsets.sum(0.0) { |line| T.must(line[row]).then { |value| value > least ? value : 0.0 } }
         end
 
         # How strongly each note name starts in slices of so many seconds, one line for each name.
-        sig { params(slice: Float).returns(T::Array[T::Array[Float]]) }
+        T::Sig::WithoutRuntime.sig { params(slice: Float).returns(T::Array[T::Array[Float]]) }
         def starting_names(slice)
           slices = (0...size).group_by { |row| (row * STEP / slice).round }.values
           lines = Array.new(OCTAVE) { Array.new(slices.size, 0.0) }
@@ -146,7 +148,7 @@ module Mertz
         end
 
         # How much each note name sounds, adding up to a length of 1. After the last frame nothing does.
-        sig { params(rows: T::Range[Integer]).returns(T::Array[Float]) }
+        T::Sig::WithoutRuntime.sig { params(rows: T::Range[Integer]).returns(T::Array[Float]) }
         def names(rows)
           names = Array.new(OCTAVE, 0.0)
           PITCHES.each do |pitch|
@@ -163,7 +165,7 @@ module Mertz
         # One frame for each step, whichever is nearest. The recognizer hears two seconds at a time, and where two
         # stretches meet there is a bit more than a step's worth of them. Taken as they come, everything was a third
         # of a second late after a minute.
-        sig { params(frames: T::Array[Frame]).returns(T::Array[Frame]) }
+        T::Sig::WithoutRuntime.sig { params(frames: T::Array[Frame]).returns(T::Array[Frame]) }
         def evenly(frames)
           first, last = frames.first, frames.last
           return frames unless first && last
@@ -176,18 +178,20 @@ module Mertz
           end
         end
 
-        sig { params(one: Frame, other: Frame, time: Float).returns(T::Boolean) }
+        T::Sig::WithoutRuntime.sig { params(one: Frame, other: Frame, time: Float).returns(T::Boolean) }
         def nearer?(one, other, time) = (one.time - time).abs < (other.time - time).abs
 
-        sig { params(rows: T::Array[T::Array[Float]]).returns(T::Array[T::Array[Float]]) }
+        T::Sig::WithoutRuntime.sig { params(rows: T::Array[T::Array[Float]]).returns(T::Array[T::Array[Float]]) }
         def by_pitch(rows)
           PITCHES.map { |pitch| rows.map { |row| T.must(row[pitch - Recognizer::LOWEST_PITCH]) } }
         end
 
-        sig { params(lines: T::Array[T::Array[Float]], pitch: Integer).returns(T::Array[Float]) }
+        T::Sig::WithoutRuntime.sig {
+          params(lines: T::Array[T::Array[Float]], pitch: Integer).returns(T::Array[Float])
+        }
         def row_of(lines, pitch) = T.must(lines[pitch - PITCHES.begin])
 
-        sig { params(pitch: Integer, row: Integer).returns(T::Boolean) }
+        T::Sig::WithoutRuntime.sig { params(pitch: Integer, row: Integer).returns(T::Boolean) }
         def note?(pitch, row:)
           onset, loud = onset(pitch, row:), loudness(pitch, row:)
           before = sound(pitch, rows: row - BEFORE.end..row - BEFORE.begin)

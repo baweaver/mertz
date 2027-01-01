@@ -35,25 +35,25 @@ module Mertz
 
       # On a scale that goes past Grade 8. ABRSM's first diploma, ARSM, is about 9 and the second,
       # LRSM, about 10.
-      sig { params(tab: Tabs::Tab).returns(Float) }
+      T::Sig::WithoutRuntime.sig { params(tab: Tabs::Tab).returns(Float) }
       def self.estimate(tab)
         learning = PER_NOTE * Math.log(Learning.new(tab).notes) + PER_STRAIN * tab.grade.strain
         bent(BASE + learning + PER_ACCIDENTAL * accidentals(tab) + PER_SHARP * tab.key.abs)
       end
 
-      sig { params(grade: Float).returns(Float) }
+      T::Sig::WithoutRuntime.sig { params(grade: Float).returns(Float) }
       def self.bent(grade)
         grade <= BEND ? grade : BEND + GIVE * Math.log(1 + (grade - BEND) / GIVE)
       end
 
       # What a grade is before it is bent.
-      sig { params(grade: Float).returns(Float) }
+      T::Sig::WithoutRuntime.sig { params(grade: Float).returns(Float) }
       def self.unbent(grade)
         grade <= BEND ? grade : BEND + GIVE * (Math.exp((grade - BEND) / GIVE) - 1)
       end
 
       # The share of the notes that aren't in the key signature.
-      sig { params(tab: Tabs::Tab).returns(Float) }
+      T::Sig::WithoutRuntime.sig { params(tab: Tabs::Tab).returns(Float) }
       def self.accidentals(tab)
         scale = MAJOR.map { |degree| (degree + Theory::Semitones::FIFTHS_IN_SEMITONE * tab.key) % OCTAVE }
         pitches = tab.steps.flat_map { |step| step.shape.pitches }
@@ -61,7 +61,7 @@ module Mertz
       end
 
       # Such as "about ABRSM Grade 5" or "past ABRSM Grade 8".
-      sig { params(tab: Tabs::Tab).returns(String) }
+      T::Sig::WithoutRuntime.sig { params(tab: Tabs::Tab).returns(String) }
       def self.name(tab)
         grade = estimate(tab).round
         return "past ABRSM Grade #{GRADES.end}" if grade > GRADES.end

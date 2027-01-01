@@ -25,14 +25,14 @@ module Mertz
       SOON = BEAT
 
       # The song and the settings that the tab was made with.
-      sig { params(song: Songs::Midi::Song, title: String, capo: Integer).void }
+      T::Sig::WithoutRuntime.sig { params(song: Songs::Midi::Song, title: String, capo: Integer).void }
       def initialize(song, title:, capo: 0)
         @converter = T.let(Converter.new(song, title:, capo:), Converter)
         @notes = T.let(song.quantised.first, T::Array[Span])
       end
 
       # The same tab if it has every note in its octave.
-      sig { params(tab: Tabs::Tab).returns(Tabs::Tab) }
+      T::Sig::WithoutRuntime.sig { params(tab: Tabs::Tab).returns(Tabs::Tab) }
       def call(tab)
         return tab if tab.result.octaved.empty?
 
@@ -50,7 +50,7 @@ module Mertz
       private
 
       # With every note in its octave, but for the moments that are loose. There a line is too, unless nothing else helps.
-      sig { params(tab: Tabs::Tab, loose: T::Hash[Integer, Symbol]).returns(Tabs::Tab) }
+      T::Sig::WithoutRuntime.sig { params(tab: Tabs::Tab, loose: T::Hash[Integer, Symbol]).returns(Tabs::Tab) }
       def fingered(tab, loose:)
         by = tab.result.transpose
         held = @notes.map { |start, _, pitch| [start, pitch] }.select { |note|
@@ -61,11 +61,11 @@ module Mertz
       end
 
       # The jumps that no hand makes, and then the moves that come too soon.
-      sig { params(tab: Tabs::Tab).returns([Integer, Integer]) }
+      T::Sig::WithoutRuntime.sig { params(tab: Tabs::Tab).returns([Integer, Integer]) }
       def trouble(tab) = [jumps(tab).size, too_soon(tab).size]
 
       # Loosens the moments of the moves that come too soon, and of a jump all of it the second time.
-      sig { params(loose: T::Hash[Integer, Symbol], tab: Tabs::Tab).void }
+      T::Sig::WithoutRuntime.sig { params(loose: T::Hash[Integer, Symbol], tab: Tabs::Tab).void }
       def loosen(loose, tab:)
         far = around(jumps(tab), steps: tab.steps)
         far.each { |tick| loose[tick] = loose.key?(tick) ? :all : :line }
@@ -73,20 +73,22 @@ module Mertz
       end
 
       # Ticks where the hand lands too late.
-      sig { params(tab: Tabs::Tab).returns(T::Array[Integer]) }
+      T::Sig::WithoutRuntime.sig { params(tab: Tabs::Tab).returns(T::Array[Integer]) }
       def too_soon(tab) = Guitar::Haste.of(tab)
 
-      sig { params(tab: Tabs::Tab).returns(T::Array[Integer]) }
+      T::Sig::WithoutRuntime.sig { params(tab: Tabs::Tab).returns(T::Array[Integer]) }
       def jumps(tab) = Finishing::Jumps.new(tab).places.map { |place| tab.steps.fetch(place).tick }
 
       # Those moments, and the ones that the hand comes from.
-      sig { params(late: T::Array[Integer], steps: T::Array[Guitar::Step]).returns(T::Set[Integer]) }
+      T::Sig::WithoutRuntime.sig {
+        params(late: T::Array[Integer], steps: T::Array[Guitar::Step]).returns(T::Set[Integer])
+      }
       def around(late, steps:)
         Common::Neighbors.in(steps.map(&:tick)).select { |_, tick| late.include?(tick) }.flatten.to_set
       end
 
       # The highest notes that come from the one before, or lead to the next, by a step.
-      sig { returns(T::Set[Strike]) }
+      T::Sig::WithoutRuntime.sig { returns(T::Set[Strike]) }
       def line
         @line ||= T.let(
           begin
@@ -97,7 +99,7 @@ module Mertz
         )
       end
 
-      sig { params(one: Strike, other: Strike).returns(T::Boolean) }
+      T::Sig::WithoutRuntime.sig { params(one: Strike, other: Strike).returns(T::Boolean) }
       def step?(one, other)
         other.first - one.first <= SOON && (other.last - one.last).abs.between?(1, STEP)
       end

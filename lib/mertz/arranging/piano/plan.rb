@@ -36,11 +36,11 @@ module Mertz
         const :bpm_at_end, T.nilable(Float)
 
         # The same at one speed.
-        sig { params(bpm: Float).returns(Section) }
+        T::Sig::WithoutRuntime.sig { params(bpm: Float).returns(Section) }
         def at_tempo(bpm) = Section.new(from:, texture:, octave:, notes:, full:, bpm:)
 
         # The same from another place on.
-        sig { params(from: String).returns(Section) }
+        T::Sig::WithoutRuntime.sig { params(from: String).returns(Section) }
         def starting(from) = Section.new(from:, texture:, octave:, notes:, full:, bpm:, bpm_at_end:)
       end
 
@@ -77,11 +77,11 @@ module Mertz
         # Dynamics and words, such as {"at" => "14.1", "dynamic" => "mf"}.
         const :cues, T::Array[T::Hash[String, String]], default: []
 
-        sig { returns(T.nilable(T::Array[T::Range[Integer]])) }
+        T::Sig::WithoutRuntime.sig { returns(T.nilable(T::Array[T::Range[Integer]])) }
         def passages = highlights&.map { |place| Plan.measures(place) }
 
         # The same with what somebody asked for in its place. bpm is one tempo for all of it.
-        sig do
+        T::Sig::WithoutRuntime.sig do
           params(
             tuning: T.nilable(String),
             transpose: T.nilable(Integer),
@@ -98,7 +98,7 @@ module Mertz
         end
 
         # The same with another pickup. That moves every barline, so each place gets the name that it has then.
-        sig { params(pickup: Float, song: Songs::Midi::Song).returns(Plan) }
+        T::Sig::WithoutRuntime.sig { params(pickup: Float, song: Songs::Midi::Song).returns(Plan) }
         def with_pickup(pickup, song:)
           before = TwoHands.new(song.with_pickup(self.pickup()), right:, left:)
           after = TwoHands.new(song.with_pickup(pickup), right:, left:)
@@ -119,7 +119,7 @@ module Mertz
 
         private
 
-        sig do
+        T::Sig::WithoutRuntime.sig do
           params(
             tuning: String,
             transpose: Integer,
@@ -159,7 +159,7 @@ module Mertz
           extend T::Sig
 
           # Measures such as 45-52, or just 45.
-          sig { params(place: String).returns(T::Range[Integer]) }
+          T::Sig::WithoutRuntime.sig { params(place: String).returns(T::Range[Integer]) }
           def measures(place)
             first, last = place.match(/\A(\d+)(?:-(\d+))?\z/)&.captures
             numbers = Integer(first, 10)..Integer(last || first, 10) if first
@@ -169,10 +169,10 @@ module Mertz
           end
 
           # The other way around.
-          sig { params(numbers: T::Range[Integer]).returns(String) }
+          T::Sig::WithoutRuntime.sig { params(numbers: T::Range[Integer]).returns(String) }
           def place_of(numbers) = numbers.minmax.uniq.join("-")
 
-          sig { params(path: String).returns(Plan) }
+          T::Sig::WithoutRuntime.sig { params(path: String).returns(Plan) }
           def load(path)
             raise Error, "#{path}: no such file" unless File.file?(path)
 
@@ -181,7 +181,7 @@ module Mertz
             raise Error, "#{path}: #{e.message.delete_prefix("#{path}: ")}"
           end
 
-          sig { params(text: String).returns(Plan) }
+          T::Sig::WithoutRuntime.sig { params(text: String).returns(Plan) }
           def parse(text)
             fields = YAML.safe_load(text)
             raise Error, "a plan is a list of settings" unless fields.is_a?(Hash)
@@ -197,7 +197,7 @@ module Mertz
           private
 
           # YAML's values as the types that the settings have.
-          sig { params(fields: T::Hash[String, T.untyped]).returns(T::Hash[Symbol, T.untyped]) }
+          T::Sig::WithoutRuntime.sig { params(fields: T::Hash[String, T.untyped]).returns(T::Hash[Symbol, T.untyped]) }
           def converted(fields)
             {
               **fields.transform_keys(&:to_sym),
@@ -211,10 +211,10 @@ module Mertz
           end
 
           # A number, or one of the words. What is neither fails as a number does.
-          sig { params(value: T.untyped).returns(T.untyped) }
+          T::Sig::WithoutRuntime.sig { params(value: T.untyped).returns(T.untyped) }
           def difficulty_from(value) = DIFFICULTY_WORDS.find { |word| word.to_s == value } || value
 
-          sig { params(fields: T::Hash[String, T.untyped]).returns(Section) }
+          T::Sig::WithoutRuntime.sig { params(fields: T::Hash[String, T.untyped]).returns(Section) }
           def read_section(fields)
             check(fields, names: Section.props.keys, needed: %w[from texture bpm])
             unless Section::TEXTURES.include?(fields["texture"])
@@ -231,7 +231,7 @@ module Mertz
           end
 
           # Catches numbers that no tab can have.
-          sig { params(plan: Plan).void }
+          T::Sig::WithoutRuntime.sig { params(plan: Plan).void }
           def check_numbers(plan)
             levels = Grading::Grade::LEVELS
             level = plan.difficulty
@@ -246,7 +246,7 @@ module Mertz
           end
 
           # Catches a misspelled setting, which would otherwise do nothing.
-          sig do
+          T::Sig::WithoutRuntime.sig do
             params(
               fields: T::Hash[String, T.untyped],
               names: T::Array[Symbol],

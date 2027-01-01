@@ -33,13 +33,13 @@ module Mertz
       )
 
       # The soloist of a song, or nil if there is none or more than one.
-      sig { params(song: Songs::Midi::Song).returns(T.nilable(Soloist)) }
+      T::Sig::WithoutRuntime.sig { params(song: Songs::Midi::Song).returns(T.nilable(Soloist)) }
       def self.in(song)
         soloist = new(song)
         soloist if soloist.track
       end
 
-      sig { params(song: Songs::Midi::Song).void }
+      T::Sig::WithoutRuntime.sig { params(song: Songs::Midi::Song).void }
       def initialize(song)
         @song = song
         @finish = T.let((song.notes.map { |_, stop, _| stop }.max || 0).to_f, Float)
@@ -47,11 +47,11 @@ module Mertz
       end
 
       # The track with the solo part, counted from 0.
-      sig { returns(T.nilable(Integer)) }
+      T::Sig::WithoutRuntime.sig { returns(T.nilable(Integer)) }
       attr_reader :track
 
       # What that part is called on a page.
-      sig { returns(String) }
+      T::Sig::WithoutRuntime.sig { returns(String) }
       def name
         said = track&.then { |found| @song.players.fetch(found).name.to_s.gsub(UNPRINTED, " ").split.join(" ") }.to_s
         said.empty? ? "the solo part" : said
@@ -59,7 +59,7 @@ module Mertz
 
       # A song with the solo part in front, where a tune that is a part of its own is looked for. The song is this one, or
       # what became of it with its tracks in the same places.
-      sig { params(song: Songs::Midi::Song).returns(Songs::Midi::Song) }
+      T::Sig::WithoutRuntime.sig { params(song: Songs::Midi::Song).returns(Songs::Midi::Song) }
       def leading(song)
         order = [*track, *song.tracks.each_index].uniq
         ordered = song.with_tracks(order.map { |index| song.tracks.fetch(index) })
@@ -68,7 +68,7 @@ module Mertz
 
       private
 
-      sig { returns(T.nilable(Integer)) }
+      T::Sig::WithoutRuntime.sig { returns(T.nilable(Integer)) }
       def found
         kinds = parts
         lead = %i[singer instrument].find { |kind| kinds.value?(kind) } or return
@@ -77,7 +77,7 @@ module Mertz
       end
 
       # Track => who plays it, for each part that is heard.
-      sig { returns(T::Hash[Integer, T.nilable(Symbol)]) }
+      T::Sig::WithoutRuntime.sig { returns(T::Hash[Integer, T.nilable(Symbol)]) }
       def parts
         heard = @song.players.each_index.select { |track| sounding(track) >= HEARD }
         kinds = heard.to_h { |track| [track, @song.players.fetch(track).kind] }
@@ -86,20 +86,20 @@ module Mertz
 
       # A singer whose part has the name of an instrument, as in songs that somebody copied for the oboe and left the
       # words in. A piano may have the words of a carol under it, and stays a piano.
-      sig { params(track: Integer).returns(T.nilable(Symbol)) }
+      T::Sig::WithoutRuntime.sig { params(track: Integer).returns(T.nilable(Symbol)) }
       def singing(track)
         player = @song.players.fetch(track)
         :singer if player.words && !%i[keys plucked].include?(player.kind)
       end
 
       # A singer may have a viola beside the piano, but nothing plays with an instrument besides one.
-      sig { params(lead: Symbol, by: T::Array[T.nilable(Symbol)]).returns(T::Boolean) }
+      T::Sig::WithoutRuntime.sig { params(lead: Symbol, by: T::Array[T.nilable(Symbol)]).returns(T::Boolean) }
       def accompanied?(lead, by:)
         usual = ACCOMPANY.fetch(lead)
         lead == :singer ? by.intersect?(usual) : by.any? && (by - usual).empty?
       end
 
-      sig { params(track: Integer, kind: Symbol).returns(T::Boolean) }
+      T::Sig::WithoutRuntime.sig { params(track: Integer, kind: Symbol).returns(T::Boolean) }
       def solo?(track, kind:)
         # A score may print the note for another verse beside the first, with another length.
         struck = @song.tracks.fetch(track).group_by(&:first).values.map { |notes| notes.uniq(&:last) }
@@ -108,7 +108,7 @@ module Mertz
       end
 
       # The share of the piece in which a track sounds.
-      sig { params(track: Integer).returns(Float) }
+      T::Sig::WithoutRuntime.sig { params(track: Integer).returns(Float) }
       def sounding(track)
         reached = T.let(0, Songs::Midi::Tick)
         length = @song.tracks.fetch(track).sort.sum { |start, stop, _|

@@ -39,7 +39,9 @@ module Mertz
         NEAREST = 3
 
         # heard has everything, and bars what is taken for a note.
-        sig { params(bars: T::Array[Bar], heard: T::Array[Bar], lengths: T::Array[Integer]).void }
+        T::Sig::WithoutRuntime.sig {
+          params(bars: T::Array[Bar], heard: T::Array[Bar], lengths: T::Array[Integer]).void
+        }
         def initialize(bars, heard:, lengths:)
           @bars = bars
           @heard = heard
@@ -49,7 +51,7 @@ module Mertz
         end
 
         # Every measure in its rhythm.
-        sig { returns(T::Array[Bar]) }
+        T::Sig::WithoutRuntime.sig { returns(T::Array[Bar]) }
         def call
           @bars.each_with_index.map do |bar, index|
             rhythm = rhythms[index]
@@ -58,7 +60,7 @@ module Mertz
         end
 
         # The rhythm of each measure, as ticks from its barline, or nil where there is none to go by.
-        sig { returns(T::Array[T.nilable(Rhythm)]) }
+        T::Sig::WithoutRuntime.sig { returns(T::Array[T.nilable(Rhythm)]) }
         def rhythms
           @rhythms ||= T.let(
             begin
@@ -77,13 +79,13 @@ module Mertz
         private
 
         # Ticks => how surely something starts there.
-        sig { params(bar: Bar).returns(T::Hash[Integer, Float]) }
+        T::Sig::WithoutRuntime.sig { params(bar: Bar).returns(T::Hash[Integer, Float]) }
         def surest(bar)
           bar.each_with_object({}) { |((place, _), mark), sure| sure[place] = [sure[place] || 0.0, mark.sure].max }
         end
 
         # The rhythm in the book that each measure pays the least for.
-        sig { params(indexes: T::Array[Integer]).returns(T::Hash[Integer, Rhythm]) }
+        T::Sig::WithoutRuntime.sig { params(indexes: T::Array[Integer]).returns(T::Hash[Integer, Rhythm]) }
         def chosen_for(indexes)
           tried = indexes.map { |index| T.must(@sure[index]).keys.sort }.uniq
           prices = tried.to_h { |rhythm| [rhythm, indexes.map { |index| price(index, rhythm:) }] }
@@ -94,7 +96,7 @@ module Mertz
         end
 
         # What a measure has to change to be in a rhythm.
-        sig { params(index: Integer, rhythm: Rhythm).returns(Float) }
+        T::Sig::WithoutRuntime.sig { params(index: Integer, rhythm: Rhythm).returns(Float) }
         def price(index, rhythm:)
           sure, traces = T.must(@sure[index]), T.must(@traces[index])
           lost = sure.sum(0.0) { |place, much| rhythm.include?(place) ? 0.0 : much }
@@ -102,7 +104,7 @@ module Mertz
         end
 
         # Notes that are off the rhythm go to the place next to them, or else they go.
-        sig { params(bar: Bar, rhythm: Rhythm).returns(Bar) }
+        T::Sig::WithoutRuntime.sig { params(bar: Bar, rhythm: Rhythm).returns(Bar) }
         def fitted(bar, rhythm:)
           places = bar.keys.map(&:first)
           bar.each_with_object({}) do |((place, pitch), mark), found|
@@ -116,7 +118,9 @@ module Mertz
         end
 
         # A place that is still free comes first.
-        sig { params(place: Integer, rhythm: Rhythm, places: T::Array[Integer]).returns(T.nilable(Integer)) }
+        T::Sig::WithoutRuntime.sig {
+          params(place: Integer, rhythm: Rhythm, places: T::Array[Integer]).returns(T.nilable(Integer))
+        }
         def beside(place, rhythm:, places:)
           near = BESIDE.map { |by| place + by } & rhythm
           near.min_by { |one| places.include?(one) ? 1 : 0 }
@@ -124,7 +128,7 @@ module Mertz
 
         # What is missing from the rhythm: what was faintly heard there, or what the nearest measures in the
         # same rhythm have.
-        sig { params(bar: Bar, rhythm: Rhythm, index: Integer).returns(Bar) }
+        T::Sig::WithoutRuntime.sig { params(bar: Bar, rhythm: Rhythm, index: Integer).returns(Bar) }
         def filled(bar, rhythm:, index:)
           (rhythm - bar.keys.map(&:first)).each_with_object(bar.dup) do |place, found|
             place, mark = traced(place, index:) || borrowed(place, rhythm:, index:) || next
@@ -132,14 +136,16 @@ module Mertz
           end
         end
 
-        sig { params(place: Integer, index: Integer).returns(T.nilable([Repeats::Place, Repeats::Mark])) }
+        T::Sig::WithoutRuntime.sig {
+          params(place: Integer, index: Integer).returns(T.nilable([Repeats::Place, Repeats::Mark]))
+        }
         def traced(place, index:)
           there = T.must(@heard[index]).select { |(at, _), _| at == place }
           best = there.max_by { |_, mark| mark.sure }
           [best.first, best.last.with(sure: [best.last.sure, Repeats::HEARD].max)] if best
         end
 
-        sig do
+        T::Sig::WithoutRuntime.sig do
           params(place: Integer, rhythm: Rhythm, index: Integer).returns(T.nilable([Repeats::Place, Repeats::Mark]))
         end
         def borrowed(place, rhythm:, index:)

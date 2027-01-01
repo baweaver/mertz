@@ -54,13 +54,13 @@ module Mertz
         SAME = 0.4
         AGAINST = -2.0
 
-        sig { params(bars: Bars).void }
+        T::Sig::WithoutRuntime.sig { params(bars: Bars).void }
         def initialize(bars)
           @bars = bars
           @matrix = T.let(matrix, T::Array[T::Array[Float]])
         end
 
-        sig { returns(T::Hash[Symbol, Float]) }
+        T::Sig::WithoutRuntime.sig { returns(T::Hash[Symbol, Float]) }
         def answers
           lengths = PASSAGES.select { |length| length * 2 <= @bars.size }.group_by { |length|
             seconds = length * @bars.seconds
@@ -79,7 +79,7 @@ module Mertz
         private
 
         # At the distance where it is highest.
-        sig { returns(Float) }
+        T::Sig::WithoutRuntime.sig { returns(Float) }
         def auto_similarity
           (1..[FURTHEST, @bars.size / 2].min)
             .map { |later|
@@ -90,14 +90,14 @@ module Mertz
         end
 
         # The most that a passage of one of these lengths explains.
-        sig { params(lengths: T::Array[Integer]).returns(Float) }
+        T::Sig::WithoutRuntime.sig { params(lengths: T::Array[Integer]).returns(Float) }
         def structure(lengths)
           lengths.flat_map { |length| (0..@bars.size - length).map { |from| fitness(from, length:) } }.max || 0.0
         end
 
         # How alike the places are that a passage comes back to, and how much of the piece they cover. That it
         # is like itself doesn't count.
-        sig { params(from: Integer, length: Integer).returns(Float) }
+        T::Sig::WithoutRuntime.sig { params(from: Integer, length: Integer).returns(Float) }
         def fitness(from, length:)
           total, times = places(from, length:)
           return 0.0 if times < 2
@@ -109,7 +109,7 @@ module Mertz
 
         # The places that are like a passage and don't overlap, chosen for the most in common: how much that is,
         # and how many there are.
-        sig { params(from: Integer, length: Integer).returns([Float, Integer]) }
+        T::Sig::WithoutRuntime.sig { params(from: Integer, length: Integer).returns([Float, Integer]) }
         def places(from, length:)
           best = T.let([[0.0, 0]], T::Array[[Float, Integer]])
           (1..@bars.size).each do |stop|
@@ -122,16 +122,16 @@ module Mertz
           T.must(best.last)
         end
 
-        sig { params(one: Integer, other: Integer, length: Integer).returns(Float) }
+        T::Sig::WithoutRuntime.sig { params(one: Integer, other: Integer, length: Integer).returns(Float) }
         def common(one, other, length:)
           (0...length).sum(0.0) { |by| alike(one + by, other + by).then { |much| much < SAME ? AGAINST : much } }
         end
 
-        sig { params(one: Integer, other: Integer).returns(Float) }
+        T::Sig::WithoutRuntime.sig { params(one: Integer, other: Integer).returns(Float) }
         def alike(one, other) = T.must(@matrix[[one, other].max]).fetch([one, other].min)
 
         # Every measure and those before it.
-        sig { returns(T::Array[T::Array[Float]]) }
+        T::Sig::WithoutRuntime.sig { returns(T::Array[T::Array[Float]]) }
         def matrix
           pitches, lengths = [2, 1].map { |part|
             @bars.all.map { |bar| bar.notes.to_set { |note| [note.first, note[part]] } }
@@ -141,7 +141,9 @@ module Mertz
           end
         end
 
-        sig { params(sets: T::Array[T::Set[T.untyped]], one: Integer, other: Integer).returns(Float) }
+        T::Sig::WithoutRuntime.sig {
+          params(sets: T::Array[T::Set[T.untyped]], one: Integer, other: Integer).returns(Float)
+        }
         def dice(sets, one, other)
           mine, theirs = sets.fetch(one), sets.fetch(other)
           2.0 * (mine & theirs).size / (mine.size + theirs.size)

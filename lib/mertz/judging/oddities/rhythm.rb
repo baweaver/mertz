@@ -52,12 +52,12 @@ module Mertz
         GOES_ON = 0.3
         A_REST = -1.0
 
-        sig { override.returns(T::Array[Oddity]) }
+        T::Sig::WithoutRuntime.sig { override.returns(T::Array[Oddity]) }
         def call = stutters + bursts + dead_space
 
         private
 
-        sig { returns(T::Array[Oddity]) }
+        T::Sig::WithoutRuntime.sig { returns(T::Array[Oddity]) }
         def stutters
           again = moments.each_index.map { |index| repeat?(index) }
           # Three in a row are meant, such as a tremolo or a drum.
@@ -71,7 +71,7 @@ module Mertz
         end
 
         # Whether nothing new sounds.
-        sig { params(index: Integer).returns(T::Boolean) }
+        T::Sig::WithoutRuntime.sig { params(index: Integer).returns(T::Boolean) }
         def repeat?(index)
           return false if index.zero? || T.must(seconds[index - 1]) > AGAIN
 
@@ -79,7 +79,7 @@ module Mertz
         end
 
         # A repeat that keeps the beat is accompaniment.
-        sig { params(index: Integer).returns(T::Boolean) }
+        T::Sig::WithoutRuntime.sig { params(index: Integer).returns(T::Boolean) }
         def off_beat?(index)
           near = T.must(moments[[index - AROUND - 1, 0].max..index + AROUND]).map(&:tick)
           gaps = near.each_cons(2).map { |one, other| (T.must(other) - T.must(one)).to_f }
@@ -87,7 +87,7 @@ module Mertz
         end
 
         # Whether the measures nearby seldom have anything at this place.
-        sig { params(index: Integer).returns(T::Boolean) }
+        T::Sig::WithoutRuntime.sig { params(index: Integer).returns(T::Boolean) }
         def rare_place?(index)
           near = T.must(moments[[index - PLACES_NEARBY, 0].max..index + PLACES_NEARBY])
           place = place_of(moment(index))
@@ -95,11 +95,11 @@ module Mertz
             near.map { |one| one.measure.number }.uniq.size
         end
 
-        sig { params(moment: Moment).returns(Integer) }
+        T::Sig::WithoutRuntime.sig { params(moment: Moment).returns(Integer) }
         def place_of(moment) = moment.tick - moment.measure.start
 
         # Quick notes in a calm passage that aren't on their way anywhere.
-        sig { returns(T::Array[Oddity]) }
+        T::Sig::WithoutRuntime.sig { returns(T::Array[Oddity]) }
         def bursts
           figures = quick_runs.map { |run| figure_at(run) }.tally
           odd = quick_runs.select { |run| figures.fetch(figure_at(run)) < FIGURE && lost?(run) }
@@ -107,7 +107,7 @@ module Mertz
         end
 
         # The moments that are too quick for the passage they are in, in runs.
-        sig { returns(T::Array[T::Array[Integer]]) }
+        T::Sig::WithoutRuntime.sig { returns(T::Array[T::Array[Integer]]) }
         def quick_runs
           @quick_runs ||= T.let(
             quick.each_index.select { |index| quick[index] }.slice_when { |one, other| other > one + 1 }.to_a,
@@ -115,7 +115,7 @@ module Mertz
           )
         end
 
-        sig { returns(T::Array[T::Boolean]) }
+        T::Sig::WithoutRuntime.sig { returns(T::Array[T::Boolean]) }
         def quick
           @quick ||= T.let(
             seconds.each_index.map { |index| sudden?(index) },
@@ -124,24 +124,24 @@ module Mertz
         end
 
         # Whether a run is neither the way of this passage nor on its way to a goal.
-        sig { params(run: T::Array[Integer]).returns(T::Boolean) }
+        T::Sig::WithoutRuntime.sig { params(run: T::Array[Integer]).returns(T::Boolean) }
         def lost?(run)
           first, last = run.fetch(0), run.fetch(-1)
           run.size <= LONGEST_BURST && !usual?(quick, first) && !flourish?(first, last)
         end
 
         # Where in the measure quick notes come, and how many. What comes back is a figure.
-        sig { params(run: T::Array[Integer]).returns([Integer, Integer]) }
+        T::Sig::WithoutRuntime.sig { params(run: T::Array[Integer]).returns([Integer, Integer]) }
         def figure_at(run) = [place_of(moment(run.fetch(0))), run.size]
 
-        sig { params(index: Integer).returns(T::Boolean) }
+        T::Sig::WithoutRuntime.sig { params(index: Integer).returns(T::Boolean) }
         def sudden?(index)
           near = beside(seconds, index, reach: CLOSE_BY)
           near.size >= CLOSE_BY && middle(near) >= CALM && T.must(seconds[index]) < SUDDEN * middle(near)
         end
 
         # Quick notes that go one way, one at a time, to a longer one.
-        sig { params(first: Integer, last: Integer).returns(T::Boolean) }
+        T::Sig::WithoutRuntime.sig { params(first: Integer, last: Integer).returns(T::Boolean) }
         def flourish?(first, last)
           notes = T.must(moments[first..last + 1])
           return false if T.must(notes[0...-1]).drop(1).any? { |one| one.notes.size > 1 }
@@ -152,14 +152,14 @@ module Mertz
         end
 
         # The smallest move from a note of one moment to a note of another.
-        sig { params(one: Moment, other: Moment).returns(Integer) }
+        T::Sig::WithoutRuntime.sig { params(one: Moment, other: Moment).returns(Integer) }
         def step_between(one, other)
           moves = other.notes.map(&:pitch).product(one.notes.map(&:pitch)).map { |to, from| to - from }
           moves.min_by(&:abs) || 0
         end
 
         # The music stops though it flows on both sides.
-        sig { returns(T::Array[Oddity]) }
+        T::Sig::WithoutRuntime.sig { returns(T::Array[Oddity]) }
         def dead_space
           rings = T.let(0, Integer)
           seconds.each_index.filter_map do |index|
@@ -172,7 +172,7 @@ module Mertz
           end
         end
 
-        sig { params(index: Integer, usual: Float, rings: Integer).returns(T.nilable(Float)) }
+        T::Sig::WithoutRuntime.sig { params(index: Integer, usual: Float, rings: Integer).returns(T.nilable(Float)) }
         def deadness(index, usual:, rings:)
           here, following, gap = moment(index), moment(index + 1), T.must(seconds[index])
           silence = [following.tick - rings, 0].max.fdiv(following.tick - here.tick) * gap
@@ -188,7 +188,7 @@ module Mertz
         end
 
         # A rest is only dead space if the recording goes on.
-        sig { params(from: Integer, to: Integer).returns(Float) }
+        T::Sig::WithoutRuntime.sig { params(from: Integer, to: Integer).returns(Float) }
         def rest_or_not(from, to)
           known = witness or return UNKNOWN
 

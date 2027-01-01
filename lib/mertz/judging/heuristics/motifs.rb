@@ -30,7 +30,7 @@ module Mertz
         # With fewer notes a measure has no idea.
         FEWEST = 3
 
-        sig { params(bars: Bars).void }
+        T::Sig::WithoutRuntime.sig { params(bars: Bars).void }
         def initialize(bars)
           @tunes = T.let(
             bars.all.map(&:tune).reject(&:empty?),
@@ -38,7 +38,7 @@ module Mertz
           )
         end
 
-        sig { returns(T::Hash[Symbol, Float]) }
+        T::Sig::WithoutRuntime.sig { returns(T::Hash[Symbol, Float]) }
         def answers
           ideas = @tunes.select { |notes| notes.size >= FEWEST }.map { |notes|
             first = T.must(notes.first).last
@@ -50,7 +50,7 @@ module Mertz
         private
 
         # The share that comes more than once.
-        sig { params(list: T::Array[T.untyped]).returns(Float) }
+        T::Sig::WithoutRuntime.sig { params(list: T::Array[T.untyped]).returns(Float) }
         def back(list)
           times = list.tally
           list.count { |one| times.fetch(one) > 1 }.fdiv([list.size, 1].max)

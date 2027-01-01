@@ -19,7 +19,7 @@ module Mertz
       const :alteration, Float
 
       # How sure it is when it starts.
-      sig { returns(Float) }
+      T::Sig::WithoutRuntime.sig { returns(Float) }
       def start = T.must(beats.max) * T.must(parts.max)
     end
 
@@ -58,13 +58,13 @@ module Mertz
       # For a bar.
       const :opening, Opening
 
-      sig { returns(String) }
+      T::Sig::WithoutRuntime.sig { returns(String) }
       def family = Vocabulary.family(name)
 
-      sig { returns(String) }
+      T::Sig::WithoutRuntime.sig { returns(String) }
       def kind = Vocabulary.kind(name)
 
-      sig { returns(T::Boolean) }
+      T::Sig::WithoutRuntime.sig { returns(T::Boolean) }
       def real? = odds >= 0.5
     end
   end

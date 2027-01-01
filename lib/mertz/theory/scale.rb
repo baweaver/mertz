@@ -43,7 +43,7 @@ module Mertz
       )
 
       # Scale["C", :dorian] starts on C. For D dorian from C major, see mode.
-      sig do
+      T::Sig::WithoutRuntime.sig do
         params(
           tonic: T.any(String, Symbol, Pitch, PitchClass),
           name: T.any(String, Symbol)
@@ -60,21 +60,21 @@ module Mertz
         new(tonic: PitchClass[tonic], name: key, steps:)
       end
 
-      sig { override.returns(T::Array[T.untyped]) }
+      T::Sig::WithoutRuntime.sig { override.returns(T::Array[T.untyped]) }
       def contents = [tonic, name]
 
-      sig { returns(T::Array[PitchClass]) }
+      T::Sig::WithoutRuntime.sig { returns(T::Array[PitchClass]) }
       def notes = steps.map { |step| PitchClass.new(fifths: tonic.fifths + step) }
 
-      sig { params(note: T.any(String, Symbol, Pitch, PitchClass)).returns(T::Boolean) }
+      T::Sig::WithoutRuntime.sig { params(note: T.any(String, Symbol, Pitch, PitchClass)).returns(T::Boolean) }
       def include?(note) = notes.any? { |own| own.enharmonic?(note) }
 
       # Counts from 1 and carries on into the next octave: degree 9 is degree 2.
-      sig { params(number: Integer).returns(PitchClass) }
+      T::Sig::WithoutRuntime.sig { params(number: Integer).returns(PitchClass) }
       def degree(number) = T.must(notes[(number - 1) % notes.size])
 
       # The mode that uses this major scale's own notes: C major's dorian is D dorian.
-      sig { params(name: T.any(String, Symbol)).returns(Scale) }
+      T::Sig::WithoutRuntime.sig { params(name: T.any(String, Symbol)).returns(Scale) }
       def mode(name)
         raise Error, "Modes come from a major scale" unless steps == STEPS[:major]
 
@@ -83,7 +83,7 @@ module Mertz
       end
 
       # The chord on each degree, stacked in thirds. size 4 adds the sevenths.
-      sig { params(size: Integer).returns(T::Array[Chord]) }
+      T::Sig::WithoutRuntime.sig { params(size: Integer).returns(T::Array[Chord]) }
       def chords(size: TRIAD)
         raise Error, "Chords need a seven-note scale" unless steps.size == DEGREES
 
@@ -93,7 +93,7 @@ module Mertz
         end
       end
 
-      sig { returns(String) }
+      T::Sig::WithoutRuntime.sig { returns(String) }
       def to_s = "#{tonic} #{name.to_s.tr("_", " ")}"
     end
   end

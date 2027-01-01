@@ -24,13 +24,13 @@ module Mertz
       OVER = 0.5
 
       # players are the places of the staves in a system that each player reads.
-      sig { params(measures: T::Array[Measure], players: T::Array[T::Array[Integer]]).void }
+      T::Sig::WithoutRuntime.sig { params(measures: T::Array[Measure], players: T::Array[T::Array[Integer]]).void }
       def initialize(measures, players:)
         @measures = measures
         @players = players
       end
 
-      sig { returns(String) }
+      T::Sig::WithoutRuntime.sig { returns(String) }
       def to_s
         document = Scores::MusicXml.document
         root = document.add_element("score-partwise", {"version" => "4.0"})
@@ -44,16 +44,20 @@ module Mertz
 
       private
 
-      sig { params(parent: REXML::Element, name: String, value: Scores::MusicXml::Text).returns(REXML::Element) }
+      T::Sig::WithoutRuntime.sig {
+        params(parent: REXML::Element, name: String, value: Scores::MusicXml::Text).returns(REXML::Element)
+      }
       def add(parent, name, value = nil) = Scores::MusicXml.add(parent, name:, value:, attributes: {})
 
       # An element that says something in its attributes.
-      sig { params(parent: REXML::Element, name: String, attributes: String).returns(REXML::Element) }
+      T::Sig::WithoutRuntime.sig {
+        params(parent: REXML::Element, name: String, attributes: String).returns(REXML::Element)
+      }
       def tag(parent, name, **attributes)
         Scores::MusicXml.add(parent, name:, attributes: attributes.transform_keys(&:to_s))
       end
 
-      sig { params(part: REXML::Element, staves: T::Array[Integer]).void }
+      T::Sig::WithoutRuntime.sig { params(part: REXML::Element, staves: T::Array[Integer]).void }
       def write_part(part, staves:)
         before = T.let({}, T::Hash[Symbol, T.untyped])
         @measures.each_with_index do |measure, index|
@@ -68,7 +72,7 @@ module Mertz
       end
 
       # The key, the meter and the clefs of a measure. A staff that isn't there keeps what it had.
-      sig do
+      T::Sig::WithoutRuntime.sig do
         params(measure: Measure, staves: T::Array[Integer], before: T::Hash[Symbol, T.untyped])
           .returns(T::Hash[Symbol, T.untyped])
       end
@@ -80,7 +84,9 @@ module Mertz
         {key: cell.contents.setting.key, meter: cell.meter, clefs:}
       end
 
-      sig { params(measure: REXML::Element, now: T::Hash[Symbol, T.untyped], before: T::Hash[Symbol, T.untyped]).void }
+      T::Sig::WithoutRuntime.sig {
+        params(measure: REXML::Element, now: T::Hash[Symbol, T.untyped], before: T::Hash[Symbol, T.untyped]).void
+      }
       def write_attributes(measure, now:, before:)
         return if now == before
 
@@ -92,14 +98,14 @@ module Mertz
         write_clefs(attributes, clefs: now[:clefs]) if now[:clefs] != before[:clefs]
       end
 
-      sig { params(attributes: REXML::Element, meter: T::Array[Integer]).void }
+      T::Sig::WithoutRuntime.sig { params(attributes: REXML::Element, meter: T::Array[Integer]).void }
       def write_meter(attributes, meter:)
         time = add(attributes, "time")
         add(time, "beats", meter.first)
         add(time, "beat-type", meter.last)
       end
 
-      sig { params(attributes: REXML::Element, clefs: T::Array[String]).void }
+      T::Sig::WithoutRuntime.sig { params(attributes: REXML::Element, clefs: T::Array[String]).void }
       def write_clefs(attributes, clefs:)
         clefs.each_with_index do |name, index|
           sign, line, octaves, side = T.must(name.match(/\A(\w)(\d)(?:_(8|15)([ab]))?\z/)).captures
@@ -110,7 +116,7 @@ module Mertz
         end
       end
 
-      sig { params(element: REXML::Element, measure: Measure).void }
+      T::Sig::WithoutRuntime.sig { params(element: REXML::Element, measure: Measure).void }
       def write_left(element, measure:)
         endings = measure.top.endings
         return unless measure.repeat_starts? || endings.any?
@@ -120,7 +126,7 @@ module Mertz
         tag(line, "repeat", direction: "forward") if measure.repeat_starts?
       end
 
-      sig { params(element: REXML::Element, measure: Measure).void }
+      T::Sig::WithoutRuntime.sig { params(element: REXML::Element, measure: Measure).void }
       def write_right(element, measure:)
         stops = measure.top.ending_stops
         return unless measure.repeat_ends? || stops
@@ -130,7 +136,7 @@ module Mertz
         tag(line, "repeat", direction: "backward") if measure.repeat_ends?
       end
 
-      sig { params(element: REXML::Element, measure: Measure, staves: T::Array[Integer]).void }
+      T::Sig::WithoutRuntime.sig { params(element: REXML::Element, measure: Measure, staves: T::Array[Integer]).void }
       def write_staves(element, measure:, staves:)
         staves.each_with_index do |place, index|
           cell = measure.cells[place] or next
@@ -144,7 +150,7 @@ module Mertz
       end
 
       # Dynamics and hairpins, with where they are.
-      sig { params(cell: Cell).returns(T::Array[[Float, String, String]]) }
+      T::Sig::WithoutRuntime.sig { params(cell: Cell).returns(T::Array[[Float, String, String]]) }
       def printed(cell)
         dynamics = cell.contents.of("dynam").map { |mark, reading| [mark.x, "dynamics", reading.kind] }
         known = dynamics.select { |_, _, name| DYNAMICS.include?(name) }
@@ -156,7 +162,7 @@ module Mertz
       end
 
       # One voice, from the start of the measure and back to it.
-      sig do
+      T::Sig::WithoutRuntime.sig do
         params(
           element: REXML::Element,
           line: T::Array[Event],
@@ -186,21 +192,23 @@ module Mertz
       end
 
       # Forward, or back if it is negative.
-      sig { params(element: REXML::Element, by: Rational).void }
+      T::Sig::WithoutRuntime.sig { params(element: REXML::Element, by: Rational).void }
       def move(element, by:)
         return if by.zero?
 
         add(add(element, by.positive? ? "forward" : "backup"), "duration", (by.abs * DIVISIONS).round)
       end
 
-      sig { params(element: REXML::Element, sign: [Float, String, String]).void }
+      T::Sig::WithoutRuntime.sig { params(element: REXML::Element, sign: [Float, String, String]).void }
       def write_direction(element, sign:)
         _, kind, name = sign
         type = add(add(element, "direction"), "direction-type")
         kind == "wedge" ? tag(type, "wedge", type: name) : add(add(type, "dynamics"), name)
       end
 
-      sig { params(element: REXML::Element, note: Event, length: Rational, staff: Integer, chord: T::Boolean).void }
+      T::Sig::WithoutRuntime.sig {
+        params(element: REXML::Element, note: Event, length: Rational, staff: Integer, chord: T::Boolean).void
+      }
       def write_note(element, note:, length:, staff:, chord:)
         written = add(element, "note")
         add(written, "chord") if chord
@@ -213,7 +221,7 @@ module Mertz
         add(written, "staff", staff + 1)
       end
 
-      sig { params(element: REXML::Element, note: Event).void }
+      T::Sig::WithoutRuntime.sig { params(element: REXML::Element, note: Event).void }
       def write_pitch(element, note:)
         pitch = add(element, "pitch")
         add(pitch, "step", note.step)
@@ -221,7 +229,7 @@ module Mertz
         add(pitch, "octave", note.octave)
       end
 
-      sig { params(element: REXML::Element, note: Event).void }
+      T::Sig::WithoutRuntime.sig { params(element: REXML::Element, note: Event).void }
       def write_type(element, note:)
         add(element, "type", TYPES.fetch(note.reading.kind, note.reading.kind))
         note.reading.dots.times { add(element, "dot") }

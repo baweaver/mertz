@@ -25,7 +25,7 @@ module Mertz
         EDGE = 8
 
         # shift is how many semitones the tab is above the recording.
-        sig { params(reading: Sections::Reading, shift: Integer).void }
+        T::Sig::WithoutRuntime.sig { params(reading: Sections::Reading, shift: Integer).void }
         def initialize(reading, shift:)
           @ear = T.let(reading.ear, Sections::Ear)
           @grid = T.let(reading.grid, Timing::Grid)
@@ -33,7 +33,7 @@ module Mertz
         end
 
         # A witness for a tab in any key.
-        sig { params(reading: Sections::Reading, tab: Tabs::Tab).returns(Witness) }
+        T::Sig::WithoutRuntime.sig { params(reading: Sections::Reading, tab: Tabs::Tab).returns(Witness) }
         def self.for(reading, tab:)
           names = reading.song.notes.group_by { |start, _, _| start.to_i }
           names = names.transform_values { |notes| notes.map { |_, _, pitch| pitch % OCTAVE } }
@@ -45,18 +45,18 @@ module Mertz
           new(reading, shift: T.must(shift))
         end
 
-        sig { returns(Integer) }
+        T::Sig::WithoutRuntime.sig { returns(Integer) }
         attr_reader :shift
 
         # A note is there if it is clear, and not just the shadow of the semitone next to it.
-        sig { override.params(tick: Integer, pitch: Integer).returns(T::Boolean) }
+        T::Sig::WithoutRuntime.sig { override.params(tick: Integer, pitch: Integer).returns(T::Boolean) }
         def there?(tick, pitch:)
           here, above, below = [0, 1, -1].map { |by| amount(tick, pitch: pitch + by) }
           T.must(here) > THERE && T.must(here) * SHADOW > [T.must(above), T.must(below)].max
         end
 
         # Whether a note begins about then, in any octave.
-        sig { params(tick: Integer, pitch: Integer).returns(T::Boolean) }
+        T::Sig::WithoutRuntime.sig { params(tick: Integer, pitch: Integer).returns(T::Boolean) }
         def starts?(tick, pitch:)
           row = @ear.row_at(@grid.time_at(tick))
           octaves(pitch).any? { |other|
@@ -67,14 +67,14 @@ module Mertz
         end
 
         # How many things start between two moments.
-        sig { override.params(from: Integer, to: Integer).returns(Integer) }
+        T::Sig::WithoutRuntime.sig { override.params(from: Integer, to: Integer).returns(Integer) }
         def starts_between(from, to)
           first, last = [from, to].map { |tick| @ear.row_at(@grid.time_at(tick)) }
           starts.count { |row| row > T.must(first) + EDGE && row < T.must(last) - EDGE }
         end
 
         # The frames in which something starts.
-        sig { returns(T::Array[Integer]) }
+        T::Sig::WithoutRuntime.sig { returns(T::Array[Integer]) }
         def starts
           @starts ||= T.let(
             begin
@@ -93,11 +93,11 @@ module Mertz
         private
 
         # The same note in the recording, wherever the tab has moved it.
-        sig { params(pitch: Integer).returns(T::Array[Integer]) }
+        T::Sig::WithoutRuntime.sig { params(pitch: Integer).returns(T::Array[Integer]) }
         def octaves(pitch) = Sections::Ear::PITCHES.select { |other| ((other - pitch + @shift) % OCTAVE).zero? }
 
         # How much a note sounds at a moment, in any octave.
-        sig { params(tick: Integer, pitch: Integer).returns(Float) }
+        T::Sig::WithoutRuntime.sig { params(tick: Integer, pitch: Integer).returns(Float) }
         def amount(tick, pitch:)
           row = @ear.row_at(@grid.time_at(tick))
           rows = (row + SOUNDING.begin..row + SOUNDING.end)

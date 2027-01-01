@@ -22,14 +22,14 @@ module Mertz
       # How many different notes it comes between, or it would be a trill.
       MOVING = 3
 
-      sig { params(notes: T::Array[Span]).returns(T::Set[Strike]) }
+      T::Sig::WithoutRuntime.sig { params(notes: T::Array[Span]).returns(T::Set[Strike]) }
       def self.in(notes)
         moments = notes.group_by(&:first).transform_values { |same| same.map(&:last).uniq }.sort
         steady(moments).flat_map { |run| [0, 1].flat_map { |from| every_second(run, from:) } }.to_set
       end
 
       # Runs of moments that are the same short time apart.
-      sig do
+      T::Sig::WithoutRuntime.sig do
         params(moments: T::Array[Moment]).returns(
           T::Array[T::Array[Moment]]
         )
@@ -47,7 +47,7 @@ module Mertz
       end
 
       # The strikes of one note that is alone at every second moment.
-      sig { params(run: T::Array[Moment], from: Integer).returns(T::Array[Strike]) }
+      T::Sig::WithoutRuntime.sig { params(run: T::Array[Moment], from: Integer).returns(T::Array[Strike]) }
       def self.every_second(run, from:)
         places = (from...run.size).step(2).to_a
         same = places.slice_when { |one, other| at(run, one).last != at(run, other).last }
@@ -56,10 +56,10 @@ module Mertz
         }
       end
 
-      sig { params(run: T::Array[Moment], place: Integer).returns(Moment) }
+      T::Sig::WithoutRuntime.sig { params(run: T::Array[Moment], place: Integer).returns(Moment) }
       def self.at(run, place) = T.must(run[place])
 
-      sig { params(run: T::Array[Moment], places: T::Array[Integer]).returns(T::Boolean) }
+      T::Sig::WithoutRuntime.sig { params(run: T::Array[Moment], places: T::Array[Integer]).returns(T::Boolean) }
       def self.pedal?(run, places)
         first, last = T.must(places.first), T.must(places.last)
         return false if places.size < FEWEST || at(run, first).last.size > 1

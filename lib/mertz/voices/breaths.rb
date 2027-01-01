@@ -26,7 +26,7 @@ module Mertz
       # Costs and gains, and the phrase starts that lead there.
       Way = T.type_alias { [Float, T::Array[Integer]] }
 
-      sig {
+      T::Sig::WithoutRuntime.sig {
         params(tune: T::Array[Span], measures: T::Array[Songs::Measure], length: Float, parallel: Float, rest: Float)
           .void
       }
@@ -39,11 +39,11 @@ module Mertz
       end
 
       # The ticks of the notes that phrases start with.
-      sig { returns(T::Array[Integer]) }
+      T::Sig::WithoutRuntime.sig { returns(T::Array[Integer]) }
       def starts = places.map { |index| T.must(@tune[index]).first }
 
       # The same as places in the tune.
-      sig { returns(T::Array[Integer]) }
+      T::Sig::WithoutRuntime.sig { returns(T::Array[Integer]) }
       def places
         return [] if @tune.empty?
 
@@ -55,7 +55,7 @@ module Mertz
 
       private
 
-      sig { params(ways: T::Array[Way], finish: Integer).returns(Way) }
+      T::Sig::WithoutRuntime.sig { params(ways: T::Array[Way], finish: Integer).returns(Way) }
       def best(ways, finish:)
         T.must(
           ([finish - MOST, 0].max...finish)
@@ -69,7 +69,7 @@ module Mertz
 
       # Of the phrase from one note to another. Longer ones count for more, so that many short ones
       # aren't better than a few.
-      sig { params(start: Integer, finish: Integer, before: T.nilable(Integer)).returns(Float) }
+      T::Sig::WithoutRuntime.sig { params(start: Integer, finish: Integer, before: T.nilable(Integer)).returns(Float) }
       def worth_of(start, finish:, before:)
         off = (Math.log2(finish - start) - USUAL).abs
         alike = before && place_of(start) == place_of(before) ? @parallel : 0.0
@@ -79,7 +79,7 @@ module Mertz
 
       # From each note back to the one before: from start to start and from stop to start, next to
       # the usual time between two starts.
-      sig { returns(T::Array[Float]) }
+      T::Sig::WithoutRuntime.sig { returns(T::Array[Float]) }
       def gaps
         @gaps ||= T.let(
           begin
@@ -93,11 +93,11 @@ module Mertz
         )
       end
 
-      sig { params(index: Integer).returns(T::Boolean) }
+      T::Sig::WithoutRuntime.sig { params(index: Integer).returns(T::Boolean) }
       def rest_before?(index) = T.must(@tune[index]).first > T.must(@tune[index - 1])[1]
 
       # Ticks into its measure.
-      sig { params(index: Integer).returns(Integer) }
+      T::Sig::WithoutRuntime.sig { params(index: Integer).returns(Integer) }
       def place_of(index)
         @place_of ||= T.let(
           @tune.map { |start, _, _|

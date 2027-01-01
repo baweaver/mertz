@@ -15,7 +15,7 @@ module Mertz
 
         # An easy tab goes without tremolo. What was written for a guitar rings for as long as it says. song is what the
         # tab is made from, if notes went or moved on the way. Only then may more of them.
-        sig {
+        T::Sig::WithoutRuntime.sig {
           params(tab: Tabs::Tab, easy: T::Boolean, arranged: T::Boolean, song: T.nilable(Songs::Midi::Song))
             .returns(Tabs::Tab)
         }
@@ -33,7 +33,7 @@ module Mertz
         private
 
         # The same notes on the same strings and as long as before, with fingers that go from one to the next.
-        sig { params(tab: Tabs::Tab).returns(Tabs::Tab) }
+        T::Sig::WithoutRuntime.sig { params(tab: Tabs::Tab).returns(Tabs::Tab) }
         def fingers_for(tab)
           fingered = Guitar::Fingering.of(tab, stay: true).steps
           tab.replaced(

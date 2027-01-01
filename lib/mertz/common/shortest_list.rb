@@ -14,7 +14,7 @@ module Mertz
       extend T::Generic
 
       # prices has what everybody pays for each option, and without what they pay as long as there is none.
-      sig do
+      T::Sig::WithoutRuntime.sig do
         type_parameters(:Option)
           .params(
             prices: T::Hash[T.type_parameter(:Option), T::Array[Float]],
@@ -37,7 +37,7 @@ module Mertz
         chosen
       end
 
-      sig { params(prices: T::Array[Float], paid: T::Array[Float]).returns(Float) }
+      T::Sig::WithoutRuntime.sig { params(prices: T::Array[Float], paid: T::Array[Float]).returns(Float) }
       def self.saving(prices, paid:) = paid.zip(prices).sum(0.0) { |now, new| [now - new.to_f, 0.0].max }
     end
   end

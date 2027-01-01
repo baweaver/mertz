@@ -45,16 +45,26 @@ module Mertz
 
       # What a move from one shape to another asks for: the places where a finger lands, and how many of them have to wait
       # for the last moment.
-      class Move < T::Struct
-        const :landing, T::Array[Place]
-        prop :fingers, T.nilable(Integer)
+      class Move
+        extend T::Sig
+
+        T::Sig::WithoutRuntime.sig { returns(T::Array[Place]) }
+        attr_reader :landing
+
+        T::Sig::WithoutRuntime.sig { returns(T.nilable(Integer)) }
+        attr_accessor :fingers
+
+        T::Sig::WithoutRuntime.sig { params(landing: T::Array[Place], fingers: T.nilable(Integer)).void }
+        def initialize(landing:, fingers: nil)
+          @landing = landing
+          @fingers = fingers
+        end
       end
 
       # frets is how far the hand shifts.
-      sig {
+      T::Sig::WithoutRuntime.sig {
         params(from: Hand::Shape, to: Hand::Shape, frets: Integer, seconds: Float)
           .returns(T::Boolean)
-          .checked(:never)
       }
       def self.too_fast?(from:, to:, frets:, seconds:)
         landing = moves(from, to).landing
@@ -65,13 +75,13 @@ module Mertz
       end
 
       # The frets that lie between two chords, or less than nothing if they overlap.
-      sig { params(from: T::Array[Integer], to: T::Array[Integer]).returns(Integer).checked(:never) }
+      T::Sig::WithoutRuntime.sig { params(from: T::Array[Integer], to: T::Array[Integer]).returns(Integer) }
       def self.gap(from:, to:)
         [T.must(to.min) - T.must(from.max), T.must(from.min) - T.must(to.max)].max
       end
 
       # Whether no hand jumps over so many frets in that time.
-      sig { params(frets: Integer, ticks: Integer, seconds: Float).returns(T::Boolean).checked(:never) }
+      T::Sig::WithoutRuntime.sig { params(frets: Integer, ticks: Integer, seconds: Float).returns(T::Boolean) }
       def self.too_far?(frets, ticks:, seconds:)
         return false if ticks > EIGHTH || seconds.round(DIGITS) > Hand::UNHURRIED_JUMP
 
@@ -80,7 +90,7 @@ module Mertz
 
       # Ticks of the moments that the hands can't get to in time. A slurred note comes when its finger does, so it is never
       # late.
-      sig {
+      T::Sig::WithoutRuntime.sig {
         params(steps: T::Array[Step], clock: Songs::Clock, slurs: T::Set[Strike]).returns(T::Array[Integer])
       }
       def self.in(steps, clock:, slurs: Set.new)
@@ -88,10 +98,10 @@ module Mertz
       end
 
       # The same for a tab, with its slurs.
-      sig { params(tab: Tabs::Tab).returns(T::Array[Integer]) }
+      T::Sig::WithoutRuntime.sig { params(tab: Tabs::Tab).returns(T::Array[Integer]) }
       def self.of(tab) = self.in(tab.steps, clock: tab.clock, slurs: tab.markings.slurs)
 
-      sig { params(steps: T::Array[Step], clock: Songs::Clock).returns(T::Array[Integer]) }
+      T::Sig::WithoutRuntime.sig { params(steps: T::Array[Step], clock: Songs::Clock).returns(T::Array[Integer]) }
       def self.chords_in(steps, clock:)
         Common::Neighbors.in(steps).filter_map do |before, step|
           next if [before, step].any? { |one| one.shape.places.one? }
@@ -100,7 +110,7 @@ module Mertz
         end
       end
 
-      sig { params(steps: T::Array[Step], clock: Songs::Clock).returns(T::Array[Integer]) }
+      T::Sig::WithoutRuntime.sig { params(steps: T::Array[Step], clock: Songs::Clock).returns(T::Array[Integer]) }
       def self.moves_in(steps, clock:)
         hand = T.let(nil, T.nilable(Integer))
         fretted = steps.select { |step| step.shape.hand }
@@ -113,13 +123,13 @@ module Mertz
         end
       end
 
-      sig { params(before: Step, step: Step, clock: Songs::Clock).returns(Float) }
+      T::Sig::WithoutRuntime.sig { params(before: Step, step: Step, clock: Songs::Clock).returns(Float) }
       def self.seconds(before, step, clock:)
         (clock.seconds_at(step.tick) - clock.seconds_at(before.tick)).round(DIGITS).to_f
       end
 
       # The solver asks about the same two shapes thousands of times, and that was half of its work.
-      sig { params(from: Hand::Shape, to: Hand::Shape).returns(Move).checked(:never) }
+      T::Sig::WithoutRuntime.sig { params(from: Hand::Shape, to: Hand::Shape).returns(Move) }
       def self.moves(from, to)
         @moves ||= T.let({}.compare_by_identity, T.nilable(T::Hash[Hand::Shape, T::Hash[Hand::Shape, Move]]))
         known = @moves[from] ||= {}.compare_by_identity
@@ -127,15 +137,15 @@ module Mertz
       end
 
       # What wasn't held before.
-      sig { params(from: Hand::Shape, to: Hand::Shape).returns(T::Array[Place]).checked(:never) }
+      T::Sig::WithoutRuntime.sig { params(from: Hand::Shape, to: Hand::Shape).returns(T::Array[Place]) }
       def self.landing(from, to)
         to.places.select { |place| place[2].positive? && !from.places.include?(place) }
       end
 
       # How many of those have to wait for the last moment. If a hand can hold both at once, only what goes up on a
       # string that is in use does.
-      sig {
-        params(from: Hand::Shape, to: Hand::Shape, landing: T::Array[Place]).returns(Integer).checked(:never)
+      T::Sig::WithoutRuntime.sig {
+        params(from: Hand::Shape, to: Hand::Shape, landing: T::Array[Place]).returns(Integer)
       }
       def self.moving(from, to, landing:)
         strings = landing.map { |place| place[1] }
@@ -149,21 +159,21 @@ module Mertz
       end
 
       # In millimeters: from the lowest fret of the two to the highest.
-      sig { params(from: Hand::Shape, to: Hand::Shape).returns(Float).checked(:never) }
+      T::Sig::WithoutRuntime.sig { params(from: Hand::Shape, to: Hand::Shape).returns(Float) }
       def self.spread(from, to)
         spread_of([*from.frets, *to.frets])
       end
 
-      sig { params(frets: T::Array[Integer]).returns(Float).checked(:never) }
+      T::Sig::WithoutRuntime.sig { params(frets: T::Array[Integer]).returns(Float) }
       def self.spread_of(frets)
         low, high = frets.minmax
         low && high ? Hand::FRET_MM.fetch(high) - Hand::FRET_MM.fetch(low) : 0.0
       end
 
-      sig { params(fingers: Integer, frets: Integer).returns(Float).checked(:never) }
+      T::Sig::WithoutRuntime.sig { params(fingers: Integer, frets: Integer).returns(Float) }
       def self.least(fingers, frets:)
         times = LEAST_FOR.fetch(frets)
-        T.must(times[[fingers, times.size].min - 1])
+        times.fetch([fingers, times.size].min - 1)
       end
 
       private_class_method :chords_in, :moves_in, :seconds, :moves, :landing, :moving, :spread, :least

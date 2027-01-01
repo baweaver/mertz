@@ -10,25 +10,25 @@ module Mertz
       SECONDS_IN_MINUTE = 60
 
       # tempos are [tick, beats per minute], in order.
-      sig { params(tempos: T::Array[Tempos::Change]).void }
+      T::Sig::WithoutRuntime.sig { params(tempos: T::Array[Tempos::Change]).void }
       def initialize(tempos)
         @tempos = tempos
         @known = T.let({}, T::Hash[Integer, Float])
       end
 
-      sig { returns(T::Array[Tempos::Change]) }
+      T::Sig::WithoutRuntime.sig { returns(T::Array[Tempos::Change]) }
       attr_reader :tempos
 
-      sig { params(tick: Integer).returns(Float) }
+      T::Sig::WithoutRuntime.sig { params(tick: Integer).returns(Float) }
       def seconds_at(tick) = @known[tick] ||= count(tick)
 
       # The beats per minute at a tick.
-      sig { params(tick: Integer).returns(Float) }
+      T::Sig::WithoutRuntime.sig { params(tick: Integer).returns(Float) }
       def bpm_at(tick) = T.must(@tempos.reverse.find { |at, _| at <= tick } || @tempos.first).last
 
       private
 
-      sig { params(tick: Integer).returns(Float) }
+      T::Sig::WithoutRuntime.sig { params(tick: Integer).returns(Float) }
       def count(tick)
         total = T.let(0.0, Float)
         last = T.let(0.0, Float)

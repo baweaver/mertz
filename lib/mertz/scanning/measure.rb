@@ -17,11 +17,11 @@ module Mertz
       const :ending_stops, T::Boolean
 
       # Quarter notes that a bar has in its meter.
-      sig { returns(Rational) }
+      T::Sig::WithoutRuntime.sig { returns(Rational) }
       def length = Setting.new(meter:).length
 
       # What is at a side of it, such as the start of a repeat.
-      sig { params(line: String, left: T::Boolean).returns(T::Boolean) }
+      T::Sig::WithoutRuntime.sig { params(line: String, left: T::Boolean).returns(T::Boolean) }
       def line?(line, left:)
         contents.of("barLine").any? { |mark, reading| reading.name == line && (mark.x < contents.bar.x) == left }
       end
@@ -43,22 +43,22 @@ module Mertz
       # Whether the repeat sign at its end is only the end of the piece.
       prop :last, T::Boolean, default: false
 
-      sig { returns(Cell) }
+      T::Sig::WithoutRuntime.sig { returns(Cell) }
       def top = T.must(cells[T.must(cells.keys.min)])
 
       # Quarter notes to the end of its last note.
-      sig { returns(Rational) }
+      T::Sig::WithoutRuntime.sig { returns(Rational) }
       def finish = T.must(cells.values.map { |cell| cell.voices.finish }.max)
 
-      sig { returns(T::Boolean) }
+      T::Sig::WithoutRuntime.sig { returns(T::Boolean) }
       def repeat_starts? = cells.values.any? { |cell| cell.line?(REPEAT_START, left: true) }
 
-      sig { returns(T::Boolean) }
+      T::Sig::WithoutRuntime.sig { returns(T::Boolean) }
       def repeat_ends? = !last && cells.values.any? { |cell| cell.line?(REPEAT_END, left: false) }
 
       # Quarter notes that it lasts, which is what most of its staves say. An upbeat is short, and so is the last bar of
       # a part that began with one.
-      sig { returns(Rational) }
+      T::Sig::WithoutRuntime.sig { returns(Rational) }
       def length
         @length ||= T.let(
           begin
@@ -73,7 +73,7 @@ module Mertz
 
       private
 
-      sig { returns(T::Boolean) }
+      T::Sig::WithoutRuntime.sig { returns(T::Boolean) }
       def short? = first &&
         top.contents.any?("meterSig") ||
         cells.values.any? { |cell| ENDS.any? { |line| cell.line?(line, left: false) } }

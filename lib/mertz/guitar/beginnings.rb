@@ -19,7 +19,7 @@ module Mertz
       # The ways through a piece up to a moment, and what no hand could play on the way.
       State = T.type_alias { [T::Array[Solver::Path], T::Array[Strike]] }
 
-      sig { void }
+      T::Sig::WithoutRuntime.sig { void }
       def initialize
         # The number of the beginning before it, and what is in the part => its own number, and the state after it.
         @known = T.let({}, T::Hash[T::Array[T.untyped], [Integer, State]])
@@ -28,7 +28,7 @@ module Mertz
 
       # The state at the end. Each part has everything in it that a fingering depends on, and the block goes on from a state
       # through one of them.
-      sig {
+      T::Sig::WithoutRuntime.sig {
         params(
           parts: T::Array[T::Array[T.untyped]],
           state: State,

@@ -23,7 +23,7 @@ module Mertz
       const :usual, Float
       const :hardest, Float
 
-      sig { params(tab: Tabs::Tab).returns(Spikes) }
+      T::Sig::WithoutRuntime.sig { params(tab: Tabs::Tab).returns(Spikes) }
       def self.of(tab)
         found = windows(tab)
         strains = found.map(&:last).sort
@@ -38,7 +38,7 @@ module Mertz
       end
 
       # The numbers of every few measures in a row, and how hard they are.
-      sig { params(tab: Tabs::Tab).returns(T::Array[[T::Array[Integer], Float]]) }
+      T::Sig::WithoutRuntime.sig { params(tab: Tabs::Tab).returns(T::Array[[T::Array[Integer], Float]]) }
       def self.windows(tab)
         steps = tab.steps.group_by { |step| tab.measure_at(step.tick) }
         tab.measures.each_cons([WINDOW, tab.measures.size].min).filter_map do |measures|
@@ -48,7 +48,7 @@ module Mertz
       end
 
       # Such as "Jumps from difficulty 3 to 8 at measures 45-48.", or nil if it never does.
-      sig { returns(T.nilable(String)) }
+      T::Sig::WithoutRuntime.sig { returns(T.nilable(String)) }
       def to_s_or_nil
         return if places.empty?
 

@@ -105,7 +105,7 @@ module Mertz
         RUN = 6
 
         # The mean pitch of a line, where a note counts for as long as it lasts.
-        sig { params(line: Line).returns(Float) }
+        T::Sig::WithoutRuntime.sig { params(line: Line).returns(Float) }
         def self.height_of(line)
           return 0.0 if line.empty?
 
@@ -113,10 +113,10 @@ module Mertz
         end
 
         # How many semitones higher than usual a tune should lie, from how high it was written.
-        sig { params(line: Line).returns(Float) }
+        T::Sig::WithoutRuntime.sig { params(line: Line).returns(Float) }
         def self.lift(line) = STAYS_BRIGHT * [height_of(line) - USUAL_HEIGHT, 0].max
 
-        sig {
+        T::Sig::WithoutRuntime.sig {
           params(
             voices: Division,
             measures: T::Array[Songs::Measure],
@@ -141,7 +141,7 @@ module Mertz
           @usual = T.let({}, T::Hash[Integer, Integer])
         end
 
-        sig { returns(T::Array[Change]) }
+        T::Sig::WithoutRuntime.sig { returns(T::Array[Change]) }
         def changes
           return settled if @room || @sung.empty? || wider_than_a_voice?
 
@@ -152,14 +152,14 @@ module Mertz
 
         private
 
-        sig { returns(T::Boolean) }
+        T::Sig::WithoutRuntime.sig { returns(T::Boolean) }
         def wider_than_a_voice?
           low, high = @sung.map(&:pitch).minmax
           T.must(high) - T.must(low) > VOICE
         end
 
         # The cheapest way, and then again with what comes back in the octave that most of it is in.
-        sig { returns(T::Array[Change]) }
+        T::Sig::WithoutRuntime.sig { returns(T::Array[Change]) }
         def settled
           ROUNDS.times.reduce(cheapest) do |found, _|
             @usual = usual_in(found)
@@ -169,7 +169,7 @@ module Mertz
 
         # For each note of a measure that comes back, the octave that it mostly has. Of two that are as common the
         # first one counts.
-        sig { params(found: T::Array[Change]).returns(T::Hash[Integer, Integer]) }
+        T::Sig::WithoutRuntime.sig { params(found: T::Array[Change]).returns(T::Hash[Integer, Integer]) }
         def usual_in(found)
           returning.each_with_object({}) do |ticks, usual|
             octaves = ticks.map { |tick| T.must(found.reverse_each.find { |start, _| start <= tick }).last }
@@ -179,7 +179,7 @@ module Mertz
         end
 
         # Notes that are the same one in measures with the same tune, as the ticks where they start.
-        sig { returns(T::Array[T::Array[Integer]]) }
+        T::Sig::WithoutRuntime.sig { returns(T::Array[T::Array[Integer]]) }
         def returning
           @returning ||= T.let(
             begin
@@ -195,14 +195,14 @@ module Mertz
           )
         end
 
-        sig { params(part: T::Range[Integer]).returns(Line) }
+        T::Sig::WithoutRuntime.sig { params(part: T::Range[Integer]).returns(Line) }
         def tune_in(part)
           @tune_in ||= T.let({}, T.nilable(T::Hash[T::Range[Integer], Line]))
           @tune_in[part] ||= @tune.select { |note| part.cover?(note.start) }
         end
 
         # The cheapest way through the parts.
-        sig { returns(T::Array[Change]) }
+        T::Sig::WithoutRuntime.sig { returns(T::Array[Change]) }
         def cheapest
           paths = CHOICES.to_h { |octave| [octave, T.let([0.0, [[0, octave]]], Path)] }
           parts.each_with_index do |part, index|
@@ -216,13 +216,13 @@ module Mertz
         end
 
         # Measures, cut where a phrase starts in one.
-        sig { returns(T::Array[T::Range[Integer]]) }
+        T::Sig::WithoutRuntime.sig { returns(T::Array[T::Range[Integer]]) }
         def parts
           ends = [*@measures.map(&:start), *breaths, T.must(@measures.last).stop].uniq.sort
           ends.each_cons(2).map { |start, stop| (T.must(start)...T.must(stop)) }
         end
 
-        sig { returns(T::Set[Integer]) }
+        T::Sig::WithoutRuntime.sig { returns(T::Set[Integer]) }
         def breaths
           @breaths ||= T.let(
             Voices::Breaths
@@ -233,7 +233,7 @@ module Mertz
           )
         end
 
-        sig do
+        T::Sig::WithoutRuntime.sig do
           params(paths: T::Hash[Integer, Path], to: Integer, part: T::Range[Integer], turn: Float)
             .returns(Path)
         end
@@ -247,7 +247,7 @@ module Mertz
         end
 
         # What it costs a note of the tune to lie in an octave.
-        sig { params(note: Sounding, to: Integer, part: T::Range[Integer]).returns(Float) }
+        T::Sig::WithoutRuntime.sig { params(note: Sounding, to: Integer, part: T::Range[Integer]).returns(Float) }
         def cost_of(note, to:, part:)
           pitch = note.pitch + @shift + OCTAVE * to
           return UNPLAYABLE unless pitch.between?(@lowest, LAST_FRET)
@@ -263,7 +263,7 @@ module Mertz
         end
 
         # Whether the phrases before and after a tick would change which of them is higher.
-        sig { params(tick: Integer, by: Integer).returns(T::Boolean) }
+        T::Sig::WithoutRuntime.sig { params(tick: Integer, by: Integer).returns(T::Boolean) }
         def turned?(tick, by:)
           before, after = tops_around(tick)
           return false if before.nil? || after.nil?
@@ -272,7 +272,7 @@ module Mertz
         end
 
         # The highest notes of the phrase that ends at a tick, and of the one that goes on there or after a rest.
-        sig { params(tick: Integer).returns(T::Array[T.nilable(Integer)]) }
+        T::Sig::WithoutRuntime.sig { params(tick: Integer).returns(T::Array[T.nilable(Integer)]) }
         def tops_around(tick)
           @tops ||= T.let({}, T.nilable(T::Hash[Integer, T::Array[T.nilable(Integer)]]))
           @tops[tick] ||= begin
@@ -285,7 +285,7 @@ module Mertz
 
         # Whether something goes on above the tune: a broken chord, or a note that comes between all of its notes. Such
         # a tune needs no room below.
-        sig { params(part: T::Range[Integer]).returns(T::Boolean) }
+        T::Sig::WithoutRuntime.sig { params(part: T::Range[Integer]).returns(T::Boolean) }
         def pedalled?(part)
           above = @over.bsearch { |tick| tick >= part.begin }
           return true if above && part.cover?(above)
@@ -303,7 +303,7 @@ module Mertz
         end
 
         # Whether it is at least as high as the note of the tune before it.
-        sig { params(tick: Integer, pitch: Integer).returns(T::Boolean) }
+        T::Sig::WithoutRuntime.sig { params(tick: Integer, pitch: Integer).returns(T::Boolean) }
         def above?(tick, pitch)
           @at ||= T.let(@tune.map(&:start), T.nilable(T::Array[Integer]))
           after = @at.bsearch_index { |start| start > tick } || @at.size
@@ -311,20 +311,20 @@ module Mertz
         end
 
         # What it costs that kind of tune to leave the octave that it was written in.
-        sig { params(pitch: Integer, to: Integer).returns(Float) }
+        T::Sig::WithoutRuntime.sig { params(pitch: Integer, to: Integer).returns(Float) }
         def away(pitch, to:)
           UP_THE_NECK * OCTAVE * to.abs + TOO_HIGH * [pitch - HIGH_TOP, 0].max
         end
 
         # The pitches of what accompanies a part, as they are written.
-        sig { params(part: T::Range[Integer]).returns(T::Array[Integer]) }
+        T::Sig::WithoutRuntime.sig { params(part: T::Range[Integer]).returns(T::Array[Integer]) }
         def under(part)
           @below ||= T.let({}, T.nilable(T::Hash[T::Range[Integer], T::Array[Integer]]))
           @below[part] ||= @under.select { |note| part.cover?(note.start) }.map(&:pitch)
         end
 
         # What it costs that notes which were under the tune would be over it.
-        sig { params(pitch: Integer, by: Integer, below: T::Array[Integer]).returns(Float) }
+        T::Sig::WithoutRuntime.sig { params(pitch: Integer, by: Integer, below: T::Array[Integer]).returns(Float) }
         def buried(pitch, by:, below:)
           return 0.0 if by >= 0 || below.empty?
 
@@ -335,7 +335,7 @@ module Mertz
         end
 
         # The first note from there on starts a phrase, or it doesn't.
-        sig { params(tick: Integer).returns(Float) }
+        T::Sig::WithoutRuntime.sig { params(tick: Integer).returns(Float) }
         def turn_at(tick)
           note = @tune.find { |one| one.start >= tick }
           return ALONE if note && (alone?(note) || new_texture?(tick))
@@ -344,7 +344,7 @@ module Mertz
           running?(tick) ? IN_A_RUN * price : price
         end
 
-        sig { params(from: Integer, to: Integer).returns(T::Boolean) }
+        T::Sig::WithoutRuntime.sig { params(from: Integer, to: Integer).returns(T::Boolean) }
         def over_in?(from, to)
           first = @over.bsearch { |at| at >= from }
           !first.nil? && first < to
@@ -352,7 +352,7 @@ module Mertz
 
         # Whether a measure begins there with a broken chord over the tune, and the one before had none, or the other way
         # around. Within a measure the tune goes on.
-        sig { params(tick: Integer).returns(T::Boolean) }
+        T::Sig::WithoutRuntime.sig { params(tick: Integer).returns(T::Boolean) }
         def new_texture?(tick)
           return false unless Songs::Measure.at(@measures, tick:).start == tick
 
@@ -361,7 +361,7 @@ module Mertz
         end
 
         # Whether it stands by itself, with a long wait before it or after it.
-        sig { params(note: Sounding).returns(T::Boolean) }
+        T::Sig::WithoutRuntime.sig { params(note: Sounding).returns(T::Boolean) }
         def alone?(note)
           index = T.must(@tune.index(note))
           before, after = (@tune[index - 1] if index.positive?), @tune[index + 1]
@@ -369,7 +369,7 @@ module Mertz
         end
 
         # Whether it goes on from the note before it by a step, or repeats it, without a rest.
-        sig { params(note: Sounding).returns(T::Boolean) }
+        T::Sig::WithoutRuntime.sig { params(note: Sounding).returns(T::Boolean) }
         def joined?(note)
           index = T.must(@tune.index(note))
           before = @tune[index - 1] if index.positive?
@@ -377,7 +377,7 @@ module Mertz
         end
 
         # Whether the tune runs up or down there without turning back.
-        sig { params(tick: Integer).returns(T::Boolean) }
+        T::Sig::WithoutRuntime.sig { params(tick: Integer).returns(T::Boolean) }
         def running?(tick)
           at = @tune.index { |note| note.start >= tick } || @tune.size
           around = @tune[[at - RUN / 2, 0].max, RUN].to_a.map(&:pitch)
@@ -385,7 +385,7 @@ module Mertz
           around.size == RUN && moves.uniq.one? && !moves.first.to_i.zero?
         end
 
-        sig { params(pitch: Integer, climax: T::Boolean).returns(Float) }
+        T::Sig::WithoutRuntime.sig { params(pitch: Integer, climax: T::Boolean).returns(Float) }
         def misfit(pitch, climax:)
           over = pitch - EASY_TOP
           under = @lowest + room_below(climax:) - pitch
@@ -395,7 +395,7 @@ module Mertz
           effort(pitch, climax:)
         end
 
-        sig { params(climax: T::Boolean).returns(Integer) }
+        T::Sig::WithoutRuntime.sig { params(climax: T::Boolean).returns(Integer) }
         def room_below(climax:)
           room = @room or return ROOM_BELOW
 
@@ -403,14 +403,14 @@ module Mertz
         end
 
         # What going up the neck costs, for a tune that has the choice.
-        sig { params(pitch: Integer, climax: T::Boolean).returns(Float) }
+        T::Sig::WithoutRuntime.sig { params(pitch: Integer, climax: T::Boolean).returns(Float) }
         def effort(pitch, climax:)
           @room && !climax ? UP_THE_NECK * [pitch - SEVENTH_FRET, 0].max : 0.0
         end
 
         # The voice stays in one octave. An interlude that is too high for a guitar comes down
         # by itself.
-        sig { returns(T::Array[Change]) }
+        T::Sig::WithoutRuntime.sig { returns(T::Array[Change]) }
         def around_voice
           starts = @sung.to_set(&:start)
           octave = voice_octave
@@ -427,14 +427,14 @@ module Mertz
             .map { |same| T.must(same.first) }
         end
 
-        sig { params(group: Line, octave: Integer).returns(Integer) }
+        T::Sig::WithoutRuntime.sig { params(group: Line, octave: Integer).returns(Integer) }
         def octaves_over(group, octave:)
           top = T.must(group.map(&:pitch).max) + @shift + OCTAVE * octave
           [(top - HIGH_TOP).fdiv(OCTAVE).ceil, 0].max
         end
 
         # As low as there is room for.
-        sig { returns(Integer) }
+        T::Sig::WithoutRuntime.sig { returns(Integer) }
         def voice_octave
           highest = octave_for(@sung)
           low = T.must(@sung.map(&:pitch).min) + @shift + OCTAVE * (highest - 1)
@@ -442,7 +442,7 @@ module Mertz
         end
 
         # The highest that stays in range.
-        sig { params(line: Line).returns(Integer) }
+        T::Sig::WithoutRuntime.sig { params(line: Line).returns(Integer) }
         def octave_for(line)
           top = T.must(line.map(&:pitch).max) + @shift
           down = -[(top - HIGH_TOP).fdiv(OCTAVE).ceil, 0].max

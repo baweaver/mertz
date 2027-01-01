@@ -38,7 +38,7 @@ module Mertz
         Group = T.type_alias { T::Array[Integer] }
 
         # bars has everything that was heard, faint or not.
-        sig { params(bars: T::Array[Bar], repeats: Repeats, lengths: T::Array[Integer]).void }
+        T::Sig::WithoutRuntime.sig { params(bars: T::Array[Bar], repeats: Repeats, lengths: T::Array[Integer]).void }
         def initialize(bars, repeats:, lengths:)
           @bars = bars
           @repeats = repeats
@@ -46,7 +46,7 @@ module Mertz
         end
 
         # The measures that are the same, where there is more than one.
-        sig { returns(T::Array[Group]) }
+        T::Sig::WithoutRuntime.sig { returns(T::Array[Group]) }
         def groups
           @groups ||= T.let(
             begin
@@ -61,7 +61,7 @@ module Mertz
         # What every measure of a group has, by its place in the song: what they heard together, and what it heard
         # clearly by itself, such as another bass under the same tune. least is how sure all of them have to be of a
         # note together.
-        sig { params(least: Float).returns(T::Hash[Integer, Bar]) }
+        T::Sig::WithoutRuntime.sig { params(least: Float).returns(T::Hash[Integer, Bar]) }
         def together(least: ENOUGH)
           groups.each_with_object({}) do |group, found|
             sure = sure_of(group).select { |_, much| much >= least }
@@ -77,7 +77,7 @@ module Mertz
         private
 
         # Two measures, the first one first, and how alike they and those around them are.
-        sig { returns(T::Hash[[Integer, Integer], Float]) }
+        T::Sig::WithoutRuntime.sig { returns(T::Hash[[Integer, Integer], Float]) }
         def likenesses
           @likenesses ||= T.let(
             begin
@@ -88,14 +88,14 @@ module Mertz
           )
         end
 
-        sig { params(one: Integer, other: Integer).returns(Float) }
+        T::Sig::WithoutRuntime.sig { params(one: Integer, other: Integer).returns(Float) }
         def likeness(one, other)
           much = @repeats.alike(one, other)
           @lengths[one] != @lengths[other] || much < ALIKE ? 0.0 : (much + @repeats.around(one, other)) / 2
         end
 
         # Makes one group of two, if all of both are alike on average. groups has the group of each measure.
-        sig { params(groups: T::Array[Group], one: Integer, other: Integer).void }
+        T::Sig::WithoutRuntime.sig { params(groups: T::Array[Group], one: Integer, other: Integer).void }
         def join(groups, one, other)
           mine, theirs = T.must(groups[one]), T.must(groups[other])
           return if mine.equal?(theirs)
@@ -110,11 +110,11 @@ module Mertz
         end
 
         # What a measure is sure enough of by itself.
-        sig { params(index: Integer).returns(Bar) }
+        T::Sig::WithoutRuntime.sig { params(index: Integer).returns(Bar) }
         def clear(index) = T.must(@bars[index]).select { |_, mark| mark.sure >= Repeats::SURE }
 
         # How sure they are on average, where one that didn't hear a note says no.
-        sig { params(group: Group).returns(T::Hash[Repeats::Place, Float]) }
+        T::Sig::WithoutRuntime.sig { params(group: Group).returns(T::Hash[Repeats::Place, Float]) }
         def sure_of(group)
           group.each_with_object(Hash.new(0.0)) { |index, sure|
             heard = T.must(@bars[index]).transform_values(&:sure)
@@ -123,13 +123,17 @@ module Mertz
         end
 
         # Semitones from a measure up to the first of its group.
-        sig { params(group: Group, index: Integer).returns(Integer) }
+        T::Sig::WithoutRuntime.sig { params(group: Group, index: Integer).returns(Integer) }
         def up(group, index) = @repeats.up(group.fetch(0), index)
 
-        sig { params(sure: T::Hash[Repeats::Place, Float], by: Integer).returns(T::Hash[Repeats::Place, Float]) }
+        T::Sig::WithoutRuntime.sig {
+          params(sure: T::Hash[Repeats::Place, Float], by: Integer).returns(T::Hash[Repeats::Place, Float])
+        }
         def moved(sure, by:) = sure.transform_keys { |tick, pitch| [tick, pitch + by] }
 
-        sig { params(place: Repeats::Place, index: Integer, sure: Float).returns(Repeats::Mark) }
+        T::Sig::WithoutRuntime.sig {
+          params(place: Repeats::Place, index: Integer, sure: Float).returns(Repeats::Mark)
+        }
         def mark(place, index:, sure:)
           own = T.must(@bars[index])[place] || Repeats::Mark.new(sure: 0.0)
           own.with(sure: sure >= ENOUGH ? [sure, Repeats::HEARD].max : sure)

@@ -23,12 +23,14 @@ module Mertz
       # What notation programs write until somebody fills it in, the name of a file, and a single letter or number.
       EMPTY = %r{\A(?:title|untitled( score)?|composer( / arranger)?|music21( fragment)?|[[:ascii:]]?|.*\.(?:mscz|mscx|musicxml|xml|mxl|mid))\z}i
 
-      sig { params(document: REXML::Document).returns(Credits) }
+      T::Sig::WithoutRuntime.sig { params(document: REXML::Document).returns(Credits) }
       def self.of(document)
         new(title: first(document, places: TITLES), composer: first(document, places: COMPOSERS))
       end
 
-      sig { params(document: REXML::Document, places: T::Array[String]).returns(T.nilable(String)) }
+      T::Sig::WithoutRuntime.sig {
+        params(document: REXML::Document, places: T::Array[String]).returns(T.nilable(String))
+      }
       def self.first(document, places:)
         said = places.flat_map { |place| document.root.get_elements(place).map { |element| element.text.to_s } }
         said.map { |words| words.gsub(/\s+/, " ").strip }.find { |words| !words.match?(EMPTY) }

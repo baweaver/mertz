@@ -24,13 +24,13 @@ module Mertz
           T::Hash[String, String]
         )
 
-        sig { params(folder: String).void }
+        T::Sig::WithoutRuntime.sig { params(folder: String).void }
         def initialize(folder: Piano::FOLDER)
           @folder = folder
         end
 
         # Only the first piano has to wait.
-        sig { void }
+        T::Sig::WithoutRuntime.sig { void }
         def prepare
           return if here?
 
@@ -38,19 +38,19 @@ module Mertz
           get
         end
 
-        sig { returns(T::Boolean) }
+        T::Sig::WithoutRuntime.sig { returns(T::Boolean) }
         def here? = missing.empty?
 
         # Those that are whole already stay.
-        sig { void }
+        T::Sig::WithoutRuntime.sig { void }
         def get = missing.each(&:get)
 
         private
 
-        sig { returns(T::Array[Download]) }
+        T::Sig::WithoutRuntime.sig { returns(T::Array[Download]) }
         def missing = downloads.reject(&:here?)
 
-        sig { returns(T::Array[Download]) }
+        T::Sig::WithoutRuntime.sig { returns(T::Array[Download]) }
         def downloads
           CHECKSUMS.map do |name, checksum|
             Download.new(name:, address: "#{ADDRESS}/#{name}", checksum:, path: File.join(@folder, name))

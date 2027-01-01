@@ -8,10 +8,10 @@ module Mertz
       class Stuck < Error
         extend T::Sig
 
-        sig { returns(Integer) }
+        T::Sig::WithoutRuntime.sig { returns(Integer) }
         attr_reader :tick
 
-        sig { params(tick: Integer).void }
+        T::Sig::WithoutRuntime.sig { params(tick: Integer).void }
         def initialize(tick)
           @tick = tick
           super("nothing can be held at tick #{tick}")
@@ -43,7 +43,7 @@ module Mertz
         # What a path would be: its total, where it comes from, the voicing, its shape and the hand.
         Way = T.type_alias { [Float, Path, Voicing, Guitar::Hand::Shape, T.nilable(Integer)] }
 
-        sig { params(tuning: T::Array[Integer], clock: Songs::Clock, hand: Guitar::Hand).void }
+        T::Sig::WithoutRuntime.sig { params(tuning: T::Array[Integer], clock: Songs::Clock, hand: Guitar::Hand).void }
         def initialize(tuning:, clock:, hand: Guitar::Hand.fitted)
           @tuning = tuning
           @clock = clock
@@ -51,7 +51,7 @@ module Mertz
         end
 
         # A shape for each moment.
-        sig { params(moments: T::Array[Moment]).returns(T::Array[Guitar::Hand::Shape]) }
+        T::Sig::WithoutRuntime.sig { params(moments: T::Array[Moment]).returns(T::Array[Guitar::Hand::Shape]) }
         def shapes(moments)
           paths = T.let([Path.new], T::Array[Path])
           moments.each { |moment| paths = advance(paths, moment:) }
@@ -67,7 +67,7 @@ module Mertz
 
         private
 
-        sig { params(paths: T::Array[Path], moment: Moment).returns(T::Array[Path]) }
+        T::Sig::WithoutRuntime.sig { params(paths: T::Array[Path], moment: Moment).returns(T::Array[Path]) }
         def advance(paths, moment:)
           now = @clock.seconds_at(moment.tick)
           best = T.let({}, T::Hash[T::Array[T.untyped], Way])
@@ -80,13 +80,13 @@ module Mertz
           Common::Sorting.stable_sort_by(best.values, &:first).first(BEAM).map { |way| path_of(way, now:) }
         end
 
-        sig { params(voicing: Voicing).returns(T::Array[Guitar::Hand::Shape]) }
+        T::Sig::WithoutRuntime.sig { params(voicing: Voicing).returns(T::Array[Guitar::Hand::Shape]) }
         def fingerings(voicing) = @hand
           .shapes_for(voicing.pitches.sort, tuning: @tuning)
           .first(SHAPES)
 
         # Only the cheapest way into each position matters from here on, so nothing is built for the others.
-        sig do
+        T::Sig::WithoutRuntime.sig do
           params(
             best: T::Hash[T::Array[T.untyped], Way],
             paths: T::Array[Path],
@@ -95,7 +95,6 @@ module Mertz
             now: Float
           )
             .void
-            .checked(:never)
         end
         def keep_cheapest(best, paths:, voicing:, shape:, now:)
           ways = T.let({}, T::Hash[T.nilable(Integer), Way])
@@ -114,7 +113,7 @@ module Mertz
           end
         end
 
-        sig { params(way: Way, now: Float).returns(Path) }
+        T::Sig::WithoutRuntime.sig { params(way: Way, now: Float).returns(Path) }
         def path_of(way, now:)
           total, previous, voicing, shape, hand = way
           Path.new(total:, voicing:, shape:, hand:, fretted_at: shape.hand ? now : previous.fretted_at, previous:)

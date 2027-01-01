@@ -21,7 +21,7 @@ module Mertz
         const :spread, Float
         const :weight, Float
 
-        sig { params(value: Float).returns(Float) }
+        T::Sig::WithoutRuntime.sig { params(value: Float).returns(Float) }
         def worth(value) = weight * (value - usual) / spread
       end
 
@@ -64,7 +64,7 @@ module Mertz
       BEFORE = 4
 
       # written says whether somebody wrote the song down, tempo and all.
-      sig { params(song: Midi::Song, written: T::Boolean).void }
+      T::Sig::WithoutRuntime.sig { params(song: Midi::Song, written: T::Boolean).void }
       def initialize(song, written: true)
         @song = song
         @written = written
@@ -73,22 +73,22 @@ module Mertz
       end
 
       # A tab may come from a recording, where nobody wrote a tempo down, so only what sounds counts.
-      sig { params(tab: Tabs::Tab).returns(Character) }
+      T::Sig::WithoutRuntime.sig { params(tab: Tabs::Tab).returns(Character) }
       def self.of(tab)
         spans = tab.steps.flat_map { |step| step.ends.map { |pitch, stop| [step.tick, stop, pitch] } }
         new(tab.song(spans), written: false)
       end
 
       # From below 0, calm, to above it.
-      sig { returns(Float) }
+      T::Sig::WithoutRuntime.sig { returns(Float) }
       def lively = worth(@written ? LIVELY : LIVELY_BY_EAR)
 
       # From below 0, dark, to above it.
-      sig { returns(Float) }
+      T::Sig::WithoutRuntime.sig { returns(Float) }
       def light = worth(LIGHT)
 
       # What was measured, by the names of the cues.
-      sig { returns(T::Hash[Symbol, Float]) }
+      T::Sig::WithoutRuntime.sig { returns(T::Hash[Symbol, Float]) }
       def measured
         @measured ||= T.let(
           {
@@ -101,7 +101,7 @@ module Mertz
         )
       end
 
-      sig { returns(Symbol) }
+      T::Sig::WithoutRuntime.sig { returns(Symbol) }
       def name
         return lively.positive? ? :bright : :mellow if light.positive?
 
@@ -109,11 +109,11 @@ module Mertz
       end
 
       # How far above the lowest string its tune wants to be, in semitones.
-      sig { returns(Integer) }
+      T::Sig::WithoutRuntime.sig { returns(Integer) }
       def room = ROOMS.fetch(name)
 
       # The ticks of the few measures that everything leads to: the loudest, highest and fullest.
-      sig { returns(T::Range[Integer]) }
+      T::Sig::WithoutRuntime.sig { returns(T::Range[Integer]) }
       def climax
         measures = @song.measures(finish: @notes.map { |_, stop, _| stop }.max || 0)
         return (0...0) if measures.size < BEFORE + 2 * CLIMAX
@@ -125,24 +125,24 @@ module Mertz
 
       private
 
-      sig { params(cues: T::Hash[Symbol, Cue]).returns(Float) }
+      T::Sig::WithoutRuntime.sig { params(cues: T::Hash[Symbol, Cue]).returns(Float) }
       def worth(cues) = cues.sum(0.0) { |name, cue| cue.worth(measured.fetch(name)) }
 
       # In doublings, the one in the middle.
-      sig { returns(Float) }
+      T::Sig::WithoutRuntime.sig { returns(Float) }
       def tempo
         speeds = @song.tempos.map(&:last).sort
         Math.log2(T.must(speeds[speeds.size / 2]))
       end
 
-      sig { returns(Float) }
+      T::Sig::WithoutRuntime.sig { returns(Float) }
       def density
         seconds = @clock.seconds_at(@notes.map { |_, stop, _| stop }.max || 0)
         Math.log2([@notes.size / [seconds, 1.0].max, 0.05].max)
       end
 
       # From 0, where the third of the home chord is always minor, to 1.
-      sig { returns(Float) }
+      T::Sig::WithoutRuntime.sig { returns(Float) }
       def major
         lengths = Array.new(OCTAVE, 0.0)
         @notes.each { |start, stop, pitch| lengths[pitch % OCTAVE] += stop - start }
@@ -152,7 +152,7 @@ module Mertz
         total.zero? ? T.must(LIGHT[:major]).usual : major / total
       end
 
-      sig { params(measures: T::Array[Measure]).returns(T::Array[Float]) }
+      T::Sig::WithoutRuntime.sig { params(measures: T::Array[Measure]).returns(T::Array[Float]) }
       def weights_of(measures)
         inside = measures.map { |measure| @notes.select { |start, _, _| measure.include?(start) } }
         loud = measures.map { |measure| loudness_at(measure.start) }
@@ -161,7 +161,7 @@ module Mertz
         [loud, full, high].map { |list| Common::Statistics.standard(list) }.transpose.map { |one| one.sum(0.0) }
       end
 
-      sig { params(tick: Integer).returns(Float) }
+      T::Sig::WithoutRuntime.sig { params(tick: Integer).returns(Float) }
       def loudness_at(tick)
         name = @song.dynamics_of.take_while { |at, _| at <= tick }.last&.last
         (Dynamics::USUAL.keys.index(name) || Dynamics::USUAL.size / 2).to_f

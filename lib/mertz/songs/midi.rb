@@ -62,19 +62,19 @@ module Mertz
         # Who plays each track, if the file says anything about it.
         const :players, T::Array[Player], default: []
 
-        sig { returns(T::Array[[Tick, Tick, Integer]]) }
+        T::Sig::WithoutRuntime.sig { returns(T::Array[[Tick, Tick, Integer]]) }
         def notes = tracks.flatten(1)
 
         # Every measure up to a tick, or up to the end of the music.
-        sig { params(finish: Integer).returns(T::Array[Measure]) }
+        T::Sig::WithoutRuntime.sig { params(finish: Integer).returns(T::Array[Measure]) }
         def measures(finish: notes.map { |_, stop, _| stop.ceil }.max || 0) = Measure.count(meters, finish:, pickup:)
 
         # Its notes on the grid, and which grid each beat is on.
-        sig { returns([T::Array[Span], Grids]) }
+        T::Sig::WithoutRuntime.sig { returns([T::Array[Span], Grids]) }
         def quantised = Midi.quantise(notes, origin: first_beat)
 
         # The same for each track. All of them share a grid, so that two rhythms at once stay together.
-        sig { returns(T::Array[T::Array[Span]]) }
+        T::Sig::WithoutRuntime.sig { returns(T::Array[T::Array[Span]]) }
         def snapped
           all = quantised.first.group_by(&:last)
           tracks.map do |track|
@@ -83,13 +83,13 @@ module Mertz
         end
 
         # The same song with other notes in its tracks.
-        sig { params(tracks: T::Array[T::Array[[Tick, Tick, Integer]]]).returns(Song) }
+        T::Sig::WithoutRuntime.sig { params(tracks: T::Array[T::Array[[Tick, Tick, Integer]]]).returns(Song) }
         def with_tracks(tracks)
           Song.new(tracks:, tempos:, meters:, pickup:, origin:, keys:, dynamics:, words:, slurs:, hairpins:)
         end
 
         # With a pickup of another length, in quarter notes.
-        sig { params(beats: Numeric).returns(Song) }
+        T::Sig::WithoutRuntime.sig { params(beats: Numeric).returns(Song) }
         def with_pickup(beats)
           length = (beats.to_f * BEAT).round
           full = T.must(Measure.count(meters, finish: 1).first).length
@@ -101,7 +101,7 @@ module Mertz
         end
 
         # The dynamics of the highest track that has any, which is where the tune usually is.
-        sig { params(among: T::Array[Integer]).returns(T::Array[Dynamics::Change]) }
+        T::Sig::WithoutRuntime.sig { params(among: T::Array[Integer]).returns(T::Array[Dynamics::Change]) }
         def dynamics_of(among: dynamics.each_index.to_a)
           marked = among.select { |track| dynamics[track]&.any? }
           highest = marked.max_by { |track|
@@ -112,7 +112,7 @@ module Mertz
         end
 
         # The dynamics, words and hairpins, to print over a tab, with the words that the tempo asks for.
-        sig { returns(T::Array[Tabs::Cue]) }
+        T::Sig::WithoutRuntime.sig { returns(T::Array[Tabs::Cue]) }
         def cues
           marks = dynamics_of.map { |tick, dynamic| Tabs::Cue.new(tick:, dynamic:) }
           said = [*words, *TempoWords.new(self).call].map { |tick, words| Tabs::Cue.new(tick:, words:) }
@@ -125,7 +125,7 @@ module Mertz
         # The pitch class of the note it is at home on. Music ends there, with that note in the bass. If the
         # key signature agrees, that settles it, though another note may sound for longer, such as the one
         # that repeats all through Asturias. Otherwise it goes by which notes last longest.
-        sig { returns(Integer) }
+        T::Sig::WithoutRuntime.sig { returns(Integer) }
         def home
           major = Theory::Semitones::FIFTHS_IN_SEMITONE * T.must(keys.last).last % OCTAVE
           minor = (major + RELATIVE_MINOR) % OCTAVE
@@ -143,24 +143,24 @@ module Mertz
         end
 
         # The name of the lowest note that sounds at the very end.
-        sig { returns(T.nilable(Integer)) }
+        T::Sig::WithoutRuntime.sig { returns(T.nilable(Integer)) }
         def last_bass
           low = last_pitches.min
           low % OCTAVE if low
         end
 
         # Whether a note of this name sounds at the very end.
-        sig { params(name: Integer).returns(T::Boolean) }
+        T::Sig::WithoutRuntime.sig { params(name: Integer).returns(T::Boolean) }
         def ends_on?(name) = last_pitches.any? { |pitch| pitch % OCTAVE == name }
 
-        sig { returns(T::Array[Integer]) }
+        T::Sig::WithoutRuntime.sig { returns(T::Array[Integer]) }
         def last_pitches
           finish = notes.map { |_, stop, _| stop }.max or return []
           notes.select { |_, stop, _| stop > finish - BEAT }.map(&:last)
         end
 
         # With another key signature, in sharps or minus flats.
-        sig { params(sharps: Integer).returns(Song) }
+        T::Sig::WithoutRuntime.sig { params(sharps: Integer).returns(Song) }
         def in_key(sharps)
           Song.new(
             tracks:,
@@ -177,7 +177,7 @@ module Mertz
           )
         end
 
-        sig { params(bpm: Float).returns(Song) }
+        T::Sig::WithoutRuntime.sig { params(bpm: Float).returns(Song) }
         def at_tempo(bpm)
           Song.new(
             tracks:,
@@ -195,7 +195,7 @@ module Mertz
         end
 
         # The part between two ticks, as a song of its own.
-        sig { params(from: Integer, to: Integer).returns(Song) }
+        T::Sig::WithoutRuntime.sig { params(from: Integer, to: Integer).returns(Song) }
         def excerpt(from:, to:)
           Song.new(
             tracks: tracks.map { |track| Midi.cut_notes(track, from:, to:) },
@@ -213,11 +213,11 @@ module Mertz
         end
 
         # The notes of each track that has any, snapped to the grid.
-        sig { returns(T::Array[T::Array[Span]]) }
+        T::Sig::WithoutRuntime.sig { returns(T::Array[T::Array[Span]]) }
         def parts = tracks.reject(&:empty?).map { |track| Midi.quantise(track, origin: first_beat).first }
 
         # The tick where the first beat starts.
-        sig { returns(Integer) }
+        T::Sig::WithoutRuntime.sig { returns(Integer) }
         def first_beat = origin || pickup % BEAT
       end
 
@@ -268,7 +268,7 @@ module Mertz
       module_function
 
       # The notes that start between two ticks. One that goes on past the end is cut there.
-      sig do
+      T::Sig::WithoutRuntime.sig do
         params(notes: T::Array[[Tick, Tick, Integer]], from: Integer, to: Integer)
           .returns(T::Array[[Tick, Tick, Integer]])
       end
@@ -279,14 +279,14 @@ module Mertz
 
       # Changes that each start at a tick, between two others. What held before still holds
       # at the start.
-      sig { params(changes: T.untyped, from: Integer, to: Integer).returns(T.untyped) }
+      T::Sig::WithoutRuntime.sig { params(changes: T.untyped, from: Integer, to: Integer).returns(T.untyped) }
       def cut(changes, from:, to:)
         held = changes.reverse_each.find { |change| change.first <= from }
         later = changes.select { |change| change.first > from && change.first < to }
         [held, *later].compact.map { |change| [[change.first - from, 0].max, *change.drop(1)] }
       end
 
-      sig { params(data: String).returns(Song) }
+      T::Sig::WithoutRuntime.sig { params(data: String).returns(Song) }
       def read(data)
         raise Unreadable, "not a MIDI file" unless data.b.start_with?(HEADER)
 
@@ -301,7 +301,7 @@ module Mertz
       end
 
       # midilib doesn't check what it reads, so a damaged file can make it fail in any way.
-      sig { params(data: String).returns(MIDI::Sequence) }
+      T::Sig::WithoutRuntime.sig { params(data: String).returns(MIDI::Sequence) }
       def parsed(data)
         sequence = MIDI::Sequence.new
         begin
@@ -316,7 +316,7 @@ module Mertz
       end
 
       # Puts everything in a file on our own ticks.
-      sig do
+      T::Sig::WithoutRuntime.sig do
         params(
           sequence: MIDI::Sequence,
           tracks: T::Array[T::Array[[Integer, Integer, Integer]]]
@@ -342,7 +342,7 @@ module Mertz
 
       # Who plays each track. A sound belongs to a channel, so the left hand of a piano often only has the one
       # that is chosen in the track of the right.
-      sig { params(sequence: MIDI::Sequence).returns(T::Array[Player]) }
+      T::Sig::WithoutRuntime.sig { params(sequence: MIDI::Sequence).returns(T::Array[Player]) }
       def players_in(sequence)
         sounds = sequence.tracks.flat_map(&:events).grep(MIDI::ProgramChange).group_by(&:channel)
         sequence.tracks.map do |track|
@@ -353,7 +353,7 @@ module Mertz
         end
       end
 
-      sig { params(sequence: MIDI::Sequence).returns(T::Array[[Integer, Integer, Integer]]) }
+      T::Sig::WithoutRuntime.sig { params(sequence: MIDI::Sequence).returns(T::Array[[Integer, Integer, Integer]]) }
       def meters_in(sequence)
         timed(sequence, kind: MIDI::TimeSig).map do |tick, event|
           beats, beat_type = event.numerator, 1 << event.denominator
@@ -364,7 +364,7 @@ module Mertz
       end
 
       # scale is how many of our ticks one of the file's is worth.
-      sig { params(track: MIDI::Track, scale: Float).returns(T::Array[Dynamics::Change]) }
+      T::Sig::WithoutRuntime.sig { params(track: MIDI::Track, scale: Float).returns(T::Array[Dynamics::Change]) }
       def dynamics_in(track, scale:)
         return written_in(track, scale:) if signed?(track.sequence, by: MERTZ)
 
@@ -379,7 +379,7 @@ module Mertz
 
       # What Mertz wrote down in a file of its own. There the tune is louder than the rest, which says nothing about the
       # dynamics.
-      sig { params(track: MIDI::Track, scale: Float).returns(T::Array[Dynamics::Change]) }
+      T::Sig::WithoutRuntime.sig { params(track: MIDI::Track, scale: Float).returns(T::Array[Dynamics::Change]) }
       def written_in(track, scale:)
         texts_in(track).filter_map { |event|
           name = event.data_as_str
@@ -388,16 +388,16 @@ module Mertz
       end
 
       # Whether a program put its name in the file.
-      sig { params(sequence: MIDI::Sequence, by: String).returns(T::Boolean) }
+      T::Sig::WithoutRuntime.sig { params(sequence: MIDI::Sequence, by: String).returns(T::Boolean) }
       def signed?(sequence, by:)
         sequence.tracks.any? { |track| texts_in(track).any? { |event| event.data_as_str.include?(by) } }
       end
 
-      sig { params(track: MIDI::Track).returns(T::Array[MIDI::MetaEvent]) }
+      T::Sig::WithoutRuntime.sig { params(track: MIDI::Track).returns(T::Array[MIDI::MetaEvent]) }
       def texts_in(track) = track.events.grep(MIDI::MetaEvent).select { |event| event.meta_type == MIDI::META_TEXT }
 
       # The events of one kind, each with its time in our own ticks.
-      sig do
+      T::Sig::WithoutRuntime.sig do
         params(
           sequence: MIDI::Sequence,
           kind: T::Class[MIDI::Event]
@@ -409,14 +409,14 @@ module Mertz
         events.map { |event| [event.time_from_start * BEAT.fdiv(sequence.ppqn), event] }
       end
 
-      sig do
+      T::Sig::WithoutRuntime.sig do
         params(notes: T::Array[[Integer, Integer, Integer]], by: Float)
           .returns(T::Array[[Float, Float, Integer]])
       end
       def scaled(notes, by:) = notes.map { |start, stop, pitch| [start * by, stop * by, pitch] }
 
       # Every note in a track that isn't percussion, in the file's own ticks.
-      sig { params(track: MIDI::Track).returns(T::Array[[Integer, Integer, Integer]]) }
+      T::Sig::WithoutRuntime.sig { params(track: MIDI::Track).returns(T::Array[[Integer, Integer, Integer]]) }
       def notes_in(track)
         starts = track.events.grep(MIDI::NoteOn).reject { |event| event.channel == PERCUSSION }
         starts.map { |event| [event.time_from_start, event.off.time_from_start, event.note] }
@@ -424,7 +424,7 @@ module Mertz
 
       # Snaps each beat to a thirty-second grid or a triplet grid, whichever fits it
       # better. origin is where a beat starts. Returns the notes, and the grid used for each beat.
-      sig do
+      T::Sig::WithoutRuntime.sig do
         params(notes: T::Array[[Tick, Tick, Integer]], origin: Integer).returns([T::Array[Span], Grids])
       end
       def quantise(notes, origin: 0)
@@ -442,7 +442,7 @@ module Mertz
       end
 
       # The grid that suits each beat.
-      sig { params(notes: T::Array[[Tick, Tick, Integer]], origin: Integer).returns(Grids) }
+      T::Sig::WithoutRuntime.sig { params(notes: T::Array[[Tick, Tick, Integer]], origin: Integer).returns(Grids) }
       def grids_of(notes, origin:)
         beats = Grids.new(origin:)
         ticks = notes.flat_map { |start, stop, _| [start - origin, stop - origin] }
@@ -451,29 +451,29 @@ module Mertz
       end
 
       # A time on the grid of its beat.
-      sig { params(tick: Tick, grids: Grids).returns(Integer) }
+      T::Sig::WithoutRuntime.sig { params(tick: Tick, grids: Grids).returns(Integer) }
       def snap(tick, grids:)
         grid = grids.found.fetch(grids.beat_at(tick, early: EARLY))
         grids.origin + nearest_line(tick - grids.origin, grid:)
       end
 
-      sig { params(tick: Tick, grid: Integer).returns(Integer) }
+      T::Sig::WithoutRuntime.sig { params(tick: Tick, grid: Integer).returns(Integer) }
       def nearest_line(tick, grid:) = tick.fdiv(grid).round(half: :even).to_i * grid
 
       # ticks are counted from the start of a beat.
-      sig { params(ticks: T::Array[Tick]).returns(Integer) }
+      T::Sig::WithoutRuntime.sig { params(ticks: T::Array[Tick]).returns(Integer) }
       def best_grid(ticks)
         triplets = misfit(ticks, grid: TRIPLET_GRID)
         triplets < misfit(ticks, grid: BINARY_GRID) * TRIPLET_ADVANTAGE ? TRIPLET_GRID : BINARY_GRID
       end
 
       # How far these times are from the grid, added up.
-      sig { params(ticks: T::Array[Tick], grid: Integer).returns(Float) }
+      T::Sig::WithoutRuntime.sig { params(ticks: T::Array[Tick], grid: Integer).returns(Float) }
       def misfit(ticks, grid:) = ticks.sum { |tick| (tick - nearest_line(tick, grid:)).abs }.to_f
 
       # A file with one track, with the tempo, meter, pickup, key, dynamics and words of another song. The block says how
       # hard a note is struck. Without it, that goes by the dynamics alone.
-      sig do
+      T::Sig::WithoutRuntime.sig do
         params(
           notes: T::Array[Span],
           like: Song,
@@ -494,7 +494,7 @@ module Mertz
       end
 
       # Everything that happens, in the order it has to be written.
-      sig do
+      T::Sig::WithoutRuntime.sig do
         params(
           notes: T::Array[Span],
           like: Song,
@@ -520,7 +520,7 @@ module Mertz
       end
 
       # A note ends where the same one is struck again, or it would end the new one too.
-      sig { params(notes: T::Array[Span]).returns(T::Array[Span]) }
+      T::Sig::WithoutRuntime.sig { params(notes: T::Array[Span]).returns(T::Array[Span]) }
       def released(notes)
         following = T.let({}, T::Hash[Integer, Integer])
         notes.sort.reverse.map do |start, stop, pitch|
@@ -530,7 +530,7 @@ module Mertz
         end
       end
 
-      sig { params(tick: Integer, changes: T::Array[Dynamics::Change]).returns(Integer) }
+      T::Sig::WithoutRuntime.sig { params(tick: Integer, changes: T::Array[Dynamics::Change]).returns(Integer) }
       def velocity_at(tick, changes:)
         _, name = changes.reverse_each.find { |start, _| start <= tick }
         name ? Dynamics::USUAL.fetch(name, VELOCITY) : VELOCITY
@@ -538,7 +538,7 @@ module Mertz
 
       # MIDI can't mark a pickup, so it gets a meter of its own length. A length that no meter has, such as a
       # triplet, is left out.
-      sig { params(song: Song).returns(T::Array[[Integer, Integer, Integer]]) }
+      T::Sig::WithoutRuntime.sig { params(song: Song).returns(T::Array[[Integer, Integer, Integer]]) }
       def written_meters(song)
         length = Rational(song.pickup, BAR)
         _, beats, type = song.meters.first
@@ -550,7 +550,7 @@ module Mertz
       end
 
       # Who wrote the file, and its dynamics by name, since the velocities also say which note is the tune.
-      sig { params(song: Song).returns(T::Array[[[Integer, Integer, Integer], MIDI::Event]]) }
+      T::Sig::WithoutRuntime.sig { params(song: Song).returns(T::Array[[[Integer, Integer, Integer], MIDI::Event]]) }
       def texts_for(song)
         [[0, MERTZ], *song.dynamics_of].map { |tick, said|
           [[tick, SETTING, 4], MIDI::MetaEvent.new(MIDI::META_TEXT, said.b)]
@@ -558,13 +558,13 @@ module Mertz
       end
 
       # What a player is told, where it is told. Most programs show a marker over the notes.
-      sig { params(song: Song).returns(T::Array[[[Integer, Integer, Integer], MIDI::Event]]) }
+      T::Sig::WithoutRuntime.sig { params(song: Song).returns(T::Array[[[Integer, Integer, Integer], MIDI::Event]]) }
       def markers_for(song)
         song.words.map { |tick, said| [[tick, SETTING, 3], MIDI::MetaEvent.new(MIDI::META_MARKER, said.b)] }
       end
 
       # Tempos, meters, keys and markers, each with what it is sorted by.
-      sig { params(song: Song).returns(T::Array[[[Integer, Integer, Integer], MIDI::Event]]) }
+      T::Sig::WithoutRuntime.sig { params(song: Song).returns(T::Array[[[Integer, Integer, Integer], MIDI::Event]]) }
       def settings_for(song)
         tempos = song.tempos.map { |tick, bpm|
           [[tick.to_i, SETTING, 0], MIDI::Tempo.new(MIDI::Tempo.bpm_to_mpq(bpm).to_i)]

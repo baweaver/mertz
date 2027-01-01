@@ -27,14 +27,14 @@ module Mertz
       LOUDEST = T.let(Piano::LOUDEST.to_f, Float)
 
       # Any model can be given in place of the usual ones. Without piano the recognizer hears everything.
-      sig { params(recognizer: Recognizer, piano: T.nilable(Piano)).void }
+      T::Sig::WithoutRuntime.sig { params(recognizer: Recognizer, piano: T.nilable(Piano)).void }
       def initialize(recognizer: Recognizer.new, piano: nil)
         @recognizer = recognizer
         @piano = piano
       end
 
       # source is what Recording.load takes.
-      sig { params(source: String, bpm: T.nilable(Float)).returns(Transcription) }
+      T::Sig::WithoutRuntime.sig { params(source: String, bpm: T.nilable(Float)).returns(Transcription) }
       def call(source, bpm: nil)
         piano = @piano or return Transcription.of(source, bpm:, recognizer: @recognizer)
 
@@ -51,7 +51,7 @@ module Mertz
       private
 
       # What the model for pianos hears, or nil if it doesn't hear enough of what is sure. What it tried isn't heard again.
-      sig {
+      T::Sig::WithoutRuntime.sig {
         params(piano: Piano, samples: T::Array[Float], sure: T::Array[HeardNote]).returns(
           T.nilable(T::Array[HeardNote])
         )
@@ -66,13 +66,13 @@ module Mertz
       end
 
       # The notes that the model can hear when it starts to listen at a time.
-      sig { params(sure: T::Array[HeardNote], time: Float).returns(T::Array[HeardNote]) }
+      T::Sig::WithoutRuntime.sig { params(sure: T::Array[HeardNote], time: Float).returns(T::Array[HeardNote]) }
       def within(sure, time)
         sure.select { |note| note.start.between?(time + EDGE, time + STRETCH - EDGE) }
       end
 
       # Whether enough of what is sure is among the others.
-      sig { params(others: T::Array[HeardNote], sure: T::Array[HeardNote]).returns(T::Boolean) }
+      T::Sig::WithoutRuntime.sig { params(others: T::Array[HeardNote], sure: T::Array[HeardNote]).returns(T::Boolean) }
       def shared?(others, sure:)
         near = others.group_by(&:pitch)
         found = sure.count { |note|
@@ -81,7 +81,7 @@ module Mertz
         found >= SHARED * sure.size
       end
 
-      sig { params(notes: T::Array[Piano::Note]).returns(T::Array[HeardNote]) }
+      T::Sig::WithoutRuntime.sig { params(notes: T::Array[Piano::Note]).returns(T::Array[HeardNote]) }
       def heard(notes)
         notes.map do |note|
           strength = note.velocity / LOUDEST

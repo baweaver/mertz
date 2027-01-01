@@ -18,21 +18,21 @@ module Mertz
       TRIPLET_ADVANTAGE = T.let(Songs::Midi::TRIPLET_ADVANTAGE, Float)
       SHORTEST = T.let(T.must(FINE_GRIDS.last), Integer)
 
-      sig { returns(String) }
+      T::Sig::WithoutRuntime.sig { returns(String) }
       attr_reader :title
 
-      sig { returns(T::Array[HeardNote]) }
+      T::Sig::WithoutRuntime.sig { returns(T::Array[HeardNote]) }
       attr_reader :notes
 
-      sig { returns(Float) }
+      T::Sig::WithoutRuntime.sig { returns(Float) }
       attr_reader :bpm
 
       # Whether the notes are from the model for pianos.
-      sig { returns(T::Boolean) }
+      T::Sig::WithoutRuntime.sig { returns(T::Boolean) }
       attr_reader :surer
 
       # bpm helps when the beat comes out twice as fast or half as fast as it should.
-      sig do
+      T::Sig::WithoutRuntime.sig do
         params(source: String, bpm: T.nilable(Float), recognizer: Recognizer).returns(Transcription)
       end
       def self.of(source, bpm: nil, recognizer: Recognizer.new)
@@ -41,7 +41,7 @@ module Mertz
       end
 
       # surer are the notes from a model that knows when each of them ends.
-      sig do
+      T::Sig::WithoutRuntime.sig do
         params(frames: T::Array[Frame], title: String, bpm: T.nilable(Float), surer: T.nilable(T::Array[HeardNote]))
           .void
       end
@@ -59,7 +59,7 @@ module Mertz
 
       # The notes on a grid of beats, in measures of the given meter. The first beat
       # with a note on it starts the first measure.
-      sig { params(beats: Integer, beat_type: Integer).returns(Songs::Midi::Song) }
+      T::Sig::WithoutRuntime.sig { params(beats: Integer, beat_type: Integer).returns(Songs::Midi::Song) }
       def song(beats: 4, beat_type: 4)
         first = T.must(@phrased.map { |note| beat_at(note.start) }.min).round
         starts = on_grid(@phrased.map { |note| tick_at(note.start, first:) }.uniq)
@@ -77,7 +77,7 @@ module Mertz
       end
 
       # Each part at its own tempo and in its own meter, if the speed changes on the way, and otherwise nil.
-      sig { returns(T.nilable(Songs::Midi::Song)) }
+      T::Sig::WithoutRuntime.sig { returns(T.nilable(Songs::Midi::Song)) }
       def by_section
         song = Sections::Performance.changing(notes)&.song
         # Which of them are the tune is only a guess, and one instrument plays them all.
@@ -85,7 +85,7 @@ module Mertz
       end
 
       # The key the notes suggest.
-      sig { returns(Theory::Key) }
+      T::Sig::WithoutRuntime.sig { returns(Theory::Key) }
       def key
         weights = Array.new(OCTAVE, 0.0)
         notes.each { |note| weights[note.pitch % OCTAVE] += note.length }
@@ -95,14 +95,14 @@ module Mertz
       private
 
       # Tick => the place on the grid it was meant for.
-      sig { params(ticks: T::Array[Float]).returns(T::Hash[Float, Integer]) }
+      T::Sig::WithoutRuntime.sig { params(ticks: T::Array[Float]).returns(T::Hash[Float, Integer]) }
       def on_grid(ticks)
         beats = ticks.group_by { |tick| (tick / BEAT).floor }.values
         beats.map { |inside| placed(inside) }.reduce({}, :merge)
       end
 
       # The usual grids are enough if they keep the notes of a beat apart.
-      sig { params(ticks: T::Array[Float]).returns(T::Hash[Float, Integer]) }
+      T::Sig::WithoutRuntime.sig { params(ticks: T::Array[Float]).returns(T::Hash[Float, Integer]) }
       def placed(ticks)
         usual, fine = [USUAL_GRIDS, FINE_GRIDS].map { |grids|
           tries = grids.map { |grid| snapped(ticks, grid:) }
@@ -111,10 +111,10 @@ module Mertz
         closest(T.must(usual)) || closest(T.must(fine)) || snapped(ticks, grid: SHORTEST)
       end
 
-      sig { params(ticks: T::Array[Float], grid: Integer).returns(T::Hash[Float, Integer]) }
+      T::Sig::WithoutRuntime.sig { params(ticks: T::Array[Float], grid: Integer).returns(T::Hash[Float, Integer]) }
       def snapped(ticks, grid:) = ticks.to_h { |tick| [tick, (tick / grid).round * grid] }
 
-      sig do
+      T::Sig::WithoutRuntime.sig do
         params(tries: T::Array[T::Hash[Float, Integer]])
           .returns(T.nilable(T::Hash[Float, Integer]))
       end
@@ -125,14 +125,14 @@ module Mertz
       end
 
       # How far the notes had to move.
-      sig { params(placed: T::Hash[Float, Integer]).returns(Float) }
+      T::Sig::WithoutRuntime.sig { params(placed: T::Hash[Float, Integer]).returns(Float) }
       def distance(placed) = placed.sum(0.0) { |tick, place| (tick - place).abs }
 
-      sig { params(time: Float, first: Integer).returns(Float) }
+      T::Sig::WithoutRuntime.sig { params(time: Float, first: Integer).returns(Float) }
       def tick_at(time, first:) = [(beat_at(time) - first) * BEAT, 0.0].max
 
       # A moment counted in beats, going on at the nearest tempo past either end.
-      sig { params(time: Float).returns(Float) }
+      T::Sig::WithoutRuntime.sig { params(time: Float).returns(Float) }
       def beat_at(time)
         return time * bpm / BeatFinder::SECONDS_IN_MINUTE if @beats.size < 2
 

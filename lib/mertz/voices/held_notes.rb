@@ -26,14 +26,14 @@ module Mertz
       HELD = BEAT
 
       # notes come in order of time.
-      sig { params(notes: T::Array[Span]).void }
+      T::Sig::WithoutRuntime.sig { params(notes: T::Array[Span]).void }
       def initialize(notes)
         @notes = notes
         @struck = T.let(notes.group_by { |start, stop, _| [start, stop] }, T::Hash[[Integer, Integer], T::Array[Span]])
       end
 
       # The places of a tune without those of the chords. They come in order of time.
-      sig { params(places: T::Array[Integer]).returns(T::Array[Integer]) }
+      T::Sig::WithoutRuntime.sig { params(places: T::Array[Integer]).returns(T::Array[Integer]) }
       def without_chords(places)
         held = T.let([], T::Array[Span])
         # Each place, and the held note that it accompanies, if there is one.
@@ -52,11 +52,11 @@ module Mertz
       private
 
       # Whether the chords under one note go somewhere themselves.
-      sig { params(places: T::Array[Integer]).returns(T::Boolean) }
+      T::Sig::WithoutRuntime.sig { params(places: T::Array[Integer]).returns(T::Boolean) }
       def line?(places) = places.map { |place| @notes.fetch(place).last }.uniq.size >= LINE
 
       # Whether a note belongs to a chord that is over before the held one is, or that lies above it as a whole.
-      sig { params(note: Span, held: Span).returns(T::Boolean) }
+      T::Sig::WithoutRuntime.sig { params(note: Span, held: Span).returns(T::Boolean) }
       def accompanies?(note, held)
         start, stop, pitch = note
         chord = @struck.fetch([start, stop])

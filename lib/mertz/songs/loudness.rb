@@ -40,14 +40,14 @@ module Mertz
         const :from, Float, default: 0.0
         const :goal, Float, default: 0.0
 
-        sig { params(tick: Integer).returns(T::Boolean) }
+        T::Sig::WithoutRuntime.sig { params(tick: Integer).returns(T::Boolean) }
         def include?(tick) = tick >= start && tick < stop
 
-        sig { params(tick: Integer).returns(Float) }
+        T::Sig::WithoutRuntime.sig { params(tick: Integer).returns(Float) }
         def at(tick) = from + (goal - from) * (tick - start).fdiv(stop - start)
       end
 
-      sig do
+      T::Sig::WithoutRuntime.sig do
         params(
           dynamics: T::Array[Dynamics::Change],
           measures: T::Array[Measure],
@@ -67,7 +67,7 @@ module Mertz
       end
 
       # Each hairpin from its start to its stop. One ends where the next one starts, or with the music.
-      sig { params(hairpins: T::Array[Hairpin], finish: Integer).returns(T::Array[Swell]) }
+      T::Sig::WithoutRuntime.sig { params(hairpins: T::Array[Hairpin], finish: Integer).returns(T::Array[Swell]) }
       def self.paired(hairpins, finish:)
         hairpins.each_with_index.filter_map do |(start, name), index|
           way = WAYS[name] or next
@@ -77,13 +77,13 @@ module Mertz
       end
 
       # A place among NAMES: 4 is mf, and 4.5 is halfway from there to f.
-      sig { params(tick: Integer).returns(Float) }
+      T::Sig::WithoutRuntime.sig { params(tick: Integer).returns(Float) }
       def at(tick) = @swells.find { |swell| swell.include?(tick) }&.at(tick) || settled(tick)
 
       private
 
       # Where nothing changes: what was printed last, or what the last gradual change led to.
-      sig { params(tick: Integer).returns(Float) }
+      T::Sig::WithoutRuntime.sig { params(tick: Integer).returns(Float) }
       def settled(tick)
         last = @swells.reverse_each.find { |swell| swell.stop <= tick }
         marked = @dynamics.reverse_each.find { |at, _| at <= tick }&.first
@@ -91,14 +91,14 @@ module Mertz
       end
 
       # What the last printed dynamic says.
-      sig { params(tick: Integer).returns(Float) }
+      T::Sig::WithoutRuntime.sig { params(tick: Integer).returns(Float) }
       def printed(tick) = level(@dynamics.reverse_each.find { |at, _| at <= tick })
 
-      sig { params(change: T.nilable(Dynamics::Change)).returns(Float) }
+      T::Sig::WithoutRuntime.sig { params(change: T.nilable(Dynamics::Change)).returns(Float) }
       def level(change) = ((change && NAMES.index(change.last)) || UNMARKED).to_f
 
       # Every gradual change, from one printed dynamic to the next.
-      sig { returns(T::Array[Swell]) }
+      T::Sig::WithoutRuntime.sig { returns(T::Array[Swell]) }
       def cut
         [*@hairpins, *said].sort_by(&:start).flat_map do |swell|
           marks = @dynamics.map(&:first).select { |tick| tick > swell.start && tick < swell.stop }
@@ -109,7 +109,7 @@ module Mertz
       end
 
       # Those that are written as a word.
-      sig { returns(T::Array[Swell]) }
+      T::Sig::WithoutRuntime.sig { returns(T::Array[Swell]) }
       def said
         ways = @words.filter_map { |tick, said| [tick, way_of(said)] if way_of(said) }
         ends = [*@dynamics, *ways].map(&:first) + @hairpins.flat_map { |swell| [swell.start, swell.stop] }
@@ -118,14 +118,14 @@ module Mertz
       end
 
       # A word lasts until something else is printed.
-      sig { params(start: Integer, ends: T::Array[Integer]).returns(Integer) }
+      T::Sig::WithoutRuntime.sig { params(start: Integer, ends: T::Array[Integer]).returns(Integer) }
       def over(start, ends:)
         index = @measures.index { |measure| measure.include?(start) } || @measures.size - 1
         longest = T.must(@measures[index, LONGEST_WORD]&.last).stop
         T.must([*ends.select { |tick| tick > start }, longest].min)
       end
 
-      sig { params(said: String).returns(T.nilable(Integer)) }
+      T::Sig::WithoutRuntime.sig { params(said: String).returns(T.nilable(Integer)) }
       def way_of(said)
         return -1 if said.match?(SOFTER)
 
@@ -134,7 +134,7 @@ module Mertz
 
       # With where it comes from and where it leads. Two crescendos in a row each start from the printed dynamic, so
       # that a page full of them doesn't end at fff.
-      sig { params(swell: Swell).returns(Swell) }
+      T::Sig::WithoutRuntime.sig { params(swell: Swell).returns(Swell) }
       def led(swell)
         now, base = settled(swell.start), printed(swell.start)
         from = swell.way.positive? ? [now, base].min : [now, base].max
@@ -144,7 +144,7 @@ module Mertz
       end
 
       # The dynamic that is printed where it ends, or just after.
-      sig { params(swell: Swell).returns(T.nilable(Float)) }
+      T::Sig::WithoutRuntime.sig { params(swell: Swell).returns(T.nilable(Float)) }
       def target_of(swell)
         near = swell.stop + Measure.at(@measures, tick: swell.start).length / NEAR
         found = @dynamics.find { |tick, _| tick >= swell.stop && tick <= near }

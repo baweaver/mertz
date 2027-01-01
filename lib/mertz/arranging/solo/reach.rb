@@ -9,13 +9,13 @@ module Mertz
       class Reach
         extend T::Sig
 
-        sig { params(tuning: String).void }
+        T::Sig::WithoutRuntime.sig { params(tuning: String).void }
         def initialize(tuning)
           @tuning = T.let(Guitar::Fretboard.parse_tuning(tuning), T::Array[Integer])
           @known = T.let({}, T::Hash[[Integer, Integer], T::Boolean])
         end
 
-        sig { params(low: Integer, high: Integer).returns(T::Boolean) }
+        T::Sig::WithoutRuntime.sig { params(low: Integer, high: Integer).returns(T::Boolean) }
         def both?(low, high)
           return true if low == high
 
@@ -24,7 +24,7 @@ module Mertz
 
         private
 
-        sig { params(low: Integer, high: Integer).returns(T::Boolean) }
+        T::Sig::WithoutRuntime.sig { params(low: Integer, high: Integer).returns(T::Boolean) }
         def playable?(low, high)
           Guitar::Hand.yardstick.shapes_for([low, high].sort, tuning: @tuning).any?
         end

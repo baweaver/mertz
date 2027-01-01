@@ -18,7 +18,7 @@ module Mertz
       const :moved, Integer
 
       # A note counts once, however many octaves of it the tab has.
-      sig { params(tab: Tab, song: Songs::Midi::Song).returns(Kept) }
+      T::Sig::WithoutRuntime.sig { params(tab: Tab, song: Songs::Midi::Song).returns(Kept) }
       def self.of(tab, song:)
         written = song.quantised.first.map { |start, _, pitch| [start, pitch + tab.result.transpose] }.uniq
         waiting = written.group_by(&:first).transform_values { |notes| notes.map(&:last) }
@@ -29,7 +29,7 @@ module Mertz
       end
 
       # Takes the nearest note of that name out of those that wait, and says how far away in pitch it was.
-      sig {
+      T::Sig::WithoutRuntime.sig {
         params(waiting: T::Hash[Integer, T::Array[Integer]], tick: Integer, pitch: Integer).returns(T.nilable(Integer))
       }
       def self.taken(waiting, tick:, pitch:)
@@ -46,7 +46,7 @@ module Mertz
       private_class_method :taken
 
       # Such as "745 of 937 notes, 64 of them in another octave".
-      sig { returns(String) }
+      T::Sig::WithoutRuntime.sig { returns(String) }
       def to_s
         "#{notes} of #{written} notes#{", #{moved} of them in another octave" if moved.positive?}"
       end

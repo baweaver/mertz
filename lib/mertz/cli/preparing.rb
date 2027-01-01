@@ -38,7 +38,7 @@ module Mertz
       end
 
       # Nil if the command isn't this one.
-      sig { override.params(command: String).returns(T.nilable(Answer)) }
+      T::Sig::WithoutRuntime.sig { override.params(command: String).returns(T.nilable(Answer)) }
       def answer(command)
         return unless command == "setup"
 
@@ -49,10 +49,10 @@ module Mertz
 
       private
 
-      sig { returns(T::Array[Need]) }
+      T::Sig::WithoutRuntime.sig { returns(T::Array[Need]) }
       def needs = @needs ||= T.let([*programs, *downloads], T.nilable(T::Array[Need]))
 
-      sig { returns(T::Array[Need]) }
+      T::Sig::WithoutRuntime.sig { returns(T::Array[Need]) }
       def programs
         recordings = "recordings#{" or MP3 files" unless Tabs::Export.mp3?}"
         [
@@ -62,18 +62,18 @@ module Mertz
         ]
       end
 
-      sig { params(name: String, use: String, without: String).returns(Need) }
+      T::Sig::WithoutRuntime.sig { params(name: String, use: String, without: String).returns(Need) }
       def program(name, use:, without:)
         Need.new(name:, use:, without:, here: -> { !Common::Programs.find(name).nil? })
       end
 
-      sig { returns(T::Array[Need]) }
+      T::Sig::WithoutRuntime.sig { returns(T::Array[Need]) }
       def downloads
         setup = Listening::Setup.new
         [library(setup), model(setup), piano(Listening::Piano::Files.new), print(Scanning::Files.new)]
       end
 
-      sig { params(setup: Listening::Setup).returns(Need) }
+      T::Sig::WithoutRuntime.sig { params(setup: Listening::Setup).returns(Need) }
       def library(setup)
         Need.new(
           name: Listening::Setup::GEM,
@@ -85,7 +85,7 @@ module Mertz
         )
       end
 
-      sig { params(setup: Listening::Setup).returns(Need) }
+      T::Sig::WithoutRuntime.sig { params(setup: Listening::Setup).returns(Need) }
       def model(setup)
         Need.new(
           name: "basic-pitch",
@@ -97,7 +97,7 @@ module Mertz
         )
       end
 
-      sig { params(files: Listening::Piano::Files).returns(Need) }
+      T::Sig::WithoutRuntime.sig { params(files: Listening::Piano::Files).returns(Need) }
       def piano(files)
         Need.new(
           name: "Transkun",
@@ -109,7 +109,7 @@ module Mertz
         )
       end
 
-      sig { params(files: Scanning::Files).returns(Need) }
+      T::Sig::WithoutRuntime.sig { params(files: Scanning::Files).returns(Need) }
       def print(files)
         Need.new(
           name: "copista",
@@ -121,11 +121,11 @@ module Mertz
         )
       end
 
-      sig { returns(T::Array[Need]) }
+      T::Sig::WithoutRuntime.sig { returns(T::Array[Need]) }
       def missing = needs.reject { |need| need.here.call }
 
       # What it says on the way. With --json, only the answer goes to standard output.
-      sig { params(line: String).void }
+      T::Sig::WithoutRuntime.sig { params(line: String).void }
       def say(line = "")
         stream = @options.json ? $stderr : $stdout
         stream.puts(line)
@@ -133,7 +133,7 @@ module Mertz
         stream.flush
       end
 
-      sig { void }
+      T::Sig::WithoutRuntime.sig { void }
       def list
         say(OPTIONAL)
         say
@@ -146,7 +146,7 @@ module Mertz
       end
 
       # The programs come first, since they may need an answer, and the rest can go on alone.
-      sig { void }
+      T::Sig::WithoutRuntime.sig { void }
       def get_missing
         programs, downloads = missing.partition { |need| need.get.nil? }
         install(programs.map(&:name)) if programs.any?
@@ -154,7 +154,7 @@ module Mertz
         say
       end
 
-      sig { params(names: T::Array[String]).void }
+      T::Sig::WithoutRuntime.sig { params(names: T::Array[String]).void }
       def install(names)
         installer = Common::Installer.here
         return unless installer
@@ -168,7 +168,7 @@ module Mertz
       end
 
       # Whether to run the commands above. Only a person can say so, or --yes.
-      sig { returns(T::Boolean) }
+      T::Sig::WithoutRuntime.sig { returns(T::Boolean) }
       def agreed?
         return true if @options.yes
         return false unless $stdin.tty?
@@ -177,7 +177,7 @@ module Mertz
         $stdin.gets.to_s.strip.match?(YES)
       end
 
-      sig { params(need: Need).void }
+      T::Sig::WithoutRuntime.sig { params(need: Need).void }
       def download(need)
         say("#{need.notice}.")
         need.get&.call
@@ -185,7 +185,7 @@ module Mertz
         say(e.message)
       end
 
-      sig { returns(T::Array[String]) }
+      T::Sig::WithoutRuntime.sig { returns(T::Array[String]) }
       def ending
         return ["Everything is there."] if missing.empty?
 
@@ -196,7 +196,7 @@ module Mertz
       end
 
       # How to get what is missing.
-      sig { params(need: Need).returns(String) }
+      T::Sig::WithoutRuntime.sig { params(need: Need).returns(String) }
       def advice(need)
         return "To get it: mertz setup" if @options.check
         return "To try again: mertz setup" if need.get
@@ -205,7 +205,7 @@ module Mertz
         installer ? "To get it: #{installer.command(need.name).join(" ")}" : "Get it from #{PAGES.fetch(need.name)}"
       end
 
-      sig { params(need: Need).returns(T::Hash[Symbol, T.untyped]) }
+      T::Sig::WithoutRuntime.sig { params(need: Need).returns(T::Hash[Symbol, T.untyped]) }
       def describe_need(need) = {name: need.name, use: need.use, here: need.here.call}
     end
   end

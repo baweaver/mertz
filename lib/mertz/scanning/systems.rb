@@ -18,14 +18,14 @@ module Mertz
       ALIGNED = 1.0
       MOST = 0.8
 
-      sig { params(marks: T::Array[Mark], staves: T::Array[Staff]).void }
+      T::Sig::WithoutRuntime.sig { params(marks: T::Array[Mark], staves: T::Array[Staff]).void }
       def initialize(marks, staves:)
         @braces = T.let(marks.select { |mark| mark.family == "grpSym" && mark.odds >= BRACE_ODDS }, T::Array[Mark])
         @staves = staves
       end
 
       # The staves of each system, from the top.
-      sig { returns(T::Array[T::Array[Staff]]) }
+      T::Sig::WithoutRuntime.sig { returns(T::Array[T::Array[Staff]]) }
       def call
         joined = joins
         systems = @staves.each_with_index.slice_when { |_, (_, index)| !joined[index - 1] }
@@ -37,7 +37,7 @@ module Mertz
       private
 
       # Whether each staff goes with the next.
-      sig { returns(T::Array[T::Boolean]) }
+      T::Sig::WithoutRuntime.sig { returns(T::Array[T::Boolean]) }
       def joins
         pairs = @staves.each_cons(2).to_a
         braced = pairs.map { |upper, lower| braced?(T.must(upper), T.must(lower)) }
@@ -48,12 +48,12 @@ module Mertz
         end
       end
 
-      sig { params(upper: Staff, lower: Staff).void }
+      T::Sig::WithoutRuntime.sig { params(upper: Staff, lower: Staff).void }
       def brace(upper, lower)
         upper.braced = upper.shared = lower.shared = true
       end
 
-      sig { params(upper: Staff, lower: Staff).returns(T::Boolean) }
+      T::Sig::WithoutRuntime.sig { params(upper: Staff, lower: Staff).returns(T::Boolean) }
       def braced?(upper, lower)
         left = [upper.left, lower.left].min
         @braces.any? do |brace|
@@ -71,7 +71,7 @@ module Mertz
         end
       end
 
-      sig { params(upper: Staff, lower: Staff).returns(T::Boolean) }
+      T::Sig::WithoutRuntime.sig { params(upper: Staff, lower: Staff).returns(T::Boolean) }
       def aligned?(upper, lower)
         above, below = lines(upper), lines(lower)
         [[above, below], [below, above]].all? do |ones, others|
@@ -81,7 +81,7 @@ module Mertz
       end
 
       # Where the bars of a staff end, other than the last.
-      sig { params(staff: Staff).returns(T::Array[Float]) }
+      T::Sig::WithoutRuntime.sig { params(staff: Staff).returns(T::Array[Float]) }
       def lines(staff) = T.must(staff.bars[0...-1]).map { |bar| bar.box.right }
     end
   end

@@ -17,7 +17,7 @@ module Mertz
       QUIETER = 0.6
 
       # Every strike of a drone but its first, which the ear still follows. notes leave out the tune.
-      sig { params(notes: T::Array[Span]).returns(T::Set[Strike]) }
+      T::Sig::WithoutRuntime.sig { params(notes: T::Array[Span]).returns(T::Set[Strike]) }
       def self.in(notes)
         found = notes.group_by(&:last).flat_map do |pitch, same|
           starts = same.map(&:first).uniq.sort
@@ -29,7 +29,7 @@ module Mertz
       end
 
       # The same in a tab.
-      sig { params(tab: Tabs::Tab).returns(T::Set[Strike]) }
+      T::Sig::WithoutRuntime.sig { params(tab: Tabs::Tab).returns(T::Set[Strike]) }
       def self.of(tab)
         lead = tab.markings.lead
         self.in(tab.spans.reject { |start, _, pitch| lead[start] == pitch })

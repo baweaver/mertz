@@ -13,13 +13,13 @@ module Mertz
       MOST_BEATS = 24
       SHORTEST_BEAT = 32
 
-      sig { params(tab: Tab).void }
+      T::Sig::WithoutRuntime.sig { params(tab: Tab).void }
       def initialize(tab)
         @tab = tab
       end
 
       # Where a measure starts => its meter.
-      sig { returns(T::Hash[Integer, Meter]) }
+      T::Sig::WithoutRuntime.sig { returns(T::Hash[Integer, Meter]) }
       def meters
         printed = T.let(nil, T.nilable(Meter))
         runs.each_with_index.with_object({}) do |(run, index), found|
@@ -32,7 +32,7 @@ module Mertz
       end
 
       # Tick => quarter notes a minute. The first tempo is always there, and one that was printed last isn't again.
-      sig { returns(T::Hash[Integer, Integer]) }
+      T::Sig::WithoutRuntime.sig { returns(T::Hash[Integer, Integer]) }
       def tempos
         marks = @tab.tempo_marks
         marks = @tab.clock.tempos.first(1) if marks.empty?
@@ -45,7 +45,7 @@ module Mertz
       private
 
       # Measures in a row with one meter.
-      sig { returns(T::Array[T::Array[Songs::Measure]]) }
+      T::Sig::WithoutRuntime.sig { returns(T::Array[T::Array[Songs::Measure]]) }
       def runs
         @runs ||= T.let(
           @tab.measures.slice_when { |one, other| one.meter != other.meter }.to_a,
@@ -53,11 +53,11 @@ module Mertz
         )
       end
 
-      sig { params(meter: Meter).returns(T::Boolean) }
+      T::Sig::WithoutRuntime.sig { params(meter: Meter).returns(T::Boolean) }
       def odd?(meter) = meter.first > MOST_BEATS || meter.last > SHORTEST_BEAT
 
       # Whether it is one short measure that leads into the first full one. Files write a pickup as a meter.
-      sig { params(run: T::Array[Songs::Measure]).returns(T::Boolean) }
+      T::Sig::WithoutRuntime.sig { params(run: T::Array[Songs::Measure]).returns(T::Boolean) }
       def upbeat?(run)
         full = runs[1]&.first
         run.one? && !full.nil? && T.must(run.first).length < full.length
@@ -65,7 +65,7 @@ module Mertz
 
       # Whether it is part of a measure that was split at a repeat, an upbeat to a new section, which has no more
       # than a beat, or a last measure that gives up what the pickup took.
-      sig { params(run: T::Array[Songs::Measure], index: Integer).returns(T::Boolean) }
+      T::Sig::WithoutRuntime.sig { params(run: T::Array[Songs::Measure], index: Integer).returns(T::Boolean) }
       def split?(run, index:)
         measure = T.must(run.first)
         return false unless run.one?
@@ -75,7 +75,7 @@ module Mertz
       end
 
       # Whether this and the next are one measure of what is before them.
-      sig { params(index: Integer).returns(T::Boolean) }
+      T::Sig::WithoutRuntime.sig { params(index: Integer).returns(T::Boolean) }
       def halves?(index)
         one, other = runs[index], runs[index + 1]
         return false if index.zero? || one.nil? || other.nil? || one.size > 1 || other.size > 1

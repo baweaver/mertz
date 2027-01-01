@@ -15,7 +15,7 @@ module Mertz
         # The share of the notes in a part for one voice that may start while another still sounds.
         MOSTLY_ONE = 0.02
 
-        sig { params(song: Songs::Midi::Song).void }
+        T::Sig::WithoutRuntime.sig { params(song: Songs::Midi::Song).void }
         def initialize(song)
           @tracks = T.let(song.snapped, T::Array[T::Array[Span]])
           used = @tracks.each_index.reject { |track| T.must(@tracks[track]).empty? }
@@ -27,14 +27,14 @@ module Mertz
           @left = T.let(used - @right, T::Array[Integer])
         end
 
-        sig { returns(T::Array[Integer]) }
+        T::Sig::WithoutRuntime.sig { returns(T::Array[Integer]) }
         attr_reader :right
 
-        sig { returns(T::Array[Integer]) }
+        T::Sig::WithoutRuntime.sig { returns(T::Array[Integer]) }
         attr_reader :left
 
         # Where the tune is: with the singer, if there is one, or else in the right hand.
-        sig { returns(T::Array[Integer]) }
+        T::Sig::WithoutRuntime.sig { returns(T::Array[Integer]) }
         def lead
           first = T.must(right.first)
           singer = right.size + left.size >= WITH_SINGER && first < T.must(left.first) && one_voice?(first)
@@ -44,13 +44,13 @@ module Mertz
         private
 
         # How high some tracks lie, on average.
-        sig { params(tracks: T::Array[Integer]).returns(Float) }
+        T::Sig::WithoutRuntime.sig { params(tracks: T::Array[Integer]).returns(Float) }
         def height(tracks)
           pitches = tracks.flat_map { |track| T.must(@tracks[track]).map(&:last) }
           pitches.sum.fdiv(pitches.size)
         end
 
-        sig { params(track: Integer).returns(T::Boolean) }
+        T::Sig::WithoutRuntime.sig { params(track: Integer).returns(T::Boolean) }
         def one_voice?(track)
           notes = T.must(@tracks[track]).sort
           Common::Neighbors.in(notes).count { |one, other| other.first < one[1] } <= MOSTLY_ONE * notes.size

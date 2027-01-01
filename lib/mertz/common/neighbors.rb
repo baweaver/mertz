@@ -8,7 +8,7 @@ module Mertz
       extend T::Sig
 
       # Sorbet can't see that each_cons(2) always gives two, so this says it once.
-      sig do
+      T::Sig::WithoutRuntime.sig do
         type_parameters(:Item)
           .params(items: T::Array[T.type_parameter(:Item)])
           .returns(T::Array[[T.type_parameter(:Item), T.type_parameter(:Item)]])

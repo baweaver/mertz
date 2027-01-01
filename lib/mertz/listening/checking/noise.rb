@@ -15,7 +15,7 @@ module Mertz
         DECIBELS = 10
         CLEANEST = 30.0
 
-        sig { params(tab: Tabs::Tab, reading: Sections::Reading).void }
+        T::Sig::WithoutRuntime.sig { params(tab: Tabs::Tab, reading: Sections::Reading).void }
         def initialize(tab, reading:)
           @notes = T.let(
             tab.steps.flat_map { |step| step.shape.pitches.map { |pitch| [step.tick, pitch] } },
@@ -25,7 +25,7 @@ module Mertz
         end
 
         # The notes that nothing in the recording speaks for, as [tick, pitch].
-        sig { returns(T::Array[[Integer, Integer]]) }
+        T::Sig::WithoutRuntime.sig { returns(T::Array[[Integer, Integer]]) }
         def notes
           @noise ||= T.let(
             @notes.reject { |tick, pitch| @witness.there?(tick, pitch:) && @witness.starts?(tick, pitch:) },
@@ -34,18 +34,18 @@ module Mertz
         end
 
         # From 0 to 1.
-        sig { returns(Float) }
+        T::Sig::WithoutRuntime.sig { returns(Float) }
         def share = notes.size.fdiv([@notes.size, 1].max)
 
         # Signal to noise in decibels: at 10 there are ten good notes for each doubtful one.
-        sig { returns(Float) }
+        T::Sig::WithoutRuntime.sig { returns(Float) }
         def ratio
           return CLEANEST if notes.empty?
 
           [DECIBELS * Math.log10([@notes.size - notes.size, 1].max.fdiv(notes.size)), CLEANEST].min
         end
 
-        sig { returns(String) }
+        T::Sig::WithoutRuntime.sig { returns(String) }
         def to_s = "#{ratio.round} dB, with #{notes.size} of #{@notes.size} notes in doubt"
       end
     end

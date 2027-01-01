@@ -20,7 +20,7 @@ module Mertz
         Phrase = T.type_alias { T::Array[Songs::Measure] }
 
         # lead is the tune, tick => pitch.
-        sig { params(tab: Tabs::Tab, lead: T::Hash[Integer, Integer]).void }
+        T::Sig::WithoutRuntime.sig { params(tab: Tabs::Tab, lead: T::Hash[Integer, Integer]).void }
         def initialize(tab, lead:)
           @tab = tab
           @lead = lead
@@ -30,7 +30,7 @@ module Mertz
 
         # The phrases of the tune. One that is too high and has no room to come down is cut at
         # shorter breaths, and if that doesn't help, into its measures.
-        sig { returns(T::Array[Phrase]) }
+        T::Sig::WithoutRuntime.sig { returns(T::Array[Phrase]) }
         def phrases
           @phrases ||= T.let(
             Voices::Phrases.of(@tab).flat_map { |phrase|
@@ -44,7 +44,7 @@ module Mertz
         end
 
         # The phrase that a measure belongs to.
-        sig { params(measure: Songs::Measure).returns(Phrase) }
+        T::Sig::WithoutRuntime.sig { params(measure: Songs::Measure).returns(Phrase) }
         def phrase_of(measure)
           @phrase_of ||= T.let(
             phrases.flat_map { |phrase| phrase.map { |inside| [inside, phrase] } }.to_h,
@@ -55,7 +55,7 @@ module Mertz
 
         # Whether a phrase should come down an octave, and has the room. limit is a fret on the
         # first string.
-        sig { params(phrase: Phrase, limit: Integer).returns(T::Boolean) }
+        T::Sig::WithoutRuntime.sig { params(phrase: Phrase, limit: Integer).returns(T::Boolean) }
         def comes_down?(phrase, limit:)
           sung = sung_in(phrase)
           !sung.empty? && room?(sung) && too_high?(sung, limit:)
@@ -64,24 +64,24 @@ module Mertz
         private
 
         # Whether it should come down, and can't.
-        sig { params(phrase: Phrase).returns(T::Boolean) }
+        T::Sig::WithoutRuntime.sig { params(phrase: Phrase).returns(T::Boolean) }
         def stuck?(phrase)
           sung = sung_in(phrase)
           !sung.empty? && !room?(sung) && too_high?(sung, limit: FREE_FRETS)
         end
 
-        sig { params(phrase: Phrase).returns(T::Array[Integer]) }
+        T::Sig::WithoutRuntime.sig { params(phrase: Phrase).returns(T::Array[Integer]) }
         def sung_in(phrase)
           first, last = T.must(phrase.first).start, T.must(phrase.last).stop
           @sung ||= T.let({}, T.nilable(T::Hash[[Integer, Integer], T::Array[Integer]]))
           @sung[[first, last]] ||= @lead.filter_map { |tick, pitch| pitch if tick >= first && tick < last }
         end
 
-        sig { params(sung: T::Array[Integer]).returns(T::Boolean) }
+        T::Sig::WithoutRuntime.sig { params(sung: T::Array[Integer]).returns(T::Boolean) }
         def room?(sung) = T.must(sung.min) - OCTAVE >= @lowest
 
         # A limit below FREE_FRETS is there for a beginner, and holds for every note.
-        sig { params(sung: T::Array[Integer], limit: Integer).returns(T::Boolean) }
+        T::Sig::WithoutRuntime.sig { params(sung: T::Array[Integer], limit: Integer).returns(T::Boolean) }
         def too_high?(sung, limit:)
           frets = sung.map { |pitch| pitch - @first_string }
           over = frets.count { |fret| fret > limit }

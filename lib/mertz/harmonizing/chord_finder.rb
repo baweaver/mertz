@@ -27,18 +27,18 @@ module Mertz
       const :alternatives, T::Array[Theory::Chord], default: []
       const :embellishments, T::Array[Embellishment], default: []
 
-      sig { returns(Symbol) }
+      T::Sig::WithoutRuntime.sig { returns(Symbol) }
       def confidence
         return :clear if margin >= CLEAR_MARGIN
 
         margin >= LIKELY_MARGIN ? :likely : :unsure
       end
 
-      sig { returns(Rational) }
+      T::Sig::WithoutRuntime.sig { returns(Rational) }
       def finish = onset + duration
 
       # The beat it starts on, counting from 1.
-      sig { returns(Rational) }
+      T::Sig::WithoutRuntime.sig { returns(Rational) }
       def beat = (onset - bar.start) / bar.beat_length + 1
     end
 
@@ -124,7 +124,9 @@ module Mertz
         const :scale, T::Array[Integer]
       end
 
-      sig { params(quality: Theory::Quality, root_pc: Integer, handicap: Float).returns(Template) }
+      T::Sig::WithoutRuntime.sig {
+        params(quality: Theory::Quality, root_pc: Integer, handicap: Float).returns(Template)
+      }
       def self.template(quality, root_pc:, handicap:)
         chord = Theory::Chord.build(root: Theory::Fifths.nearest(root_pc), quality:)
         absent = chord.tones.to_h { |tone| [tone.pitch_class, ABSENT.fetch(tone.role)] }
@@ -140,7 +142,7 @@ module Mertz
         T::Array[Template]
       )
 
-      sig { params(score: Scores::Score).void }
+      T::Sig::WithoutRuntime.sig { params(score: Scores::Score).void }
       def initialize(score)
         @score = score
         @change_cost = T.let(score.single_line? ? LINE_CHANGE_COST : CHANGE_COST, Float)
@@ -150,11 +152,11 @@ module Mertz
       end
 
       # Every chord change, cutting each bar wherever a new chord earns its place.
-      sig { returns(T::Array[Harmony]) }
+      T::Sig::WithoutRuntime.sig { returns(T::Array[Harmony]) }
       attr_reader :changes
 
       # One chord for each bar: the one that lasts longest inside it.
-      sig { returns(T::Array[Harmony]) }
+      T::Sig::WithoutRuntime.sig { returns(T::Array[Harmony]) }
       def measures
         changes.group_by(&:bar).map do |bar, found|
           by_root = found.group_by { |harmony| harmony.chord.root_pc }.values
@@ -173,7 +175,7 @@ module Mertz
       end
 
       # The chord for any stretch of time, or nil when nothing sounds.
-      sig { params(from: Rational, to: Rational).returns(T.nilable(Harmony)) }
+      T::Sig::WithoutRuntime.sig { params(from: Rational, to: Rational).returns(T.nilable(Harmony)) }
       def between(from:, to:)
         # The best chord on each root.
         best, *others = rank(from:, to:).uniq { |match| match.template.root_pc }
@@ -196,7 +198,7 @@ module Mertz
       private
 
       # Every template for a stretch of music, best fit first.
-      sig { params(from: Rational, to: Rational).returns(T::Array[Match]) }
+      T::Sig::WithoutRuntime.sig { params(from: Rational, to: Rational).returns(T::Array[Match]) }
       def rank(from:, to:)
         @ranks[[from, to]] ||= begin
           sound = listen(from:, to:)
@@ -210,7 +212,7 @@ module Mertz
         end
       end
 
-      sig { params(template: Template, sound: Sound).returns(Float) }
+      T::Sig::WithoutRuntime.sig { params(template: Template, sound: Sound).returns(Float) }
       def fit(template, sound:)
         explained = template.pitch_classes.sum { |pitch_class| T.must(sound.all[pitch_class]) }
         absent = template.absent.sum { |pitch_class, cost|
@@ -231,7 +233,7 @@ module Mertz
 
       # How much each pitch class matters here: how long it sounds, with strong beats
       # counting for more.
-      sig { params(from: Rational, to: Rational).returns(T.nilable(Sound)) }
+      T::Sig::WithoutRuntime.sig { params(from: Rational, to: Rational).returns(T.nilable(Sound)) }
       def listen(from:, to:)
         notes = @score.between(from:, to:)
         return if notes.empty?
@@ -253,7 +255,9 @@ module Mertz
       end
 
       # How long each pitch class is the lowest note sounding.
-      sig { params(notes: T::Array[Scores::Note], from: Rational, to: Rational).returns(T::Array[Float]) }
+      T::Sig::WithoutRuntime.sig {
+        params(notes: T::Array[Scores::Note], from: Rational, to: Rational).returns(T::Array[Float])
+      }
       def bass_lengths(notes, from:, to:)
         lengths = Array.new(OCTAVE, 0.0)
         times = notes
@@ -270,7 +274,7 @@ module Mertz
         lengths
       end
 
-      sig { params(lengths: T::Array[Float]).returns(T::Array[Float]) }
+      T::Sig::WithoutRuntime.sig { params(lengths: T::Array[Float]).returns(T::Array[Float]) }
       def shares(lengths)
         total = lengths.sum
         total.zero? ? lengths : lengths.map { |length| length / total }
@@ -278,7 +282,7 @@ module Mertz
 
       # The best way to cut a bar at its beats: each piece scores its fit times its
       # length, and each cut costs @change_cost.
-      sig { params(bar: Scores::Bar).returns(T::Array[Harmony]) }
+      T::Sig::WithoutRuntime.sig { params(bar: Scores::Bar).returns(T::Array[Harmony]) }
       def split(bar)
         beats = (bar.length / bar.beat_length).floor
         cuts = [*(0..beats).map { |beat| bar.start + beat * bar.beat_length }, bar.finish].uniq
@@ -299,14 +303,14 @@ module Mertz
       end
 
       # What one piece of a bar adds to the score.
-      sig { params(bar: Scores::Bar, from: Rational, to: Rational).returns(Float) }
+      T::Sig::WithoutRuntime.sig { params(bar: Scores::Bar, from: Rational, to: Rational).returns(Float) }
       def worth(bar, from:, to:)
         fit = rank(from:, to:).first&.fit || 0.0
         fit * ((to - from) / bar.beat_length).to_f - (from == bar.start ? 0 : @change_cost)
       end
 
       # Neighboring stretches with the same chord become one.
-      sig { params(found: T::Array[Harmony]).returns(T::Array[Harmony]) }
+      T::Sig::WithoutRuntime.sig { params(found: T::Array[Harmony]).returns(T::Array[Harmony]) }
       def join_repeats(found)
         found
           .slice_when { |one, following| one.chord != following.chord || one.bar != following.bar }
@@ -316,7 +320,9 @@ module Mertz
       end
 
       # Spells a template for the key, over the bass note that sounds.
-      sig { params(template: Template, bar: Scores::Bar, from: Rational).returns(Theory::Chord) }
+      T::Sig::WithoutRuntime.sig {
+        params(template: Template, bar: Scores::Bar, from: Rational).returns(Theory::Chord)
+      }
       def name(template, bar:, from:)
         chord = Theory::Chord.build(
           root: Theory::Fifths.nearest(template.root_pc, signature: bar.fifths),
@@ -326,7 +332,9 @@ module Mertz
         low && chord.include?(low.pitch.pitch_class) ? chord.over(low.pitch.pitch_class) : chord
       end
 
-      sig { params(chord: Theory::Chord, from: Rational, to: Rational).returns(T::Array[Embellishment]) }
+      T::Sig::WithoutRuntime.sig {
+        params(chord: Theory::Chord, from: Rational, to: Rational).returns(T::Array[Embellishment])
+      }
       def embellishments(chord, from:, to:)
         strangers = @score.between(from:, to:).reject { |note|
           chord.include?(note.pitch.pitch_class)
@@ -335,7 +343,7 @@ module Mertz
       end
 
       # Names a note outside the chord by how its own voice enters and leaves it.
-      sig { params(note: Scores::Note, from: Rational).returns(Symbol) }
+      T::Sig::WithoutRuntime.sig { params(note: Scores::Note, from: Rational).returns(Symbol) }
       def kind_of(note, from:)
         line = @voices.fetch([note.part, note.staff, note.voice])
         place = T.must(line.index(note))
@@ -352,7 +360,7 @@ module Mertz
       end
 
       # into and out are how far the line moves to reach the note, and to leave it.
-      sig { params(into: Integer, out: Integer).returns(Symbol) }
+      T::Sig::WithoutRuntime.sig { params(into: Integer, out: Integer).returns(Symbol) }
       def kind_of_move(into, out)
         case [step?(into), step?(out)]
         when [true, true]
@@ -367,11 +375,11 @@ module Mertz
       end
 
       # A semitone or a whole tone, either way.
-      sig { params(semitones: Integer).returns(T::Boolean) }
+      T::Sig::WithoutRuntime.sig { params(semitones: Integer).returns(T::Boolean) }
       def step?(semitones) = semitones.abs.between?(1, 2)
 
       # The top note of each chord stands for its voice, which is enough to tell a step from a leap.
-      sig { returns(T::Hash[T::Array[String], T::Array[Scores::Note]]) }
+      T::Sig::WithoutRuntime.sig { returns(T::Hash[T::Array[String], T::Array[Scores::Note]]) }
       def voices
         @score
           .notes

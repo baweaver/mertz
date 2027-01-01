@@ -25,7 +25,7 @@ module Mertz
         HARDER = 0.2
 
         # notes are those of the music, at the pitch of the tab.
-        sig { params(tab: Tabs::Tab, notes: T::Array[Span]).void }
+        T::Sig::WithoutRuntime.sig { params(tab: Tabs::Tab, notes: T::Array[Span]).void }
         def initialize(tab, notes:)
           @tab = tab
           @notes = notes
@@ -33,7 +33,7 @@ module Mertz
         end
 
         # The tab with as many of them as don't make it harder: all, or only those on open strings, or none.
-        sig { returns(Tabs::Tab) }
+        T::Sig::WithoutRuntime.sig { returns(Tabs::Tab) }
         def call
           return @tab unless @tab.result.capo.zero?
 
@@ -47,7 +47,7 @@ module Mertz
 
         private
 
-        sig { params(other: Tabs::Tab).returns(T::Boolean) }
+        T::Sig::WithoutRuntime.sig { params(other: Tabs::Tab).returns(T::Boolean) }
         def no_harder?(other)
           hurried(other) <= hurried(@tab) &&
             other.grade.strain <= @tab.grade.strain +
@@ -55,11 +55,11 @@ module Mertz
             (Settling.needed?(@tab) || !Settling.needed?(other))
         end
 
-        sig { params(tab: Tabs::Tab).returns(Integer) }
+        T::Sig::WithoutRuntime.sig { params(tab: Tabs::Tab).returns(Integer) }
         def hurried(tab) = Guitar::Haste.of(tab).size
 
         # Nil if there is nothing to add.
-        sig { params(fretted: T::Boolean).returns(T.nilable(Tabs::Tab)) }
+        T::Sig::WithoutRuntime.sig { params(fretted: T::Boolean).returns(T.nilable(Tabs::Tab)) }
         def added(fretted:)
           steps = @tab.steps.dup
           lost.each do |beat, third|
@@ -74,7 +74,7 @@ module Mertz
         end
 
         # Places in the steps, where something is struck while the music has that third.
-        sig { params(third: Integer, beat: Integer).returns(T::Array[Integer]) }
+        T::Sig::WithoutRuntime.sig { params(third: Integer, beat: Integer).returns(T::Array[Integer]) }
         def moments_with(third, beat:)
           sounding = written_in(beat).select { |_, _, pitch| pitch % OCTAVE == third }
           @tab.steps.each_index.select { |index|
@@ -84,7 +84,7 @@ module Mertz
         end
 
         # Beat => the third that the music has in it and the tab doesn't.
-        sig { returns(T::Hash[Integer, Integer]) }
+        T::Sig::WithoutRuntime.sig { returns(T::Hash[Integer, Integer]) }
         def lost
           here = names_by_beat(@tab.spans)
           names_by_beat(@notes)
@@ -95,7 +95,7 @@ module Mertz
             .to_h
         end
 
-        sig { params(beat: Integer).returns(T::Array[Span]) }
+        T::Sig::WithoutRuntime.sig { params(beat: Integer).returns(T::Array[Span]) }
         def written_in(beat)
           @sounding ||= T.let(
             @notes.each_with_object(Hash.new { |all, at| all[at] = [] }) { |span, all|
@@ -107,7 +107,7 @@ module Mertz
         end
 
         # The names of what sounds in each beat, the lowest first.
-        sig { params(notes: T::Array[Span]).returns(T::Hash[Integer, T::Array[Integer]]) }
+        T::Sig::WithoutRuntime.sig { params(notes: T::Array[Span]).returns(T::Hash[Integer, T::Array[Integer]]) }
         def names_by_beat(notes)
           beats = T.let(Hash.new { |all, beat| all[beat] = [] }, T::Hash[Integer, T::Array[Integer]])
           notes.each { |start, stop, pitch|
@@ -116,7 +116,7 @@ module Mertz
           beats.transform_values { |pitches| pitches.sort.map { |pitch| pitch % OCTAVE }.uniq }
         end
 
-        sig {
+        T::Sig::WithoutRuntime.sig {
           params(steps: T::Array[Guitar::Step], index: Integer, third: Integer, fretted: T::Boolean)
             .returns(T.nilable(Guitar::Step))
         }
@@ -137,7 +137,7 @@ module Mertz
         end
 
         # Between the tune and the bass, on a string that nothing sounds on, where the hand can hold all of it.
-        sig {
+        T::Sig::WithoutRuntime.sig {
           params(step: Guitar::Step, ringing: T::Array[Guitar::Place], third: Integer)
             .returns(T::Array[Guitar::Place])
         }
@@ -153,7 +153,7 @@ module Mertz
             }
         end
 
-        sig { params(held: T::Array[Integer], name: Integer).returns(T::Array[Integer]) }
+        T::Sig::WithoutRuntime.sig { params(held: T::Array[Integer], name: Integer).returns(T::Array[Integer]) }
         def pitches_between(held, name:)
           low, high = T.must(held.min), T.must(held.max)
           (low + 1...high).select { |pitch|
@@ -162,7 +162,7 @@ module Mertz
         end
 
         # Whether the string is open, or a finger is over it already.
-        sig { params(fret: Integer, hand: T::Array[Integer]).returns(T::Boolean) }
+        T::Sig::WithoutRuntime.sig { params(fret: Integer, hand: T::Array[Integer]).returns(T::Boolean) }
         def under?(fret, hand:)
           return fret.zero? if hand.empty? || !fret.positive?
 
@@ -170,7 +170,9 @@ module Mertz
         end
 
         # What was struck before and is still held or rings.
-        sig { params(steps: T::Array[Guitar::Step], index: Integer).returns(T::Array[Guitar::Place]) }
+        T::Sig::WithoutRuntime.sig {
+          params(steps: T::Array[Guitar::Step], index: Integer).returns(T::Array[Guitar::Place])
+        }
         def ringing_at(steps, index:)
           tick = steps.fetch(index).tick
           taken = steps.fetch(index).shape.strings
@@ -185,7 +187,9 @@ module Mertz
         end
 
         # A finger lifts when the next note comes. An open string rings until it is needed, or the beat is over.
-        sig { params(place: Guitar::Place, steps: T::Array[Guitar::Step], index: Integer).returns(Integer) }
+        T::Sig::WithoutRuntime.sig {
+          params(place: Guitar::Place, steps: T::Array[Guitar::Step], index: Integer).returns(Integer)
+        }
         def stop_of(place, steps:, index:)
           tick = steps.fetch(index).tick
           over = (tick / BEAT + 1) * BEAT

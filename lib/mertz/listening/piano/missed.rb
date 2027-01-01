@@ -37,7 +37,7 @@ module Mertz
         A4 = 69
 
         # The ear is that of the recognizer, and beside is one for the other recording.
-        sig { params(ear: Sections::Ear, recording: Recording, beside: Sections::Ear).void }
+        T::Sig::WithoutRuntime.sig { params(ear: Sections::Ear, recording: Recording, beside: Sections::Ear).void }
         def initialize(ear, recording:, beside:)
           @ear = ear
           @beside = beside
@@ -46,7 +46,7 @@ module Mertz
         end
 
         # Those that are missing among the notes. They are as loud as most.
-        sig { params(notes: T::Array[Note]).returns(T::Array[Note]) }
+        T::Sig::WithoutRuntime.sig { params(notes: T::Array[Note]).returns(T::Array[Note]) }
         def among(notes)
           velocity = notes.map(&:velocity).sort[notes.size / 2] or return []
           second = Checking::Second.new(@beside, starts: notes.map { |note| [note.start, note.pitch] })
@@ -61,41 +61,41 @@ module Mertz
         private
 
         # The frames in which a missing note starts. What starts again right away is the same one.
-        sig { params(pitch: Integer, notes: T::Array[Note]).returns(T::Array[Integer]) }
+        T::Sig::WithoutRuntime.sig { params(pitch: Integer, notes: T::Array[Note]).returns(T::Array[Integer]) }
         def rows_of(pitch, notes)
           rows = @ear.starts(pitch, least: CLEAR).select { |row| missed?(pitch, row * Sections::Ear::STEP, notes) }
           same = rows.slice_when { |one, other| (other - one) * Sections::Ear::STEP > SAME }
           same.map { |starts| starts.fetch(0) }
         end
 
-        sig { params(pitch: Integer, row: Integer, velocity: Integer).returns(Note) }
+        T::Sig::WithoutRuntime.sig { params(pitch: Integer, row: Integer, velocity: Integer).returns(Note) }
         def note(pitch, row:, velocity:)
           start, stop = [row, @ear.fades(pitch, row:) + 1].map { |at| at * Sections::Ear::STEP }
           Note.new(pitch:, start: T.must(start), stop: T.must(stop), velocity:, begins: true, ends: true)
         end
 
-        sig { params(pitch: Integer, start: Float, notes: T::Array[Note]).returns(T::Boolean) }
+        T::Sig::WithoutRuntime.sig { params(pitch: Integer, start: Float, notes: T::Array[Note]).returns(T::Boolean) }
         def missed?(pitch, start, notes)
           first = notes.bsearch_index { |note| note.start > start - SAME } || notes.size
           near = notes.drop(first).take_while { |note| note.start < start + SAME }
           near.none? { |note| explains?(note, pitch, start) } && rises?(pitch, start)
         end
 
-        sig { params(note: Note, pitch: Integer, start: Float).returns(T::Boolean) }
+        T::Sig::WithoutRuntime.sig { params(note: Note, pitch: Integer, start: Float).returns(T::Boolean) }
         def explains?(note, pitch, start)
           return true if note.pitch == pitch
 
           (note.start - start).abs < TOGETHER && Sections::Strikes::OVERTONES.include?(pitch - note.pitch)
         end
 
-        sig { params(pitch: Integer, start: Float).returns(T::Boolean) }
+        T::Sig::WithoutRuntime.sig { params(pitch: Integer, start: Float).returns(T::Boolean) }
         def rises?(pitch, start)
           after = level(pitch, from: start + BEFORE)
           after > LEVEL && after - level(pitch, from: start - BEFORE - LONG) > RISE
         end
 
         # How loud the frequency of a note is, in decibels.
-        sig { params(pitch: Integer, from: Float).returns(Float) }
+        T::Sig::WithoutRuntime.sig { params(pitch: Integer, from: Float).returns(Float) }
         def level(pitch, from:)
           turn = 2 * Math::PI * TUNING * 2.0 ** ((pitch - A4).fdiv(OCTAVE)) / @rate
           first, size = (from * @rate).round, (LONG * @rate).round

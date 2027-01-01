@@ -36,7 +36,7 @@ module Mertz
         Path = T.type_alias { [Float, T::Array[Integer]] }
 
         # Which notes they are.
-        sig {
+        T::Sig::WithoutRuntime.sig {
           params(played: Line, tune: Line, measures: T::Array[Songs::Measure]).returns(T::Set[Strike])
         }
         def self.in(played, tune:, measures:)
@@ -50,14 +50,16 @@ module Mertz
         end
 
         # The last note of a tune that was struck by then.
-        sig { params(tune: Line, tick: Integer).returns(T.nilable(Sounding)) }
+        T::Sig::WithoutRuntime.sig { params(tune: Line, tick: Integer).returns(T.nilable(Sounding)) }
         def self.last_of(tune, tick:)
           after = tune.bsearch_index { |note| note.start > tick } || tune.size
           tune.fetch(after - 1) if after.positive?
         end
 
         # notes are where they were written, and tune where it lies now.
-        sig { params(notes: Line, tune: Line, measures: T::Array[Songs::Measure], reach: Reach).void }
+        T::Sig::WithoutRuntime.sig {
+          params(notes: Line, tune: Line, measures: T::Array[Songs::Measure], reach: Reach).void
+        }
         def initialize(notes, tune:, measures:, reach:)
           @reach = reach
           @moments = T.let(notes.group_by(&:start).sort.to_h, T::Hash[Integer, Line])
@@ -67,7 +69,7 @@ module Mertz
 
         # Note => how many octaves up. That is nil if it would lie under the tune or past the fifteenth fret, or if no hand
         # can strike it with the tune, since the tune would have to go.
-        sig { returns(T::Hash[Strike, T.nilable(Integer)]) }
+        T::Sig::WithoutRuntime.sig { returns(T::Hash[Strike, T.nilable(Integer)]) }
         def octaves
           cheapest_way.zip(@moments.values).each_with_object({}) do |(octave, notes), found|
             notes.to_a.each { |note| found[[note.start, note.pitch]] = (octave if fits?(note, by: octave)) }
@@ -77,7 +79,7 @@ module Mertz
         private
 
         # The first of them in each measure.
-        sig { params(measures: T::Array[Songs::Measure]).returns(T::Set[Integer]) }
+        T::Sig::WithoutRuntime.sig { params(measures: T::Array[Songs::Measure]).returns(T::Set[Integer]) }
         def barlines(measures)
           @moments.keys.group_by { |tick| Songs::Measure.at(measures, tick:) }.values.to_set { |ticks|
             T.must(ticks.first)
@@ -85,7 +87,7 @@ module Mertz
         end
 
         # An octave for every moment.
-        sig { returns(T::Array[Integer]) }
+        T::Sig::WithoutRuntime.sig { returns(T::Array[Integer]) }
         def cheapest_way
           paths = OCTAVES.to_h { |octave| [octave, T.let([0.0, []], Path)] }
           @moments.each_key do |tick|
@@ -96,7 +98,7 @@ module Mertz
         end
 
         # The cheapest way to have an octave at a moment.
-        sig { params(paths: T::Hash[Integer, Path], to: Integer, tick: Integer).returns(Path) }
+        T::Sig::WithoutRuntime.sig { params(paths: T::Hash[Integer, Path], to: Integer, tick: Integer).returns(Path) }
         def extended(paths, to:, tick:)
           change = @firsts.include?(tick) ? AT_BARLINE : ANYWHERE
           ways = paths.map { |octave, (cost, way)| [cost + (octave == to ? 0.0 : change), way] }
@@ -105,7 +107,7 @@ module Mertz
           [cost + own, [*way, to]]
         end
 
-        sig { params(note: Sounding, by: Integer).returns(T::Boolean) }
+        T::Sig::WithoutRuntime.sig { params(note: Sounding, by: Integer).returns(T::Boolean) }
         def fits?(note, by:)
           sung = Bells.last_of(@tune, tick: note.start)
           floor = sung && sung.stop > note.start ? sung.pitch + 1 : Support::BASS_BELOW

@@ -17,18 +17,18 @@ module Mertz
         # Characters of the checksum. It only has to tell an edit, and not to keep anybody out.
         LENGTH = 12
 
-        sig { params(plan: String).returns(String) }
+        T::Sig::WithoutRuntime.sig { params(plan: String).returns(String) }
         def self.on(plan) = "#{plan.chomp}\n#{LINE}#{checksum(plan)}\n"
 
         # Whether nothing in a plan has changed since it was sealed. One without a seal can't say.
-        sig { params(plan: String).returns(T::Boolean) }
+        T::Sig::WithoutRuntime.sig { params(plan: String).returns(T::Boolean) }
         def self.whole?(plan)
           seal = plan[PLACE, 1]
           !seal.nil? && seal == checksum(plan.sub(PLACE, ""))
         end
 
         # Line ends and empty lines don't count, since a program may change those.
-        sig { params(plan: String).returns(String) }
+        T::Sig::WithoutRuntime.sig { params(plan: String).returns(String) }
         def self.checksum(plan)
           lines = plan.lines.map(&:rstrip).reject(&:empty?)
           Digest::SHA256.hexdigest(lines.join("\n")).slice(0, LENGTH).to_s

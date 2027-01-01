@@ -37,19 +37,19 @@ module Mertz
         T::Hash[Symbol, T::Array[T::Range[Integer]]]
       )
 
-      sig { returns(T.nilable(String)) }
+      T::Sig::WithoutRuntime.sig { returns(T.nilable(String)) }
       attr_reader :name
 
       # A sound of General MIDI, counted from 0.
-      sig { returns(T.nilable(Integer)) }
+      T::Sig::WithoutRuntime.sig { returns(T.nilable(Integer)) }
       attr_reader :sound
 
       # Whether there are words under its notes.
-      sig { returns(T::Boolean) }
+      T::Sig::WithoutRuntime.sig { returns(T::Boolean) }
       attr_reader :words
 
       # Not a T::Struct, since a song that is copied with something else in it would take that apart.
-      sig { params(name: T.nilable(String), sound: T.nilable(Integer), words: T::Boolean).void }
+      T::Sig::WithoutRuntime.sig { params(name: T.nilable(String), sound: T.nilable(Integer), words: T::Boolean).void }
       def initialize(name: nil, sound: nil, words: false)
         @name = name
         @sound = sound
@@ -58,7 +58,7 @@ module Mertz
 
       # Whether it is a :singer, an :instrument that plays one note at a time, :keys or :plucked. Nil if nothing says so.
       # A name says it more surely than a sound, since files let an oboe play what is sung.
-      sig { returns(T.nilable(Symbol)) }
+      T::Sig::WithoutRuntime.sig { returns(T.nilable(Symbol)) }
       def kind
         named, _ = NAMED.find { |_, names| names.match?(name.to_s) }
         named || sounding || (:instrument if TUNE.match?(name.to_s))
@@ -66,7 +66,7 @@ module Mertz
 
       private
 
-      sig { returns(T.nilable(Symbol)) }
+      T::Sig::WithoutRuntime.sig { returns(T.nilable(Symbol)) }
       def sounding
         number = sound or return
         SOUNDS.find { |_, ranges| ranges.any? { |range| range.cover?(number) } }&.first

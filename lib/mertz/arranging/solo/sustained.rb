@@ -27,7 +27,7 @@ module Mertz
         SILENCE = T.let(BEAT / 2, Integer)
 
         # played may have the notes of the tune in it, which stay.
-        sig { params(played: Line, tune: Line, measures: T::Array[Songs::Measure]).void }
+        T::Sig::WithoutRuntime.sig { params(played: Line, tune: Line, measures: T::Array[Songs::Measure]).void }
         def initialize(played, tune:, measures:)
           sung = tune.to_set { |note| [note.start, note.pitch] }
           own, under = played.partition { |note| sung.include?([note.start, note.pitch]) }
@@ -37,7 +37,7 @@ module Mertz
           @measures = measures
         end
 
-        sig { returns(Line) }
+        T::Sig::WithoutRuntime.sig { returns(Line) }
         def call
           chords = @under.group_by(&:start).sort.map(&:last)
           bars = chords.group_by { |notes| @measures.index { |measure| measure.include?(notes.fetch(0).start) } }
@@ -48,7 +48,7 @@ module Mertz
         private
 
         # The notes that are struck in a measure.
-        sig { params(chords: T::Array[Line]).returns(Line) }
+        T::Sig::WithoutRuntime.sig { params(chords: T::Array[Line]).returns(Line) }
         def ringing(chords)
           held = T.let({}, T::Hash[Integer, Sounding])
           struck = chords.flat_map { |chord|
@@ -63,29 +63,29 @@ module Mertz
         end
 
         # What goes on of a chord that is held.
-        sig { params(chord: Line, above: Line, held: T::Hash[Integer, Sounding]).returns(Line) }
+        T::Sig::WithoutRuntime.sig { params(chord: Line, above: Line, held: T::Hash[Integer, Sounding]).returns(Line) }
         def pulse(chord, above:, held:)
           above.each { |note| held[note.pitch] = longer(held.fetch(note.pitch), note) }
           bass = chord - above
           bass.empty? && !@beats.include?(chord.fetch(0).start) ? chord.take(1) : bass
         end
 
-        sig { params(above: Line, held: T::Hash[Integer, Sounding]).returns(T::Boolean) }
+        T::Sig::WithoutRuntime.sig { params(above: Line, held: T::Hash[Integer, Sounding]).returns(T::Boolean) }
         def again?(above, held:)
           above.size >= CHORD && above.all? { |note| rings?(held[note.pitch], note) }
         end
 
         # What may ring on, highest first.
-        sig { params(chord: Line).returns(Line) }
+        T::Sig::WithoutRuntime.sig { params(chord: Line).returns(Line) }
         def above_bass(chord)
           chord.fetch(-1).pitch < BASS_BELOW ? chord.take(chord.size - 1) : chord
         end
 
-        sig { params(before: T.nilable(Sounding), note: Sounding).returns(T::Boolean) }
+        T::Sig::WithoutRuntime.sig { params(before: T.nilable(Sounding), note: Sounding).returns(T::Boolean) }
         def rings?(before, note) = !before.nil? && note.start - before.stop <= SILENCE
 
         # The first of two, until the second is over.
-        sig { params(before: Sounding, note: Sounding).returns(Sounding) }
+        T::Sig::WithoutRuntime.sig { params(before: Sounding, note: Sounding).returns(Sounding) }
         def longer(before, note)
           Sounding.new(start: before.start, stop: [before.stop, note.stop].max, pitch: note.pitch)
         end

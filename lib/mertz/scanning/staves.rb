@@ -28,13 +28,13 @@ module Mertz
       HELD_FAMILIES = T.let(%w[note rest clef].freeze, T::Array[String])
       REACH = 0.5
 
-      sig { params(marks: T::Array[Mark]).void }
+      T::Sig::WithoutRuntime.sig { params(marks: T::Array[Mark]).void }
       def initialize(marks)
         @marks = marks
       end
 
       # From the top of the page to the bottom.
-      sig { returns(T::Array[Staff]) }
+      T::Sig::WithoutRuntime.sig { returns(T::Array[Staff]) }
       def call
         sure, doubtful = bars.partition { |bar| bar.odds >= LIKELY }
         staves = rows(sure)
@@ -44,14 +44,14 @@ module Mertz
 
       private
 
-      sig { returns(T::Array[Mark]) }
+      T::Sig::WithoutRuntime.sig { returns(T::Array[Mark]) }
       def bars
         @marks.select do |mark|
           mark.bar? && mark.odds >= POSSIBLE && mark.box.width >= NARROWEST * mark.box.height / HEIGHT
         end
       end
 
-      sig { params(bars: T::Array[Mark]).returns(T::Array[Staff]) }
+      T::Sig::WithoutRuntime.sig { params(bars: T::Array[Mark]).returns(T::Array[Staff]) }
       def rows(bars)
         groups = T.let([], T::Array[T::Array[Mark]])
         bars.each do |bar|
@@ -62,7 +62,7 @@ module Mertz
         groups.map { |group| staff(single(group.sort_by(&:x))) }
       end
 
-      sig { params(one: Box, other: Box).returns(T::Boolean) }
+      T::Sig::WithoutRuntime.sig { params(one: Box, other: Box).returns(T::Boolean) }
       def same_row?(one, other)
         one.shared_height(other) >= SAME_ROW *
           [one.height, other.height].min &&
@@ -71,7 +71,7 @@ module Mertz
       end
 
       # Of two that are mostly the same bar, the likelier one.
-      sig { params(row: T::Array[Mark]).returns(T::Array[Mark]) }
+      T::Sig::WithoutRuntime.sig { params(row: T::Array[Mark]).returns(T::Array[Mark]) }
       def single(row)
         row.each_with_object(T.let([], T::Array[Mark])) do |bar, kept|
           last = kept.last
@@ -81,17 +81,17 @@ module Mertz
         end
       end
 
-      sig { params(row: T::Array[Mark]).returns(Staff) }
+      T::Sig::WithoutRuntime.sig { params(row: T::Array[Mark]).returns(Staff) }
       def staff(row)
         top, bottom = middle(row.map { |bar| bar.box.top }), middle(row.map { |bar| bar.box.bottom })
         left, right = T.must(row.first).box.left, T.must(row.last).box.right
         Staff.new(space: [1.0, (bottom - top) / HEIGHT].max, top:, bottom:, left:, right:, bars: row)
       end
 
-      sig { params(places: T::Array[Float]).returns(Float) }
+      T::Sig::WithoutRuntime.sig { params(places: T::Array[Float]).returns(Float) }
       def middle(places) = T.must(places.sort[places.size / 2])
 
-      sig { params(staff: Staff).returns(T::Boolean) }
+      T::Sig::WithoutRuntime.sig { params(staff: Staff).returns(T::Boolean) }
       def music?(staff)
         held = @marks.count { |mark|
           HELD_FAMILIES.include?(mark.family) &&

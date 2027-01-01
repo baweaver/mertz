@@ -40,7 +40,7 @@ module Mertz
         T::Hash[Symbol, Symbol]
       )
 
-      sig { params(name: T.any(Symbol, Interval)).returns(Interval) }
+      T::Sig::WithoutRuntime.sig { params(name: T.any(Symbol, Interval)).returns(Interval) }
       def self.[](name)
         return name if name.is_a?(Interval)
 
@@ -51,7 +51,7 @@ module Mertz
           raise(Error, "Don't know the interval '#{name}'")
       end
 
-      sig { returns(String) }
+      T::Sig::WithoutRuntime.sig { returns(String) }
       def to_s = name.to_s.tr("_", " ")
     end
   end

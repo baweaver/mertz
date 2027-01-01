@@ -12,7 +12,7 @@ module Mertz
       BLENDS_SHOWN = 20
 
       # Nil if the command isn't one of these.
-      sig { override.params(command: String).returns(T.nilable(Answer)) }
+      T::Sig::WithoutRuntime.sig { override.params(command: String).returns(T.nilable(Answer)) }
       def answer(command)
         case command
         when "voicings"
@@ -32,7 +32,7 @@ module Mertz
 
       private
 
-      sig { returns(Answer) }
+      T::Sig::WithoutRuntime.sig { returns(Answer) }
       def voicings
         chord, = read_chord(argument(0, what: "a chord"))
         melody, bass = [@options.melody, @options.bass].map { |name| Theory::Pitch.parse(name) if name }
@@ -53,7 +53,7 @@ module Mertz
         Answer.new(lines:, data: found.map { |voicing| describe(voicing) })
       end
 
-      sig { returns(Answer) }
+      T::Sig::WithoutRuntime.sig { returns(Answer) }
       def blend
         from, from_shape = read_chord(argument(0, what: "two chords"))
         to, to_shape = read_chord(argument(1, what: "two chords"))
@@ -71,7 +71,7 @@ module Mertz
         )
       end
 
-      sig { void }
+      T::Sig::WithoutRuntime.sig { void }
       def check_blend_options
         known = Harmonizing::Blender::STRATEGIES.map(&:name)
         unknown = (@options.strategies || []) - known
@@ -85,7 +85,7 @@ module Mertz
         end
       end
 
-      sig { params(blend: Harmonizing::Blend).returns(T::Array[String]) }
+      T::Sig::WithoutRuntime.sig { params(blend: Harmonizing::Blend).returns(T::Array[String]) }
       def blend_lines(blend)
         steps = blend.steps.map do |step|
           parts = []
@@ -102,7 +102,7 @@ module Mertz
         ]
       end
 
-      sig { params(blend: Harmonizing::Blend).returns(T::Hash[Symbol, T.untyped]) }
+      T::Sig::WithoutRuntime.sig { params(blend: Harmonizing::Blend).returns(T::Hash[Symbol, T.untyped]) }
       def blend_data(blend)
         {
           strategy: blend.strategy.name,
@@ -114,7 +114,7 @@ module Mertz
       end
 
       # The file that was asked for, if it can be one.
-      sig { returns(T.nilable(String)) }
+      T::Sig::WithoutRuntime.sig { returns(T.nilable(String)) }
       def score_to_write
         path, *others = @options.files
         raise Error, "This writes one score, so give -o once" if others.any?
@@ -123,7 +123,7 @@ module Mertz
         path
       end
 
-      sig { returns(Answer) }
+      T::Sig::WithoutRuntime.sig { returns(Answer) }
       def fill
         path = score_to_write
         music = score
@@ -137,7 +137,7 @@ module Mertz
         )
       end
 
-      sig { params(filling: Harmonizing::Filling).returns(T::Hash[Symbol, T.untyped]) }
+      T::Sig::WithoutRuntime.sig { params(filling: Harmonizing::Filling).returns(T::Hash[Symbol, T.untyped]) }
       def filling_data(filling)
         {
           bar: filling.harmony.bar.number,
@@ -148,7 +148,7 @@ module Mertz
         }
       end
 
-      sig { returns(Answer) }
+      T::Sig::WithoutRuntime.sig { returns(Answer) }
       def bass
         path = score_to_write
         writer = Harmonizing::BassWriter.new(score, fretboard: board)
@@ -159,7 +159,7 @@ module Mertz
         )
       end
 
-      sig { params(note: Harmonizing::BassNote).returns(String) }
+      T::Sig::WithoutRuntime.sig { params(note: Harmonizing::BassNote).returns(String) }
       def bass_line(note)
         format(
           "bar %-4s beat %-4s %-9s %s",
@@ -170,7 +170,7 @@ module Mertz
         )
       end
 
-      sig { params(note: Harmonizing::BassNote).returns(T::Hash[Symbol, T.untyped]) }
+      T::Sig::WithoutRuntime.sig { params(note: Harmonizing::BassNote).returns(T::Hash[Symbol, T.untyped]) }
       def bass_data(note)
         {
           bar: note.harmony.bar.number,
@@ -181,10 +181,10 @@ module Mertz
         }
       end
 
-      sig { params(path: T.nilable(String)).returns(T::Array[String]) }
+      T::Sig::WithoutRuntime.sig { params(path: T.nilable(String)).returns(T::Array[String]) }
       def added_note(path) = path ? ["Wrote #{path}. Added notes are in parentheses."] : []
 
-      sig { returns(Answer) }
+      T::Sig::WithoutRuntime.sig { returns(Answer) }
       def harmonize
         names = argument(0, what: "a bass line, such as \"C D E F\"").split
         line = names.map { |name| Theory::PitchClass[name.sub(/\d+\z/, "")].number }
@@ -195,7 +195,7 @@ module Mertz
         )
       end
 
-      sig { returns(Answer) }
+      T::Sig::WithoutRuntime.sig { returns(Answer) }
       def thin
         text = argument(0, what: "the notes of a chord, such as \"G2 D3 G3\"")
         pitches = text.split.map { |name| Theory::Pitch.parse(name) }

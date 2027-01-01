@@ -13,10 +13,10 @@ module Mertz
         const :from, Integer
         const :to, Integer
 
-        sig { returns(Integer) }
+        T::Sig::WithoutRuntime.sig { returns(Integer) }
         def semitones = to - from
 
-        sig { returns(T::Boolean) }
+        T::Sig::WithoutRuntime.sig { returns(T::Boolean) }
         def held? = from == to
       end
 
@@ -39,7 +39,7 @@ module Mertz
       # need no crossings, so a walk through the table of sorted notes finds one even
       # when the chords have different numbers of notes (after Tymoczko).
       # https://doi.org/10.1126/science.1126287
-      sig { params(from: T::Array[Integer], to: T::Array[Integer]).returns(T::Array[Move]) }
+      T::Sig::WithoutRuntime.sig { params(from: T::Array[Integer], to: T::Array[Integer]).returns(T::Array[Move]) }
       def moves(from:, to:)
         from, to = from.sort, to.sort
         best = T.let({}, T::Hash[[Integer, Integer], [Integer, T::Array[Move]]])
@@ -56,11 +56,11 @@ module Mertz
         best.fetch([from.size - 1, to.size - 1]).last
       end
 
-      sig { params(from: T::Array[Integer], to: T::Array[Integer]).returns(Integer) }
+      T::Sig::WithoutRuntime.sig { params(from: T::Array[Integer], to: T::Array[Integer]).returns(Integer) }
       def distance(from:, to:) = moves(from:, to:).sum { |move| move.semitones.abs }
 
       # Whether the outer voices move the same way from one fifth or octave to another.
-      sig { params(from: T::Array[Integer], to: T::Array[Integer]).returns(T::Boolean) }
+      T::Sig::WithoutRuntime.sig { params(from: T::Array[Integer], to: T::Array[Integer]).returns(T::Boolean) }
       def parallel?(from:, to:)
         return false if from.size < 2 || to.size < 2
 
@@ -74,7 +74,7 @@ module Mertz
       end
 
       # Outer-voice parallels in a score, checked wherever melody and bass both move.
-      sig { params(score: Scores::Score).returns(T::Array[Parallel]) }
+      T::Sig::WithoutRuntime.sig { params(score: Scores::Score).returns(T::Array[Parallel]) }
       def parallels(score)
         moments = (score.melody.map(&:onset) & score.bass.map(&:onset)).map { |time| score.at(time) }
         Common::Neighbors.in(moments).filter_map do |before, after|
@@ -91,10 +91,10 @@ module Mertz
       end
 
       # Whether the outer notes have the same name.
-      sig { params(midis: T::Array[Integer]).returns(T::Boolean) }
+      T::Sig::WithoutRuntime.sig { params(midis: T::Array[Integer]).returns(T::Boolean) }
       def octaves?(midis) = ((T.must(midis.max) - T.must(midis.min)) % OCTAVE).zero?
 
-      sig { params(notes: T::Array[Scores::Note]).returns(String) }
+      T::Sig::WithoutRuntime.sig { params(notes: T::Array[Scores::Note]).returns(String) }
       def outer_names(notes) = notes.minmax_by(&:midi).map { |note| note.pitch.to_s }.join(" ")
     end
   end

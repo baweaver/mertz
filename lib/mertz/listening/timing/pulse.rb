@@ -52,13 +52,13 @@ module Mertz
         # The score up to a place, and the place before it.
         Path = T.type_alias { [Float, T.nilable(Integer)] }
 
-        sig { params(ear: Sections::Ear).void }
+        T::Sig::WithoutRuntime.sig { params(ear: Sections::Ear).void }
         def initialize(ear)
           @activity = T.let(ear.activity, T::Array[Float])
         end
 
         # When each step falls, in seconds, from the first sound on.
-        sig { returns(T::Array[Float]) }
+        T::Sig::WithoutRuntime.sig { returns(T::Array[Float]) }
         def times
           @times ||= T.let(
             followed(path).map { |row| row * Sections::Ear::STEP }.drop_while { |time| time < opening },
@@ -66,7 +66,7 @@ module Mertz
           )
         end
 
-        sig { returns(T::Array[Section]) }
+        T::Sig::WithoutRuntime.sig { returns(T::Array[Section]) }
         def sections
           edges = [0, *changes, times.size].uniq
           found = edges.each_cons(2).map { |from, to| section(from: T.must(from), to: T.must(to)) }
@@ -74,19 +74,19 @@ module Mertz
         end
 
         # Whether the music goes on at another speed somewhere, so that one tempo is wrong for a part of it.
-        sig { returns(T::Boolean) }
+        T::Sig::WithoutRuntime.sig { returns(T::Boolean) }
         def changes? = sections.count { |section| (section.to - section.from) * section.length >= LASTING } > 1
 
         private
 
         # Half a step before the music starts.
-        sig { returns(Float) }
+        T::Sig::WithoutRuntime.sig { returns(Float) }
         def opening
           first = @activity.index { |value| value >= SOUND } || 0
           first * Sections::Ear::STEP - T.must(LENGTHS.first) / 2
         end
 
-        sig { params(from: Integer, to: Integer).returns(Section) }
+        T::Sig::WithoutRuntime.sig { params(from: Integer, to: Integer).returns(Section) }
         def section(from:, to:)
           last = to - 1
           # Single steps are rounded to a frame, but not all of them together.
@@ -95,7 +95,7 @@ module Mertz
         end
 
         # The steps at which another section starts.
-        sig { returns(T::Array[Integer]) }
+        T::Sig::WithoutRuntime.sig { returns(T::Array[Integer]) }
         def changes
           pairs = lengths.each_cons(2).with_index(1).select { |(one, other), _|
             (T.must(other) / T.must(one) - 1).abs > ANOTHER
@@ -107,7 +107,7 @@ module Mertz
         end
 
         # The step in every window, changing as seldom as the music allows.
-        sig { returns(T::Array[Float]) }
+        T::Sig::WithoutRuntime.sig { returns(T::Array[Float]) }
         def lengths
           @lengths ||= T.let(
             begin
@@ -121,7 +121,7 @@ module Mertz
         end
 
         # How well every length fits each window, from 0 to 1.
-        sig { returns(T::Array[T::Array[Float]]) }
+        T::Sig::WithoutRuntime.sig { returns(T::Array[T::Array[Float]]) }
         def fits
           size = (WINDOW / Sections::Ear::STEP).round
           last = [@activity.size * Sections::Ear::STEP - WINDOW, 0.0].max
@@ -134,7 +134,7 @@ module Mertz
 
         # Turns the window into a circle that is one step around, and sees whether its notes
         # gather on one side.
-        sig { params(struck: T::Array[[Float, Integer]], length: Float).returns(Float) }
+        T::Sig::WithoutRuntime.sig { params(struck: T::Array[[Float, Integer]], length: Float).returns(Float) }
         def fit(struck, length:)
           turn = 2 * Math::PI * Sections::Ear::STEP / length
           across = struck.sum(0.0) { |value, row| value * Math.cos(turn * row) }
@@ -143,7 +143,7 @@ module Mertz
           total.zero? ? 0.0 : Math.hypot(across, along) / total
         end
 
-        sig { params(before: T::Array[Path], row: T::Array[Float]).returns(T::Array[Path]) }
+        T::Sig::WithoutRuntime.sig { params(before: T::Array[Path], row: T::Array[Float]).returns(T::Array[Path]) }
         def onward(before, row:)
           best = T.must(before.each_index.max_by { |index| T.must(before[index]).first })
           row.each_with_index.map do |fit, index|
@@ -154,10 +154,10 @@ module Mertz
           end
         end
 
-        sig { params(from: Integer, to: Integer).returns(Float) }
+        T::Sig::WithoutRuntime.sig { params(from: Integer, to: Integer).returns(Float) }
         def drift(from, to) = DRIFT * (T.must(LENGTHS[to]) / T.must(LENGTHS[from]) - 1).abs
 
-        sig { params(paths: T::Array[T::Array[Path]]).returns(T::Array[Integer]) }
+        T::Sig::WithoutRuntime.sig { params(paths: T::Array[T::Array[Path]]).returns(T::Array[Integer]) }
         def back(paths)
           last = T.must(paths.last)
           at = T.let(last.each_index.max_by { |index| T.must(last[index]).first }, T.nilable(Integer))
@@ -172,7 +172,7 @@ module Mertz
         end
 
         # The best way to every frame, a step at a time.
-        sig { returns(T::Array[Path]) }
+        T::Sig::WithoutRuntime.sig { returns(T::Array[Path]) }
         def path
           smooth = smoothed
           mean = [smooth.sum / smooth.size, Float::EPSILON].max
@@ -185,7 +185,7 @@ module Mertz
           found
         end
 
-        sig { returns(T::Array[Float]) }
+        T::Sig::WithoutRuntime.sig { returns(T::Array[Float]) }
         def smoothed
           padded = [0.0, *@activity, 0.0]
           padded.each_cons(3).map { |before, here, after|
@@ -193,7 +193,7 @@ module Mertz
           }
         end
 
-        sig { params(row: Integer, found: T::Array[Path]).returns(T.nilable(Path)) }
+        T::Sig::WithoutRuntime.sig { params(row: Integer, found: T::Array[Path]).returns(T.nilable(Path)) }
         def step_before(row, found:)
           window = ((row * Sections::Ear::STEP - WINDOW / 2) / HOP).round.clamp(0, lengths.size - 1)
           length = T.must(lengths[window]) / Sections::Ear::STEP
@@ -207,7 +207,7 @@ module Mertz
             .max_by(&:first)
         end
 
-        sig { params(path: T::Array[Path]).returns(T::Array[Integer]) }
+        T::Sig::WithoutRuntime.sig { params(path: T::Array[Path]).returns(T::Array[Integer]) }
         def followed(path)
           ending = ([path.size - (ENDING / Sections::Ear::STEP).round, 0].max...path.size)
           at = T.let(ending.max_by { |row| T.must(path[row]).first }, T.nilable(Integer))

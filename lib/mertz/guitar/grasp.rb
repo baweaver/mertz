@@ -4,15 +4,39 @@
 module Mertz
   module Guitar
     # A finger on a string, and until when it has to stay there.
-    class Held < T::Struct
-      const :finger, Integer
-      const :string, Integer
-      const :fret, Integer
-      const :pitch, Integer
-      const :stop, Integer
+    class Held
+      extend T::Sig
+
+      T::Sig::WithoutRuntime.sig { returns(Integer) }
+      attr_reader :finger
+
+      T::Sig::WithoutRuntime.sig { returns(Integer) }
+      attr_reader :string
+
+      T::Sig::WithoutRuntime.sig { returns(Integer) }
+      attr_reader :fret
+
+      T::Sig::WithoutRuntime.sig { returns(Integer) }
+      attr_reader :pitch
+
+      T::Sig::WithoutRuntime.sig { returns(Integer) }
+      attr_reader :stop
 
       # What it costs for each second that is lost of it.
-      const :worth, Float
+      T::Sig::WithoutRuntime.sig { returns(Float) }
+      attr_reader :worth
+
+      T::Sig::WithoutRuntime.sig {
+        params(finger: Integer, string: Integer, fret: Integer, pitch: Integer, stop: Integer, worth: Float).void
+      }
+      def initialize(finger:, string:, fret:, pitch:, stop:, worth:)
+        @finger = finger
+        @string = string
+        @fret = fret
+        @pitch = pitch
+        @stop = stop
+        @worth = worth
+      end
     end
 
     # What one hand can hold at a time: fingers in the order of the frets, no farther apart than they stretch.
@@ -41,7 +65,7 @@ module Mertz
       APART = 2
 
       # Every way to put fingers on these places.
-      sig { params(places: T::Array[Place]).returns(T::Array[T::Array[[Place, Integer]]]) }
+      T::Sig::WithoutRuntime.sig { params(places: T::Array[Place]).returns(T::Array[T::Array[[Place, Integer]]]) }
       def self.ways(places)
         return [[]] if places.empty?
 
@@ -55,7 +79,7 @@ module Mertz
       end
 
       # Whether one hand holds all of them. open has the strings that sound without a finger.
-      sig { params(fingers: T::Array[Held], open: T::Array[Integer]).returns(T::Boolean).checked(:never) }
+      T::Sig::WithoutRuntime.sig { params(fingers: T::Array[Held], open: T::Array[Integer]).returns(T::Boolean) }
       def self.holds?(fingers, open: [])
         return true if fingers.empty?
         return false if Haste.spread_of(fingers.map(&:fret)) > Hand::MAX_SPAN
@@ -65,7 +89,7 @@ module Mertz
       end
 
       # What it costs to hold them, beyond a relaxed hand.
-      sig { params(fingers: T::Array[Held]).returns(Float).checked(:never) }
+      T::Sig::WithoutRuntime.sig { params(fingers: T::Array[Held]).returns(Float) }
       def self.cost(fingers)
         return 0.0 if fingers.empty?
 
@@ -77,16 +101,16 @@ module Mertz
 
       # The fret that the first finger is over, as the middle of what the fingers say. A hand that was at a fret before is
       # still there if that lies between what they say: two fingers side by side on one fret don't move it.
-      sig { params(fingers: T::Array[Held], before: T.nilable(Integer)).returns(Integer).checked(:never) }
+      T::Sig::WithoutRuntime.sig { params(fingers: T::Array[Held], before: T.nilable(Integer)).returns(Integer) }
       def self.seat(fingers, before: nil)
         frets = fingers.map { |one| one.fret - one.finger + 1 }.sort
-        return before if before&.between?(T.must(frets.first), T.must(frets.last))
+        return before if before&.between?(frets.fetch(0), frets.fetch(-1))
 
-        [T.must(frets[frets.size / 2]), 1].max
+        [frets.fetch(frets.size / 2), 1].max
       end
 
       # The places with a finger on each of them.
-      sig {
+      T::Sig::WithoutRuntime.sig {
         params(places: T::Array[Place], fingers: T::Array[Integer]).returns(T::Array[T::Array[[Place, Integer]]])
       }
       def self.spread_out(places, fingers:)
@@ -98,13 +122,13 @@ module Mertz
       end
 
       # Whether the first finger lies over a string that should sound open.
-      sig { params(fingers: T::Array[Held], open: T::Array[Integer]).returns(T::Boolean).checked(:never) }
+      T::Sig::WithoutRuntime.sig { params(fingers: T::Array[Held], open: T::Array[Integer]).returns(T::Boolean) }
       def self.muted?(fingers, open:)
         across = fingers.select { |one| one.finger == 1 }.map(&:string)
         across.size > 1 && open.any? { |string| string > T.must(across.min) }
       end
 
-      sig { params(one: Held, other: Held).returns(T::Boolean).checked(:never) }
+      T::Sig::WithoutRuntime.sig { params(one: Held, other: Held).returns(T::Boolean) }
       def self.beside?(one, other)
         apart = other.finger - one.finger
         return one.finger == 1 && one.fret == other.fret if apart.zero?
@@ -117,14 +141,14 @@ module Mertz
 
       # The little finger is short and the hand lies at an angle, so nearer to the treble it comes down one fret below the
       # ring finger.
-      sig { params(one: Held, other: Held).returns(T::Boolean).checked(:never) }
+      T::Sig::WithoutRuntime.sig { params(one: Held, other: Held).returns(T::Boolean) }
       def self.leaning?(one, other)
         one.finger == Hand::FINGERS - 1 && other.fret == one.fret - 1 && other.string - one.string >= LEAN
       end
 
       # What it costs that the higher of two fingers lies nearer to the bass, on one fret with the lower one. The little
       # finger doesn't go past the ring finger easily for the next fret either.
-      sig { params(one: Held, other: Held).returns(Float).checked(:never) }
+      T::Sig::WithoutRuntime.sig { params(one: Held, other: Held).returns(Float) }
       def self.crossing(one, other)
         return crossing(other, one) if one.finger > other.finger
         return 0.0 if one.finger == other.finger || one.string < other.string

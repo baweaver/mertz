@@ -35,13 +35,13 @@ module Mertz
 
         FEWEST = 12
 
-        sig { override.returns(T::Array[Oddity]) }
+        T::Sig::WithoutRuntime.sig { override.returns(T::Array[Oddity]) }
         def call = sung.size < FEWEST ? [] : hops + lost
 
         private
 
         # Each note of the tune with the place of its moment.
-        sig { returns(T::Array[[Note, Integer]]) }
+        T::Sig::WithoutRuntime.sig { returns(T::Array[[Note, Integer]]) }
         def sung
           @sung ||= T.let(
             moments.each_with_index.filter_map { |one, index|
@@ -52,10 +52,10 @@ module Mertz
           )
         end
 
-        sig { returns(T::Array[Integer]) }
+        T::Sig::WithoutRuntime.sig { returns(T::Array[Integer]) }
         def pitches = @pitches ||= T.let(sung.map { |note, _| note.pitch }, T.nilable(T::Array[Integer]))
 
-        sig { returns(T::Array[Oddity]) }
+        T::Sig::WithoutRuntime.sig { returns(T::Array[Oddity]) }
         def hops
           hop = pitches.each_index.map { |at| hop?(at) }
           turns = (1...pitches.size - 1).map { |at| turn(at) }.tally
@@ -66,7 +66,7 @@ module Mertz
         end
 
         # Hops all through a smooth passage are odd, and so is a single one that an octave mends.
-        sig { params(at: Integer, hop: T::Array[T::Boolean], once: T::Boolean).returns(Float) }
+        T::Sig::WithoutRuntime.sig { params(at: Integer, hop: T::Array[T::Boolean], once: T::Boolean).returns(Float) }
         def hop_sure(at, hop:, once:)
           near = T.must(hop[[at - PASSAGE, 0].max..at + PASSAGE])
           many = near.count(true).fdiv(near.size)
@@ -76,13 +76,13 @@ module Mertz
         end
 
         # The way to a note and on from it.
-        sig { params(at: Integer).returns([Integer, Integer]) }
+        T::Sig::WithoutRuntime.sig { params(at: Integer).returns([Integer, Integer]) }
         def turn(at)
           before, here, after = T.must(pitches[at - 1..at + 1])
           [T.must(here) - T.must(before), T.must(after) - T.must(here)]
         end
 
-        sig { params(at: Integer).returns(T::Boolean) }
+        T::Sig::WithoutRuntime.sig { params(at: Integer).returns(T::Boolean) }
         def hop?(at)
           return false if at.zero? || at == pitches.size - 1
 
@@ -90,7 +90,7 @@ module Mertz
           [away.abs, back.abs].min > LEAP && away.positive? != back.positive?
         end
 
-        sig { params(at: Integer).returns(T::Boolean) }
+        T::Sig::WithoutRuntime.sig { params(at: Integer).returns(T::Boolean) }
         def wrong_octave?(at)
           before, here, after = T.must(pitches[at - 1..at + 1]).map(&:to_i)
           return false if (T.must(before) - T.must(after)).abs > CLOSE
@@ -100,7 +100,7 @@ module Mertz
           }
         end
 
-        sig { params(at: Integer).returns(T::Boolean) }
+        T::Sig::WithoutRuntime.sig { params(at: Integer).returns(T::Boolean) }
         def smooth?(at)
           near = T.must(sung[[at - PASSAGE, 0].max..at + PASSAGE])
           pairs = near.each_cons(2).to_a
@@ -110,7 +110,7 @@ module Mertz
         end
 
         # The accompaniment goes on by itself in the middle of the music.
-        sig { returns(T::Array[Oddity]) }
+        T::Sig::WithoutRuntime.sig { returns(T::Array[Oddity]) }
         def lost
           sung.map(&:last).each_cons(2).filter_map do |one, other|
             one, other = T.must(one), T.must(other)

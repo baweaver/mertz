@@ -29,7 +29,7 @@ module Mertz
 
       # The same song with the tune as its first part, and all the rest as the second. A note that comes
       # between all the others isn't the tune, and neither is a broken chord over something slower.
-      sig { params(song: Songs::Midi::Song).returns(Songs::Midi::Song) }
+      T::Sig::WithoutRuntime.sig { params(song: Songs::Midi::Song).returns(Songs::Midi::Song) }
       def self.split(song)
         all = song.quantised.first.sort
         over = BrokenChords.in(all)
@@ -40,7 +40,7 @@ module Mertz
       end
 
       # The song in two parts. played is what nobody would take for a tune, and over what runs on above it.
-      sig {
+      T::Sig::WithoutRuntime.sig {
         params(
           song: Songs::Midi::Song,
           spans: T::Array[Span],
@@ -69,7 +69,7 @@ module Mertz
       end
 
       # The tune among the notes, and what goes with it.
-      sig {
+      T::Sig::WithoutRuntime.sig {
         params(spans: T::Array[Span], song: Songs::Midi::Song, over: T::Set[Strike]).returns(
           Strands
         )
@@ -83,7 +83,9 @@ module Mertz
       # What each note is worth for where it lies. spans are in order of time.
       # Where a broken chord runs on over them, one of them has to be the tune.
       # octave_up is what an octave above the middle is worth.
-      sig { params(spans: T::Array[Span], over: T::Set[Strike], octave_up: Float).returns(T::Array[Float]) }
+      T::Sig::WithoutRuntime.sig {
+        params(spans: T::Array[Span], over: T::Set[Strike], octave_up: Float).returns(T::Array[Float])
+      }
       def self.worth(spans, over: Set.new, octave_up: OCTAVE_UP)
         running = over.map(&:first).uniq.sort
         around = Common::Surroundings.along(spans, at: spans.map(&:first), within: NEAR) { true }
@@ -94,7 +96,7 @@ module Mertz
         end
       end
 
-      sig { params(spans: T::Array[Span], index: Integer).returns(T::Boolean) }
+      T::Sig::WithoutRuntime.sig { params(spans: T::Array[Span], index: Integer).returns(T::Boolean) }
       def self.top?(spans, index)
         start, _, pitch = T.must(spans[index])
         together = spans.drop(index + 1).take_while { |from, _, _| from == start }

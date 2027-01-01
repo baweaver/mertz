@@ -31,14 +31,14 @@ module Mertz
         const :tune, T::Boolean
       end
 
-      sig { params(song: Songs::Midi::Song, tab: Tabs::Tab).void }
+      T::Sig::WithoutRuntime.sig { params(song: Songs::Midi::Song, tab: Tabs::Tab).void }
       def initialize(song, tab)
         @song = song
         @tab = tab
       end
 
       # From 0 to 1.
-      sig { returns(Float) }
+      T::Sig::WithoutRuntime.sig { returns(Float) }
       def score
         shares = agreed
         shares.empty? ? 1.0 : shares.sum(0.0) / shares.size
@@ -47,7 +47,7 @@ module Mertz
       private
 
       # For each note, the share of those around it that moved as it did.
-      sig { returns(T::Array[Float]) }
+      T::Sig::WithoutRuntime.sig { returns(T::Array[Float]) }
       def agreed
         notes = moved
         around = Common::Surroundings.along(notes, at: notes.map(&:tick), within: NEAR) { |one, other|
@@ -59,7 +59,7 @@ module Mertz
       end
 
       # In order of time.
-      sig { returns(T::Array[Moved]) }
+      T::Sig::WithoutRuntime.sig { returns(T::Array[Moved]) }
       def moved
         by = shift
         lead = @tab.markings.lead
@@ -71,14 +71,14 @@ module Mertz
         end
       end
 
-      sig { returns(T::Array[Strike]) }
+      T::Sig::WithoutRuntime.sig { returns(T::Array[Strike]) }
       def struck = @struck ||= T.let(
         @tab.steps.flat_map { |step| step.ends.keys.sort.map { |pitch| [step.tick, pitch] } },
         T.nilable(T::Array[Strike])
       )
 
       # Tick => what the song strikes there.
-      sig { returns(T::Hash[Integer, T::Array[Integer]]) }
+      T::Sig::WithoutRuntime.sig { returns(T::Hash[Integer, T::Array[Integer]]) }
       def written
         @written ||= T.let(
           @song.quantised.first.group_by(&:first).transform_values { |notes| notes.map(&:last) },
@@ -87,7 +87,7 @@ module Mertz
       end
 
       # Semitones from the song's key to the tab's: where the most of its notes are the song's.
-      sig { returns(Integer) }
+      T::Sig::WithoutRuntime.sig { returns(Integer) }
       def shift
         T.must(
           SHIFTS.max_by { |by|

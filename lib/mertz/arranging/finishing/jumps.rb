@@ -22,21 +22,21 @@ module Mertz
         # Anything lower is a bass, even if nothing is struck over it.
         BASS_BELOW = T.let(Guitar::OPEN_G, Integer)
 
-        sig { params(tab: Tabs::Tab).returns(Tabs::Tab) }
+        T::Sig::WithoutRuntime.sig { params(tab: Tabs::Tab).returns(Tabs::Tab) }
         def self.without(tab) = new(tab).call
 
         # Whether no hand makes one of the jumps in the time.
-        sig { params(tab: Tabs::Tab).returns(T::Boolean) }
+        T::Sig::WithoutRuntime.sig { params(tab: Tabs::Tab).returns(T::Boolean) }
         def self.any?(tab) = new(tab).places.any?
 
-        sig { params(tab: Tabs::Tab).void }
+        T::Sig::WithoutRuntime.sig { params(tab: Tabs::Tab).void }
         def initialize(tab)
           @tab = tab
           @steps = T.let(tab.steps.dup, T::Array[Guitar::Step])
           @lead = T.let(tab.markings.lead.dup, T::Hash[Integer, Integer])
         end
 
-        sig { returns(Tabs::Tab) }
+        T::Sig::WithoutRuntime.sig { returns(Tabs::Tab) }
         def call
           (1...@steps.size).each { |at| mend(at) if jump_to?(at) }
           return @tab if @steps == @tab.steps
@@ -47,16 +47,16 @@ module Mertz
         end
 
         # The steps that come after one.
-        sig { returns(T::Array[Integer]) }
+        T::Sig::WithoutRuntime.sig { returns(T::Array[Integer]) }
         def places = (1...@steps.size).select { |at| jump_to?(at) }
 
         private
 
-        sig { params(at: Integer).returns(T::Boolean) }
+        T::Sig::WithoutRuntime.sig { params(at: Integer).returns(T::Boolean) }
         def jump_to?(at) = jump?(@steps.fetch(at - 1), @steps.fetch(at))
 
         # The step that the hand jumps to changes, or else the one that it comes from. What keeps most of the notes is best.
-        sig { params(at: Integer).void }
+        T::Sig::WithoutRuntime.sig { params(at: Integer).void }
         def mend(at)
           places = [at, at - 1]
           return if places.any? { |place| change(place, @steps.fetch(place)) } || change_two(at)
@@ -66,14 +66,14 @@ module Mertz
         end
 
         # The note of the tune that a step has. A full version can lack one that fits on no string with the rest.
-        sig { params(step: Guitar::Step).returns(T.nilable(Integer)) }
+        T::Sig::WithoutRuntime.sig { params(step: Guitar::Step).returns(T.nilable(Integer)) }
         def tune_of(step)
           pitch = @lead[step.tick]
           pitch if pitch && step.ends.key?(pitch)
         end
 
         # Plays a step in another way, if there is one. step has the notes to choose from.
-        sig { params(place: Integer, step: Guitar::Step).returns(T::Boolean) }
+        T::Sig::WithoutRuntime.sig { params(place: Integer, step: Guitar::Step).returns(T::Boolean) }
         def change(place, step)
           wanted = versions(step).lazy.filter_map { |ends| played(step, ends:, place:) }.first or return false
           @steps[place] = wanted
@@ -82,7 +82,7 @@ module Mertz
 
         # Plays a step in another way together with the one after it. A note between two that lie far apart can be within
         # reach of the first, and the second is on another string there.
-        sig { params(at: Integer).returns(T::Boolean) }
+        T::Sig::WithoutRuntime.sig { params(at: Integer).returns(T::Boolean) }
         def change_two(at)
           step, following = @steps[at], @steps[at + 1]
           return false unless step && following
@@ -98,7 +98,7 @@ module Mertz
         end
 
         # Puts one of these notes of the tune in the octave that is nearer to those around it, where that helps the most.
-        sig { params(places: T::Array[Integer]).void }
+        T::Sig::WithoutRuntime.sig { params(places: T::Array[Integer]).void }
         def move_tune(places)
           ways = places.product(OCTAVES).map { |place, by| [place, by, smoother(@steps.fetch(place), by:)] }
           ways.select { |_, _, gain| gain.positive? }.sort_by { |_, _, gain| -gain }.any? { |place, by, _|
@@ -107,14 +107,14 @@ module Mertz
         end
 
         # How many semitones less the tune leaps with a note in another octave.
-        sig { params(step: Guitar::Step, by: Integer).returns(Integer) }
+        T::Sig::WithoutRuntime.sig { params(step: Guitar::Step, by: Integer).returns(Integer) }
         def smoother(step, by:)
           pitch = @lead.fetch(step.tick)
           leaps(pitch, step:) - leaps(pitch + by, step:)
         end
 
         # Plays a step with its tune in another octave, if a hand can.
-        sig { params(place: Integer, by: Integer).returns(T::Boolean) }
+        T::Sig::WithoutRuntime.sig { params(place: Integer, by: Integer).returns(T::Boolean) }
         def lift(place, by:)
           step = @steps.fetch(place)
           pitch = @lead.fetch(step.tick)
@@ -125,7 +125,7 @@ module Mertz
         end
 
         # The semitones from the notes of the tune on both sides to a pitch.
-        sig { params(pitch: Integer, step: Guitar::Step).returns(Integer) }
+        T::Sig::WithoutRuntime.sig { params(pitch: Integer, step: Guitar::Step).returns(Integer) }
         def leaps(pitch, step:)
           before = @lead.keys.select { |tick| tick < step.tick }.max
           after = @lead.keys.select { |tick| tick > step.tick }.min
@@ -133,7 +133,7 @@ module Mertz
         end
 
         # What may be struck instead: pitch => when it stops, with the fewest notes gone first.
-        sig { params(step: Guitar::Step).returns(T::Array[T::Hash[Integer, Integer]]) }
+        T::Sig::WithoutRuntime.sig { params(step: Guitar::Step).returns(T::Array[T::Hash[Integer, Integer]]) }
         def versions(step)
           loose = step.ends.keys.select { |pitch| loose?(pitch, step:) }
           return [step.ends] if loose.empty?
@@ -146,19 +146,19 @@ module Mertz
         end
 
         # Its own octave, those next to it, and nil for nowhere.
-        sig { params(pitch: Integer, most: Integer).returns(T::Array[T.nilable(Integer)]) }
+        T::Sig::WithoutRuntime.sig { params(pitch: Integer, most: Integer).returns(T::Array[T.nilable(Integer)]) }
         def places_of(pitch, most:)
           [pitch, *OCTAVES.map { |by| pitch + by }.select { |other| other < most }, nil]
         end
 
         # Whether a note only accompanies. Where a plan marks the tune on the beats alone, the top of a step may be tune.
-        sig { params(pitch: Integer, step: Guitar::Step).returns(T::Boolean) }
+        T::Sig::WithoutRuntime.sig { params(pitch: Integer, step: Guitar::Step).returns(T::Boolean) }
         def loose?(pitch, step:)
           pitch != @lead[step.tick] && (pitch < BASS_BELOW || pitch != step.ends.keys.max)
         end
 
         # What nothing else may reach: the top of the step, and the tune if that still sounds.
-        sig { params(step: Guitar::Step, fixed: T::Hash[Integer, Integer]).returns(Integer) }
+        T::Sig::WithoutRuntime.sig { params(step: Guitar::Step, fixed: T::Hash[Integer, Integer]).returns(Integer) }
         def highest(step, fixed:)
           before = @steps.take_while { |one| one.tick < step.tick }
           sung = before.filter_map { |one|
@@ -169,13 +169,15 @@ module Mertz
         end
 
         # The step with other notes, if the hand gets there and away again.
-        sig {
+        T::Sig::WithoutRuntime.sig {
           params(step: Guitar::Step, ends: T::Hash[Integer, Integer], place: Integer).returns(T.nilable(Guitar::Step))
         }
         def played(step, ends:, place:) = ways(step, ends:).find { |one| within_reach?(one, place:) }
 
         # All the ways to play a step with other notes. A string that still sounds is left alone.
-        sig { params(step: Guitar::Step, ends: T::Hash[Integer, Integer]).returns(T::Enumerator::Lazy[Guitar::Step]) }
+        T::Sig::WithoutRuntime.sig {
+          params(step: Guitar::Step, ends: T::Hash[Integer, Integer]).returns(T::Enumerator::Lazy[Guitar::Step])
+        }
         def ways(step, ends:)
           taken = sounding(step.tick, besides: ends.keys) - step.shape.strings
           Guitar::Hand
@@ -187,7 +189,7 @@ module Mertz
         end
 
         # The strings that something struck earlier still sounds on. A note that is struck again can have its own.
-        sig { params(tick: Integer, besides: T::Array[Integer]).returns(T::Array[Integer]) }
+        T::Sig::WithoutRuntime.sig { params(tick: Integer, besides: T::Array[Integer]).returns(T::Array[Integer]) }
         def sounding(tick, besides:)
           @steps.take_while { |step| step.tick < tick }.flat_map { |step|
             step.shape.places.filter_map { |pitch, string, _|
@@ -196,7 +198,7 @@ module Mertz
           }
         end
 
-        sig { params(step: Guitar::Step, place: Integer).returns(T::Boolean) }
+        T::Sig::WithoutRuntime.sig { params(step: Guitar::Step, place: Integer).returns(T::Boolean) }
         def within_reach?(step, place:)
           before = @steps[place - 1] if place.positive?
           after = @steps[place + 1]
@@ -204,7 +206,7 @@ module Mertz
         end
 
         # An open string gives the hand time to move.
-        sig { params(from: Guitar::Step, to: Guitar::Step).returns(T::Boolean) }
+        T::Sig::WithoutRuntime.sig { params(from: Guitar::Step, to: Guitar::Step).returns(T::Boolean) }
         def jump?(from, to)
           return false if from.shape.frets.empty? || to.shape.frets.empty?
 

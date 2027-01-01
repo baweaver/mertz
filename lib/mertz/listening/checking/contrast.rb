@@ -20,14 +20,14 @@ module Mertz
         # Measures for each dynamic at least, if a recording has any.
         SELDOM = 40
 
-        sig { params(tab: Tabs::Tab, reading: Sections::Reading).void }
+        T::Sig::WithoutRuntime.sig { params(tab: Tabs::Tab, reading: Sections::Reading).void }
         def initialize(tab, reading:)
           @tab = tab
           @reading = reading
         end
 
         # In words, or nothing if they are alike.
-        sig { returns(T::Array[String]) }
+        T::Sig::WithoutRuntime.sig { returns(T::Array[String]) }
         def call
           far = lower_by
           [
@@ -38,7 +38,7 @@ module Mertz
         end
 
         # From the middle of the tune in the recording to that in the tab.
-        sig { returns(Integer) }
+        T::Sig::WithoutRuntime.sig { returns(Integer) }
         def lower_by
           tune = T.must(@reading.song.tracks.first).map(&:last)
           lead = @tab.markings.lead.values
@@ -46,7 +46,7 @@ module Mertz
         end
 
         # Notes that sound at once, as a share of those in the recording.
-        sig { returns(Float) }
+        T::Sig::WithoutRuntime.sig { returns(Float) }
         def ringing
           together(@tab.steps.flat_map { |step| step.ends.map { |pitch, stop| [step.tick, stop, pitch] } }) /
             [together(@reading.song.notes), Float::EPSILON].max
@@ -54,15 +54,17 @@ module Mertz
 
         private
 
-        sig { params(pitches: T::Array[Integer]).returns(Integer) }
+        T::Sig::WithoutRuntime.sig { params(pitches: T::Array[Integer]).returns(Integer) }
         def middle(pitches) = T.must(pitches.sort[pitches.size / 2])
 
-        sig { params(spans: T::Array[[Songs::Midi::Tick, Songs::Midi::Tick, Integer]]).returns(Float) }
+        T::Sig::WithoutRuntime.sig {
+          params(spans: T::Array[[Songs::Midi::Tick, Songs::Midi::Tick, Integer]]).returns(Float)
+        }
         def together(spans)
           spans.sum(0.0) { |start, stop, _| (stop - start).to_f } / [@reading.grid.finish, 1].max
         end
 
-        sig { returns(T::Boolean) }
+        T::Sig::WithoutRuntime.sig { returns(T::Boolean) }
         def flat?
           dynamics = @reading.song.dynamics_of
           dynamics.size > 1 && @tab.markings.cues.count(&:dynamic) * SELDOM < @tab.measures.size

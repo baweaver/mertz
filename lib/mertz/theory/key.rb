@@ -32,7 +32,7 @@ module Mertz
         extend T::Sig
 
         # "G", "Em", "A minor", or a small letter alone for minor: "e".
-        sig { params(text: String).returns(Key) }
+        T::Sig::WithoutRuntime.sig { params(text: String).returns(Key) }
         def parse(text)
           match = NAME.match(text.strip) or
             raise(
@@ -46,7 +46,7 @@ module Mertz
         end
 
         # Weights is twelve durations, one for each pitch class from C.
-        sig { params(weights: T::Array[Float], signature: Integer).returns(Key) }
+        T::Sig::WithoutRuntime.sig { params(weights: T::Array[Float], signature: Integer).returns(Key) }
         def from_weights(weights, signature: 0)
           majors = (0...OCTAVE).map { |tonic|
             new(tonic: Fifths.nearest(tonic, signature:), mode: :major)
@@ -60,7 +60,7 @@ module Mertz
           T.must(best)
         end
 
-        sig { params(notes: T::Array[Scores::Note], signature: Integer).returns(Key) }
+        T::Sig::WithoutRuntime.sig { params(notes: T::Array[Scores::Note], signature: Integer).returns(Key) }
         def of(notes, signature: 0)
           weights = Array.new(OCTAVE, 0.0)
           notes.each { |note| weights[note.pitch.pitch_class] += note.duration.to_f }
@@ -68,7 +68,7 @@ module Mertz
         end
 
         # The key that best explains a handful of chords, leaning toward the last one.
-        sig { params(chords: T::Array[Chord]).returns(Key) }
+        T::Sig::WithoutRuntime.sig { params(chords: T::Array[Chord]).returns(Key) }
         def around(chords)
           weights = Array.new(OCTAVE, 0.0)
           chords.flat_map(&:tones).each { |tone|
@@ -82,7 +82,7 @@ module Mertz
         private
 
         # Pearson's correlation between two lists of twelve numbers.
-        sig { params(weights: T::Array[Float], profile: T::Array[Float]).returns(Float) }
+        T::Sig::WithoutRuntime.sig { params(weights: T::Array[Float], profile: T::Array[Float]).returns(Float) }
         def correlation(weights:, profile:)
           weights, profile = centered(weights), centered(profile)
           spread = Math.sqrt(
@@ -93,36 +93,36 @@ module Mertz
           weights.zip(profile).sum { |weight, rating| weight * T.must(rating) } / spread
         end
 
-        sig { params(numbers: T::Array[Float]).returns(T::Array[Float]) }
+        T::Sig::WithoutRuntime.sig { params(numbers: T::Array[Float]).returns(T::Array[Float]) }
         def centered(numbers)
           mean = numbers.sum / numbers.size
           numbers.map { |number| number - mean }
         end
       end
 
-      sig { override.returns(T::Array[T.untyped]) }
+      T::Sig::WithoutRuntime.sig { override.returns(T::Array[T.untyped]) }
       def contents = [tonic, mode]
 
-      sig { returns(T::Boolean) }
+      T::Sig::WithoutRuntime.sig { returns(T::Boolean) }
       def minor? = mode == :minor
 
-      sig { returns(Integer) }
+      T::Sig::WithoutRuntime.sig { returns(Integer) }
       def signature = minor? ? tonic + Interval[:minor_third].fifths : tonic
 
-      sig { returns(Integer) }
+      T::Sig::WithoutRuntime.sig { returns(Integer) }
       def tonic_pc = Fifths.pitch_class(tonic)
 
       # The scale as pitch classes. Minor uses the harmonic form.
-      sig { returns(T::Array[Integer]) }
+      T::Sig::WithoutRuntime.sig { returns(T::Array[Integer]) }
       def scale = degrees.map { |step| Fifths.pitch_class(tonic + step) }
 
       # 1 for the tonic up to 7 for the leading tone, or nil outside the scale.
-      sig { params(pitch_class: Integer).returns(T.nilable(Integer)) }
+      T::Sig::WithoutRuntime.sig { params(pitch_class: Integer).returns(T.nilable(Integer)) }
       def degree(pitch_class) = scale.index(pitch_class)&.succ
 
       # The scale as a line uses it: minor raises its sixth and seventh on the way up
       # and lowers them on the way down.
-      sig { params(up: T::Boolean).returns(T::Array[Integer]) }
+      T::Sig::WithoutRuntime.sig { params(up: T::Boolean).returns(T::Array[Integer]) }
       def line(up:)
         return scale unless minor?
 
@@ -130,19 +130,19 @@ module Mertz
         steps.map { |step| Fifths.pitch_class(tonic + step) }
       end
 
-      sig { params(pitch_class: Integer).returns(Integer) }
+      T::Sig::WithoutRuntime.sig { params(pitch_class: Integer).returns(Integer) }
       def spell(pitch_class)
         step = degrees.find { |fifths| Fifths.pitch_class(tonic + fifths) == pitch_class }
         step ? tonic + step : Fifths.nearest(pitch_class, signature:)
       end
 
-      sig { returns(String) }
+      T::Sig::WithoutRuntime.sig { returns(String) }
       def to_s = "#{Fifths.spell(tonic)} #{mode}"
 
       private
 
       # Scale degrees as steps on the line of fifths.
-      sig { returns(T::Array[Integer]) }
+      T::Sig::WithoutRuntime.sig { returns(T::Array[Integer]) }
       def degrees = Scale::STEPS.fetch(minor? ? :harmonic_minor : :major)
     end
   end

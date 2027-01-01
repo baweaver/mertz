@@ -48,7 +48,7 @@ module Mertz
         const :slurred, T::Boolean, default: false
 
         # The same note in another measure.
-        sig { params(index: Integer).returns(RawNote) }
+        T::Sig::WithoutRuntime.sig { params(index: Integer).returns(RawNote) }
         def in_measure(index) = RawNote.new(pitch:, index:, offset:, duration:, part:, staff:, voice:, ties:, slurred:)
       end
 
@@ -77,7 +77,7 @@ module Mertz
       class << self
         extend T::Sig
 
-        sig { params(path: String).returns(REXML::Document) }
+        T::Sig::WithoutRuntime.sig { params(path: String).returns(REXML::Document) }
         def parse(path)
           document = REXML::Document.new(text_of(path))
           return document if document.root&.name == "score-partwise"
@@ -92,7 +92,7 @@ module Mertz
         end
 
         # The text of a score file, unpacked if it is compressed.
-        sig { params(path: String).returns(String) }
+        T::Sig::WithoutRuntime.sig { params(path: String).returns(String) }
         def text_of(path)
           raise Error, "#{path}: no such file" unless File.file?(path)
           raise Error, "#{path}: score is too large" if File.size(path) > MAX_BYTES
@@ -104,17 +104,17 @@ module Mertz
 
         private
 
-        sig { params(path: String).returns(T::Boolean) }
+        T::Sig::WithoutRuntime.sig { params(path: String).returns(T::Boolean) }
         def compressed?(path) = File.binread(path, 2) == "PK"
 
-        sig { params(text: String).returns(String) }
+        T::Sig::WithoutRuntime.sig { params(text: String).returns(String) }
         def without_entities(text)
           return text unless text.delete("\0").include?("<!ENTITY")
 
           raise Error, "Mertz refuses files that declare XML entities"
         end
 
-        sig { params(path: String).returns(String) }
+        T::Sig::WithoutRuntime.sig { params(path: String).returns(String) }
         def unpacked(path)
           Zip::File.open(path) do |archive|
             container = REXML::Document.new(contents(archive, name: CONTAINER))
@@ -125,7 +125,7 @@ module Mertz
           end
         end
 
-        sig { params(archive: Zip::File, name: String).returns(String) }
+        T::Sig::WithoutRuntime.sig { params(archive: Zip::File, name: String).returns(String) }
         def contents(archive, name:)
           entry = archive.find_entry(name)
           raise Error, "Compressed score is missing #{name}" unless entry
@@ -135,21 +135,21 @@ module Mertz
         end
       end
 
-      sig { returns(REXML::Document) }
+      T::Sig::WithoutRuntime.sig { returns(REXML::Document) }
       attr_reader :document
 
-      sig { returns(T::Array[Note]) }
+      T::Sig::WithoutRuntime.sig { returns(T::Array[Note]) }
       attr_reader :notes
 
-      sig { returns(T::Array[Bar]) }
+      T::Sig::WithoutRuntime.sig { returns(T::Array[Bar]) }
       attr_reader :bars
 
       # When each printed dynamic comes, in quarter notes, and its name.
-      sig { returns(T::Array[[Rational, String]]) }
+      T::Sig::WithoutRuntime.sig { returns(T::Array[[Rational, String]]) }
       def dynamics = @marks.map { |mark| [T.must(@bars[mark.index]).start + mark.offset, mark.name] }
 
       # Each hairpin: when it starts and stops, in quarter notes, and crescendo or diminuendo.
-      sig { returns(T::Array[[Rational, Rational, String]]) }
+      T::Sig::WithoutRuntime.sig { returns(T::Array[[Rational, Rational, String]]) }
       def hairpins
         open = T.let({}, T::Hash[String, [Rational, String]])
         hairpin_ends.filter_map do |mark|
@@ -165,38 +165,38 @@ module Mertz
       end
 
       # What is printed over the music, such as dolce, and when, in quarter notes.
-      sig { returns(T::Array[[Rational, String]]) }
+      T::Sig::WithoutRuntime.sig { returns(T::Array[[Rational, String]]) }
       def words = @words.map { |mark| [T.must(@bars[mark.index]).start + mark.offset, mark.name] }
 
       # The first verse of the first voice that sings: each syllable, and when, in quarter notes.
-      sig { returns(T::Array[[Rational, String]]) }
+      T::Sig::WithoutRuntime.sig { returns(T::Array[[Rational, String]]) }
       def verse
         (@verse || []).map { |mark| [T.must(@bars[mark.index]).start + mark.offset, mark.name] }
       end
 
       # The part that has the words.
-      sig { returns(T.nilable(String)) }
+      T::Sig::WithoutRuntime.sig { returns(T.nilable(String)) }
       attr_reader :singer
 
       # Every part that has words.
-      sig { returns(T::Set[String]) }
+      T::Sig::WithoutRuntime.sig { returns(T::Set[String]) }
       def singers = @singers || Set.new
 
       # When each tempo starts, in quarter notes, and its beats per minute.
-      sig { returns(T::Array[[Rational, Float]]) }
+      T::Sig::WithoutRuntime.sig { returns(T::Array[[Rational, Float]]) }
       def tempos
         @tempos.map { |mark| [T.must(@bars[mark.index]).start + mark.offset, mark.name.to_f] }
       end
 
-      sig { returns(Integer) }
+      T::Sig::WithoutRuntime.sig { returns(Integer) }
       def written_shift = @written_shift + (@octave_down ? OCTAVE : 0)
 
       # Whether it looks like guitar music that sounds an octave lower than it says.
-      sig { returns(T::Boolean) }
+      T::Sig::WithoutRuntime.sig { returns(T::Boolean) }
       def guitar_page? = GuitarPage.new(@document, @raw).guitar?
 
       # guitar says whether it is guitar music, and with nil it is looked for.
-      sig { params(path: String, guitar: T.nilable(T::Boolean)).void }
+      T::Sig::WithoutRuntime.sig { params(path: String, guitar: T.nilable(T::Boolean)).void }
       def initialize(path, guitar:)
         @document = T.let(self.class.parse(path), REXML::Document)
         @octave_declared = T.let(false, T::Boolean)
@@ -219,12 +219,12 @@ module Mertz
 
       # The same music with its measures in another order, such as with its repeats written out. Ties hold from
       # each measure to the one that follows it there.
-      sig { params(order: T::Array[Integer]).returns(Reader) }
+      T::Sig::WithoutRuntime.sig { params(order: T::Array[Integer]).returns(Reader) }
       def in_order(order) = dup.tap { |copy| copy.reorder(order) }
 
       protected
 
-      sig { params(order: T::Array[Integer]).void }
+      T::Sig::WithoutRuntime.sig { params(order: T::Array[Integer]).void }
       def reorder(order)
         @marks = moved(@marks, order:, lasting: -> (name) { Songs::Dynamics::USUAL.key?(name) })
         @tempos = moved(@tempos, order:, lasting: -> (_) { true })
@@ -246,12 +246,12 @@ module Mertz
       private
 
       # Where each hairpin starts and stops.
-      sig { returns(T::Array[Mark]) }
+      T::Sig::WithoutRuntime.sig { returns(T::Array[Mark]) }
       def hairpin_ends = @hairpin_ends ||= T.let([], T.nilable(T::Array[Mark]))
 
       # Marks in another order of the measures. Going back, the tempo and the loudness are again what they were
       # there. lasting says which marks stay in force until the next.
-      sig do
+      T::Sig::WithoutRuntime.sig do
         params(
           marks: T::Array[Mark],
           order: T::Array[Integer],
@@ -272,7 +272,7 @@ module Mertz
       end
 
       # The last mark before a measure that still counts there.
-      sig do
+      T::Sig::WithoutRuntime.sig do
         params(marks: T::Array[Mark], index: Integer, lasting: T.proc.params(name: String).returns(T::Boolean))
           .returns(T.nilable(Mark))
       end
@@ -281,7 +281,7 @@ module Mertz
         earlier.max_by.with_index { |mark, place| [mark.index, mark.offset, place] }
       end
 
-      sig { params(path: String).void }
+      T::Sig::WithoutRuntime.sig { params(path: String).void }
       def read(path)
         @document.root.get_elements("part").each { |part| read_part(part) }
         raise Error, "#{path}: no notes found" if @raw.empty?
@@ -292,7 +292,7 @@ module Mertz
         raise Error, "#{path}: says that it lasts for #{length.ceil} quarter notes"
       end
 
-      sig { params(part: REXML::Element).void }
+      T::Sig::WithoutRuntime.sig { params(part: REXML::Element).void }
       def read_part(part)
         setting = Setting.new
         children(part, name: "measure").each_with_index do |measure, index|
@@ -303,7 +303,9 @@ module Mertz
       end
 
       # What is printed over the notes, and how fast they go.
-      sig { params(element: REXML::Element, index: Integer, offset: Rational, part: String).void }
+      T::Sig::WithoutRuntime.sig {
+        params(element: REXML::Element, index: Integer, offset: Rational, part: String).void
+      }
       def read_marks(element, index:, offset:, part:)
         if element.name == "direction"
           read_dynamic(element, index:, offset:)
@@ -314,21 +316,23 @@ module Mertz
         read_tempo(element, index:, offset:) if %w[direction sound].include?(element.name)
       end
 
-      sig { params(direction: REXML::Element, index: Integer, offset: Rational).void }
+      T::Sig::WithoutRuntime.sig { params(direction: REXML::Element, index: Integer, offset: Rational).void }
       def read_dynamic(direction, index:, offset:)
         printed = direction.elements["direction-type/dynamics/*"] or return
 
         @marks << Mark.new(index:, offset:, name: printed.name)
       end
 
-      sig { params(direction: REXML::Element, index: Integer, offset: Rational).void }
+      T::Sig::WithoutRuntime.sig { params(direction: REXML::Element, index: Integer, offset: Rational).void }
       def read_words(direction, index:, offset:)
         said = direction.get_elements("direction-type/words").map { |words| words.text.to_s }
         name = said.join(" ").squeeze(" ").strip
         @words << Mark.new(index:, offset:, name:) unless name.empty?
       end
 
-      sig { params(direction: REXML::Element, index: Integer, offset: Rational, part: String).void }
+      T::Sig::WithoutRuntime.sig {
+        params(direction: REXML::Element, index: Integer, offset: Rational, part: String).void
+      }
       def read_hairpins(direction, index:, offset:, part:)
         direction.get_elements("direction-type/wedge").each do |wedge|
           name = wedge.attributes["type"].to_s
@@ -339,7 +343,7 @@ module Mertz
       end
 
       # A tempo is on a direction, or stands alone in the measure.
-      sig { params(element: REXML::Element, index: Integer, offset: Rational).void }
+      T::Sig::WithoutRuntime.sig { params(element: REXML::Element, index: Integer, offset: Rational).void }
       def read_tempo(element, index:, offset:)
         sound = element.name == "sound" ? element : element.elements["sound"]
         tempo = sound&.attributes&.[]("tempo") or return
@@ -350,7 +354,9 @@ module Mertz
       end
 
       # Walks through a measure, keeping track of where in it we are.
-      sig { params(measure: REXML::Element, index: Integer, part: String, setting: Setting).void }
+      T::Sig::WithoutRuntime.sig {
+        params(measure: REXML::Element, index: Integer, part: String, setting: Setting).void
+      }
       def read_measure(measure, index:, part:, setting:)
         position = previous = 0r
         measure.each_element do |element|
@@ -369,7 +375,7 @@ module Mertz
         end
       end
 
-      sig { params(element: REXML::Element, setting: Setting).void }
+      T::Sig::WithoutRuntime.sig { params(element: REXML::Element, setting: Setting).void }
       def read_attributes(element, setting:)
         setting.divisions = number(element, name: "divisions") || setting.divisions
         raise Error, "The score divides a quarter note into nothing" unless setting.divisions.positive?
@@ -382,14 +388,14 @@ module Mertz
         setting.fifths = number(key, name: "fifths") || setting.fifths if key
       end
 
-      sig { params(clef: REXML::Element).void }
+      T::Sig::WithoutRuntime.sig { params(clef: REXML::Element).void }
       def read_clef(clef)
         @octave_declared ||= (number(clef, name: "clef-octave-change") || 0) != 0
         @treble ||= text(clef, name: "sign") == "G"
       end
 
       # Some meters add up, such as 3+2 beats.
-      sig { params(time: REXML::Element, setting: Setting).void }
+      T::Sig::WithoutRuntime.sig { params(time: REXML::Element, setting: Setting).void }
       def read_time(time, setting:)
         setting.beats = text(time, name: "beats").to_s.split("+").sum(&:to_i)
         setting.beat_type = number(time, name: "beat-type") || 0
@@ -398,7 +404,7 @@ module Mertz
         raise Error, "The score has a meter that is no meter, #{setting.beats}/#{setting.beat_type}"
       end
 
-      sig { params(transpose: T.nilable(REXML::Element), setting: Setting).void }
+      T::Sig::WithoutRuntime.sig { params(transpose: T.nilable(REXML::Element), setting: Setting).void }
       def read_transpose(transpose, setting:)
         return unless transpose
 
@@ -409,7 +415,7 @@ module Mertz
         @written_shift = -setting.shift
       end
 
-      sig do
+      T::Sig::WithoutRuntime.sig do
         params(
           element: REXML::Element,
           setting: Setting,
@@ -439,7 +445,7 @@ module Mertz
       end
 
       # Only where a score says so by name. A plain arc may be a phrase, a bow or a tie.
-      sig { params(element: REXML::Element).returns(T::Boolean) }
+      T::Sig::WithoutRuntime.sig { params(element: REXML::Element).returns(T::Boolean) }
       def slurred?(element)
         techniques = children(element, name: "notations").flat_map { |notations|
           children(notations, name: "technical")
@@ -449,7 +455,9 @@ module Mertz
         }
       end
 
-      sig { params(element: REXML::Element, index: Integer, part: String, offset: Rational).void }
+      T::Sig::WithoutRuntime.sig {
+        params(element: REXML::Element, index: Integer, part: String, offset: Rational).void
+      }
       def read_syllable(element, index:, part:, offset:)
         lyric = child(element, name: "lyric") or return
         (@singers ||= T.let(Set.new, T.nilable(T::Set[String]))) << part
@@ -459,7 +467,7 @@ module Mertz
         (@verse ||= T.let([], T.nilable(T::Array[Mark]))) << Mark.new(index:, offset:, name:) unless name.empty?
       end
 
-      sig { params(element: REXML::Element, shift: Integer).returns(Theory::Pitch) }
+      T::Sig::WithoutRuntime.sig { params(element: REXML::Element, shift: Integer).returns(Theory::Pitch) }
       def read_pitch(element, shift:)
         step, octave = text(element, name: "step").to_s, number(element, name: "octave")
         unless SEMITONES.key?(step) && octave
@@ -477,7 +485,7 @@ module Mertz
         Theory::Pitch.new(midi:, fifths: Theory::Fifths.parse(step) + Theory::SHARP * alter)
       end
 
-      sig { returns(T::Array[Bar]) }
+      T::Sig::WithoutRuntime.sig { returns(T::Array[Bar]) }
       def build_bars
         start = 0r
         @settings.sort.map do |index, setting|
@@ -498,7 +506,7 @@ module Mertz
 
       # A measure that is only a hair longer or shorter than its meter is as long as its meter. Seven notes in the time
       # of four don't add up in every file, and then all the barlines after them come before the beat.
-      sig { params(length: Rational, setting: Setting).returns(Rational) }
+      T::Sig::WithoutRuntime.sig { params(length: Rational, setting: Setting).returns(Rational) }
       def even_length(length, setting:)
         full = Rational(Bar::QUARTERS_IN_WHOLE * setting.beats, setting.beat_type)
         (length - full).abs < HAIR ? full : length
@@ -506,7 +514,7 @@ module Mertz
 
       # Whether this looks like guitar music on a treble clef that doesn't say it
       # sounds an octave lower.
-      sig { returns(T::Boolean) }
+      T::Sig::WithoutRuntime.sig { returns(T::Boolean) }
       def written_high?
         @treble &&
           !@octave_declared &&
@@ -514,7 +522,7 @@ module Mertz
       end
 
       # Notes tied together become one long note.
-      sig { returns(T::Array[Note]) }
+      T::Sig::WithoutRuntime.sig { returns(T::Array[Note]) }
       def join_ties
         # Where the first note of each tie is.
         open = T.let({}, T::Hash[[String, Integer], Integer])
@@ -535,7 +543,7 @@ module Mertz
         joined
       end
 
-      sig { params(raw: RawNote).returns(Note) }
+      T::Sig::WithoutRuntime.sig { params(raw: RawNote).returns(Note) }
       def note_from(raw)
         bar = T.must(@bars[raw.index])
         pitch = raw.pitch
@@ -553,20 +561,20 @@ module Mertz
       end
 
       # REXML's own lookup parses an XPath each time, which is slow over thousands of notes.
-      sig { params(element: REXML::Element, name: String).returns(T::Array[REXML::Element]) }
+      T::Sig::WithoutRuntime.sig { params(element: REXML::Element, name: String).returns(T::Array[REXML::Element]) }
       def children(element, name:)
         element.children.grep(REXML::Element).select { |child| child.name == name }
       end
 
-      sig { params(element: REXML::Element, name: String).returns(T.nilable(REXML::Element)) }
+      T::Sig::WithoutRuntime.sig { params(element: REXML::Element, name: String).returns(T.nilable(REXML::Element)) }
       def child(element, name:)
         element.children.find { |child| child.is_a?(REXML::Element) && child.name == name }
       end
 
-      sig { params(element: REXML::Element, name: String).returns(T.nilable(String)) }
+      T::Sig::WithoutRuntime.sig { params(element: REXML::Element, name: String).returns(T.nilable(String)) }
       def text(element, name:) = child(element, name:)&.text
 
-      sig { params(element: REXML::Element, name: String).returns(T.nilable(Integer)) }
+      T::Sig::WithoutRuntime.sig { params(element: REXML::Element, name: String).returns(T.nilable(Integer)) }
       def number(element, name:) = text(element, name:)&.to_f&.round
     end
   end

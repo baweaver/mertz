@@ -17,7 +17,7 @@ module Mertz
       # Steps on the line of fifths to another name for the same sound.
       ENHARMONIC = 12
 
-      sig { params(value: T.any(String, Symbol, Pitch, PitchClass)).returns(PitchClass) }
+      T::Sig::WithoutRuntime.sig { params(value: T.any(String, Symbol, Pitch, PitchClass)).returns(PitchClass) }
       def self.[](value)
         case value
         when PitchClass
@@ -29,12 +29,12 @@ module Mertz
         end
       end
 
-      sig { override.returns(T::Array[T.untyped]) }
+      T::Sig::WithoutRuntime.sig { override.returns(T::Array[T.untyped]) }
       def contents = [fifths]
 
       # A named interval keeps the spelling right. A number of semitones can't, so it
       # gets the plainest one.
-      sig { params(other: T.any(Integer, Symbol, Interval)).returns(PitchClass) }
+      T::Sig::WithoutRuntime.sig { params(other: T.any(Integer, Symbol, Interval)).returns(PitchClass) }
       def +(other)
         if other.is_a?(Integer)
           return PitchClass.new(fifths: Fifths.nearest((number + other) % OCTAVE))
@@ -43,40 +43,40 @@ module Mertz
         PitchClass.new(fifths: fifths + Interval[other].fifths)
       end
 
-      sig { params(other: T.any(Integer, Symbol, Interval)).returns(PitchClass) }
+      T::Sig::WithoutRuntime.sig { params(other: T.any(Integer, Symbol, Interval)).returns(PitchClass) }
       def -(other)
         return self + -other if other.is_a?(Integer)
 
         PitchClass.new(fifths: fifths - Interval[other].fifths)
       end
 
-      sig { returns(Integer) }
+      T::Sig::WithoutRuntime.sig { returns(Integer) }
       def number = Fifths.pitch_class(fifths)
 
-      sig { returns(T::Boolean) }
+      T::Sig::WithoutRuntime.sig { returns(T::Boolean) }
       def natural? = NATURALS.cover?(fifths)
 
-      sig { returns(T::Boolean) }
+      T::Sig::WithoutRuntime.sig { returns(T::Boolean) }
       def sharp? = fifths > NATURALS.end
 
-      sig { returns(T::Boolean) }
+      T::Sig::WithoutRuntime.sig { returns(T::Boolean) }
       def flat? = fifths < NATURALS.begin
 
-      sig { params(other: T.any(String, Symbol, Pitch, PitchClass)).returns(T::Boolean) }
+      T::Sig::WithoutRuntime.sig { params(other: T.any(String, Symbol, Pitch, PitchClass)).returns(T::Boolean) }
       def enharmonic?(other) = number == PitchClass[other].number
 
       # The other common spelling: F# for Gb, and the reverse. Naturals stay put.
-      sig { returns(PitchClass) }
+      T::Sig::WithoutRuntime.sig { returns(PitchClass) }
       def enharmonic
         return self if natural?
 
         PitchClass.new(fifths: sharp? ? fifths - ENHARMONIC : fifths + ENHARMONIC)
       end
 
-      sig { params(octave: Integer).returns(Pitch) }
+      T::Sig::WithoutRuntime.sig { params(octave: Integer).returns(Pitch) }
       def at(octave) = Pitch.parse("#{self}#{octave}")
 
-      sig { returns(String) }
+      T::Sig::WithoutRuntime.sig { returns(String) }
       def to_s = Fifths.spell(fifths)
     end
   end

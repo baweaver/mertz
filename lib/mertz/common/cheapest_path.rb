@@ -13,7 +13,7 @@ module Mertz
 
       # The block prices adding an option to the path so far, which is empty at the
       # first step. Returns the total and the options chosen.
-      sig do
+      T::Sig::WithoutRuntime.sig do
         type_parameters(:Option)
           .params(
             steps: T::Array[T::Array[T.type_parameter(:Option)]],

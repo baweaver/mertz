@@ -21,22 +21,22 @@ module Mertz
       # How far it may go, in semitones.
       SHIFTS = T.let((-2 * OCTAVE..2 * OCTAVE), T::Range[Integer])
 
-      sig { params(song: Songs::Midi::Song).void }
+      T::Sig::WithoutRuntime.sig { params(song: Songs::Midi::Song).void }
       def initialize(song)
         @song = song
         @pitches = T.let(song.notes.map(&:last), T::Array[Integer])
       end
 
       # Whether a tab of it lies well enough.
-      sig { params(tab: Tabs::Tab).returns(T::Boolean) }
+      T::Sig::WithoutRuntime.sig { params(tab: Tabs::Tab).returns(T::Boolean) }
       def self.fits?(tab) = misplaced(tab) <= MOST
 
       # Whether one tab has much less that is out of place than another.
-      sig { params(tab: Tabs::Tab, other: Tabs::Tab).returns(T::Boolean) }
+      T::Sig::WithoutRuntime.sig { params(tab: Tabs::Tab, other: Tabs::Tab).returns(T::Boolean) }
       def self.better?(tab, other) = misplaced(tab) <= WORTH * misplaced(other)
 
       # The share of a tab that isn't where it was written, or past the neck joint.
-      sig { params(tab: Tabs::Tab).returns(Float) }
+      T::Sig::WithoutRuntime.sig { params(tab: Tabs::Tab).returns(Float) }
       def self.misplaced(tab)
         result = tab.result
         away = result.dropped.size + result.moved + result.octaved.values.sum
@@ -45,7 +45,7 @@ module Mertz
 
       # The semitones up that leave the fewest notes off the strings and the neck. Between equals its own key comes first, then
       # one with open strings, and then what is nearest to where it is now.
-      sig { params(tuning: String, now: Integer).returns(Integer) }
+      T::Sig::WithoutRuntime.sig { params(tuning: String, now: Integer).returns(Integer) }
       def best(tuning:, now:)
         lowest = T.must(Guitar::Fretboard.parse_tuning(tuning).first)
         inside = (lowest..Guitar::HIGH_E + Guitar::NECK_JOINT)

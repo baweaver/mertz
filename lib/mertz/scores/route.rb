@@ -10,10 +10,10 @@ module Mertz
       extend T::Sig
 
       # The indexes of the measures, in the order that they are played.
-      sig { returns(T::Array[Integer]) }
+      T::Sig::WithoutRuntime.sig { returns(T::Array[Integer]) }
       attr_reader :order
 
-      sig { params(signs: Signs, bars: T::Array[Bar]).void }
+      T::Sig::WithoutRuntime.sig { params(signs: Signs, bars: T::Array[Bar]).void }
       def initialize(signs, bars:)
         @signs = signs
         @bars = bars
@@ -27,7 +27,7 @@ module Mertz
       end
 
       # What to say about it, in one line. count is how many measures the tab has.
-      sig { params(order: T::Array[Integer], count: T::Range[Integer]).returns(String) }
+      T::Sig::WithoutRuntime.sig { params(order: T::Array[Integer], count: T::Range[Integer]).returns(String) }
       def describe(order, count:)
         named = names(order)
         places = "measure#{"s" if named.match?(/\D/)} #{named} of the score"
@@ -49,11 +49,13 @@ module Mertz
 
       # The measures with these printed numbers, in the order that they are played, without what only comes again.
       # A first and a second ending that are both among them still have the music before them twice.
-      sig { params(wanted: T::Range[Integer]).returns(T::Array[Integer]) }
+      T::Sig::WithoutRuntime.sig { params(wanted: T::Range[Integer]).returns(T::Array[Integer]) }
       def passage(wanted) = connected(without_loops(@order.select { |index| wanted.cover?(numbers.fetch(index)) }))
 
       # What to say about measures that were asked for and aren't in a passage, since the others never lead there.
-      sig { params(wanted: T::Range[Integer], order: T::Array[Integer]).returns(T.nilable(String)) }
+      T::Sig::WithoutRuntime.sig {
+        params(wanted: T::Range[Integer], order: T::Array[Integer]).returns(T.nilable(String))
+      }
       def left_out(wanted, order:)
         missing = @order.uniq.select { |index| wanted.cover?(numbers.fetch(index)) } - order
         "Without #{names(missing)}, which never comes right after those." if missing.any?
@@ -61,7 +63,7 @@ module Mertz
 
       # The number that the page has for each measure. The second half of a split one, such as X1, belongs to the
       # first. Numbers that go down again say nothing, and then the measures are counted.
-      sig { returns(T::Array[Integer]) }
+      T::Sig::WithoutRuntime.sig { returns(T::Array[Integer]) }
       def numbers
         @numbers ||= T.let(
           begin
@@ -76,21 +78,21 @@ module Mertz
       private
 
       # A piece that starts with a pickup counts from 0.
-      sig { returns(T::Array[Integer]) }
+      T::Sig::WithoutRuntime.sig { returns(T::Array[Integer]) }
       def counted
         first = T.must(@bars.first)
         from = first.downbeat < first.start ? 0 : 1
         @bars.each_index.map { |index| index + from }
       end
 
-      sig { returns(T::Array[Integer]) }
+      T::Sig::WithoutRuntime.sig { returns(T::Array[Integer]) }
       def once
         skipped = @signs.groups.flat_map { |group| T.must(group[...-1]) }
         @bars.each_index.reject { |index| skipped.any? { |ending| ending.cover?(index) } }
       end
 
       # Each time through counts up to a limit and the jump comes once, so this ends.
-      sig { returns(T::Array[Integer]) }
+      T::Sig::WithoutRuntime.sig { returns(T::Array[Integer]) }
       def walked
         order = T.let([], T::Array[Integer])
         while @place < @bars.size
@@ -110,28 +112,28 @@ module Mertz
         once
       end
 
-      sig { params(index: Integer).void }
+      T::Sig::WithoutRuntime.sig { params(index: Integer).void }
       def restart(index)
         @from = index
         @time = 1
       end
 
       # The measure after an ending that is for another time through.
-      sig { params(ending: Signs::Ending).returns(Integer) }
+      T::Sig::WithoutRuntime.sig { params(ending: Signs::Ending).returns(Integer) }
       def past(ending)
         restart(ending.last + 1) if last_of_group?(ending)
         ending.last + 1
       end
 
       # After a jump, the last ending is the one to take.
-      sig { params(ending: Signs::Ending).returns(T::Boolean) }
+      T::Sig::WithoutRuntime.sig { params(ending: Signs::Ending).returns(T::Boolean) }
       def for_now?(ending) = @jumped ? last_of_group?(ending) : ending.times.include?(@time)
 
-      sig { params(ending: Signs::Ending).returns(T::Boolean) }
+      T::Sig::WithoutRuntime.sig { params(ending: Signs::Ending).returns(T::Boolean) }
       def last_of_group?(ending) = @signs.groups.any? { |group| group.last.equal?(ending) }
 
       # Repeats are not taken again after a jump.
-      sig { params(index: Integer, ending: T.nilable(Signs::Ending)).returns(Integer) }
+      T::Sig::WithoutRuntime.sig { params(index: Integer, ending: T.nilable(Signs::Ending)).returns(Integer) }
       def following(index, ending:)
         return after_jump(index) if @jumped
 
@@ -147,7 +149,7 @@ module Mertz
         @signs.target
       end
 
-      sig { params(index: Integer).returns(Integer) }
+      T::Sig::WithoutRuntime.sig { params(index: Integer).returns(Integer) }
       def after_jump(index)
         leave, coda = @signs.coda
         return coda if coda && leave == index
@@ -156,7 +158,7 @@ module Mertz
       end
 
       # Where the music comes back to a measure with nothing new on the way, it goes on from the first time there.
-      sig { params(order: T::Array[Integer]).returns(T::Array[Integer]) }
+      T::Sig::WithoutRuntime.sig { params(order: T::Array[Integer]).returns(T::Array[Integer]) }
       def without_loops(order)
         heard = T.let(Set.new, T::Set[Integer])
         kept = T.let([], T::Array[Integer])
@@ -174,7 +176,7 @@ module Mertz
 
       # Where one measure would seem to lead into another and never does, such as a first ending into the second,
       # only the longest stretch stays.
-      sig { params(order: T::Array[Integer]).returns(T::Array[Integer]) }
+      T::Sig::WithoutRuntime.sig { params(order: T::Array[Integer]).returns(T::Array[Integer]) }
       def connected(order)
         steps = @order.each_cons(2).to_set
         stretches = order.slice_when { |one, other| other > one && !steps.include?([one, other]) }.to_a
@@ -182,7 +184,7 @@ module Mertz
       end
 
       # Such as "1-8, 1-7, 9-16", or "1-18 (5 times)".
-      sig { params(order: T::Array[Integer]).returns(String) }
+      T::Sig::WithoutRuntime.sig { params(order: T::Array[Integer]).returns(String) }
       def names(order)
         runs = order.slice_when { |one, other| other != one + 1 }
         named = runs.map { |run| [run.first, run.last].map { |index| numbers.fetch(index) }.uniq.join("-") }

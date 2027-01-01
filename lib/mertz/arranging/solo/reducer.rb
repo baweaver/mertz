@@ -83,7 +83,7 @@ module Mertz
 
         # most is how hard it may be, for a song that was already made for a guitar. quick finds the key in a third of
         # the time.
-        sig do
+        T::Sig::WithoutRuntime.sig do
           params(song: Songs::Midi::Song, title: String, tune: Symbol, most: T.nilable(Float), quick: T::Boolean).void
         end
         def initialize(song, title:, tune: :top, most: nil, quick: false)
@@ -99,7 +99,7 @@ module Mertz
 
         # The fullest that can be played, an octave lower if that is easier. tuning and
         # transpose may be auto.
-        sig { params(tuning: String, transpose: T.any(Integer, String)).returns(Tabs::Tab) }
+        T::Sig::WithoutRuntime.sig { params(tuning: String, transpose: T.any(Integer, String)).returns(Tabs::Tab) }
         def call(tuning: Converter::AUTO, transpose: Converter::AUTO)
           best = setting(tuning:, transpose:)
           tab, other = [best, easier(than: best)].compact.map { |name, shift| made(tuning: name, shift:) }
@@ -107,14 +107,18 @@ module Mertz
         end
 
         # For two guitars, in the key and tuning that suit one.
-        sig { params(tuning: String, transpose: T.any(Integer, String)).returns([Tabs::Tab, Tabs::Tab]) }
+        T::Sig::WithoutRuntime.sig {
+          params(tuning: String, transpose: T.any(Integer, String)).returns([Tabs::Tab, Tabs::Tab])
+        }
         def duet(tuning: Converter::AUTO, transpose: Converter::AUTO)
           tuning, shift = setting(tuning:, transpose:)
           Duet.new(Attempt.new(@piece, tuning:, shift:)).call
         end
 
         # The tuning and the key that keep the most, with the least effort.
-        sig { params(tuning: String, transpose: T.any(Integer, String)).returns([String, Integer]) }
+        T::Sig::WithoutRuntime.sig {
+          params(tuning: String, transpose: T.any(Integer, String)).returns([String, Integer])
+        }
         def setting(tuning: Converter::AUTO, transpose: Converter::AUTO)
           @worths.clear
           tunings = tuning == Converter::AUTO ? Guitar::USUAL_TUNINGS : [tuning]
@@ -128,7 +132,7 @@ module Mertz
 
         private
 
-        sig { params(tuning: String, shift: Integer).returns(Tabs::Tab) }
+        T::Sig::WithoutRuntime.sig { params(tuning: String, shift: Integer).returns(Tabs::Tab) }
         def made(tuning:, shift:)
           lowest = T.must(Guitar::Fretboard.parse_tuning(tuning).first)
           usual = Attempt.new(@piece, tuning:, shift:)
@@ -139,7 +143,7 @@ module Mertz
         end
 
         # Another tuning and key for a singer, if there is one that is about as good and may be easier. Nil if not.
-        sig { params(than: [String, Integer]).returns(T.nilable([String, Integer])) }
+        T::Sig::WithoutRuntime.sig { params(than: [String, Integer]).returns(T.nilable([String, Integer])) }
         def easier(than:)
           return unless @sung && @worths.size > 1
 
@@ -148,7 +152,7 @@ module Mertz
         end
 
         # Whether another key is easier, and leaves the tune about where it was or is worth the loss.
-        sig { params(other: Tabs::Tab, than: Tabs::Tab).returns(T::Boolean) }
+        T::Sig::WithoutRuntime.sig { params(other: Tabs::Tab, than: Tabs::Tab).returns(T::Boolean) }
         def better?(other, than:)
           grade = Grading::Abrsm.estimate(than)
           return false if Grading::Abrsm.estimate(other) >= grade
@@ -157,16 +161,16 @@ module Mertz
         end
 
         # How high the tune lies in a tab, as a mean pitch.
-        sig { params(tab: Tabs::Tab).returns(Float) }
+        T::Sig::WithoutRuntime.sig { params(tab: Tabs::Tab).returns(Float) }
         def height_in(tab)
           pitches = tab.markings.lead.values
           pitches.sum.fdiv([pitches.size, 1].max)
         end
 
-        sig { params(tab: Tabs::Tab).returns(Integer) }
+        T::Sig::WithoutRuntime.sig { params(tab: Tabs::Tab).returns(Integer) }
         def notes_in(tab) = tab.steps.sum { |step| step.shape.pitches.size }
 
-        sig { params(attempt: Attempt).returns(Tabs::Tab) }
+        T::Sig::WithoutRuntime.sig { params(attempt: Attempt).returns(Tabs::Tab) }
         def fullest(attempt)
           tabs = T.let([], T::Array[[Tabs::Tab, Integer, Float]])
           @fullness.each do |most, worth|
@@ -181,10 +185,10 @@ module Mertz
         end
 
         # The shortest way from the song's home note to another.
-        sig { params(home: Integer).returns(Integer) }
+        T::Sig::WithoutRuntime.sig { params(home: Integer).returns(Integer) }
         def shift_to(home) = (home - @piece.song.home + OCTAVE / 2) % OCTAVE - OCTAVE / 2
 
-        sig { params(tuning: String, shift: Integer).returns(Float) }
+        T::Sig::WithoutRuntime.sig { params(tuning: String, shift: Integer).returns(Float) }
         def worth(tuning:, shift:)
           attempt = Attempt.new(@piece, tuning:, shift:)
           tab = attempt.tab(most: 3, worth: 0.5, beam: @quick ? Converter::TRIAL_BEAM : Guitar::Solver::BEAM)
@@ -202,38 +206,38 @@ module Mertz
         end
 
         # What can be said for a key and a tuning before anything is fingered.
-        sig { params(tuning: String, shift: Integer).returns(Float) }
+        T::Sig::WithoutRuntime.sig { params(tuning: String, shift: Integer).returns(Float) }
         def promise(tuning:, shift:)
           low = basses.empty? ? 0.0 : 100.0 * low_basses(tuning:, shift:) / basses.size
           tune_worth(Attempt.new(@piece, tuning:, shift:)) + key_worth(tuning:, shift:) - TOO_LOW * low
         end
 
-        sig { params(tuning: String, shift: Integer).returns(Float) }
+        T::Sig::WithoutRuntime.sig { params(tuning: String, shift: Integer).returns(Float) }
         def key_worth(tuning:, shift:) = (open_home?(tuning:, shift:) ? OPEN_HOME : 0.0) + (shift.zero? ? STAYS : 0.0)
 
         # How many basses have to go up, because they are below the lowest string.
-        sig { params(tuning: String, shift: Integer).returns(Integer) }
+        T::Sig::WithoutRuntime.sig { params(tuning: String, shift: Integer).returns(Integer) }
         def low_basses(tuning:, shift:)
           lowest = T.must(Guitar::Fretboard.parse_tuning(tuning).first)
           basses.count { |_, pitch| pitch + shift < lowest }
         end
 
         # What a share of open strings is worth, in percent.
-        sig { params(share: Float).returns(Float) }
+        T::Sig::WithoutRuntime.sig { params(share: Float).returns(Float) }
         def open_worth(share) = OPEN * [share, ENOUGH_OPEN].min
 
         # What it's worth where the tune lies.
-        sig { params(attempt: Attempt).returns(Float) }
+        T::Sig::WithoutRuntime.sig { params(attempt: Attempt).returns(Float) }
         def tune_worth(attempt)
           sunk = [middle - attempt.height, 0].max
           HIGHER * attempt.height - SUNK * sunk - PAST_FIFTEENTH * [attempt.highest_sung - Octaves::HIGH_TOP, 0].max
         end
 
         # Where the tune belongs, as a mean pitch. A bright one belongs higher.
-        sig { returns(Float) }
+        T::Sig::WithoutRuntime.sig { returns(Float) }
         def middle = MIDDLE + Octaves.lift(@piece.voices.tune)
 
-        sig { params(tab: Tabs::Tab, tuning: String, shift: Integer).returns(Float) }
+        T::Sig::WithoutRuntime.sig { params(tab: Tabs::Tab, tuning: String, shift: Integer).returns(Float) }
         def bass_worth(tab, tuning:, shift:)
           return 0.0 if basses.empty?
 
@@ -244,14 +248,14 @@ module Mertz
         end
 
         # Whether a note is the lowest there, in any octave, and costs no finger.
-        sig { params(step: T.nilable(Guitar::Step), pitch: Integer).returns(T::Boolean) }
+        T::Sig::WithoutRuntime.sig { params(step: T.nilable(Guitar::Step), pitch: Integer).returns(T::Boolean) }
         def open_bass?(step, pitch:)
           low, _, fret = step&.shape&.places&.min
           !low.nil? && fret == 0 && ((low - pitch) % OCTAVE).zero?
         end
 
         # Where measures begin => the bass there, as it was written.
-        sig { returns(T::Hash[Integer, Integer]) }
+        T::Sig::WithoutRuntime.sig { returns(T::Hash[Integer, Integer]) }
         def basses
           @basses ||= T.let(
             begin
@@ -264,14 +268,14 @@ module Mertz
         end
 
         # The lowest of some pitches, or the upper one of two if it is struck in octaves.
-        sig { params(pitches: T::Array[Integer]).returns(Integer) }
+        T::Sig::WithoutRuntime.sig { params(pitches: T::Array[Integer]).returns(Integer) }
         def bass_of(pitches)
           low = T.must(pitches.min)
           T.must(pitches.select { |pitch| ((pitch - low) % OCTAVE).zero? }.max)
         end
 
         # Whether the home note is an open bass string.
-        sig { params(tuning: String, shift: Integer).returns(T::Boolean) }
+        T::Sig::WithoutRuntime.sig { params(tuning: String, shift: Integer).returns(T::Boolean) }
         def open_home?(tuning:, shift:)
           basses = Guitar::Fretboard.parse_tuning(tuning).first(Guitar::BASS_STRINGS)
           basses.any? { |string| ((string - @piece.song.home - shift) % OCTAVE).zero? }

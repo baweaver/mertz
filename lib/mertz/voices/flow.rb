@@ -36,22 +36,22 @@ module Mertz
       # Inner voices to follow.
       INNER = 2
 
-      sig { params(song: Songs::Midi::Song, tab: Tabs::Tab).void }
+      T::Sig::WithoutRuntime.sig { params(song: Songs::Midi::Song, tab: Tabs::Tab).void }
       def initialize(song, tab)
         @song = song
         @tab = tab
       end
 
       # The share of the steps that sing on, from 0 to 1.
-      sig { returns(Float) }
+      T::Sig::WithoutRuntime.sig { returns(Float) }
       def score = share(steps.values.flatten)
 
       # The same for each voice.
-      sig { returns(T::Hash[Symbol, Float]) }
+      T::Sig::WithoutRuntime.sig { returns(T::Hash[Symbol, Float]) }
       def scores = steps.transform_values { |kinds| share(kinds) }
 
       # Voice => :sung, :lost, :jumped or :cut for each step that the tab has a part in.
-      sig { returns(T::Hash[Symbol, Steps]) }
+      T::Sig::WithoutRuntime.sig { returns(T::Hash[Symbol, Steps]) }
       def steps
         @steps ||= T.let(
           voices.to_h { |voice, notes|
@@ -62,17 +62,17 @@ module Mertz
       end
 
       # What the song has for each of them.
-      sig { returns(T::Hash[Symbol, T::Array[Span]]) }
+      T::Sig::WithoutRuntime.sig { returns(T::Hash[Symbol, T::Array[Span]]) }
       def voices
         @voices ||= T.let(found, T.nilable(T::Hash[Symbol, T::Array[Span]]))
       end
 
       private
 
-      sig { params(kinds: Steps).returns(Float) }
+      T::Sig::WithoutRuntime.sig { params(kinds: Steps).returns(Float) }
       def share(kinds) = kinds.empty? ? 1.0 : kinds.count(:sung).fdiv(kinds.size)
 
-      sig { returns(T::Hash[Symbol, T::Array[Span]]) }
+      T::Sig::WithoutRuntime.sig { returns(T::Hash[Symbol, T::Array[Span]]) }
       def found
         tune, *others = @song.tracks.map { |track|
           track.map { |start, stop, pitch| [start.to_i, stop.to_i, pitch] }
@@ -86,7 +86,7 @@ module Mertz
 
       # nil if the voice rests there, if the tab has neither note, or if one of them is hidden by another voice
       # that has the same note.
-      sig { params(voice: Symbol, one: Span, other: Span).returns(T.nilable(Symbol)) }
+      T::Sig::WithoutRuntime.sig { params(voice: Symbol, one: Span, other: Span).returns(T.nilable(Symbol)) }
       def kind(voice, one, other)
         return if other.first - one[1] > REST
 
@@ -99,23 +99,23 @@ module Mertz
       end
 
       # A step of which the tab has one note and not this one.
-      sig { params(missing: Span).returns(T.nilable(Symbol)) }
+      T::Sig::WithoutRuntime.sig { params(missing: Span).returns(T.nilable(Symbol)) }
       def alone(missing) = hidden?(missing) ? nil : :lost
 
       # Whether it goes further than it did, and further than a fifth. An arpeggio that is folded to fit a guitar
       # stays near, and is still heard as one voice.
-      sig { params(interval: Integer, before: Integer).returns(T::Boolean) }
+      T::Sig::WithoutRuntime.sig { params(interval: Integer, before: Integer).returns(T::Boolean) }
       def leaps?(interval, before:) = interval.abs > [before.abs, NEAR].max
 
       # Whether it stops before the next note though it didn't on the piano.
-      sig { params(one: Span, other: Span, stop: Integer).returns(T::Boolean) }
+      T::Sig::WithoutRuntime.sig { params(one: Span, other: Span, stop: Integer).returns(T::Boolean) }
       def cut?(one, other, stop:)
         [one[1], other.first].min - stop > LOOSE
       end
 
       # A voice and a tick => the note of the tab that it has there. The tune chooses first and then the bass, each the
       # nearest octave, and no two have the same, not even while it rings on.
-      sig { returns(T::Hash[[Symbol, Integer], Span]) }
+      T::Sig::WithoutRuntime.sig { returns(T::Hash[[Symbol, Integer], Span]) }
       def kept
         @kept ||= T.let(
           begin
@@ -136,7 +136,7 @@ module Mertz
 
       # A note that was struck before and still rings, if it is the same one and free to have. To hold a note is to
       # sing on.
-      sig {
+      T::Sig::WithoutRuntime.sig {
         params(tick: Integer, pitch: Integer, free: T.proc.params(note: Span).returns(T::Boolean))
           .returns(T.nilable(Span))
       }
@@ -153,14 +153,14 @@ module Mertz
       end
 
       # Whether the tab has its name there. Two voices that meet sound like one.
-      sig { params(note: Span).returns(T::Boolean) }
+      T::Sig::WithoutRuntime.sig { params(note: Span).returns(T::Boolean) }
       def hidden?(note)
         struck.fetch(note.first, []).any? { |_, _, pitch| ((pitch - note.last) % OCTAVE).zero? } ||
           !held(note.first, pitch: note.last).nil?
       end
 
       # The notes of the tab in the key of the song.
-      sig { returns(T::Hash[Integer, T::Array[Span]]) }
+      T::Sig::WithoutRuntime.sig { returns(T::Hash[Integer, T::Array[Span]]) }
       def struck
         @struck ||= T.let(
           begin
@@ -172,7 +172,7 @@ module Mertz
       end
 
       # How far the tab is from the song's key: where the most of its notes are the song's.
-      sig { returns(Integer) }
+      T::Sig::WithoutRuntime.sig { returns(Integer) }
       def shift
         names = @song.notes.to_set { |start, _, pitch| [start.to_i, pitch % OCTAVE] }
         T.must(

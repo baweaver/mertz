@@ -30,14 +30,14 @@ module Mertz
       # of 61 guitar pieces without their names, and takes none of 776 staves for a singer or one hand of a pianist for one.
       WIDE = 0.15
 
-      sig { params(document: REXML::Document, notes: T::Array[Reader::RawNote]).void }
+      T::Sig::WithoutRuntime.sig { params(document: REXML::Document, notes: T::Array[Reader::RawNote]).void }
       def initialize(document, notes)
         @root = T.let(document.root, REXML::Element)
         @notes = notes
       end
 
       # The notes are at the pitch that is printed.
-      sig { returns(T::Boolean) }
+      T::Sig::WithoutRuntime.sig { returns(T::Boolean) }
       def guitar?
         return false unless lowest >= LOWEST.begin && plain_treble?
 
@@ -49,14 +49,14 @@ module Mertz
 
       private
 
-      sig { returns(T::Array[REXML::Element]) }
+      T::Sig::WithoutRuntime.sig { returns(T::Array[REXML::Element]) }
       def parts = @root.get_elements("part-list/score-part")
 
-      sig { returns(Integer) }
+      T::Sig::WithoutRuntime.sig { returns(Integer) }
       def lowest = @notes.map { |note| note.pitch.midi }.min || 0
 
       # Whether every staff has a treble clef and nothing says that it sounds elsewhere. Tablature may stand beside it.
-      sig { returns(T::Boolean) }
+      T::Sig::WithoutRuntime.sig { returns(T::Boolean) }
       def plain_treble?
         attributes = @root.get_elements("part/measure/attributes")
         clefs = attributes.flat_map { |one| one.get_elements("clef") }
@@ -67,7 +67,7 @@ module Mertz
       end
 
       # :guitar or :other, or nil if a part doesn't say what it is for.
-      sig { params(part: REXML::Element).returns(T.nilable(Symbol)) }
+      T::Sig::WithoutRuntime.sig { params(part: REXML::Element).returns(T.nilable(Symbol)) }
       def said_of(part)
         names = %w[part-name score-instrument/instrument-name].map { |place| text(part, place:) }
         return :other if names.any? { |name| name.match?(OTHERS) }
@@ -77,13 +77,13 @@ module Mertz
         :guitar if SOUNDS.cover?(text(part, place: "midi-instrument/midi-program").to_i)
       end
 
-      sig { params(element: REXML::Element, place: String).returns(String) }
+      T::Sig::WithoutRuntime.sig { params(element: REXML::Element, place: String).returns(String) }
       def text(element, place:) = element.elements[place]&.text.to_s.strip
 
-      sig { returns(T::Boolean) }
+      T::Sig::WithoutRuntime.sig { returns(T::Boolean) }
       def one_staff? = @notes.map(&:staff).uniq.one?
 
-      sig { returns(Float) }
+      T::Sig::WithoutRuntime.sig { returns(Float) }
       def wide
         moments = @notes.group_by(&:index).values.flat_map { |bar|
           bar.map(&:offset).uniq.map { |offset| width_at(bar, offset:) }
@@ -92,7 +92,7 @@ module Mertz
       end
 
       # Semitones from the lowest to the highest note that sounds then.
-      sig { params(bar: T::Array[Reader::RawNote], offset: Rational).returns(Integer) }
+      T::Sig::WithoutRuntime.sig { params(bar: T::Array[Reader::RawNote], offset: Rational).returns(Integer) }
       def width_at(bar, offset:)
         sounding = bar.select { |note| note.offset <= offset && note.offset + note.duration > offset }
         low, high = sounding.map { |note| note.pitch.midi }.minmax

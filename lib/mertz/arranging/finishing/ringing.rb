@@ -47,10 +47,10 @@ module Mertz
           prop :stop, T.nilable(Integer)
         end
 
-        sig { params(tab: Tabs::Tab).returns(Tabs::Tab) }
+        T::Sig::WithoutRuntime.sig { params(tab: Tabs::Tab).returns(Tabs::Tab) }
         def self.of(tab) = new(tab).call
 
-        sig { params(tab: Tabs::Tab).void }
+        T::Sig::WithoutRuntime.sig { params(tab: Tabs::Tab).void }
         def initialize(tab)
           @tab = tab
           @held = T.let([], T::Array[Held])
@@ -58,7 +58,7 @@ module Mertz
           @sounding = T.let(0, Integer)
         end
 
-        sig { returns(Tabs::Tab) }
+        T::Sig::WithoutRuntime.sig { returns(Tabs::Tab) }
         def call
           struck = @tab.steps.map { |step| [step, strike(step)] }
           let_go(@held, at: @sounding)
@@ -72,7 +72,7 @@ module Mertz
         private
 
         # Ends what can't go on into a step, and begins its notes.
-        sig { params(step: Guitar::Step).returns(T::Array[Held]) }
+        T::Sig::WithoutRuntime.sig { params(step: Guitar::Step).returns(T::Array[Held]) }
         def strike(step)
           let_go(@held, at: @sounding) if step.tick - @sounding >= REST
           let_go(@held.select { |note| note.bar <= step.tick || ended_by?(step.shape, note:) }, at: step.tick)
@@ -82,13 +82,13 @@ module Mertz
         end
 
         # A note rings no longer than its measure.
-        sig { params(notes: T::Array[Held], at: Integer).void }
+        T::Sig::WithoutRuntime.sig { params(notes: T::Array[Held], at: Integer).void }
         def let_go(notes, at:)
           notes.each { |note| note.stop = [at, note.bar].min }
           @held -= notes
         end
 
-        sig { params(shape: Guitar::Hand::Shape, note: Held).returns(T::Boolean) }
+        T::Sig::WithoutRuntime.sig { params(shape: Guitar::Hand::Shape, note: Held).returns(T::Boolean) }
         def ended_by?(shape, note:)
           return true if shape.strings.include?(note.string)
           return true if shape.pitches.any? { |pitch| (pitch - note.pitch).abs.between?(1, 2) }
@@ -97,7 +97,7 @@ module Mertz
         end
 
         # Lets go of the oldest notes until one hand can hold the rest. Those that are written to last stay for longest.
-        sig { params(step: Guitar::Step).void }
+        T::Sig::WithoutRuntime.sig { params(step: Guitar::Step).void }
         def make_room(step)
           return if step.shape.frets.empty?
 
@@ -110,13 +110,13 @@ module Mertz
         end
 
         # A first finger can lie across the strings, and each of the others holds one note.
-        sig { params(frets: T::Array[Integer]).returns(T::Boolean) }
+        T::Sig::WithoutRuntime.sig { params(frets: T::Array[Integer]).returns(T::Boolean) }
         def one_hand?(frets)
           low = T.must(frets.min)
           T.must(frets.max) - low <= REACH && frets.count { |fret| fret > low } < Guitar::Hand::FINGERS
         end
 
-        sig { params(step: Guitar::Step).returns(T::Array[Held]) }
+        T::Sig::WithoutRuntime.sig { params(step: Guitar::Step).returns(T::Array[Held]) }
         def begun(step)
           measure = @tab.measure_at(step.tick)
           bar = ringing.include?(measure.start) ? measure.stop : 0
@@ -128,7 +128,7 @@ module Mertz
         end
 
         # Where the measures start that want to ring.
-        sig { returns(T::Set[Integer]) }
+        T::Sig::WithoutRuntime.sig { returns(T::Set[Integer]) }
         def ringing
           @ringing ||= T.let(
             begin
@@ -139,7 +139,7 @@ module Mertz
           )
         end
 
-        sig { params(steps: T::Array[Guitar::Step]).returns(T::Boolean) }
+        T::Sig::WithoutRuntime.sig { params(steps: T::Array[Guitar::Step]).returns(T::Boolean) }
         def rings?(steps)
           under = steps.map { |step| step.ends.reject { |pitch, _| pitch == @tab.markings.lead[step.tick] } }
           heard = under.reject(&:empty?)
@@ -149,7 +149,7 @@ module Mertz
         end
 
         # Whether most of it is let go long before the next note.
-        sig { params(steps: T::Array[Guitar::Step]).returns(T::Boolean) }
+        T::Sig::WithoutRuntime.sig { params(steps: T::Array[Guitar::Step]).returns(T::Boolean) }
         def short?(steps)
           gaps = Common::Neighbors.in(steps).map { |one, other|
             [T.must(one.ends.values.max) - one.tick, other.tick - one.tick]
@@ -160,7 +160,7 @@ module Mertz
         end
 
         # Whether the bass goes from step to step under it.
-        sig { params(heard: T::Array[T::Hash[Integer, Integer]]).returns(T::Boolean) }
+        T::Sig::WithoutRuntime.sig { params(heard: T::Array[T::Hash[Integer, Integer]]).returns(T::Boolean) }
         def walks?(heard)
           low = heard
             .map { |ends| T.must(ends.keys.min) }
@@ -174,7 +174,7 @@ module Mertz
         end
 
         # Single notes that leap from one to the next.
-        sig { params(heard: T::Array[T::Hash[Integer, Integer]]).returns(T::Boolean) }
+        T::Sig::WithoutRuntime.sig { params(heard: T::Array[T::Hash[Integer, Integer]]).returns(T::Boolean) }
         def broken?(heard)
           single = heard.select(&:one?).map { |ends| T.must(ends.keys.first) }
           return false if single.uniq.size < BROKEN

@@ -20,13 +20,13 @@ module Mertz
         T::Array[String]
       )
 
-      sig { params(files: Files).void }
+      T::Sig::WithoutRuntime.sig { params(files: Files).void }
       def initialize(files: Files.new)
         @model = T.let(files.model(Files::WEIGHER), T.untyped)
       end
 
       # What it says about every sign of a page.
-      sig { params(layout: Layout).returns(T::Hash[Mark, Reading]) }
+      T::Sig::WithoutRuntime.sig { params(layout: Layout).returns(T::Hash[Mark, Reading]) }
       def call(layout)
         tokens = Tokens.new(layout)
         systems = tokens.marks.group_by { |mark| T.must(layout.staves[T.must(mark.staff)]).system }
@@ -43,13 +43,13 @@ module Mertz
 
       private
 
-      sig { params(signs: T::Hash[Symbol, T.untyped]).returns(T::Array[Reading]) }
+      T::Sig::WithoutRuntime.sig { params(signs: T::Hash[Symbol, T.untyped]).returns(T::Array[Reading]) }
       def weigh(signs)
         answers = ANSWERS.zip(@model.run(ANSWERS, signs).map(&:first)).to_h
         signs.fetch(:p).first.each_index.map { |index| reading(answers.transform_values { |rows| rows[index] }) }
       end
 
-      sig { params(answers: T::Hash[String, T::Array[Float]]).returns(Reading) }
+      T::Sig::WithoutRuntime.sig { params(answers: T::Hash[String, T::Array[Float]]).returns(Reading) }
       def reading(answers)
         best = answers.transform_values { |values| T.must(values.each_with_index.max_by(&:first)).last }
         Reading.new(
@@ -68,10 +68,10 @@ module Mertz
         )
       end
 
-      sig { params(answers: T::Hash[String, T::Array[Float]], name: String).returns(Float) }
+      T::Sig::WithoutRuntime.sig { params(answers: T::Hash[String, T::Array[Float]], name: String).returns(Float) }
       def yes(answers, name) = Weighing.yes(T.must(answers.fetch(name).first))
 
-      sig { params(best: T::Hash[String, Integer]).returns(Opening) }
+      T::Sig::WithoutRuntime.sig { params(best: T::Hash[String, Integer]).returns(Opening) }
       def opening(best)
         key, clef, meter = best.values_at("key", "clef", "time")
         Opening.new(
@@ -81,7 +81,7 @@ module Mertz
         )
       end
 
-      sig { params(answers: T::Hash[String, T::Array[Float]]).returns(Chances) }
+      T::Sig::WithoutRuntime.sig { params(answers: T::Hash[String, T::Array[Float]]).returns(Chances) }
       def chances(answers)
         odds = %w[tup time onset_beat onset_frac alter].map { |name| Weighing.odds(answers.fetch(name)) }
         tuplets, meters, beats, parts, alterations = odds

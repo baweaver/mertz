@@ -28,7 +28,7 @@ module Mertz
         SILENCE = 1e-6
         DECIBELS = 20
 
-        sig { params(recording: Recording).returns(Loudness) }
+        T::Sig::WithoutRuntime.sig { params(recording: Recording).returns(Loudness) }
         def self.of(recording)
           size = (SLICE * recording.rate).round
           new(
@@ -39,7 +39,7 @@ module Mertz
         end
 
         # levels are the average strength of each slice.
-        sig { params(levels: T::Array[Float]).void }
+        T::Sig::WithoutRuntime.sig { params(levels: T::Array[Float]).void }
         def initialize(levels)
           @decibels = T.let(
             levels.map { |level| DECIBELS * Math.log10([level, SILENCE].max) },
@@ -47,7 +47,7 @@ module Mertz
           )
         end
 
-        sig do
+        T::Sig::WithoutRuntime.sig do
           params(measures: T::Array[Songs::Measure], grid: Timing::Grid)
             .returns(T::Array[Songs::Dynamics::Change])
         end
@@ -65,13 +65,13 @@ module Mertz
 
         private
 
-        sig { params(from: Float, to: Float).returns(Float) }
+        T::Sig::WithoutRuntime.sig { params(from: Float, to: Float).returns(Float) }
         def level(from, to)
           slices = @decibels[(from / SLICE).floor..(to / SLICE).ceil] || []
           slices.empty? ? middle(@decibels) : middle(slices)
         end
 
-        sig { params(list: T::Array[Float]).returns(Float) }
+        T::Sig::WithoutRuntime.sig { params(list: T::Array[Float]).returns(Float) }
         def middle(list) = T.must(list.sort[list.size / 2])
       end
     end

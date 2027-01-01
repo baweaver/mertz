@@ -29,7 +29,7 @@ module Mertz
         # A note that isn't in a flourish sounds for at least this long.
         USUAL = 12
 
-        sig do
+        T::Sig::WithoutRuntime.sig do
           params(recording: Recording, beside: T.nilable(Recording), recognizer: Recognizer).returns(Reading)
         end
         def self.of(recording, beside: nil, recognizer: Recognizer.new)
@@ -40,7 +40,7 @@ module Mertz
         # Without loudness there are no dynamics. certain says that every note was heard as it was played, and
         # needs no other measure to vouch for it. beside is another recording of the same song,
         # which can confirm what is only played once.
-        sig {
+        T::Sig::WithoutRuntime.sig {
           params(frames: T::Array[Frame], loudness: T.nilable(Loudness), beside: T.nilable(Ear), certain: T::Boolean)
             .void
         }
@@ -57,20 +57,20 @@ module Mertz
         end
 
         # Whether every note was heard as it was played.
-        sig { returns(T::Boolean) }
+        T::Sig::WithoutRuntime.sig { returns(T::Boolean) }
         def certain? = @certain
 
-        sig { returns(Ear) }
+        T::Sig::WithoutRuntime.sig { returns(Ear) }
         attr_reader :ear
 
-        sig { returns(T::Array[Timing::Part]) }
+        T::Sig::WithoutRuntime.sig { returns(T::Array[Timing::Part]) }
         attr_reader :parts
 
-        sig { returns(Timing::Grid) }
+        T::Sig::WithoutRuntime.sig { returns(Timing::Grid) }
         attr_reader :grid
 
         # After the measures that are alike have vouched for each other.
-        sig { returns(T::Array[Struck]) }
+        T::Sig::WithoutRuntime.sig { returns(T::Array[Struck]) }
         def notes
           @notes ||= T.let(
             @certain ? @strikes.notes : Recurring::Passages.new(@ear, grid: @grid, strikes: @strikes).notes,
@@ -78,7 +78,7 @@ module Mertz
           )
         end
 
-        sig { returns(Theory::Key) }
+        T::Sig::WithoutRuntime.sig { returns(Theory::Key) }
         def key
           weights = Array.new(OCTAVE, 0.0)
           notes.each { |note| weights[note.pitch % OCTAVE] += note.loudness * [note.stop - note.at, 8].min }
@@ -86,7 +86,7 @@ module Mertz
         end
 
         # The tune is the first track, and everything else the second.
-        sig { returns(Songs::Midi::Song) }
+        T::Sig::WithoutRuntime.sig { returns(Songs::Midi::Song) }
         def song
           @song ||= T.let(
             Melody.in(notes, grid:, second: (@strikes.second if @certain)).then { |tune|
@@ -102,19 +102,19 @@ module Mertz
           )
         end
 
-        sig { returns(String) }
+        T::Sig::WithoutRuntime.sig { returns(String) }
         def to_s = "#{parts.map(&:to_s).slice_when { |one, other| one != other }.map(&:first).join(", then ")}, #{key}"
 
         private
 
-        sig { returns(T::Array[Songs::Dynamics::Change]) }
+        T::Sig::WithoutRuntime.sig { returns(T::Array[Songs::Dynamics::Change]) }
         def dynamics
           measures = Songs::Measure.count(grid.meters, finish: grid.finish)
           @loudness&.dynamics(measures, grid:) || []
         end
 
         # The tune waits while a flourish goes by.
-        sig { params(tune: T::Array[Struck]).returns(T::Array[Span]) }
+        T::Sig::WithoutRuntime.sig { params(tune: T::Array[Struck]).returns(T::Array[Span]) }
         def tune_spans(tune)
           quick = high_runs(tune).flat_map { |run| spans_of(run) }
           sung = joined(tune.map { |note| span(note) }).reject { |start, _, _|
@@ -124,7 +124,7 @@ module Mertz
         end
 
         # The flourishes that lead to the tune. One that lands far below it is accompaniment.
-        sig { params(tune: T::Array[Struck]).returns(T::Array[Run]) }
+        T::Sig::WithoutRuntime.sig { params(tune: T::Array[Struck]).returns(T::Array[Run]) }
         def high_runs(tune)
           @strikes.runs.select do |run|
             time, goal, = run.fetch(-1)
@@ -135,7 +135,7 @@ module Mertz
 
         # Nobody lets go of a note at the same moment twice. A note of the tune that nearly
         # reaches the next one was meant to.
-        sig { params(spans: T::Array[Span]).returns(T::Array[Span]) }
+        T::Sig::WithoutRuntime.sig { params(spans: T::Array[Span]).returns(T::Array[Span]) }
         def joined(spans)
           spans.zip(spans.drop(1)).map do |(start, stop, pitch), following|
             coming = following&.first
@@ -144,7 +144,7 @@ module Mertz
           end
         end
 
-        sig { params(tune: T::Array[Struck]).returns(T::Array[Span]) }
+        T::Sig::WithoutRuntime.sig { params(tune: T::Array[Struck]).returns(T::Array[Span]) }
         def other_spans(tune)
           moments = (notes - tune).group_by(&:at).values
           kept = @certain ? moments.flatten(1) : moments.flat_map { |together| surest(together) }
@@ -152,13 +152,13 @@ module Mertz
           [*kept.map { |note| span(note) }, *low].sort
         end
 
-        sig { params(together: T::Array[Struck]).returns(T::Array[Struck]) }
+        T::Sig::WithoutRuntime.sig { params(together: T::Array[Struck]).returns(T::Array[Struck]) }
         def surest(together)
           low = T.must(together.min_by(&:pitch))
           [low, *(together - [low]).max_by(MOST - 1) { |note| note.onset + note.loudness }]
         end
 
-        sig { params(note: Struck).returns(Span) }
+        T::Sig::WithoutRuntime.sig { params(note: Struck).returns(Span) }
         def span(note)
           start = grid.tick_of(note.at)
           stop = [grid.tick_of(note.stop).fdiv(SIXTEENTH).round * SIXTEENTH, start + USUAL].max
@@ -167,7 +167,7 @@ module Mertz
 
         # In rhythm: the goal of a flourish comes on a step, and the others are evenly spaced before
         # it.
-        sig { params(run: Run).returns(T::Array[Span]) }
+        T::Sig::WithoutRuntime.sig { params(run: Run).returns(T::Array[Span]) }
         def spans_of(run)
           goal = grid.tick_of(grid.step_at(run.fetch(-1).first).round)
           gap = gap_of(run)
@@ -181,7 +181,7 @@ module Mertz
         end
 
         # Ticks from one of its notes to the next.
-        sig { params(run: Run).returns(Integer) }
+        T::Sig::WithoutRuntime.sig { params(run: Run).returns(Integer) }
         def gap_of(run)
           first, last = [run.first, run.last].map { |note| grid.step_at(T.must(note).first) }
           ticks = grid.tick_of(T.must(last)) - grid.tick_of(T.must(first))

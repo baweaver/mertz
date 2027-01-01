@@ -49,7 +49,7 @@ module Mertz
       # A figure is its rhythm, and whether each note goes up or down.
       Note = T.type_alias { [Integer, Integer] }
 
-      sig { params(song: Songs::Midi::Song).void }
+      T::Sig::WithoutRuntime.sig { params(song: Songs::Midi::Song).void }
       def initialize(song)
         @measures = T.let(song.measures, T::Array[Songs::Measure])
         @tracks = T.let(
@@ -59,33 +59,33 @@ module Mertz
       end
 
       # In the Conservatory's levels, where 11 is a diploma.
-      sig { returns(Float) }
+      T::Sig::WithoutRuntime.sig { returns(Float) }
       def level
         (BASE + PER_DOUBLING * Math.log2([to_learn, 1.0].max)).clamp(LEVELS.begin, LEVELS.end)
       end
 
       # The same in ABRSM's grades.
-      sig { returns(Float) }
+      T::Sig::WithoutRuntime.sig { returns(Float) }
       def grade = GRADE_BASE + GRADE_PER_LEVEL * level
 
       # The most that a tab of it should ask of the hands.
-      sig { returns(Float) }
+      T::Sig::WithoutRuntime.sig { returns(Float) }
       def ceiling
         most = lines.positive? ? VOICES_BASE + VOICES_PER_GRADE * grade : STRAIN_BASE + STRAIN_PER_GRADE * grade
         most.clamp(CEILINGS.begin, CEILINGS.end)
       end
 
       # Voices between the tune and the bass that a tab of it should keep.
-      sig { returns(Integer) }
+      T::Sig::WithoutRuntime.sig { returns(Integer) }
       def lines = LINES.find { |from, _| grade >= from }&.last || 0
 
       # Its notes, counting for less what was learned before.
-      sig { returns(Float) }
+      T::Sig::WithoutRuntime.sig { returns(Float) }
       def to_learn = @tracks.sum(0.0) { |track| new_in(track) }
 
       private
 
-      sig { params(track: T::Array[Note]).returns(Float) }
+      T::Sig::WithoutRuntime.sig { params(track: T::Array[Note]).returns(Float) }
       def new_in(track)
         known = T.let(Set.new, T::Set[T::Array[T.untyped]])
         parts_of(track).sum(0.0) do |notes|
@@ -98,14 +98,14 @@ module Mertz
         end
       end
 
-      sig { params(notes: T::Array[Note]).returns(T::Array[Integer]) }
+      T::Sig::WithoutRuntime.sig { params(notes: T::Array[Note]).returns(T::Array[Integer]) }
       def figure_of(notes)
         rhythm = notes.map { |start, _| start - T.must(notes.first).first }
         [*rhythm, *notes.each_cons(2).map { |one, other| T.must(one).last <=> T.must(other).last }]
       end
 
       # Half a measure each.
-      sig { params(track: T::Array[Note]).returns(T::Array[T::Array[Note]]) }
+      T::Sig::WithoutRuntime.sig { params(track: T::Array[Note]).returns(T::Array[T::Array[Note]]) }
       def parts_of(track)
         at = 0
         track

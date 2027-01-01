@@ -12,20 +12,20 @@ module Mertz
       const :right, Float
       const :bottom, Float
 
-      sig { returns(Float) }
+      T::Sig::WithoutRuntime.sig { returns(Float) }
       def width = right - left
 
-      sig { returns(Float) }
+      T::Sig::WithoutRuntime.sig { returns(Float) }
       def height = bottom - top
 
-      sig { returns(Float) }
+      T::Sig::WithoutRuntime.sig { returns(Float) }
       def x = (left + right) / 2
 
-      sig { returns(Float) }
+      T::Sig::WithoutRuntime.sig { returns(Float) }
       def y = (top + bottom) / 2
 
       # How much of the two together they share, from 0 to 1.
-      sig { params(other: Box).returns(Float) }
+      T::Sig::WithoutRuntime.sig { params(other: Box).returns(Float) }
       def overlap(other)
         across, down = shared_width(other), shared_height(other)
         return 0.0 unless across.positive? && down.positive?
@@ -34,10 +34,10 @@ module Mertz
       end
 
       # Negative if there is a gap between them.
-      sig { params(other: Box).returns(Float) }
+      T::Sig::WithoutRuntime.sig { params(other: Box).returns(Float) }
       def shared_width(other) = [right, other.right].min - [left, other.left].max
 
-      sig { params(other: Box).returns(Float) }
+      T::Sig::WithoutRuntime.sig { params(other: Box).returns(Float) }
       def shared_height(other) = [bottom, other.bottom].min - [top, other.top].max
     end
 
@@ -74,24 +74,24 @@ module Mertz
       prop :staff, T.nilable(Integer)
       prop :bar, T.nilable(Integer)
 
-      sig { returns(String) }
+      T::Sig::WithoutRuntime.sig { returns(String) }
       def name = @name ||= T.let(Vocabulary::SIGNS.fetch(T.must(names.max_by(&:last)).first), T.nilable(String))
 
-      sig { returns(String) }
+      T::Sig::WithoutRuntime.sig { returns(String) }
       def family = @family ||= T.let(Vocabulary.family(name), T.nilable(String))
 
-      sig { returns(Float) }
+      T::Sig::WithoutRuntime.sig { returns(Float) }
       def x = box.x
 
-      sig { returns(Float) }
+      T::Sig::WithoutRuntime.sig { returns(Float) }
       def y = box.y
 
       # A bar that was seen.
-      sig { returns(T::Boolean) }
+      T::Sig::WithoutRuntime.sig { returns(T::Boolean) }
       def bar? = family == "measure"
 
       # Something that takes time.
-      sig { returns(T::Boolean) }
+      T::Sig::WithoutRuntime.sig { returns(T::Boolean) }
       def timed? = %w[note rest].include?(family)
     end
   end

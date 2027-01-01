@@ -40,10 +40,10 @@ module Mertz
       const :path, String
 
       # Whether the whole file is there.
-      sig { returns(T::Boolean) }
+      T::Sig::WithoutRuntime.sig { returns(T::Boolean) }
       def here? = File.file?(path) && Digest::SHA256.file(path).hexdigest == checksum
 
-      sig { void }
+      T::Sig::WithoutRuntime.sig { void }
       def get
         data = body(URI(address), left: REDIRECTS)
         raise Error, "The download of #{name} arrived damaged. Try again." if Digest::SHA256.hexdigest(data) != checksum
@@ -54,7 +54,7 @@ module Mertz
       private
 
       # Under another name until all of it is there, so that nobody finds half a file.
-      sig { params(data: String).void }
+      T::Sig::WithoutRuntime.sig { params(data: String).void }
       def save(data)
         FileUtils.mkdir_p(File.dirname(path))
         part = "#{path}.#{Process.pid}.part"
@@ -66,7 +66,7 @@ module Mertz
         FileUtils.rm_f(part) if part
       end
 
-      sig { params(from: URI::Generic, left: Integer).returns(String) }
+      T::Sig::WithoutRuntime.sig { params(from: URI::Generic, left: Integer).returns(String) }
       def body(from, left:)
         response = answer(from)
         return response.body.to_s if response.is_a?(Net::HTTPSuccess)
@@ -77,7 +77,7 @@ module Mertz
         body(URI.join(from.to_s, target), left: left - 1)
       end
 
-      sig { params(from: URI::Generic).returns(Net::HTTPResponse) }
+      T::Sig::WithoutRuntime.sig { params(from: URI::Generic).returns(Net::HTTPResponse) }
       def answer(from)
         Net::HTTP.get_response(from)
       rescue *TROUBLE => e

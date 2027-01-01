@@ -36,7 +36,7 @@ module Mertz
       class Lines
         extend T::Sig
 
-        sig { params(names: T::Array[String]).void }
+        T::Sig::WithoutRuntime.sig { params(names: T::Array[String]).void }
         def initialize(names)
           @rows = T.let(names.map { |name| "#{name.ljust(LABEL_WIDTH)}|" }, T::Array[String])
           @numbers = T.let(" " * (LABEL_WIDTH + 1), String)
@@ -45,7 +45,7 @@ module Mertz
           @hand = T.let(nil, T.nilable(Integer))
         end
 
-        sig { params(column: Column).void }
+        T::Sig::WithoutRuntime.sig { params(column: Column).void }
         def add(column)
           @rows = @rows.each_with_index.map { |row, string| slurred(row, sign: column.slurs[string]) }
           start_measure(column.measure) if column.measure != @measure
@@ -56,16 +56,16 @@ module Mertz
           }
         end
 
-        sig { returns(String) }
+        T::Sig::WithoutRuntime.sig { returns(String) }
         def to_s = [@numbers, *@rows.reverse.map { |row| "#{row}|" }, @positions].join("\n")
 
         private
 
         # In place of the dash before the note, such as 3h5. At the start of a line there is none.
-        sig { params(row: String, sign: T.nilable(String)).returns(String) }
+        T::Sig::WithoutRuntime.sig { params(row: String, sign: T.nilable(String)).returns(String) }
         def slurred(row, sign:) = sign && row.end_with?("-") ? "#{row[...-1]}#{sign}" : row
 
-        sig { params(number: Integer).void }
+        T::Sig::WithoutRuntime.sig { params(number: Integer).void }
         def start_measure(number)
           if @measure
             @rows = @rows.map { |row| "#{row}|" }
@@ -78,22 +78,22 @@ module Mertz
           @measure = number
         end
 
-        sig { params(hand: T.nilable(Integer)).void }
+        T::Sig::WithoutRuntime.sig { params(hand: T.nilable(Integer)).void }
         def show_hand(hand)
           @positions = @positions.ljust(width) + hand.to_s
           @hand = hand
         end
 
-        sig { returns(Integer) }
+        T::Sig::WithoutRuntime.sig { returns(Integer) }
         def width = T.must(@rows.first).size
       end
 
-      sig { params(tab: Tab).void }
+      T::Sig::WithoutRuntime.sig { params(tab: Tab).void }
       def initialize(tab)
         @tab = tab
       end
 
-      sig { returns(String) }
+      T::Sig::WithoutRuntime.sig { returns(String) }
       def to_s
         blocks = columns.each_slice(COLUMNS).map { |some| block(some) }
         "#{header.join("\n")}\n#{blocks.join("\n\n")}\n"
@@ -101,7 +101,7 @@ module Mertz
 
       private
 
-      sig { returns(T::Array[String]) }
+      T::Sig::WithoutRuntime.sig { returns(T::Array[String]) }
       def header
         result, grade = @tab.result, @tab.grade
         names = @tab.string_names.join(" ")
@@ -119,7 +119,7 @@ module Mertz
       end
 
       # What the letters mean. A p between two frets is another than the one below the strings.
-      sig { returns(String) }
+      T::Sig::WithoutRuntime.sig { returns(String) }
       def legend
         return "p = hand position." if @tab.slurs.empty?
 
@@ -127,7 +127,7 @@ module Mertz
       end
 
       # Where the tempo changes, such as "14 Agitato 132".
-      sig { returns(T::Array[String]) }
+      T::Sig::WithoutRuntime.sig { returns(T::Array[String]) }
       def tempos
         marks = @tab.tempo_marks.to_h { |tick, bpm| [tick.round, bpm.round.to_s] }
         words = @tab.markings.cues.select(&:words).group_by(&:tick)
@@ -139,7 +139,7 @@ module Mertz
       end
 
       # What differs from the MIDI.
-      sig { returns(T::Array[String]) }
+      T::Sig::WithoutRuntime.sig { returns(T::Array[String]) }
       def changes
         result, kept = @tab.result, @tab.kept
         lines = [kept ? "Kept from the original: #{kept}" : fitted]
@@ -152,7 +152,7 @@ module Mertz
       end
 
       # What it took to play the music as it is written.
-      sig { returns(String) }
+      T::Sig::WithoutRuntime.sig { returns(String) }
       def fitted
         result = @tab.result
         "Changed from the MIDI: #{result.dropped.size} notes left out as unplayable, " \
@@ -161,7 +161,7 @@ module Mertz
       end
 
       # The measures with the most expensive single moment.
-      sig { returns(T::Array[Integer]) }
+      T::Sig::WithoutRuntime.sig { returns(T::Array[Integer]) }
       def hardest_measures
         costs = @tab
           .steps
@@ -174,7 +174,7 @@ module Mertz
         Common::Sorting.stable_sort_by(costs.keys) { |number| -costs.fetch(number) }.first(HARDEST).sort
       end
 
-      sig { returns(String) }
+      T::Sig::WithoutRuntime.sig { returns(String) }
       def names_left_out
         dropped = @tab.result.dropped
         names = dropped.first(LISTED).map { |tick, pitch|
@@ -183,10 +183,10 @@ module Mertz
         "#{names.join(", ")}#{" ..." if dropped.size > LISTED}"
       end
 
-      sig { params(ticks: T::Array[Integer]).returns(T::Array[Integer]) }
+      T::Sig::WithoutRuntime.sig { params(ticks: T::Array[Integer]).returns(T::Array[Integer]) }
       def numbers(ticks) = ticks.map { |tick| @tab.measure_at(tick).number }.uniq.sort
 
-      sig { returns(T::Array[Column]) }
+      T::Sig::WithoutRuntime.sig { returns(T::Array[Column]) }
       def columns
         hand = T.let(nil, T.nilable(Integer))
         @tab.steps.map do |step|
@@ -201,7 +201,7 @@ module Mertz
       end
 
       # Six lines of tab, with measure numbers above and hand positions below.
-      sig { params(columns: T::Array[Column]).returns(String) }
+      T::Sig::WithoutRuntime.sig { params(columns: T::Array[Column]).returns(String) }
       def block(columns)
         lines = Lines.new(@tab.string_names)
         columns.each { |column| lines.add(column) }

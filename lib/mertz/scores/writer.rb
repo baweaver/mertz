@@ -48,7 +48,7 @@ module Mertz
         T::Hash[Rational, [String, Integer]]
       )
 
-      sig { params(score: Score).void }
+      T::Sig::WithoutRuntime.sig { params(score: Score).void }
       def initialize(score)
         @score = score
         @part = T.let(score.document.root.elements["part"], REXML::Element)
@@ -58,7 +58,9 @@ module Mertz
       end
 
       # Writes the score with these notes, and a chord symbol for each harmony.
-      sig { params(path: String, notes: T::Array[AddedNote], symbols: T::Array[Harmonizing::Harmony]).void }
+      T::Sig::WithoutRuntime.sig {
+        params(path: String, notes: T::Array[AddedNote], symbols: T::Array[Harmonizing::Harmony]).void
+      }
       def write(path, notes:, symbols: [])
         times = notes.flat_map { |note| [note.offset, note.duration] }
         refine_divisions(times + symbols.map { |harmony| harmony.onset - harmony.bar.start })
@@ -77,7 +79,7 @@ module Mertz
       private
 
       # Durations are whole numbers of divisions, so finer notes need finer divisions.
-      sig { params(times: T::Array[Rational]).void }
+      T::Sig::WithoutRuntime.sig { params(times: T::Array[Rational]).void }
       def refine_divisions(times)
         finest = times.map(&:denominator).reduce(1, :lcm)
         existing = @part
@@ -92,7 +94,7 @@ module Mertz
       end
 
       # Goes back to the start of the bar and adds the new voice from there.
-      sig do
+      T::Sig::WithoutRuntime.sig do
         params(
           measure: REXML::Element,
           bar: Bar,
@@ -121,7 +123,7 @@ module Mertz
       end
 
       # Moves the cursor in a measure, forward or back.
-      sig { params(measure: REXML::Element, by: Rational).void }
+      T::Sig::WithoutRuntime.sig { params(measure: REXML::Element, by: Rational).void }
       def move(measure, by:)
         return if by.zero?
 
@@ -133,7 +135,7 @@ module Mertz
       end
 
       # Where the cursor stands after the last thing already written in the bar.
-      sig { params(measure: REXML::Element).returns(Rational) }
+      T::Sig::WithoutRuntime.sig { params(measure: REXML::Element).returns(Rational) }
       def length_of(measure)
         measure.elements.to_a.sum(0r) do |element|
           length = Rational(element.elements["duration"]&.text.to_f.round, @divisions)
@@ -151,7 +153,7 @@ module Mertz
       end
 
       # A length without a symbol of its own becomes several notes tied together.
-      sig { params(measure: REXML::Element, notes: T::Array[AddedNote]).void }
+      T::Sig::WithoutRuntime.sig { params(measure: REXML::Element, notes: T::Array[AddedNote]).void }
       def write_chord(measure, notes:)
         pieces = note_values(T.must(notes.first).duration)
         pieces.each_with_index do |length, index|
@@ -165,7 +167,7 @@ module Mertz
       end
 
       # Splits a length into note values that notation has symbols for. Thirds of a beat are triplets throughout.
-      sig { params(duration: Rational).returns(T::Array[Rational]) }
+      T::Sig::WithoutRuntime.sig { params(duration: Rational).returns(T::Array[Rational]) }
       def note_values(duration)
         pieces = T.let([], T::Array[Rational])
         left = duration
@@ -181,7 +183,7 @@ module Mertz
       end
 
       # MusicXML asks for the parts of a note in this order.
-      sig do
+      T::Sig::WithoutRuntime.sig do
         params(
           measure: REXML::Element,
           note: AddedNote,
@@ -210,7 +212,7 @@ module Mertz
         write_ties(element, ties:) if ties.any?
       end
 
-      sig { params(element: REXML::Element).void }
+      T::Sig::WithoutRuntime.sig { params(element: REXML::Element).void }
       def write_triplet(element)
         triplet = element.add_element("time-modification")
         MusicXml.add(triplet, name: "actual-notes", value: Tabs::NoteValue::NOTES_IN_TRIPLET)
@@ -218,13 +220,13 @@ module Mertz
       end
 
       # A tie is written twice, for playback and for the page.
-      sig { params(element: REXML::Element, ties: T::Array[String]).void }
+      T::Sig::WithoutRuntime.sig { params(element: REXML::Element, ties: T::Array[String]).void }
       def write_ties(element, ties:)
         notations = element.add_element("notations")
         ties.each { |tie| notations.add_element("tied", "type" => tie) }
       end
 
-      sig { params(element: REXML::Element, pitch: Theory::Pitch).void }
+      T::Sig::WithoutRuntime.sig { params(element: REXML::Element, pitch: Theory::Pitch).void }
       def write_pitch(element, pitch:)
         written = Theory::Pitch.new(midi: pitch.midi + @score.written_shift, fifths: pitch.fifths)
         node = element.add_element("pitch")
@@ -232,7 +234,7 @@ module Mertz
         MusicXml.add(node, name: "octave", value: written.octave)
       end
 
-      sig { params(measure: REXML::Element, chord: Theory::Chord).void }
+      T::Sig::WithoutRuntime.sig { params(measure: REXML::Element, chord: Theory::Chord).void }
       def write_symbol(measure, chord:)
         harmony = measure.add_element("harmony", "placement" => "above")
         write_name(harmony.add_element("root"), fifths: chord.root, prefix: "root-")
@@ -246,7 +248,7 @@ module Mertz
       end
 
       # A note name as a letter and an alteration in semitones.
-      sig { params(element: REXML::Element, fifths: Integer, prefix: String).void }
+      T::Sig::WithoutRuntime.sig { params(element: REXML::Element, fifths: Integer, prefix: String).void }
       def write_name(element, fifths:, prefix: "")
         name = Theory::Fifths.spell(fifths)
         alter = Theory::Fifths.accidentals(name.delete_prefix(T.must(name[0])))

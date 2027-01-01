@@ -8,7 +8,7 @@ module Mertz
     class Assembly
       extend T::Sig
 
-      sig { params(sheets: T::Array[Scanner::Sheet]).void }
+      T::Sig::WithoutRuntime.sig { params(sheets: T::Array[Scanner::Sheet]).void }
       def initialize(sheets)
         @sheets = sheets
         @most = T.let(sheets.flat_map { |sheet| sheet.layout.systems.map(&:size) }.max || 0, Integer)
@@ -22,14 +22,14 @@ module Mertz
       # A repeat sign that is this likely is one, even if it is the only one and at the very end.
       SURE_REPEAT = 0.9
 
-      sig { returns(T::Array[Measure]) }
+      T::Sig::WithoutRuntime.sig { returns(T::Array[Measure]) }
       def call
         @pages.each { |sheet, bars| tie(bars, sheet:) }
         measures.tap { |all| finish(all) }
       end
 
       # For each page, the places of lines that the music says are no barlines, by system.
-      sig { returns(T::Array[T::Hash[Integer, T::Array[Float]]]) }
+      T::Sig::WithoutRuntime.sig { returns(T::Array[T::Hash[Integer, T::Array[Float]]]) }
       def false_lines
         @pages.map do |_, bars|
           systems = bars.group_by { |measure| measure.top.staff.system }
@@ -39,10 +39,10 @@ module Mertz
 
       private
 
-      sig { returns(T::Array[Measure]) }
+      T::Sig::WithoutRuntime.sig { returns(T::Array[Measure]) }
       def measures = @pages.flat_map(&:last)
 
-      sig { returns(T::Array[[Scanner::Sheet, T::Array[Measure]]]) }
+      T::Sig::WithoutRuntime.sig { returns(T::Array[[Scanner::Sheet, T::Array[Measure]]]) }
       def pages
         @sheets.each_with_index.map do |sheet, page|
           systems = sheet.layout.systems.each_with_index.map { |staves, index|
@@ -53,7 +53,7 @@ module Mertz
       end
 
       # A thick line at the end looks like a repeat sign to the first model.
-      sig { params(measures: T::Array[Measure]).void }
+      T::Sig::WithoutRuntime.sig { params(measures: T::Array[Measure]).void }
       def finish(measures)
         last = T.must(measures.last)
         return if measures.count(&:repeat_ends?) > 1 || measures.any?(&:repeat_starts?) || !last.repeat_ends?
@@ -64,7 +64,9 @@ module Mertz
 
       # The bars of a system. One with fewer staves than the others lacks those at the top, such as a singer who hasn't
       # begun yet.
-      sig { params(staves: T::Array[Staff], sheet: Scanner::Sheet, first: T::Boolean).returns(T::Array[Measure]) }
+      T::Sig::WithoutRuntime.sig {
+        params(staves: T::Array[Staff], sheet: Scanner::Sheet, first: T::Boolean).returns(T::Array[Measure])
+      }
       def system(staves, sheet:, first:)
         missing = @most - staves.size
         (0...Layout.bar_count(staves)).map do |index|
@@ -75,7 +77,9 @@ module Mertz
         end
       end
 
-      sig { params(staff: Staff, index: Integer, sheet: Scanner::Sheet, slot: Integer).returns(Cell) }
+      T::Sig::WithoutRuntime.sig {
+        params(staff: Staff, index: Integer, sheet: Scanner::Sheet, slot: Integer).returns(Cell)
+      }
       def cell(staff, index:, sheet:, slot:)
         bar = T.must(staff.bars[index])
         before = @settings.fetch(slot, Setting.new)
@@ -93,7 +97,7 @@ module Mertz
       end
 
       # A bar and everything in it that is real.
-      sig { params(bar: Mark, sheet: Scanner::Sheet).returns(T::Array[[Mark, Reading]]) }
+      T::Sig::WithoutRuntime.sig { params(bar: Mark, sheet: Scanner::Sheet).returns(T::Array[[Mark, Reading]]) }
       def signs(bar, sheet:)
         marks = sheet.layout.contents.fetch([T.must(bar.staff), T.must(bar.bar)])
         marks.map { |mark| [mark, sheet.readings.fetch(mark)] }.select { |mark, reading|
@@ -102,7 +106,7 @@ module Mertz
       end
 
       # A bar that says to play the last one again has its notes.
-      sig { params(contents: Contents, staff: Staff, slot: Integer).returns(Voices) }
+      T::Sig::WithoutRuntime.sig { params(contents: Contents, staff: Staff, slot: Integer).returns(Voices) }
       def voices(contents, staff:, slot:)
         last = @last[slot]
         return last if last && contents.repeats_last?
@@ -111,7 +115,9 @@ module Mertz
       end
 
       # The endings that begin in a bar, and whether one stops there. Their brackets are wider than one bar.
-      sig { params(staff: Staff, index: Integer, sheet: Scanner::Sheet).returns([T::Array[String], T::Boolean]) }
+      T::Sig::WithoutRuntime.sig {
+        params(staff: Staff, index: Integer, sheet: Scanner::Sheet).returns([T::Array[String], T::Boolean])
+      }
       def endings(staff, index:, sheet:)
         number = T.must(staff.bars[index]).staff
         brackets = sheet.layout.marks.select { |mark|
@@ -125,7 +131,7 @@ module Mertz
       end
 
       # Gives the bars their meter. The first may have to be found out from the notes.
-      sig { params(measures: T::Array[Measure]).void }
+      T::Sig::WithoutRuntime.sig { params(measures: T::Array[Measure]).void }
       def meter(measures)
         opening = measures
           .drop(1)
@@ -141,13 +147,13 @@ module Mertz
       end
 
       # What the second model says about the meter of the first bar.
-      sig { params(measures: T::Array[Measure]).returns(T::Array[Float]) }
+      T::Sig::WithoutRuntime.sig { params(measures: T::Array[Measure]).returns(T::Array[Float]) }
       def first_odds(measures)
         bar = T.must(measures.first).top.contents.bar
         T.must(@sheets.first).readings.fetch(bar).chances.meters
       end
 
-      sig { params(measures: T::Array[Measure], sheet: Scanner::Sheet).void }
+      T::Sig::WithoutRuntime.sig { params(measures: T::Array[Measure], sheet: Scanner::Sheet).void }
       def tie(measures, sheet:)
         arcs = sheet.layout.marks.select { |mark| mark.family == "curve" && sheet.readings.fetch(mark).real? }
         ties = Ties.new(arcs, staves: sheet.layout.staves)

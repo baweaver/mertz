@@ -17,13 +17,13 @@ module Mertz
       def contents
       end
 
-      sig { params(other: T.untyped).returns(T::Boolean) }
+      T::Sig::WithoutRuntime.sig { params(other: T.untyped).returns(T::Boolean) }
       def ==(other) = other.instance_of?(self.class) && contents.eql?(other.contents)
 
-      sig { params(other: T.untyped).returns(T::Boolean) }
+      T::Sig::WithoutRuntime.sig { params(other: T.untyped).returns(T::Boolean) }
       def eql?(other) = self == other
 
-      sig { returns(Integer) }
+      T::Sig::WithoutRuntime.sig { returns(Integer) }
       def hash = contents.hash
     end
   end

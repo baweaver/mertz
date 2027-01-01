@@ -55,7 +55,7 @@ module Mertz
 
         # Cuts a stretch into note values that can be written one after another. A
         # beat that is on the triplet grid is cut into triplets.
-        sig do
+        T::Sig::WithoutRuntime.sig do
           params(
             start: Integer,
             stop: Integer,
@@ -75,7 +75,7 @@ module Mertz
         end
 
         # The single value nearest to a length, for a tab that only hints at rhythm.
-        sig { params(length: Integer).returns(NoteValue) }
+        T::Sig::WithoutRuntime.sig { params(length: Integer).returns(NoteValue) }
         def nearest(length)
           exact = (BINARY + TRIPLETS).find { |value| value.length == length }
           exact || BINARY.find { |value| value.length <= length } || T.must(BINARY.last)
@@ -83,7 +83,7 @@ module Mertz
 
         private
 
-        sig do
+        T::Sig::WithoutRuntime.sig do
           params(
             start: Integer,
             stop: Integer,
@@ -106,7 +106,7 @@ module Mertz
         end
 
         # Where the next beat on the triplet grid begins.
-        sig do
+        T::Sig::WithoutRuntime.sig do
           params(
             start: Integer,
             stop: Integer,
@@ -120,7 +120,7 @@ module Mertz
         end
 
         # Shorter than any symbol, so it borrows the shortest one.
-        sig { params(length: Integer, like: NoteValue).returns(NoteValue) }
+        T::Sig::WithoutRuntime.sig { params(length: Integer, like: NoteValue).returns(NoteValue) }
         def leftover(length, like:)
           new(length:, name: like.name, flags: like.flags, triplet: like.triplet)
         end

@@ -64,7 +64,7 @@ module Mertz
         extend T::Sig
 
         # Empty if none of it can be printed.
-        sig { params(words: String).returns(String) }
+        T::Sig::WithoutRuntime.sig { params(words: String).returns(String) }
         def printable(words)
           whole = words.scrub("").unicode_normalize(:nfc)
           return whole if has?(whole)
@@ -77,7 +77,7 @@ module Mertz
         private
 
         # Whether the fonts have all of it.
-        sig { params(words: String).returns(T::Boolean) }
+        T::Sig::WithoutRuntime.sig { params(words: String).returns(T::Boolean) }
         def has?(words)
           words.encode(ENCODING)
           true
@@ -85,7 +85,7 @@ module Mertz
           false
         end
 
-        sig { params(letter: String).returns(String) }
+        T::Sig::WithoutRuntime.sig { params(letter: String).returns(String) }
         def spell(letter)
           return letter if has?(letter)
 

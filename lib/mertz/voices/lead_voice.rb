@@ -84,7 +84,9 @@ module Mertz
 
       # The notes come in order of time. bonus is what else is known about each, such as how loud
       # it was. measures say where the beats are.
-      sig { params(notes: T::Array[Span], measures: T::Array[Songs::Measure], bonus: T.nilable(T::Array[Float])).void }
+      T::Sig::WithoutRuntime.sig {
+        params(notes: T::Array[Span], measures: T::Array[Songs::Measure], bonus: T.nilable(T::Array[Float])).void
+      }
       def initialize(notes, measures:, bonus: nil)
         @measures = measures
         @notes = notes
@@ -92,12 +94,12 @@ module Mertz
       end
 
       # The notes of the tune, one at a time.
-      sig { returns(T::Array[Span]) }
+      T::Sig::WithoutRuntime.sig { returns(T::Array[Span]) }
       def call = places.map { |index| T.must(@notes[index]) }
 
       # The same as places in the notes. Singers have few quick notes, and so the line leaves some out
       # that an instrument passes through on its way. They come back here. Another bonus finds another line.
-      sig { params(bonus: T::Array[Float]).returns(T::Array[Integer]) }
+      T::Sig::WithoutRuntime.sig { params(bonus: T::Array[Float]).returns(T::Array[Integer]) }
       def places(bonus: @bonus)
         found = line(bonus:)
         first, last = found.first, found.last
@@ -108,7 +110,9 @@ module Mertz
       end
 
       # The line that answers best, before that.
-      sig { params(weights: T::Array[Float], bonus: T::Array[Float]).returns(T::Array[Integer]) }
+      T::Sig::WithoutRuntime.sig {
+        params(weights: T::Array[Float], bonus: T::Array[Float]).returns(T::Array[Integer])
+      }
       def line(weights = WEIGHTS.values, bonus: @bonus)
         of_notes, of_steps = T.must(weights[0...OF_A_NOTE]), T.must(weights[OF_A_NOTE..])
         worth = answers.zip(bonus).map { |one, more| dot(one, of_notes) + T.must(more) }
@@ -118,7 +122,7 @@ module Mertz
       end
 
       # The answers of a whole line, added up.
-      sig { params(line: T::Array[Integer]).returns(Answers) }
+      T::Sig::WithoutRuntime.sig { params(line: T::Array[Integer]).returns(Answers) }
       def sum_of(line)
         around = T.let(nil, T.nilable(Float))
         steps = line.each_cons(2).map { |one, other|
@@ -132,7 +136,7 @@ module Mertz
 
       # The highest notes between two notes of the tune, or after the last one, where they go on from it
       # in small steps.
-      sig { params(from: Integer, to: T.nilable(Integer)).returns(T::Array[Integer]) }
+      T::Sig::WithoutRuntime.sig { params(from: Integer, to: T.nilable(Integer)).returns(T::Array[Integer]) }
       def passing(from, to: nil)
         last = from
         inside = moments.select { |struck| after?(struck, from) && (to.nil? || after?([to], T.must(struck.first))) }
@@ -143,7 +147,7 @@ module Mertz
       end
 
       # The same before the first note.
-      sig { params(first: Integer).returns(T::Array[Integer]) }
+      T::Sig::WithoutRuntime.sig { params(first: Integer).returns(T::Array[Integer]) }
       def leading_to(first)
         line = [first]
         moments.select { |struck| after?([first], T.must(struck.first)) }.reverse_each do |struck|
@@ -154,27 +158,27 @@ module Mertz
         line[0...-1] || []
       end
 
-      sig { params(from: Integer, to: Integer).returns(T::Boolean) }
+      T::Sig::WithoutRuntime.sig { params(from: Integer, to: Integer).returns(T::Boolean) }
       def goes_on?(from, to)
         waits = T.must(@notes[to]).first - T.must(@notes[from])[1]
         waits.between?(-LOOSE, WAITS) && apart(from, to).between?(1, PASSING)
       end
 
       # In semitones.
-      sig { params(one: Integer, other: Integer).returns(Integer) }
+      T::Sig::WithoutRuntime.sig { params(one: Integer, other: Integer).returns(Integer) }
       def apart(one, other) = (T.must(@notes[one]).last - T.must(@notes[other]).last).abs
 
-      sig { params(struck: T::Array[Integer]).returns(Integer) }
+      T::Sig::WithoutRuntime.sig { params(struck: T::Array[Integer]).returns(Integer) }
       def highest(struck) = T.must(struck.max_by { |index| T.must(@notes[index]).last })
 
-      sig { params(struck: T::Array[Integer], note: Integer).returns(T::Boolean) }
+      T::Sig::WithoutRuntime.sig { params(struck: T::Array[Integer], note: Integer).returns(T::Boolean) }
       def after?(struck, note) = T.must(@notes[T.must(struck.first)]).first > T.must(@notes[note]).first
 
-      sig { params(rows: T::Array[Answers], size: Integer).returns(Answers) }
+      T::Sig::WithoutRuntime.sig { params(rows: T::Array[Answers], size: Integer).returns(Answers) }
       def added(rows, size) = rows.empty? ? Array.new(size, 0.0) : rows.transpose.map { |column| column.sum(0.0) }
 
       # The notes that start together.
-      sig { returns(T::Array[T::Array[Integer]]) }
+      T::Sig::WithoutRuntime.sig { returns(T::Array[T::Array[Integer]]) }
       def moments
         @moments ||= T.let(
           @notes.each_index.chunk_while { |one, other| @notes.dig(one, 0) == @notes.dig(other, 0) }.to_a,
@@ -182,7 +186,7 @@ module Mertz
         )
       end
 
-      sig do
+      T::Sig::WithoutRuntime.sig do
         params(ways: T::Array[Way], struck: T::Array[Integer], worth: T::Array[Float], weights: T::Array[Float])
           .returns(T::Array[Way])
       end
@@ -195,7 +199,7 @@ module Mertz
         [*longer, *ways].each_with_index.max_by(WAYS) { |way, at| [way.total, -at] }.map(&:first)
       end
 
-      sig { params(way: Way, note: Integer, weights: T::Array[Float]).returns(Float) }
+      T::Sig::WithoutRuntime.sig { params(way: Way, note: Integer, weights: T::Array[Float]).returns(Float) }
       def step_worth(way, note, weights:)
         from, around = way.note, way.around
         from && around ? dot(step(from, note, around:), weights) : 0.0
@@ -203,7 +207,7 @@ module Mertz
 
       # A small step, how far a leap is, whether it joins on, whether it cuts the last note off, and
       # how far it is from where the voice has been.
-      sig { params(from: Integer, to: Integer, around: Float).returns(Answers) }
+      T::Sig::WithoutRuntime.sig { params(from: Integer, to: Integer, around: Float).returns(Answers) }
       def step(from, to, around:)
         _, stop, before = T.must(@notes[from])
         start, _, pitch = T.must(@notes[to])
@@ -218,13 +222,13 @@ module Mertz
       end
 
       # Where a voice is after one more note.
-      sig { params(around: T.nilable(Float), note: Integer).returns(Float) }
+      T::Sig::WithoutRuntime.sig { params(around: T.nilable(Float), note: Integer).returns(Float) }
       def around_after(around, note)
         pitch = T.must(@notes[note]).last.to_f
         around ? around + (pitch - around) / REGISTER : pitch
       end
 
-      sig { params(way: Way).returns(T::Array[Integer]) }
+      T::Sig::WithoutRuntime.sig { params(way: Way).returns(T::Array[Integer]) }
       def back_from(way)
         line = T.let([], T::Array[Integer])
         at = T.let(way, T.nilable(Way))
@@ -236,7 +240,7 @@ module Mertz
         line
       end
 
-      sig { returns(T::Array[Answers]) }
+      T::Sig::WithoutRuntime.sig { returns(T::Array[Answers]) }
       def answers
         @answers ||= T.let(
           @notes.map { |note| near_of(note).then { |near| [1.0, *place(note, near:), *company(note, near:)] } },
@@ -245,7 +249,7 @@ module Mertz
       end
 
       # The room above and below it, its height, its length and whether it is on a beat.
-      sig { params(note: Span, near: T::Array[Span]).returns(Answers) }
+      T::Sig::WithoutRuntime.sig { params(note: Span, near: T::Array[Span]).returns(Answers) }
       def place(note, near:)
         start, stop, pitch = note
         others = near.select { |from, to, other| from <= start && to > start && other != pitch }.map(&:last)
@@ -263,7 +267,7 @@ module Mertz
       # How many start with it, and end with it too, as in a chord. Then what a figure does: whether it
       # comes back to the note, and goes on as evenly before and after. Last, whether the note is
       # doubled.
-      sig { params(note: Span, near: T::Array[Span]).returns(Answers) }
+      T::Sig::WithoutRuntime.sig { params(note: Span, near: T::Array[Span]).returns(Answers) }
       def company(note, near:)
         start, stop, pitch = note
         together = near.select { |from, _, other| from == start && other != pitch }
@@ -280,32 +284,32 @@ module Mertz
       end
 
       # Whether a note as long as this one comes right before it or after it, and near it.
-      sig { params(note: Span, near: T::Array[Span], by: Integer).returns(T::Boolean) }
+      T::Sig::WithoutRuntime.sig { params(note: Span, near: T::Array[Span], by: Integer).returns(T::Boolean) }
       def even?(note, near:, by:)
         start, stop, pitch = note
         near.any? { |from, to, other| from == start + by && to == stop + by && (other - pitch).abs <= FIGURE }
       end
 
-      sig { params(note: Span).returns(T::Array[Span]) }
+      T::Sig::WithoutRuntime.sig { params(note: Span).returns(T::Array[Span]) }
       def near_of(note)
         first = @notes.bsearch_index { |from, _, _| from >= note.first - NEARBY } || 0
         last = @notes.bsearch_index { |from, _, _| from > note.first + NEARBY } || @notes.size
         T.must(@notes[first...last])
       end
 
-      sig { params(answer: T::Boolean).returns(Float) }
+      T::Sig::WithoutRuntime.sig { params(answer: T::Boolean).returns(Float) }
       def yes(answer) = answer ? 1.0 : 0.0
 
-      sig { params(count: Integer, most: Integer).returns(Float) }
+      T::Sig::WithoutRuntime.sig { params(count: Integer, most: Integer).returns(Float) }
       def share(count, most) = [count, most].min.fdiv(most)
 
-      sig { params(semitones: Integer).returns(Float) }
+      T::Sig::WithoutRuntime.sig { params(semitones: Integer).returns(Float) }
       def room(semitones) = share(semitones, OCTAVE)
 
-      sig { params(list: T::Array[Integer]).returns(Float) }
+      T::Sig::WithoutRuntime.sig { params(list: T::Array[Integer]).returns(Float) }
       def mean(list) = [list.sum.fdiv(list.size), 1.0].max
 
-      sig { params(answers: Answers, weights: T::Array[Float]).returns(Float) }
+      T::Sig::WithoutRuntime.sig { params(answers: Answers, weights: T::Array[Float]).returns(Float) }
       def dot(answers, weights) = answers.each_with_index.sum(0.0) { |answer, index| answer * T.must(weights[index]) }
     end
   end

@@ -65,7 +65,7 @@ module Mertz
         # The best ways to voice one chord that are worth trying.
         MOST_VOICINGS = 40
 
-        sig { params(tuning: T::Array[Integer], transpose: Integer).void }
+        T::Sig::WithoutRuntime.sig { params(tuning: T::Array[Integer], transpose: Integer).void }
         def initialize(tuning:, transpose:)
           @tuning = tuning
           @transpose = transpose
@@ -74,7 +74,7 @@ module Mertz
 
         # above is what the right hand strikes, and below the left. on_beat says whether a
         # beat starts here. A chord that is only a bell turns into a single bass.
-        sig do
+        T::Sig::WithoutRuntime.sig do
           params(
             tick: Integer,
             above: T::Array[Integer],
@@ -99,21 +99,21 @@ module Mertz
         private
 
         # Up by octaves until the guitar can reach it.
-        sig { params(pitch: Integer).returns(Integer) }
+        T::Sig::WithoutRuntime.sig { params(pitch: Integer).returns(Integer) }
         def raised(pitch)
           pitch += OCTAVE while pitch < @lowest
           pitch
         end
 
-        sig { params(pitches: T::Array[Integer]).returns(T::Array[Integer]) }
+        T::Sig::WithoutRuntime.sig { params(pitches: T::Array[Integer]).returns(T::Array[Integer]) }
         def names_of(pitches) = pitches.map { |pitch| pitch % OCTAVE }
 
-        sig { params(pitches: T::Array[Integer]).returns(T::Boolean) }
+        T::Sig::WithoutRuntime.sig { params(pitches: T::Array[Integer]).returns(T::Boolean) }
         def bell?(pitches) = names_of(pitches).uniq.one? && T.must(pitches.min) < BELL_BELOW
 
         # A loud bell is struck in as many octaves as the hand can reach. A quiet one is a
         # single note.
-        sig { params(tick: Integer, pitch: Integer, section: Section).returns(Moment) }
+        T::Sig::WithoutRuntime.sig { params(tick: Integer, pitch: Integer, section: Section).returns(Moment) }
         def only_bell(tick, pitch:, section:)
           most = section.full ? BELL_OCTAVES : 1
           voicings = (1..most).map do |count|
@@ -125,7 +125,7 @@ module Mertz
         end
 
         # A low octave under a chord is a bell as well.
-        sig do
+        T::Sig::WithoutRuntime.sig do
           params(
             tick: Integer,
             above: T::Array[Integer],
@@ -145,7 +145,7 @@ module Mertz
         end
 
         # The chord over its bell, or without it. The chord may have that note already.
-        sig { params(voicing: Voicing, bell: Integer).returns(T::Array[Voicing]) }
+        T::Sig::WithoutRuntime.sig { params(voicing: Voicing, bell: Integer).returns(T::Array[Voicing]) }
         def with_bell(voicing, bell:)
           [
             Voicing.new(pitches: [bell, *voicing.pitches].uniq, cost: voicing.cost),
@@ -154,7 +154,7 @@ module Mertz
         end
 
         # Notes with these names, close under the tune.
-        sig do
+        T::Sig::WithoutRuntime.sig do
           params(tune: Integer, names: T::Array[Integer], section: Section)
             .returns(T::Array[Voicing])
         end
@@ -170,7 +170,7 @@ module Mertz
             .first(MOST_VOICINGS)
         end
 
-        sig do
+        T::Sig::WithoutRuntime.sig do
           params(pitches: T::Array[Integer], names: T::Array[Integer], section: Section)
             .returns(Voicing)
         end
@@ -183,7 +183,7 @@ module Mertz
           Voicing.new(pitches:, cost: cost + roughness(pitches))
         end
 
-        sig { params(pitches: T::Array[Integer]).returns(Float) }
+        T::Sig::WithoutRuntime.sig { params(pitches: T::Array[Integer]).returns(Float) }
         def roughness(pitches)
           pairs = Common::Neighbors.in(pitches)
           grinding = pairs.count { |low, high| high - low == SEMITONE }
@@ -192,7 +192,7 @@ module Mertz
         end
 
         # The top note on the beat is the tune. The others are there to be thinned.
-        sig do
+        T::Sig::WithoutRuntime.sig do
           params(
             tick: Integer,
             above: T::Array[Integer],
@@ -215,7 +215,7 @@ module Mertz
           Moment.new(tick:, section:, tune:, bell: line.find { |low| low == @lowest }, voicings:)
         end
 
-        sig { params(pitch: Integer, section: Section).returns(Integer) }
+        T::Sig::WithoutRuntime.sig { params(pitch: Integer, section: Section).returns(Integer) }
         def left_note(pitch, section:)
           follows = section.octave.negative? && pitch >= HIGH_LEFT
           raised(pitch + @transpose + (follows ? OCTAVE * section.octave : 0))
@@ -223,7 +223,7 @@ module Mertz
 
         # Ways to play the left hand's notes, and what each costs: the top or the bottom one,
         # all of them, the bottom one in another octave, or nothing.
-        sig { params(line: T::Array[Integer]).returns(T::Array[[T::Array[Integer], Float]]) }
+        T::Sig::WithoutRuntime.sig { params(line: T::Array[Integer]).returns(T::Array[[T::Array[Integer], Float]]) }
         def basses(line)
           return [[[], 0.0]] if line.empty?
 
@@ -237,7 +237,7 @@ module Mertz
         end
 
         # A bass with some or all of the inner notes, and the tune on top.
-        sig do
+        T::Sig::WithoutRuntime.sig do
           params(
             bass: T::Array[Integer],
             inner: T::Array[Integer],

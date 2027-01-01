@@ -16,7 +16,7 @@ module Mertz
         const :last, Integer
         const :times, T::Array[Integer]
 
-        sig { params(index: Integer).returns(T::Boolean) }
+        T::Sig::WithoutRuntime.sig { params(index: Integer).returns(T::Boolean) }
         def cover?(index) = index.between?(first, last)
       end
 
@@ -34,35 +34,35 @@ module Mertz
       SPAN = T.let(/(\d+)(?:\s*-\s*(\d+))?/, Regexp)
 
       # Where repeats start, and where they end with how often to play them.
-      sig { returns(T::Set[Integer]) }
+      T::Sig::WithoutRuntime.sig { returns(T::Set[Integer]) }
       attr_reader :starts
 
-      sig { returns(T::Hash[Integer, Integer]) }
+      T::Sig::WithoutRuntime.sig { returns(T::Hash[Integer, Integer]) }
       attr_reader :ends
 
       # Endings that follow each other directly are one group.
-      sig { returns(T::Array[T::Array[Ending]]) }
+      T::Sig::WithoutRuntime.sig { returns(T::Array[T::Array[Ending]]) }
       attr_reader :groups
 
-      sig { returns(T::Set[Integer]) }
+      T::Sig::WithoutRuntime.sig { returns(T::Set[Integer]) }
       attr_reader :fines
 
-      sig { returns(T::Set[Integer]) }
+      T::Sig::WithoutRuntime.sig { returns(T::Set[Integer]) }
       attr_reader :segnos
 
       # After which measures it says To Coda.
-      sig { returns(T::Set[Integer]) }
+      T::Sig::WithoutRuntime.sig { returns(T::Set[Integer]) }
       attr_reader :leaving
 
-      sig { returns(T::Hash[Integer, Jump]) }
+      T::Sig::WithoutRuntime.sig { returns(T::Hash[Integer, Jump]) }
       attr_reader :jumps
 
       # A measure with a repeat sign in the middle of it.
-      sig { returns(T.nilable(Integer)) }
+      T::Sig::WithoutRuntime.sig { returns(T.nilable(Integer)) }
       attr_reader :middle
 
       # size is the number of measures.
-      sig { params(document: REXML::Document, size: Integer).void }
+      T::Sig::WithoutRuntime.sig { params(document: REXML::Document, size: Integer).void }
       def initialize(document, size:)
         @starts = T.let(Set.new, T::Set[Integer])
         @ends = T.let({}, T::Hash[Integer, Integer])
@@ -81,21 +81,21 @@ module Mertz
       end
 
       # Whether there is anything that changes the order.
-      sig { returns(T::Boolean) }
+      T::Sig::WithoutRuntime.sig { returns(T::Boolean) }
       def any? = [@starts, @ends, @brackets, @jumps].any?(&:any?) || !@middle.nil?
 
-      sig { returns(T.nilable(Jump)) }
+      T::Sig::WithoutRuntime.sig { returns(T.nilable(Jump)) }
       def jump = @jumps.values.first
 
       # The measure that the jump goes to.
-      sig { returns(Integer) }
+      T::Sig::WithoutRuntime.sig { returns(Integer) }
       def target
         jump = self.jump()
         jump&.to_segno ? @segnos.select { |index| index <= jump.index }.max || 0 : 0
       end
 
       # After which measure to go to the coda, and where that starts.
-      sig { returns(T.nilable([Integer, Integer])) }
+      T::Sig::WithoutRuntime.sig { returns(T.nilable([Integer, Integer])) }
       def coda
         # The symbol next to To Coda is not where the coda starts.
         codas = @codas.reject { |_, stands| @leaving.include?(stands) }
@@ -104,11 +104,11 @@ module Mertz
         [leave, starts] if starts
       end
 
-      sig { params(index: Integer).returns(T.nilable(Ending)) }
+      T::Sig::WithoutRuntime.sig { params(index: Integer).returns(T.nilable(Ending)) }
       def ending_at(index) = @groups.flatten.find { |ending| ending.cover?(index) }
 
       # How often a repeat is played that ends here. A single ending is for all times but the last.
-      sig { params(index: Integer).returns(Integer) }
+      T::Sig::WithoutRuntime.sig { params(index: Integer).returns(Integer) }
       def times_at(index)
         times = @ends[index] or return 1
         group = @groups.find { |endings| endings.any? { |ending| ending.cover?(index) } } or return times
@@ -119,13 +119,13 @@ module Mertz
       private
 
       # Nothing starts after the last measure.
-      sig { params(size: Integer).void }
+      T::Sig::WithoutRuntime.sig { params(size: Integer).void }
       def forget_after(size)
         [@starts, @segnos].each { |places| places.select! { |index| index < size } }
         @codas.select! { |index, _| index < size }
       end
 
-      sig { params(part: REXML::Element).void }
+      T::Sig::WithoutRuntime.sig { params(part: REXML::Element).void }
       def read_part(part)
         measures = elements(part).select { |element| element.name == "measure" }
         measures.each_with_index do |measure, index|
@@ -142,7 +142,7 @@ module Mertz
         end
       end
 
-      sig { params(barline: REXML::Element, index: Integer).void }
+      T::Sig::WithoutRuntime.sig { params(barline: REXML::Element, index: Integer).void }
       def read_barline(barline, index:)
         left = barline.attributes["location"] == "left"
         following = left ? index : index + 1
@@ -161,7 +161,7 @@ module Mertz
         end
       end
 
-      sig { params(repeat: REXML::Element, before: Integer, following: Integer).void }
+      T::Sig::WithoutRuntime.sig { params(repeat: REXML::Element, before: Integer, following: Integer).void }
       def read_repeat(repeat, before:, following:)
         return @starts << following if repeat.attributes["direction"] == "forward"
         # Nothing comes before the first measure.
@@ -170,7 +170,7 @@ module Mertz
         @ends[before] = [(repeat.attributes["times"] || USUAL_TIMES).to_i, USUAL_TIMES].max
       end
 
-      sig { params(ending: REXML::Element, index: Integer, before: Integer).void }
+      T::Sig::WithoutRuntime.sig { params(ending: REXML::Element, index: Integer, before: Integer).void }
       def read_ending(ending, index:, before:)
         return @closed << before unless ending.attributes["type"] == "start"
 
@@ -181,7 +181,7 @@ module Mertz
       end
 
       # following is the measure that a sign belongs to if it marks where something starts.
-      sig { params(element: REXML::Element, index: Integer, following: Integer).void }
+      T::Sig::WithoutRuntime.sig { params(element: REXML::Element, index: Integer, following: Integer).void }
       def read_direction(element, index:, following:)
         direction = Direction.read(element)
         jump = direction.jump(index)
@@ -192,7 +192,7 @@ module Mertz
         @codas[following] = index if direction.coda?
       end
 
-      sig { returns(T::Array[Ending]) }
+      T::Sig::WithoutRuntime.sig { returns(T::Array[Ending]) }
       def endings
         firsts = @brackets.keys.sort
         firsts.each_with_index.map do |first, place|
@@ -201,7 +201,7 @@ module Mertz
       end
 
       # Where a bracket ends. If nothing says so, it goes up to its repeat sign, or is one measure long.
-      sig { params(first: Integer, before: T.nilable(Integer)).returns(Integer) }
+      T::Sig::WithoutRuntime.sig { params(first: Integer, before: T.nilable(Integer)).returns(Integer) }
       def end_of(first, before:)
         limit = [before, @starts.select { |index| index > first }.min].compact.min
         [@closed, @ends.keys].each do |places|
@@ -212,10 +212,10 @@ module Mertz
         first
       end
 
-      sig { params(endings: T::Array[Ending]).returns(T::Array[T::Array[Ending]]) }
+      T::Sig::WithoutRuntime.sig { params(endings: T::Array[Ending]).returns(T::Array[T::Array[Ending]]) }
       def grouped(endings) = endings.slice_when { |one, other| other.first > one.last + 1 }.to_a
 
-      sig { params(element: REXML::Element).returns(T::Array[REXML::Element]) }
+      T::Sig::WithoutRuntime.sig { params(element: REXML::Element).returns(T::Array[REXML::Element]) }
       def elements(element) = element.children.grep(REXML::Element)
     end
   end

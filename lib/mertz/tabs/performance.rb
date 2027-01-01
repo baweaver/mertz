@@ -37,7 +37,7 @@ module Mertz
       VELOCITIES = T.let(Songs::Dynamics::USUAL.values.map(&:to_f).freeze, T::Array[Float])
 
       # tune says whether it can have one. The second guitar of a duet has none.
-      sig { params(tab: Tab, tune: T::Boolean).void }
+      T::Sig::WithoutRuntime.sig { params(tab: Tab, tune: T::Boolean).void }
       def initialize(tab, tune: true)
         @tab = tab
         @drones = T.let(Voices::Drones.of(tab), T::Set[Strike])
@@ -47,12 +47,12 @@ module Mertz
       end
 
       # How far the string swings.
-      sig { params(tick: Integer, pitch: Integer).returns(Float) }
+      T::Sig::WithoutRuntime.sig { params(tick: Integer, pitch: Integer).returns(Float) }
       def loudness(tick, pitch:) = between(LEVELS, place: @loudness.at(tick)) * share(tick, pitch:)
 
       # The same for MIDI. Synthesizers take a velocity for the square root of a loudness.
       # https://www.cs.cmu.edu/~rbd/papers/velocity-icmc2006.pdf
-      sig { params(tick: Integer, pitch: Integer).returns(Integer) }
+      T::Sig::WithoutRuntime.sig { params(tick: Integer, pitch: Integer).returns(Integer) }
       def velocity(tick, pitch:)
         [(between(VELOCITIES, place: @loudness.at(tick)) * Math.sqrt(share(tick, pitch:))).round, 1].max
       end
@@ -60,12 +60,12 @@ module Mertz
       private
 
       # Next to a note of the tune on the first beat, which has 1. Whatever makes a single note softer goes here.
-      sig { params(tick: Integer, pitch: Integer).returns(Float) }
+      T::Sig::WithoutRuntime.sig { params(tick: Integer, pitch: Integer).returns(Float) }
       def share(tick, pitch:)
         part(tick, pitch:) * stress(tick) * (@tab.slurs.key?([tick, pitch]) ? SLURRED : 1.0)
       end
 
-      sig { params(tick: Integer, pitch: Integer).returns(Float) }
+      T::Sig::WithoutRuntime.sig { params(tick: Integer, pitch: Integer).returns(Float) }
       def part(tick, pitch:)
         return 1.0 if @tune[tick] == pitch
 
@@ -74,7 +74,7 @@ module Mertz
       end
 
       # A pickup has no first beat, and is counted from its end.
-      sig { params(tick: Integer).returns(Float) }
+      T::Sig::WithoutRuntime.sig { params(tick: Integer).returns(Float) }
       def stress(tick)
         measure = @tab.measure_at(tick)
         return 1.0 if tick == measure.start && measure.number.positive?
@@ -83,7 +83,7 @@ module Mertz
       end
 
       # Between two dynamics, as far as the place is.
-      sig { params(values: T::Array[Float], place: Float).returns(Float) }
+      T::Sig::WithoutRuntime.sig { params(values: T::Array[Float], place: Float).returns(Float) }
       def between(values, place:)
         low = values.fetch(place.floor)
         low + (values.fetch(place.ceil) - low) * (place % 1)
@@ -91,7 +91,7 @@ module Mertz
 
       # Tick => pitch. Where nobody knows the tune, it is the highest note that nothing higher sounds over. So it is
       # where the tune says nothing for a measure or more, as before a singer comes in.
-      sig { params(tab: Tab).returns(T::Hash[Integer, Integer]) }
+      T::Sig::WithoutRuntime.sig { params(tab: Tab).returns(T::Hash[Integer, Integer]) }
       def tune_of(tab)
         lead = tab.markings.lead
         silences = silences_in(tab)
@@ -100,7 +100,7 @@ module Mertz
       end
 
       # Where the tune neither sounds nor comes back within a measure. Before it starts and after it ends any time counts.
-      sig { params(tab: Tab).returns(T::Array[T::Range[Integer]]) }
+      T::Sig::WithoutRuntime.sig { params(tab: Tab).returns(T::Array[T::Range[Integer]]) }
       def silences_in(tab)
         sung = tab.steps.filter_map { |step|
           pitch = tab.markings.lead[step.tick]
@@ -115,13 +115,13 @@ module Mertz
       end
 
       # The lowest notes that nothing lower sounds under.
-      sig { params(tab: Tab).returns(T::Set[Strike]) }
+      T::Sig::WithoutRuntime.sig { params(tab: Tab).returns(T::Set[Strike]) }
       def basses_of(tab)
         outermost(tab) { |pitch, other| other < pitch }.select { |_, pitch| pitch < HIGHEST_BASS }.to_set
       end
 
       # At each onset the note that no other is beyond, of those struck with it and those that still sound.
-      sig {
+      T::Sig::WithoutRuntime.sig {
         params(tab: Tab, beyond: T.proc.params(pitch: Integer, other: Integer).returns(T::Boolean))
           .returns(T::Array[Strike])
       }
@@ -135,7 +135,7 @@ module Mertz
         end
       end
 
-      sig { params(tab: Tab).returns(Songs::Loudness) }
+      T::Sig::WithoutRuntime.sig { params(tab: Tab).returns(Songs::Loudness) }
       def loudness_of(tab)
         marks = tab.markings
         Songs::Loudness.new(marks.dynamics, measures: tab.measures, hairpins: marks.hairpins, words: marks.words)

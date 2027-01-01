@@ -30,14 +30,14 @@ module Mertz
       end
 
       # arcs are the slurs and ties of the page, and staves those that the marks are numbered by.
-      sig { params(arcs: T::Array[Mark], staves: T::Array[Staff]).void }
+      T::Sig::WithoutRuntime.sig { params(arcs: T::Array[Mark], staves: T::Array[Staff]).void }
       def initialize(arcs, staves:)
         @arcs = arcs
         @staves = staves
       end
 
       # line is a voice through all bars of a page.
-      sig { params(line: T::Array[Event]).void }
+      T::Sig::WithoutRuntime.sig { params(line: T::Array[Event]).void }
       def apply(line)
         pairs(line).each do |pair|
           held = held?(pair)
@@ -51,7 +51,7 @@ module Mertz
 
       private
 
-      sig { params(line: T::Array[Event]).returns(T::Array[Pair]) }
+      T::Sig::WithoutRuntime.sig { params(line: T::Array[Event]).returns(T::Array[Pair]) }
       def pairs(line)
         line.each_with_index.flat_map do |event, index|
           later = T.must(line[index + 1, LATER])
@@ -60,7 +60,7 @@ module Mertz
       end
 
       # Nil if there is nothing that it could be held over to.
-      sig { params(note: Event, later: T::Array[Event]).returns(T.nilable(Pair)) }
+      T::Sig::WithoutRuntime.sig { params(note: Event, later: T::Array[Event]).returns(T.nilable(Pair)) }
       def pair(note, later:)
         note.tied = false
         chord = later.find { |event| event.chord.any? { |other| same?(note, other) } } or return
@@ -71,10 +71,10 @@ module Mertz
         )
       end
 
-      sig { params(note: Event, other: Event).returns(T::Boolean) }
+      T::Sig::WithoutRuntime.sig { params(note: Event, other: Event).returns(T::Boolean) }
       def same?(note, other) = other.note? && other.key == note.key
 
-      sig { params(pair: Pair).returns(T::Boolean) }
+      T::Sig::WithoutRuntime.sig { params(pair: Pair).returns(T::Boolean) }
       def held?(pair)
         arcs = @arcs.select { |arc| arc.staff == pair.first.mark.staff && beside?(arc, pair.first) }
         return true if arcs.any? { |arc| ends_at?(arc, pair) }
@@ -82,7 +82,7 @@ module Mertz
         arcs.empty? && (pair.direct || !far?(pair))
       end
 
-      sig { params(arc: Mark, note: Event).returns(T::Boolean) }
+      T::Sig::WithoutRuntime.sig { params(arc: Mark, note: Event).returns(T::Boolean) }
       def beside?(arc, note)
         space, box = space_of(note), note.mark.box
         [arc.box.top - note.mark.y, note.mark.y - arc.box.bottom].max <= RISE *
@@ -90,7 +90,7 @@ module Mertz
           arc.box.left.between?(box.left - BEFORE * space, box.right + AFTER * space)
       end
 
-      sig { params(arc: Mark, pair: Pair).returns(T::Boolean) }
+      T::Sig::WithoutRuntime.sig { params(arc: Mark, pair: Pair).returns(T::Boolean) }
       def ends_at?(arc, pair)
         space, box = space_of(pair.first), pair.second.mark.box
         return arc.box.right >= staff_of(pair.first).right - EDGE * space if across?(pair)
@@ -98,20 +98,20 @@ module Mertz
         arc.box.right.between?(box.left - AFTER * space, box.right + BEFORE * space)
       end
 
-      sig { params(pair: Pair).returns(T::Boolean) }
+      T::Sig::WithoutRuntime.sig { params(pair: Pair).returns(T::Boolean) }
       def far?(pair) = across?(pair) ||
         pair.second.mark.box.left -
         pair.first.mark.box.right > FAR *
         space_of(pair.first)
 
       # Whether the second note is in another system.
-      sig { params(pair: Pair).returns(T::Boolean) }
+      T::Sig::WithoutRuntime.sig { params(pair: Pair).returns(T::Boolean) }
       def across?(pair) = staff_of(pair.first).system != staff_of(pair.second).system
 
-      sig { params(note: Event).returns(Staff) }
+      T::Sig::WithoutRuntime.sig { params(note: Event).returns(Staff) }
       def staff_of(note) = T.must(@staves[T.must(note.mark.staff)])
 
-      sig { params(note: Event).returns(Float) }
+      T::Sig::WithoutRuntime.sig { params(note: Event).returns(Float) }
       def space_of(note) = staff_of(note).space
     end
   end

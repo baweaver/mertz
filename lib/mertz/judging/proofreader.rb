@@ -13,7 +13,7 @@ module Mertz
       const :kind, Symbol
       const :reason, String
 
-      sig { returns(String) }
+      T::Sig::WithoutRuntime.sig { returns(String) }
       def name = Theory::Semitones.note_name(pitch)
     end
 
@@ -49,12 +49,12 @@ module Mertz
         const :notes, T::Array[Integer]
       end
 
-      sig { returns(T::Array[Span]) }
+      T::Sig::WithoutRuntime.sig { returns(T::Array[Span]) }
       attr_reader :notes
 
       # theirs is a tab of the same piece, from Tabs::Reader. pickup is in quarter notes, for a song that
       # doesn't say.
-      sig do
+      T::Sig::WithoutRuntime.sig do
         params(
           song: Songs::Midi::Song,
           pickup: Numeric,
@@ -72,7 +72,7 @@ module Mertz
       end
 
       # In the order the notes are played.
-      sig { returns(T::Array[Doubt]) }
+      T::Sig::WithoutRuntime.sig { returns(T::Array[Doubt]) }
       def doubts
         found = clashes + strays + parallels + disagreements
         Common::Sorting.stable_sort_by(found.uniq, &:first).map do |index, kind, reason|
@@ -86,27 +86,27 @@ module Mertz
       Finding = T.type_alias { [Integer, Symbol, String] }
 
       # Which notes start in each measure.
-      sig { returns(T::Array[T::Array[Integer]]) }
+      T::Sig::WithoutRuntime.sig { returns(T::Array[T::Array[Integer]]) }
       def members
         starting = @notes.each_index.group_by { |index| measure_of(index) }
         @measures.map { |measure| starting.fetch(measure, []) }
       end
 
-      sig { params(index: Integer).returns(Songs::Measure) }
+      T::Sig::WithoutRuntime.sig { params(index: Integer).returns(Songs::Measure) }
       def measure_of(index)
         T.must(@measures.bsearch { |measure| measure.stop > start(index) })
       end
 
-      sig { params(index: Integer).returns(Integer) }
+      T::Sig::WithoutRuntime.sig { params(index: Integer).returns(Integer) }
       def start(index) = T.must(@notes[index]).first
 
-      sig { params(index: Integer).returns(Integer) }
+      T::Sig::WithoutRuntime.sig { params(index: Integer).returns(Integer) }
       def pitch(index) = T.must(@notes[index]).last
 
-      sig { params(index: Integer).returns(String) }
+      T::Sig::WithoutRuntime.sig { params(index: Integer).returns(String) }
       def name(index) = Theory::Semitones.note_name(pitch(index))
 
-      sig { returns(T::Array[Finding]) }
+      T::Sig::WithoutRuntime.sig { returns(T::Array[Finding]) }
       def clashes
         @notes.each_index.group_by { |index| start(index) }.values.flat_map do |together|
           together.product(together).filter_map do |index, other|
@@ -117,7 +117,7 @@ module Mertz
         end
       end
 
-      sig { returns(T::Array[Finding]) }
+      T::Sig::WithoutRuntime.sig { returns(T::Array[Finding]) }
       def strays
         @members.each_with_index.flat_map do |inside, position|
           first = [position - NEARBY, 0].max
@@ -130,7 +130,7 @@ module Mertz
       end
 
       # counts says how often each pitch class is heard nearby.
-      sig do
+      T::Sig::WithoutRuntime.sig do
         params(pitch: Integer, counts: T::Hash[Integer, Integer], common: T.any(Integer, Float))
           .returns(T::Boolean)
       end
@@ -141,7 +141,7 @@ module Mertz
         counts.fetch(pitch % OCTAVE) == 1 && T.must(neighbors.max) >= common
       end
 
-      sig { returns(T::Array[Finding]) }
+      T::Sig::WithoutRuntime.sig { returns(T::Array[Finding]) }
       def parallels
         VOICES.flat_map do |voice, range|
           lines_in(range).combination(2).flat_map do |one, other|
@@ -151,7 +151,7 @@ module Mertz
       end
 
       # The top notes of a voice in each measure, for measures with enough of them.
-      sig { params(range: T::Range[Integer]).returns(T::Array[Line]) }
+      T::Sig::WithoutRuntime.sig { params(range: T::Range[Integer]).returns(T::Array[Line]) }
       def lines_in(range)
         lines = @measures.zip(@members).map do |measure, inside|
           sung = T.must(inside).select { |index| range.cover?(pitch(index)) }
@@ -164,7 +164,7 @@ module Mertz
         lines.select { |line| line.notes.size >= FEWEST_IN_RHYTHM }
       end
 
-      sig { params(one: Line, other: Line, voice: String).returns(T::Array[Finding]) }
+      T::Sig::WithoutRuntime.sig { params(one: Line, other: Line, voice: String).returns(T::Array[Finding]) }
       def compare(one, other, voice:)
         return [] unless rhythm(one) == rhythm(other)
 
@@ -186,12 +186,12 @@ module Mertz
       end
 
       # When each note comes, counted from the start of the measure.
-      sig { params(line: Line).returns(T::Array[Integer]) }
+      T::Sig::WithoutRuntime.sig { params(line: Line).returns(T::Array[Integer]) }
       def rhythm(line) = line.notes.map { |index| start(index) - line.measure.start }
 
       # Only where one note stands for one other. Longer differences are usually a repeat
       # or an ending that one version leaves out.
-      sig { returns(T::Array[Finding]) }
+      T::Sig::WithoutRuntime.sig { returns(T::Array[Finding]) }
       def disagreements
         theirs = (@theirs || []).flat_map { |places| places.map(&:first).sort }
         ours = @notes.map(&:last)

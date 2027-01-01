@@ -54,21 +54,21 @@ module Mertz
       ANY_SPAN = 1000
 
       # 1 (beginner) to 10 (virtuoso).
-      sig { returns(Integer) }
+      T::Sig::WithoutRuntime.sig { returns(Integer) }
       def level = strain.round(half: :even).clamp(LEVELS)
 
       # The same without rounding, and without a ceiling.
-      sig { returns(Float) }
+      T::Sig::WithoutRuntime.sig { returns(Float) }
       def strain = measures.sum(0.0) { |load| Grade.bent(load) } / measures.size
 
       # Grows as it should up to BEND, and slower after that.
-      sig { params(load: Float).returns(Float) }
+      T::Sig::WithoutRuntime.sig { params(load: Float).returns(Float) }
       def self.bent(load)
         load <= BEND ? load : BEND + GIVE * Math.log(1 + (load - BEND) / GIVE)
       end
 
       # A slurred note spares the plucking hand a stroke, and nothing else.
-      sig {
+      T::Sig::WithoutRuntime.sig {
         params(steps: T::Array[Guitar::Step], clock: Songs::Clock, slurs: T::Set[Strike]).returns(Grade)
       }
       def self.for(steps, clock:, slurs: Set.new)
@@ -88,7 +88,7 @@ module Mertz
       end
 
       # How hard each stretch as long as a measure of 4/4 is.
-      sig do
+      T::Sig::WithoutRuntime.sig do
         params(
           steps: T::Array[Guitar::Step],
           costs: T::Array[Float],
@@ -112,7 +112,9 @@ module Mertz
       end
 
       # The strokes that a finger repeats in tremolo.
-      sig { params(steps: T::Array[Guitar::Step], clock: Songs::Clock).returns(T::Set[Guitar::Step]) }
+      T::Sig::WithoutRuntime.sig {
+        params(steps: T::Array[Guitar::Step], clock: Songs::Clock).returns(T::Set[Guitar::Step])
+      }
       def self.repeated(steps, clock:)
         found = T.let(Set.new.compare_by_identity, T::Set[Guitar::Step])
         found.merge(Guitar::Patterns.tremolo(steps, clock:).flat_map { |group| group.drop(1) })
@@ -120,7 +122,7 @@ module Mertz
 
       # What moments cost by themselves. Strokes of tremolo are quick work, and don't make the
       # rest any easier.
-      sig do
+      T::Sig::WithoutRuntime.sig do
         params(inside: T::Array[[Guitar::Step, T.nilable(Float), T.nilable(Float)]], repeated: T::Set[Guitar::Step])
           .returns(T::Array[Float])
       end
@@ -129,7 +131,7 @@ module Mertz
         (struck.empty? ? inside : struck).map { |_, cost, _| T.must(cost) }
       end
 
-      sig {
+      T::Sig::WithoutRuntime.sig {
         params(steps: T::Array[Guitar::Step], clock: Songs::Clock, slurs: T::Set[Strike]).returns(T::Array[Float])
       }
       def self.plucking(steps, clock:, slurs:)
@@ -137,16 +139,18 @@ module Mertz
       end
 
       # What most of the moments cost at most.
-      sig { params(costs: T::Array[Float]).returns(Float) }
+      T::Sig::WithoutRuntime.sig { params(costs: T::Array[Float]).returns(Float) }
       def self.hardest(costs) = T.must(costs.sort[(HARD_SHARE * (costs.size - 1)).to_i])
 
       # The share that needs a barre.
-      sig { params(steps: T::Array[Guitar::Step]).returns(Float) }
+      T::Sig::WithoutRuntime.sig { params(steps: T::Array[Guitar::Step]).returns(Float) }
       def self.barres_in(steps) = steps.count { |step| step.shape.barre.positive? }.fdiv(steps.size)
 
       # What the jump to each moment costs. Open strings give the hand time to move, so a
       # moment with nothing fretted costs nothing and the hand stays where it was.
-      sig { params(steps: T::Array[Guitar::Step], clock: Songs::Clock).returns(T::Array[Float]) }
+      T::Sig::WithoutRuntime.sig {
+        params(steps: T::Array[Guitar::Step], clock: Songs::Clock).returns(T::Array[Float])
+      }
       def self.jumps_of(steps, clock:)
         judge = Guitar::Hand.grading
         hand = T.let(nil, T.nilable(Integer))
@@ -165,7 +169,9 @@ module Mertz
       end
 
       # What each moment costs, coming from the one before.
-      sig { params(steps: T::Array[Guitar::Step], clock: Songs::Clock).returns(T::Array[Float]) }
+      T::Sig::WithoutRuntime.sig {
+        params(steps: T::Array[Guitar::Step], clock: Songs::Clock).returns(T::Array[Float])
+      }
       def self.costs_of(steps, clock:)
         judge = Guitar::Hand.grading
         from = T.let(nil, T.nilable(Guitar::Hand::Shape))

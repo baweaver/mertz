@@ -28,7 +28,7 @@ module Mertz
         const :bpm, Float
       end
 
-      sig { params(tab: Tabs::Tab).void }
+      T::Sig::WithoutRuntime.sig { params(tab: Tabs::Tab).void }
       def initialize(tab)
         @tab = tab
         @played = T.let(
@@ -38,7 +38,7 @@ module Mertz
       end
 
       # The exercises as a tab of their own, the easiest place first.
-      sig { returns(Tabs::Tab) }
+      T::Sig::WithoutRuntime.sig { returns(Tabs::Tab) }
       def call
         exercises = hardest.reverse.flat_map { |measure|
           [plucking(measure), change(measure), slowly(measure)].compact
@@ -47,7 +47,7 @@ module Mertz
       end
 
       # The measures to practice, the hardest first. One that comes back only counts once.
-      sig { returns(T::Array[Songs::Measure]) }
+      T::Sig::WithoutRuntime.sig { returns(T::Array[Songs::Measure]) }
       def hardest
         different = @played.uniq { |measure, steps|
           steps.map { |step| [step.tick - measure.start, step.shape.places.sort] }
@@ -58,7 +58,7 @@ module Mertz
 
       private
 
-      sig { params(measure: Songs::Measure).returns(T.nilable(Exercise)) }
+      T::Sig::WithoutRuntime.sig { params(measure: Songs::Measure).returns(T.nilable(Exercise)) }
       def plucking(measure)
         steps = steps_in(measure).map { |step| open(step) }
         # A single string has no pattern.
@@ -67,12 +67,14 @@ module Mertz
         exercise("m. #{measure.number}, plucking", steps:, measure:)
       end
 
-      sig { params(measure: Songs::Measure).returns(Exercise) }
+      T::Sig::WithoutRuntime.sig { params(measure: Songs::Measure).returns(Exercise) }
       def slowly(measure)
         exercise("m. #{measure.number}, slowly", steps: steps_in(measure), measure:)
       end
 
-      sig { params(words: String, steps: T::Array[Guitar::Step], measure: Songs::Measure).returns(Exercise) }
+      T::Sig::WithoutRuntime.sig {
+        params(words: String, steps: T::Array[Guitar::Step], measure: Songs::Measure).returns(Exercise)
+      }
       def exercise(words, steps:, measure:)
         again = (0...TIMES).flat_map { |time| steps.map { |step| later(step, by: time * measure.length) } }
         bpm = SLOWLY * @tab.clock.bpm_at(measure.start)
@@ -80,7 +82,7 @@ module Mertz
       end
 
       # The change of chord with the most fingers that have to jump, there and back.
-      sig { params(measure: Songs::Measure).returns(T.nilable(Exercise)) }
+      T::Sig::WithoutRuntime.sig { params(measure: Songs::Measure).returns(T.nilable(Exercise)) }
       def change(measure)
         steps = @played.fetch(measure)
         runs = Guitar::Patterns.grips([before(measure), *steps].compact)
@@ -96,18 +98,20 @@ module Mertz
       end
 
       # How many fingers jump from one run to the next.
-      sig { params(one: T::Array[Guitar::Step], other: T::Array[Guitar::Step]).returns(Integer) }
+      T::Sig::WithoutRuntime.sig {
+        params(one: T::Array[Guitar::Step], other: T::Array[Guitar::Step]).returns(Integer)
+      }
       def jumps(one, other) = Guitar::ChordChanges.jumps(
         Guitar::ChordChanges.grip(one),
         Guitar::ChordChanges.grip(other)
       )
 
       # The last moment before a measure.
-      sig { params(measure: Songs::Measure).returns(T.nilable(Guitar::Step)) }
+      T::Sig::WithoutRuntime.sig { params(measure: Songs::Measure).returns(T.nilable(Guitar::Step)) }
       def before(measure) = @tab.steps.take_while { |step| step.tick < measure.start }.last
 
       # Everything a grip covers, as one chord that lasts a beat.
-      sig { params(run: T::Array[Guitar::Step]).returns(T.nilable(Guitar::Step)) }
+      T::Sig::WithoutRuntime.sig { params(run: T::Array[Guitar::Step]).returns(T.nilable(Guitar::Step)) }
       def chord(run)
         places = run.flat_map { |step| step.shape.places }.uniq { |place| place[1] }.sort
         shape = Guitar::Hand.yardstick.finger(places) or return
@@ -115,7 +119,7 @@ module Mertz
       end
 
       # A measure's steps, counted from its start. Nothing rings on past its end.
-      sig { params(measure: Songs::Measure).returns(T::Array[Guitar::Step]) }
+      T::Sig::WithoutRuntime.sig { params(measure: Songs::Measure).returns(T::Array[Guitar::Step]) }
       def steps_in(measure)
         @played.fetch(measure).map do |step|
           ends = step.ends.transform_values { |stop| [stop, measure.stop].min - measure.start }
@@ -124,7 +128,7 @@ module Mertz
       end
 
       # The same strings with nothing fretted.
-      sig { params(step: Guitar::Step).returns(Guitar::Step) }
+      T::Sig::WithoutRuntime.sig { params(step: Guitar::Step).returns(Guitar::Step) }
       def open(step)
         places = step.shape.places.map { |_, string, _| [T.must(@tab.tuning[string]), string, 0] }
         shape = T.must(Guitar::Hand.yardstick.finger(places))
@@ -132,14 +136,14 @@ module Mertz
         Guitar::Step.new(tick: step.tick, ends: shape.pitches.to_h { |pitch| [pitch, stop] }, shape:, cost: 0.0)
       end
 
-      sig { params(step: Guitar::Step, by: Integer).returns(Guitar::Step) }
+      T::Sig::WithoutRuntime.sig { params(step: Guitar::Step, by: Integer).returns(Guitar::Step) }
       def later(step, by:)
         ends = step.ends.transform_values { |stop| stop + by }
         Guitar::Step.new(tick: step.tick + by, ends:, shape: step.shape, cost: step.cost)
       end
 
       # One exercise after the other.
-      sig { params(exercises: T::Array[Exercise]).returns(Tabs::Tab) }
+      T::Sig::WithoutRuntime.sig { params(exercises: T::Array[Exercise]).returns(Tabs::Tab) }
       def sheet(exercises)
         start = 0
         placed = exercises.map { |one| [one, start].tap { start += one.length * one.count } }
@@ -159,7 +163,7 @@ module Mertz
       end
 
       # The grid that the notes of each beat are on.
-      sig { params(steps: T::Array[Guitar::Step]).returns(Songs::Grids) }
+      T::Sig::WithoutRuntime.sig { params(steps: T::Array[Guitar::Step]).returns(Songs::Grids) }
       def grids(steps)
         found = steps.map(&:tick).group_by { |tick| tick / BEAT }.transform_values do |ticks|
           ticks.all? { |tick| (tick % Songs::Midi::BINARY_GRID).zero? } ? Songs::Midi::BINARY_GRID : Songs::Midi::TRIPLET_GRID
@@ -168,7 +172,7 @@ module Mertz
         Songs::Grids.new(found:)
       end
 
-      sig { params(steps: T::Array[Guitar::Step]).returns(Guitar::Solver::Result) }
+      T::Sig::WithoutRuntime.sig { params(steps: T::Array[Guitar::Step]).returns(Guitar::Solver::Result) }
       def result(steps)
         was = @tab.result
         Guitar::Solver::Result.new(
@@ -183,7 +187,7 @@ module Mertz
         )
       end
 
-      sig { params(placed: T::Array[[Exercise, Integer]]).returns(T::Array[Songs::Measure]) }
+      T::Sig::WithoutRuntime.sig { params(placed: T::Array[[Exercise, Integer]]).returns(T::Array[Songs::Measure]) }
       def measures(placed)
         all = placed.flat_map { |one, start|
           (0...one.count).map { |time| [start + time * one.length, one.length, *one.meter] }

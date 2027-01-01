@@ -35,7 +35,7 @@ module Mertz
         # In ticks: the least that a note lasts.
         SHORTEST = 6
 
-        sig do
+        T::Sig::WithoutRuntime.sig do
           params(notes: T::Array[Struck], grid: Timing::Grid, second: T.nilable(Checking::Second))
             .returns(T::Array[Struck])
         end
@@ -52,7 +52,7 @@ module Mertz
         end
 
         # The notes on the grid. Two that start together keep their order.
-        sig { params(notes: T::Array[Struck], grid: Timing::Grid).returns(T::Array[Span]) }
+        T::Sig::WithoutRuntime.sig { params(notes: T::Array[Struck], grid: Timing::Grid).returns(T::Array[Span]) }
         def self.spans_of(notes, grid:)
           notes.map do |note|
             start = grid.tick_of(note.at)
@@ -61,7 +61,7 @@ module Mertz
         end
 
         # What each note is worth for where it lies and how it is held.
-        sig do
+        T::Sig::WithoutRuntime.sig do
           params(second: Checking::Second, notes: T::Array[Struck], spans: T::Array[Span], grid: Timing::Grid)
             .returns(T::Array[Float])
         end

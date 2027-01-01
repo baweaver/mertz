@@ -22,7 +22,7 @@ module Mertz
         # Only an instrument's tune has a choice of where to lie.
         const :character, T.nilable(Songs::Character)
 
-        sig { params(song: Songs::Midi::Song, title: String, tune: Symbol).returns(Piece) }
+        T::Sig::WithoutRuntime.sig { params(song: Songs::Midi::Song, title: String, tune: Symbol).returns(Piece) }
         def self.of(song, title:, tune:)
           voices = Division.new(song, kind: tune)
           finish = [*voices.sung, *voices.played].map(&:stop).max || 0
@@ -39,7 +39,7 @@ module Mertz
           )
         end
 
-        sig {
+        T::Sig::WithoutRuntime.sig {
           params(song: Songs::Midi::Song, played: Line, tune: Line, measures: T::Array[Songs::Measure]).returns(
             T::Array[T::Array[Span]]
           )
@@ -59,7 +59,7 @@ module Mertz
         # How many times its price a note may cost that rings for long.
         LONG_MISSED = 3.0
 
-        sig do
+        T::Sig::WithoutRuntime.sig do
           params(piece: Piece, tuning: String, shift: Integer, down: Integer)
             .void
         end
@@ -73,18 +73,18 @@ module Mertz
           @support = T.let(supported, Support)
         end
 
-        sig { returns(Line) }
+        T::Sig::WithoutRuntime.sig { returns(Line) }
         attr_reader :tune
 
-        sig { returns(Support) }
+        T::Sig::WithoutRuntime.sig { returns(Support) }
         attr_reader :support
 
-        sig { returns(T::Array[Songs::Measure]) }
+        T::Sig::WithoutRuntime.sig { returns(T::Array[Songs::Measure]) }
         def measures = @piece.measures
 
         # The same without what is left of figures that mostly went, so that nothing limps. The bass stays. A
         # tune that has a figure of its own is left alone.
-        sig { params(tab: Tabs::Tab, most: Integer, worth: Float).returns(Tabs::Tab) }
+        T::Sig::WithoutRuntime.sig { params(tab: Tabs::Tab, most: Integer, worth: Float).returns(Tabs::Tab) }
         def even(tab, most:, worth:)
           gait = Voices::Gait.new([*@tune, *@piece.played].map(&:start), tune: @tune.to_set(&:start), measures:)
           return tab if @support.figure.any?
@@ -94,7 +94,7 @@ module Mertz
         end
 
         # One guitar of a duet. The notes all stay, and extra are there if the hand has room.
-        sig { params(notes: Line, lead: Line, extra: Line, name: String).returns(Tabs::Tab) }
+        T::Sig::WithoutRuntime.sig { params(notes: Line, lead: Line, extra: Line, name: String).returns(Tabs::Tab) }
         def part(notes, lead:, extra:, name:)
           kept = notes.to_set { |note| [note.start, note.pitch] }
           soft = extra.to_h { |note| [[note.start, note.pitch], Support::DUET_PRICE] }
@@ -111,22 +111,24 @@ module Mertz
         end
 
         # The same an octave down.
-        sig { returns(Attempt) }
+        T::Sig::WithoutRuntime.sig { returns(Attempt) }
         def lower = Attempt.new(@piece, tuning: @tuning, shift: @shift, down: 1)
 
-        sig { returns(Integer) }
+        T::Sig::WithoutRuntime.sig { returns(Integer) }
         def lowest_sung = @tune.map(&:pitch).min || 0
 
-        sig { returns(Integer) }
+        T::Sig::WithoutRuntime.sig { returns(Integer) }
         def highest_sung = @tune.map(&:pitch).max || 0
 
         # The mean pitch of the tune.
-        sig { returns(Float) }
+        T::Sig::WithoutRuntime.sig { returns(Float) }
         def height = Octaves.height_of(@tune)
 
         # most is how many notes go between at once, and worth is from 1 down. without are ticks where none do, and
         # beam is how many ways to finger it to keep in mind.
-        sig { params(most: Integer, worth: Float, without: T::Set[Integer], beam: Integer).returns(Tabs::Tab) }
+        T::Sig::WithoutRuntime.sig {
+          params(most: Integer, worth: Float, without: T::Set[Integer], beam: Integer).returns(Tabs::Tab)
+        }
         def tab(most:, worth:, without: Set.new, beam: Guitar::Solver::BEAM)
           lead = @tune.to_h { |note| [note.start, note.pitch] }
           inner = @support.inner(most:).map(&:first).reject { |note| without.include?(note.start) }
@@ -147,7 +149,7 @@ module Mertz
 
         private
 
-        sig { params(lead: T::Hash[Integer, Integer], most: Integer).returns(Tabs::Markings) }
+        T::Sig::WithoutRuntime.sig { params(lead: T::Hash[Integer, Integer], most: Integer).returns(Tabs::Markings) }
         def markings(lead:, most:)
           Tabs::Markings.new(
             lead:,
@@ -159,7 +161,9 @@ module Mertz
         end
 
         # What has to stay, and what may go at a price.
-        sig { params(sung: T::Set[Strike], soft: T::Hash[Strike, Integer]).returns(Guitar::Constraints) }
+        T::Sig::WithoutRuntime.sig {
+          params(sung: T::Set[Strike], soft: T::Hash[Strike, Integer]).returns(Guitar::Constraints)
+        }
         def constraints(sung, soft:)
           soft = soft.reject { |strike, _| sung.include?(strike) }
           sung |= alone
@@ -169,7 +173,7 @@ module Mertz
         end
 
         # A bass where nothing else goes on. Without it there would be silence.
-        sig { returns(T::Set[Strike]) }
+        T::Sig::WithoutRuntime.sig { returns(T::Set[Strike]) }
         def alone
           @alone ||= T.let(
             begin
@@ -185,7 +189,7 @@ module Mertz
         end
 
         # The notes between that belong to a voice of their own.
-        sig { params(most: Integer).returns(T::Set[Strike]) }
+        T::Sig::WithoutRuntime.sig { params(most: Integer).returns(T::Set[Strike]) }
         def lines(most:)
           found = @support.inner(most:).filter_map { |note, role|
             [note.start, note.pitch] if role == :line
@@ -193,7 +197,7 @@ module Mertz
           found.to_set
         end
 
-        sig { params(down: Integer).returns(T::Array[Octaves::Change]) }
+        T::Sig::WithoutRuntime.sig { params(down: Integer).returns(T::Array[Octaves::Change]) }
         def octaves(down:)
           measures = @piece.measures
           found = Octaves
@@ -209,7 +213,7 @@ module Mertz
           found.map { |tick, octave| [tick, octave - down] }
         end
 
-        sig { returns(Support) }
+        T::Sig::WithoutRuntime.sig { returns(Support) }
         def supported
           reach = Reach.new(@tuning)
           Support.new(
@@ -229,21 +233,21 @@ module Mertz
         end
 
         # Bells as they were written => how many octaves up each goes, or nil if it has no room.
-        sig { params(reach: Reach).returns(T::Hash[Strike, T.nilable(Integer)]) }
+        T::Sig::WithoutRuntime.sig { params(reach: Reach).returns(T::Hash[Strike, T.nilable(Integer)]) }
         def bells(reach:)
           notes = @piece.played.select { |note| @piece.voices.bells.include?([note.start, note.pitch]) }
           octaves = Bells.new(notes.map { |note| note.up(@shift) }, tune: @tune, measures:, reach:).octaves
           octaves.transform_keys { |start, pitch| [start, pitch - @shift] }
         end
 
-        sig { params(line: Line).returns(Line) }
+        T::Sig::WithoutRuntime.sig { params(line: Line).returns(Line) }
         def moved(line) = line.map { |note| note.up(@shift + OCTAVE * octave_at(note.start)) }
 
         # How many octaves up the tune is there.
-        sig { params(tick: Integer).returns(Integer) }
+        T::Sig::WithoutRuntime.sig { params(tick: Integer).returns(Integer) }
         def octave_at(tick) = T.must(@changes.reverse_each.find { |start, _| start <= tick }).last
 
-        sig { params(notes: Line).returns(Songs::Midi::Song) }
+        T::Sig::WithoutRuntime.sig { params(notes: Line).returns(Songs::Midi::Song) }
         def song_with(notes)
           key = Theory::Semitones.transposed_key(T.must(@piece.song.keys.first).last, by: @shift)
           Songs::Midi::Song.new(
@@ -257,10 +261,10 @@ module Mertz
         end
 
         # A note that rings for long is missed for long.
-        sig { params(note: Sounding).returns(Float) }
+        T::Sig::WithoutRuntime.sig { params(note: Sounding).returns(Float) }
         def missed(note) = Math.sqrt(note.length.fdiv(BEAT)).clamp(1.0, LONG_MISSED)
 
-        sig { params(most: Integer, worth: Float).returns(T::Hash[Strike, Integer]) }
+        T::Sig::WithoutRuntime.sig { params(most: Integer, worth: Float).returns(T::Hash[Strike, Integer]) }
         def prices(most:, worth:)
           inner = @support.inner(most:).to_h { |note, role|
             [[note.start, note.pitch], (Support::PRICES.fetch(role) * worth * missed(note)).round]

@@ -20,18 +20,18 @@ module Mertz
       # The start of a repeat belongs to the bar on its right.
       OPENING = "barLine_repeat_start"
 
-      sig { returns(T::Array[T::Array[Staff]]) }
+      T::Sig::WithoutRuntime.sig { returns(T::Array[T::Array[Staff]]) }
       attr_reader :systems
 
-      sig { returns(T::Array[Staff]) }
+      T::Sig::WithoutRuntime.sig { returns(T::Array[Staff]) }
       attr_reader :staves
 
       # Every sign that belongs to a staff, with the bars among them.
-      sig { returns(T::Array[Mark]) }
+      T::Sig::WithoutRuntime.sig { returns(T::Array[Mark]) }
       attr_reader :marks
 
       # without are the places of lines that aren't barlines, by system.
-      sig { params(marks: T::Array[Mark], without: T::Hash[Integer, T::Array[Float]]).void }
+      T::Sig::WithoutRuntime.sig { params(marks: T::Array[Mark], without: T::Hash[Integer, T::Array[Float]]).void }
       def initialize(marks, without: {})
         @staves = T.let(Staves.new(marks).call, T::Array[Staff])
         @systems = T.let(@staves.empty? ? [] : Systems.new(marks, staves: @staves).call, T::Array[T::Array[Staff]])
@@ -43,11 +43,11 @@ module Mertz
       end
 
       # The bars of a system, from left to right.
-      sig { params(staves: T::Array[Staff]).returns(Integer) }
+      T::Sig::WithoutRuntime.sig { params(staves: T::Array[Staff]).returns(Integer) }
       def self.bar_count(staves) = staves.first&.bars&.size || 0
 
       # What is in each bar of each staff.
-      sig { returns(T::Hash[[Integer, Integer], T::Array[Mark]]) }
+      T::Sig::WithoutRuntime.sig { returns(T::Hash[[Integer, Integer], T::Array[Mark]]) }
       def contents
         @contents ||= T.let(
           @marks.group_by { |mark| [T.must(mark.staff), T.must(mark.bar)] },
@@ -57,14 +57,14 @@ module Mertz
 
       private
 
-      sig { void }
+      T::Sig::WithoutRuntime.sig { void }
       def number_bars
         @staves.each_with_index do |staff, number|
           staff.bars.each_with_index { |bar, index| bar.staff, bar.bar = number, index }
         end
       end
 
-      sig { params(mark: Mark).void }
+      T::Sig::WithoutRuntime.sig { params(mark: Mark).void }
       def assign(mark)
         x = mark.name == OPENING ? mark.box.right : mark.x
         left, right = @staves.map(&:left).min, @staves.map(&:right).max
@@ -78,7 +78,7 @@ module Mertz
       end
 
       # A note between two staves belongs to the one on which its place makes sense.
-      sig { params(mark: Mark, staff: Staff).returns(Float) }
+      T::Sig::WithoutRuntime.sig { params(mark: Mark, staff: Staff).returns(Float) }
       def distance(mark, staff:)
         spaces = staff.distance(mark)
         place = place_of(mark) or return spaces
@@ -87,7 +87,7 @@ module Mertz
         spaces.positive? ? [spaces + 1, wrong].min : wrong
       end
 
-      sig { params(mark: Mark).returns(T.nilable(Integer)) }
+      T::Sig::WithoutRuntime.sig { params(mark: Mark).returns(T.nilable(Integer)) }
       def place_of(mark)
         traits = mark.traits
         return if traits.nil? || mark.family != "note" || traits.place_odds < PLACE_ODDS

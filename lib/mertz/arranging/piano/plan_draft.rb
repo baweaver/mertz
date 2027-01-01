@@ -19,13 +19,13 @@ module Mertz
           const :texture, String
           const :full, T::Boolean
 
-          sig { returns(Integer) }
+          T::Sig::WithoutRuntime.sig { returns(Integer) }
           def start = T.must(ticks.first)
 
-          sig { params(other: Stretch).returns(T::Boolean) }
+          T::Sig::WithoutRuntime.sig { params(other: Stretch).returns(T::Boolean) }
           def written_like?(other) = [texture, full] == [other.texture, other.full]
 
-          sig { params(other: Stretch).returns(T::Boolean) }
+          T::Sig::WithoutRuntime.sig { params(other: Stretch).returns(T::Boolean) }
           def like?(other) = bpm == other.bpm && written_like?(other)
         end
 
@@ -74,7 +74,7 @@ module Mertz
         TEXT
 
         # It picks the tuning and the semitones to move by, unless they are given.
-        sig do
+        T::Sig::WithoutRuntime.sig do
           params(
             song: Songs::Midi::Song,
             title: String,
@@ -101,12 +101,12 @@ module Mertz
         end
 
         # The plan as a file, with a note about each setting.
-        sig { returns(String) }
+        T::Sig::WithoutRuntime.sig { returns(String) }
         def to_s = HEADER + yaml
 
         # The other draft, which may change the octave between any two phrases and not only where the tempo or the loudness
         # changes. Nil if that comes to the same.
-        sig { returns(T.nilable(String)) }
+        T::Sig::WithoutRuntime.sig { returns(T.nilable(String)) }
         def by_phrase
           @by_phrase = true
           other = to_s
@@ -116,7 +116,7 @@ module Mertz
 
         # Whether a plan is this draft, or the one that Mertz 0.4 made of the song. Highlights only stand in a plan if somebody
         # asked for them, or for a ceiling.
-        sig { params(plan: Plan).returns(T::Boolean) }
+        T::Sig::WithoutRuntime.sig { params(plan: Plan).returns(T::Boolean) }
         def like?(plan)
           plan.highlights.nil? && [to_s, by_phrase, earlier].compact.any? { |draft| alike?(plan, Plan.parse(draft)) }
         end
@@ -124,7 +124,7 @@ module Mertz
         private
 
         # In 0.4 each section was in the octave that suits it alone, down to its highest note, and the only cues were dynamics.
-        sig { returns(String) }
+        T::Sig::WithoutRuntime.sig { returns(String) }
         def earlier
           yaml(
             parts: stretches.map { |stretch| [stretch, -octaves_over(frets_in(stretch.ticks))] },
@@ -132,7 +132,9 @@ module Mertz
           )
         end
 
-        sig { params(parts: T::Array[Placed], cues: T::Array[T::Hash[String, String]]).returns(String) }
+        T::Sig::WithoutRuntime.sig {
+          params(parts: T::Array[Placed], cues: T::Array[T::Hash[String, String]]).returns(String)
+        }
         def yaml(parts: placed, cues: self.cues())
           fields = {
             "title" => @title,
@@ -150,7 +152,7 @@ module Mertz
         end
 
         # The title and the difficulty don't change what is decided.
-        sig { params(one: Plan, other: Plan).returns(T::Boolean) }
+        T::Sig::WithoutRuntime.sig { params(one: Plan, other: Plan).returns(T::Boolean) }
         def alike?(one, other)
           said = [one, other].map { |plan|
             [
@@ -168,7 +170,9 @@ module Mertz
         end
 
         # The tuning and key that suit the bass best, without moving the music far.
-        sig { params(tunings: T::Array[String], shifts: T::Array[Integer]).returns([String, Integer]) }
+        T::Sig::WithoutRuntime.sig {
+          params(tunings: T::Array[String], shifts: T::Array[Integer]).returns([String, Integer])
+        }
         def best_setting(tunings:, shifts:)
           tonic = Theory::Key.from_weights(weights).tonic_pc
           settings = tunings.product(shifts)
@@ -180,7 +184,7 @@ module Mertz
         end
 
         # What the open bass strings are worth in a key.
-        sig { params(tuning: String, tonic: Integer).returns(Integer) }
+        T::Sig::WithoutRuntime.sig { params(tuning: String, tonic: Integer).returns(Integer) }
         def open_basses(tuning, tonic:)
           open = Guitar::Fretboard.parse_tuning(tuning).first(Guitar::BASS_STRINGS).map { |pitch| pitch % OCTAVE }
           wanted = [tonic % OCTAVE, (tonic + FIFTH) % OCTAVE]
@@ -188,7 +192,7 @@ module Mertz
         end
 
         # How long each pitch class sounds.
-        sig { returns(T::Array[Float]) }
+        T::Sig::WithoutRuntime.sig { returns(T::Array[Float]) }
         def weights
           totals = Array.new(OCTAVE, 0.0)
           @song.notes.each { |start, stop, pitch| totals[pitch % OCTAVE] += stop - start }
@@ -196,7 +200,7 @@ module Mertz
         end
 
         # A new section wherever the tempo or the octave changes, or chords get loud or quiet.
-        sig { params(parts: T::Array[Placed]).returns(T::Array[T::Hash[String, T.untyped]]) }
+        T::Sig::WithoutRuntime.sig { params(parts: T::Array[Placed]).returns(T::Array[T::Hash[String, T.untyped]]) }
         def sections(parts)
           parts.map do |stretch, octave|
             {
@@ -211,7 +215,7 @@ module Mertz
         end
 
         # Those of split, without a cut where nothing changes.
-        sig { returns(T::Array[Stretch]) }
+        T::Sig::WithoutRuntime.sig { returns(T::Array[Stretch]) }
         def stretches
           @stretches ||= T.let(
             split.chunk_while { |one, other| one.like?(other) }.map { |same|
@@ -223,7 +227,7 @@ module Mertz
 
         # The stretches with an octave for each, cut where that changes. Grieg's Homesickness comes back an octave higher in
         # the middle of one, and that is no reason to have it low from the start.
-        sig { returns(T::Array[Placed]) }
+        T::Sig::WithoutRuntime.sig { returns(T::Array[Placed]) }
         def placed
           phrases
             .zip(octaves)
@@ -235,7 +239,7 @@ module Mertz
         end
 
         # The octave of each phrase. The tune isn't torn where only the tempo or the loudness changes.
-        sig { returns(T::Array[Integer]) }
+        T::Sig::WithoutRuntime.sig { returns(T::Array[Integer]) }
         def octaves
           parts = [nil, *phrases].zip(phrases).filter_map { |before, phrase|
             next unless phrase
@@ -251,7 +255,7 @@ module Mertz
         end
 
         # The stretches, or shorter ones that end where the tune breathes.
-        sig { returns(T::Array[Stretch]) }
+        T::Sig::WithoutRuntime.sig { returns(T::Array[Stretch]) }
         def phrases
           return stretches unless @by_phrase
 
@@ -263,7 +267,7 @@ module Mertz
           )
         end
 
-        sig { returns(SteadyOctaves) }
+        T::Sig::WithoutRuntime.sig { returns(SteadyOctaves) }
         def steady
           @steady ||= T.let(
             SteadyOctaves.new(@right.flat_map { |track| T.must(@song.snapped[track]) }, measures: score.measures),
@@ -271,7 +275,7 @@ module Mertz
           )
         end
 
-        sig { returns(T::Array[Stretch]) }
+        T::Sig::WithoutRuntime.sig { returns(T::Array[Stretch]) }
         def split
           starts = [*@song.tempos.map { |tick, _| tick.round }, *dynamics.map(&:first)].uniq.sort
           pieces = score.ticks.slice_when { |one, other|
@@ -284,22 +288,22 @@ module Mertz
           end
         end
 
-        sig { params(tick: Integer).returns(Float) }
+        T::Sig::WithoutRuntime.sig { params(tick: Integer).returns(Float) }
         def tempo_at(tick)
           T.must(@song.tempos.reverse_each.find { |start, _| start.round <= tick }).last
         end
 
-        sig { returns(T::Array[Songs::Dynamics::Change]) }
+        T::Sig::WithoutRuntime.sig { returns(T::Array[Songs::Dynamics::Change]) }
         def dynamics = @song.dynamics_of(among: @right)
 
-        sig { params(tick: Integer).returns(T::Boolean) }
+        T::Sig::WithoutRuntime.sig { params(tick: Integer).returns(T::Boolean) }
         def loud?(tick)
           name = dynamics.reverse_each.find { |start, _| start <= tick }&.last
           Songs::Dynamics::LOUD.include?(name)
         end
 
         # Some scores have a dynamic after the last note.
-        sig { returns(T::Array[T::Hash[String, String]]) }
+        T::Sig::WithoutRuntime.sig { returns(T::Array[T::Hash[String, String]]) }
         def cues
           marks = dynamics.map { |tick, name| [tick, "dynamic", name] }
           hairpins = @song.hairpins.map { |tick, name| [tick, "hairpin", name] }
@@ -310,13 +314,13 @@ module Mertz
           }
         end
 
-        sig { returns(TwoHands) }
+        T::Sig::WithoutRuntime.sig { returns(TwoHands) }
         def score = @score ||= T.let(
           TwoHands.new(@song, right: @right, left: @left),
           T.nilable(TwoHands)
         )
 
-        sig { params(ticks: T::Array[Integer]).returns(String) }
+        T::Sig::WithoutRuntime.sig { params(ticks: T::Array[Integer]).returns(String) }
         def texture(ticks)
           struck = ticks.sum { |tick|
             score.right.fetch(tick, []).size + score.left.fetch(tick, []).size
@@ -326,7 +330,7 @@ module Mertz
 
         # As written, or as far down as it takes to stay off the highest frets. But a few high notes don't send the tune down
         # two octaves, in among its basses, if there are frets for them after one.
-        sig { params(ticks: T::Array[Integer]).returns(Integer) }
+        T::Sig::WithoutRuntime.sig { params(ticks: T::Array[Integer]).returns(Integer) }
         def octave(ticks)
           frets = frets_in(ticks)
           down = octaves_over(frets)
@@ -334,18 +338,18 @@ module Mertz
         end
 
         # Where the highest notes would lie on the highest string.
-        sig { params(ticks: T::Array[Integer]).returns(T::Array[Integer]) }
+        T::Sig::WithoutRuntime.sig { params(ticks: T::Array[Integer]).returns(T::Array[Integer]) }
         def frets_in(ticks)
           open = T.must(Guitar::Fretboard.parse_tuning(@tuning).last)
           ticks.filter_map { |tick| score.right[tick]&.max }.map { |pitch| pitch + @transpose - open }
         end
 
         # How many octaves down all of them are easy.
-        sig { params(frets: T::Array[Integer]).returns(Integer) }
+        T::Sig::WithoutRuntime.sig { params(frets: T::Array[Integer]).returns(Integer) }
         def octaves_over(frets) = [((frets.max || 0) - Guitar::Hand::LAST_EASY_FRET).fdiv(OCTAVE).ceil, 0].max
 
         # Whether hardly any of these lie past the easy frets, and none past the last one.
-        sig { params(frets: T::Array[Integer]).returns(T::Boolean) }
+        T::Sig::WithoutRuntime.sig { params(frets: T::Array[Integer]).returns(T::Boolean) }
         def few_over?(frets)
           over = frets.count { |fret| fret > Guitar::Hand::LAST_EASY_FRET }
           over <= FEW * frets.size && T.must(frets.max) <= Guitar::Hand::MAX_FRET

@@ -17,7 +17,7 @@ module Mertz
         # What is only a trace stays just below that.
         TRACE = T.let(HEARD - 0.01, Float)
 
-        sig { params(ear: Sections::Ear, grid: Timing::Grid, strikes: Sections::Strikes).void }
+        T::Sig::WithoutRuntime.sig { params(ear: Sections::Ear, grid: Timing::Grid, strikes: Sections::Strikes).void }
         def initialize(ear, grid:, strikes:)
           @ear = ear
           @grid = grid
@@ -28,7 +28,7 @@ module Mertz
           )
         end
 
-        sig { returns(T::Array[Sections::Struck]) }
+        T::Sig::WithoutRuntime.sig { returns(T::Array[Sections::Struck]) }
         def notes
           found = bars.each_with_index.flat_map { |bar, index|
             start = T.must(@measures[index]).start
@@ -43,7 +43,7 @@ module Mertz
         private
 
         # Measures that come back are all the same, and the others ask those that are most like them.
-        sig { returns(T::Array[Repeats::Bar]) }
+        T::Sig::WithoutRuntime.sig { returns(T::Array[Repeats::Bar]) }
         def bars
           heard, lengths = marks, @measures.map(&:length)
           repeats = Repeats.new(heard, lengths:)
@@ -59,7 +59,7 @@ module Mertz
         end
 
         # What was heard in every measure, and the traces of what may have been missed.
-        sig { returns(T::Array[Repeats::Bar]) }
+        T::Sig::WithoutRuntime.sig { returns(T::Array[Repeats::Bar]) }
         def marks
           bars = T.let(Array.new(@measures.size) { {} }, T::Array[Repeats::Bar])
           @strikes.notes.each do |note|
@@ -74,7 +74,7 @@ module Mertz
 
         # What starts too faintly to be a note by itself, as ticks, pitches and how surely it does. What is
         # next to a note is a part of it.
-        sig { returns(T::Array[[Integer, Integer, Float]]) }
+        T::Sig::WithoutRuntime.sig { returns(T::Array[[Integer, Integer, Float]]) }
         def traces
           known = @strikes.notes.to_set { |note| [note.at.round, note.pitch] }
           Sections::Ear::PITCHES.flat_map do |pitch|
@@ -89,7 +89,7 @@ module Mertz
         end
 
         # Whether a flourish has the note already.
-        sig { params(time: Float, pitch: Integer).returns(T::Boolean) }
+        T::Sig::WithoutRuntime.sig { params(time: Float, pitch: Integer).returns(T::Boolean) }
         def in_run?(time, pitch)
           @quick ||= T.let(
             @strikes.runs.flatten(1).group_by { |_, high, _| high }.transform_values { |same| same.map(&:first) },
@@ -99,7 +99,7 @@ module Mertz
         end
 
         # Where there is nothing yet.
-        sig do
+        T::Sig::WithoutRuntime.sig do
           params(bars: T::Array[Repeats::Bar], tick: Integer, pitch: Integer, blk: T.proc.returns(Repeats::Mark)).void
         end
         def put(bars, tick:, pitch:, &blk)
@@ -110,7 +110,7 @@ module Mertz
         end
 
         # Tick => step.
-        sig { returns(T::Hash[Integer, Integer]) }
+        T::Sig::WithoutRuntime.sig { returns(T::Hash[Integer, Integer]) }
         def steps
           @steps ||= T.let(
             @grid.steps_between(-1, @grid.finish).to_h { |step| [@grid.tick_of(step), step] },
@@ -120,7 +120,9 @@ module Mertz
 
         # A note that was moved, or one that comes back. Nothing goes where the recording has no step, or
         # to a pitch that a guitar doesn't have.
-        sig { params(tick: Integer, pitch: Integer, mark: Repeats::Mark).returns(T.nilable(Sections::Struck)) }
+        T::Sig::WithoutRuntime.sig {
+          params(tick: Integer, pitch: Integer, mark: Repeats::Mark).returns(T.nilable(Sections::Struck))
+        }
         def note_at(tick, pitch:, mark:)
           note = mark.note
           return note if note && @grid.tick_of(note.at) == tick

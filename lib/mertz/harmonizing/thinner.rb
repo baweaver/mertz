@@ -33,7 +33,9 @@ module Mertz
 
       module_function
 
-      sig { params(midis: T::Array[Integer], fretboard: Guitar::Fretboard, most: Integer).returns(Thinned) }
+      T::Sig::WithoutRuntime.sig {
+        params(midis: T::Array[Integer], fretboard: Guitar::Fretboard, most: Integer).returns(Thinned)
+      }
       def thin(midis, fretboard: Guitar::Fretboard.new, most: MOST_NOTES)
         kept = midis.uniq.sort
         chord = guess(kept)
@@ -54,7 +56,9 @@ module Mertz
       end
 
       # How much a note would be missed, and what it is.
-      sig { params(midi: Integer, kept: T::Array[Integer], chord: Theory::Chord).returns([Integer, String]) }
+      T::Sig::WithoutRuntime.sig {
+        params(midi: Integer, kept: T::Array[Integer], chord: Theory::Chord).returns([Integer, String])
+      }
       def worth(midi, kept:, chord:)
         role = chord.tone(midi % OCTAVE)&.role
         if kept.count { |other| other % OCTAVE == midi % OCTAVE } > 1
@@ -74,7 +78,7 @@ module Mertz
       end
 
       # The chord with exactly these notes, or else the one that shares most of them.
-      sig { params(midis: T::Array[Integer]).returns(Theory::Chord) }
+      T::Sig::WithoutRuntime.sig { params(midis: T::Array[Integer]).returns(Theory::Chord) }
       def guess(midis)
         present = midis.map { |midi| midi % OCTAVE }.uniq
         bass = T.must(midis.first) % OCTAVE

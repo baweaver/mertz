@@ -18,7 +18,7 @@ module Mertz
       # The difficulty that three measures in a row may have.
       HARDEST = 6.0
 
-      sig { params(tab: Tabs::Tab).void }
+      T::Sig::WithoutRuntime.sig { params(tab: Tabs::Tab).void }
       def initialize(tab)
         @tab = tab
         @steps = T.let(
@@ -28,7 +28,7 @@ module Mertz
       end
 
       # Measures => tab, the longest first.
-      sig { returns(T::Hash[T::Range[Integer], Tabs::Tab]) }
+      T::Sig::WithoutRuntime.sig { returns(T::Hash[T::Range[Integer], Tabs::Tab]) }
       def call
         found = runs.filter_map { |measures|
           numbers = T.must(measures.first).number..T.must(measures.last).number
@@ -41,14 +41,14 @@ module Mertz
       private
 
       # Phrases in a row with nothing too hard in them.
-      sig { returns(T::Array[T::Array[Songs::Measure]]) }
+      T::Sig::WithoutRuntime.sig { returns(T::Array[T::Array[Songs::Measure]]) }
       def runs
         phrases = Voices::Phrases.of(@tab)
         groups = phrases.chunk_while { |one, following| easy?(one) && easy?(following) }
         groups.map(&:flatten).select { |measures| measures.size >= SHORTEST && easy?(measures) }
       end
 
-      sig { params(measures: T::Array[Songs::Measure]).returns(T::Boolean) }
+      T::Sig::WithoutRuntime.sig { params(measures: T::Array[Songs::Measure]).returns(T::Boolean) }
       def easy?(measures)
         size = [Grading::Spikes::WINDOW, measures.size].min
         measures.each_cons(size).all? do |few|

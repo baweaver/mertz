@@ -57,7 +57,9 @@ module Mertz
       BEYOND = 1.5
 
       # without are the places of lines that aren't any, such as the wavy one before a rolled chord.
-      sig { params(marks: T::Array[Mark], staves: T::Array[Staff], without: T::Array[Float]).void }
+      T::Sig::WithoutRuntime.sig {
+        params(marks: T::Array[Mark], staves: T::Array[Staff], without: T::Array[Float]).void
+      }
       def initialize(marks, staves:, without: [])
         @marks = marks
         @without = without
@@ -67,7 +69,7 @@ module Mertz
       end
 
       # Gives every staff of the system the same bars.
-      sig { void }
+      T::Sig::WithoutRuntime.sig { void }
       def call
         ends = joined(trimmed(widened(edges)))
         @staves.each do |staff|
@@ -78,7 +80,7 @@ module Mertz
 
       private
 
-      sig { params(mark: Mark).returns(T::Boolean) }
+      T::Sig::WithoutRuntime.sig { params(mark: Mark).returns(T::Boolean) }
       def music?(mark)
         MUSIC.include?(mark.family) &&
           mark.odds >= MUSIC_ODDS &&
@@ -91,7 +93,7 @@ module Mertz
       end
 
       # Both ends of the system and every barline between them.
-      sig { returns(T::Array[Float]) }
+      T::Sig::WithoutRuntime.sig { returns(T::Array[Float]) }
       def edges
         left, right = outer
         inside = clues.select { |clue| clue.x > left + LEFT * @space && clue.x < right - RIGHT * @space }.sort_by(&:x)
@@ -100,10 +102,10 @@ module Mertz
         [left, *places.reject { |x| dropped?(x) }, right]
       end
 
-      sig { params(x: Float).returns(T::Boolean) }
+      T::Sig::WithoutRuntime.sig { params(x: Float).returns(T::Boolean) }
       def dropped?(x) = @without.any? { |line| (line - x).abs <= DROPPED * @space }
 
-      sig { returns([Float, Float]) }
+      T::Sig::WithoutRuntime.sig { returns([Float, Float]) }
       def outer
         left, right = @staves.map(&:left).min.to_f, @staves.map(&:right).max.to_f
         first, last = @music.map(&:x).minmax
@@ -113,7 +115,7 @@ module Mertz
         ]
       end
 
-      sig { returns(T::Array[Clue]) }
+      T::Sig::WithoutRuntime.sig { returns(T::Array[Clue]) }
       def clues
         @staves.each_with_index.flat_map do |staff, index|
           bars = staff.bars.select { |bar| bar.odds >= EDGE }
@@ -128,7 +130,7 @@ module Mertz
       end
 
       # Stems of notes that are struck together are above each other too, so several staves have to agree.
-      sig { params(group: T::Array[Clue]).returns(T::Boolean) }
+      T::Sig::WithoutRuntime.sig { params(group: T::Array[Clue]).returns(T::Boolean) }
       def line?(group)
         edges, lines = group.partition(&:edge)
         return agreed?(group, lines:) if @staves.size > 1
@@ -137,13 +139,13 @@ module Mertz
         surest >= SURE || edges.size >= EDGES || surest >= LIKELY && edges.any?
       end
 
-      sig { params(group: T::Array[Clue], lines: T::Array[Clue]).returns(T::Boolean) }
+      T::Sig::WithoutRuntime.sig { params(group: T::Array[Clue], lines: T::Array[Clue]).returns(T::Boolean) }
       def agreed?(group, lines:)
         seen, touched = lines.map(&:staff).uniq.size, group.map(&:staff).uniq.size
         seen >= HALF * @staves.size && touched >= MOST * @staves.size
       end
 
-      sig { params(group: T::Array[Clue]).returns(Float) }
+      T::Sig::WithoutRuntime.sig { params(group: T::Array[Clue]).returns(Float) }
       def place(group)
         lines = group.reject(&:edge)
         columns = (lines.empty? ? group : lines).map(&:x).sort
@@ -151,7 +153,7 @@ module Mertz
       end
 
       # A sliver goes to the bar beside it.
-      sig { params(ends: T::Array[Float]).returns(T::Array[Float]) }
+      T::Sig::WithoutRuntime.sig { params(ends: T::Array[Float]).returns(T::Array[Float]) }
       def widened(ends)
         while ends.size > 2
           width, index = ends.each_cons(2).map { |left, right| T.must(right) - T.must(left) }.each_with_index.min
@@ -164,7 +166,7 @@ module Mertz
       end
 
       # Without an empty bar at either end, such as a new key after the last barline.
-      sig { params(ends: T::Array[Float]).returns(T::Array[Float]) }
+      T::Sig::WithoutRuntime.sig { params(ends: T::Array[Float]).returns(T::Array[Float]) }
       def trimmed(ends)
         ends.delete_at(-2) while ends.size > 2 && empty?(T.must(ends[-2]), T.must(ends[-1]))
         ends.delete_at(1) while ends.size > 2 && empty?(T.must(ends[0]), T.must(ends[1]))
@@ -172,7 +174,7 @@ module Mertz
       end
 
       # Two lines with only a little nothing between them are one.
-      sig { params(ends: T::Array[Float]).returns(T::Array[Float]) }
+      T::Sig::WithoutRuntime.sig { params(ends: T::Array[Float]).returns(T::Array[Float]) }
       def joined(ends)
         ends.each_with_index.with_object(T.let([], T::Array[Float])) do |(right, index), kept|
           left = kept.last
@@ -186,10 +188,10 @@ module Mertz
         end
       end
 
-      sig { params(left: Float, right: Float).returns(T::Boolean) }
+      T::Sig::WithoutRuntime.sig { params(left: Float, right: Float).returns(T::Boolean) }
       def empty?(left, right) = @music.none? { |mark| mark.x.between?(left, right) }
 
-      sig { params(staff: Staff, left: Float, right: Float).returns(Mark) }
+      T::Sig::WithoutRuntime.sig { params(staff: Staff, left: Float, right: Float).returns(Mark) }
       def bar(staff, left:, right:)
         near = staff.bars.select { |bar|
           (bar.box.left - left).abs < KEPT * @space && (bar.box.right - right).abs < KEPT * @space

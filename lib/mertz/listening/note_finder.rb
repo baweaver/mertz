@@ -14,7 +14,7 @@ module Mertz
       const :attack, Float
       const :loudness, Float
 
-      sig { returns(Float) }
+      T::Sig::WithoutRuntime.sig { returns(Float) }
       def length = stop - start
     end
 
@@ -58,16 +58,16 @@ module Mertz
       OVERTONES = T.let([12, 19, 24, 28, 31].freeze, T::Array[Integer])
       OVERTONE_SHARE = 0.8
 
-      sig { params(frames: T::Array[Frame]).returns(T::Array[HeardNote]) }
+      T::Sig::WithoutRuntime.sig { params(frames: T::Array[Frame]).returns(T::Array[HeardNote]) }
       def self.find(frames) = new(frames).notes
 
-      sig { params(frames: T::Array[Frame]).void }
+      T::Sig::WithoutRuntime.sig { params(frames: T::Array[Frame]).void }
       def initialize(frames)
         @frames = frames
       end
 
       # In the order they were struck.
-      sig { returns(T::Array[HeardNote]) }
+      T::Sig::WithoutRuntime.sig { returns(T::Array[HeardNote]) }
       def notes
         found = PITCHES.flat_map { |pitch| notes_at(pitch) }
         found = found.select { |note| note.length >= SHORTEST && note.loudness >= FAINTEST }
@@ -77,7 +77,7 @@ module Mertz
 
       private
 
-      sig { params(pitch: Integer).returns(T::Array[HeardNote]) }
+      T::Sig::WithoutRuntime.sig { params(pitch: Integer).returns(T::Array[HeardNote]) }
       def notes_at(pitch)
         key = pitch - Recognizer::LOWEST_PITCH
         onsets = @frames.map { |frame| T.must(frame.onsets[key]) }
@@ -97,7 +97,7 @@ module Mertz
       end
 
       # The frames in which this pitch is struck.
-      sig do
+      T::Sig::WithoutRuntime.sig do
         params(onsets: T::Array[Float], sounding: T::Array[Float]).returns(T::Array[Integer])
       end
       def starts_in(onsets, sounding:)
@@ -112,7 +112,7 @@ module Mertz
 
       # Where the onsets are at their strongest. A recording can start or end on a note,
       # so there is silence on either side of it.
-      sig { params(onsets: T::Array[Float]).returns(T::Array[Integer]) }
+      T::Sig::WithoutRuntime.sig { params(onsets: T::Array[Float]).returns(T::Array[Integer]) }
       def peaks(onsets)
         before = [0.0, *onsets]
         after = [*onsets.drop(1), 0.0]
@@ -123,7 +123,7 @@ module Mertz
       end
 
       # The last frame in which a note still sounds.
-      sig { params(sounding: T::Array[Float], from: Integer).returns(Integer) }
+      T::Sig::WithoutRuntime.sig { params(sounding: T::Array[Float], from: Integer).returns(Integer) }
       def end_of_note(sounding, from:)
         last = from
         (from + 1...sounding.size).each do |index|
@@ -134,7 +134,7 @@ module Mertz
         last
       end
 
-      sig { params(note: HeardNote, among: T::Array[HeardNote]).returns(T::Boolean) }
+      T::Sig::WithoutRuntime.sig { params(note: HeardNote, among: T::Array[HeardNote]).returns(T::Boolean) }
       def overtone?(note, among:)
         among.any? do |other|
           OVERTONES.include?(note.pitch - other.pitch) &&

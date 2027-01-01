@@ -166,38 +166,42 @@ module Mertz
       class Shape
         extend T::Sig
 
-        sig { returns(T::Array[Place]) }
+        # Types with a name are made once, and not anew for each of thousands of shapes.
+        Numbers = T.type_alias { T::Array[Integer] }
+        Fret = T.type_alias { T.nilable(Integer) }
+
+        T::Sig::WithoutRuntime.sig { returns(T::Array[Place]) }
         attr_reader :places
 
-        sig { returns(T::Hash[Integer, Integer]) }
+        T::Sig::WithoutRuntime.sig { returns(T::Hash[Integer, Integer]) }
         attr_reader :fingers
 
-        sig { returns(Integer) }
+        T::Sig::WithoutRuntime.sig { returns(Integer) }
         attr_reader :barre
 
-        sig { returns(T.nilable(Integer)) }
+        T::Sig::WithoutRuntime.sig { returns(T.nilable(Integer)) }
         attr_reader :hand
 
-        sig { returns(Float) }
+        T::Sig::WithoutRuntime.sig { returns(Float) }
         attr_reader :cost
 
         # Without the open strings.
-        sig { returns(T::Array[Integer]) }
+        T::Sig::WithoutRuntime.sig { returns(T::Array[Integer]) }
         attr_reader :frets
 
-        sig { returns(T.nilable(Integer)) }
+        T::Sig::WithoutRuntime.sig { returns(T.nilable(Integer)) }
         attr_reader :lowest
 
-        sig { returns(T.nilable(Integer)) }
+        T::Sig::WithoutRuntime.sig { returns(T.nilable(Integer)) }
         attr_reader :highest
 
-        sig { returns(T::Array[Integer]) }
+        T::Sig::WithoutRuntime.sig { returns(T::Array[Integer]) }
         attr_reader :strings
 
-        sig { returns(T::Array[Integer]) }
+        T::Sig::WithoutRuntime.sig { returns(T::Array[Integer]) }
         attr_reader :pitches
 
-        sig do
+        T::Sig::WithoutRuntime.sig do
           params(
             places: T::Array[Place],
             cost: Float,
@@ -211,16 +215,16 @@ module Mertz
           @cost = cost
           @fingers = fingers
           @barre = barre
-          @pitches = T.let(places.map { |pitch, _, _| pitch }, T::Array[Integer])
-          @strings = T.let(places.map { |_, string, _| string }, T::Array[Integer])
-          @frets = T.let(places.map { |_, _, fret| fret }.select(&:positive?), T::Array[Integer])
-          @lowest = T.let(@frets.min, T.nilable(Integer))
-          @highest = T.let(@frets.max, T.nilable(Integer))
-          @hand = T.let(@lowest, T.nilable(Integer))
+          @pitches = T.let(places.map { |pitch, _, _| pitch }, Numbers, checked: false)
+          @strings = T.let(places.map { |_, string, _| string }, Numbers, checked: false)
+          @frets = T.let(places.map { |_, _, fret| fret }.select(&:positive?), Numbers, checked: false)
+          @lowest = T.let(@frets.min, Fret, checked: false)
+          @highest = T.let(@frets.max, Fret, checked: false)
+          @hand = T.let(@lowest, Fret, checked: false)
         end
 
         # Whether a hand in this position can reach every note.
-        sig { params(position: Integer).returns(T::Boolean) }
+        T::Sig::WithoutRuntime.sig { params(position: Integer).returns(T::Boolean) }
         def within?(position)
           frets.all? { |fret| fret.between?(position, position + POSITION - 1) }
         end
@@ -237,7 +241,7 @@ module Mertz
         extend T::Sig
 
         # The hand to use for arranging, with weights fitted to Mertz's guitar music.
-        sig { returns(Hand) }
+        T::Sig::WithoutRuntime.sig { returns(Hand) }
         def fitted
           @fitted ||= T.let(
             new(
@@ -252,23 +256,23 @@ module Mertz
         # The hand to grade a finished tab with. Trying each weight on pieces that teachers
         # and exam boards have graded showed that what counts is how far up the neck the hand
         # lives, and not how high a single note is.
-        sig { returns(Hand) }
+        T::Sig::WithoutRuntime.sig { returns(Hand) }
         def grading = @grading ||= T.let(new(DEFAULT_WEIGHTS.merge(GRADING_WEIGHTS)), T.nilable(Hand))
 
         # The hand to compare fingerings with. Its weights never change.
-        sig { returns(Hand) }
+        T::Sig::WithoutRuntime.sig { returns(Hand) }
         def yardstick = @yardstick ||= T.let(new(DEFAULT_WEIGHTS), T.nilable(Hand))
 
         # The same hand, for music that it may slur.
-        sig { returns(Hand) }
+        T::Sig::WithoutRuntime.sig { returns(Hand) }
         def slurring = @slurring ||= T.let(new(DEFAULT_WEIGHTS, slurs: true), T.nilable(Hand))
       end
 
-      sig { returns(T::Hash[Symbol, Float]) }
+      T::Sig::WithoutRuntime.sig { returns(T::Hash[Symbol, Float]) }
       attr_reader :weights
 
       # With slurs a quick step on one string costs nothing more if a finger can make it without a pluck.
-      sig { params(weights: T::Hash[Symbol, Float], slurs: T::Boolean).void }
+      T::Sig::WithoutRuntime.sig { params(weights: T::Hash[Symbol, Float], slurs: T::Boolean).void }
       def initialize(weights, slurs: false)
         @weights = weights
         @slurs = slurs
@@ -279,7 +283,9 @@ module Mertz
 
       # Fingers a chord, or returns nil if this hand can't hold it. usual leaves out the grips that need another finger than
       # the one for their fret: a player can choose one, but they are no choice for Mertz.
-      sig { params(places: T::Array[Place], max_span: Integer, usual: T::Boolean).returns(T.nilable(Shape)) }
+      T::Sig::WithoutRuntime.sig {
+        params(places: T::Array[Place], max_span: Integer, usual: T::Boolean).returns(T.nilable(Shape))
+      }
       def finger(places, max_span: MAX_SPAN, usual: false)
         stopped = places
           .select { |_, _, fret| fret.positive? }
@@ -288,7 +294,7 @@ module Mertz
         opens = places.select { |_, _, fret| fret.zero? }.map { |_, string, _| string }
         return Shape.new(places:, cost: -weight(:open_bonus) * opens.size) if stopped.empty?
 
-        span = millimeters(T.must(stopped.first).first, T.must(stopped.last).first)
+        span = millimeters(stopped.fetch(0).first, stopped.fetch(-1).first)
         return if span > max_span
 
         barre = barre_for(stopped, opens:)
@@ -298,7 +304,7 @@ module Mertz
       end
 
       # Every way to play these pitches, best first.
-      sig do
+      T::Sig::WithoutRuntime.sig do
         params(
           pitches: T::Array[Integer],
           tuning: T::Array[Integer],
@@ -319,7 +325,7 @@ module Mertz
       end
 
       # Shapes for a chord, thinning inner voices until something is playable.
-      sig do
+      T::Sig::WithoutRuntime.sig do
         params(
           pitches: T::Array[Integer],
           tuning: T::Array[Integer],
@@ -346,7 +352,7 @@ module Mertz
       end
 
       # How awkward a chord is to hold, beyond its stretch. 0 is comfortable.
-      sig do
+      T::Sig::WithoutRuntime.sig do
         params(
           places: T::Array[Place],
           fingers: T::Hash[Integer, Integer],
@@ -378,10 +384,9 @@ module Mertz
       # The four frets of a position can sit anywhere that covers the shape. further
       # moves the hand some places beyond the nearest, for when the music is heading
       # that way.
-      sig do
+      T::Sig::WithoutRuntime.sig do
         params(hand: T.nilable(Integer), shape: Shape, further: Integer)
           .returns([T.nilable(Integer), Float])
-          .checked(:never)
       end
       def move(hand, shape:, further: 0)
         low, high = shape.lowest, shape.highest
@@ -399,10 +404,9 @@ module Mertz
       # What it adds to a move that a whole chord has to land at the end of it. It grows
       # with the square of the speed: with time to spare it is nothing much, and in a
       # hurry it is what makes a piece brutal.
-      sig do
+      T::Sig::WithoutRuntime.sig do
         params(from: Integer, to: Integer, shape: Shape, seconds: Float)
           .returns(Float)
-          .checked(:never)
       end
       def chord_jump(from:, to:, shape:, seconds:)
         frets = (to - from).abs - 1
@@ -421,7 +425,7 @@ module Mertz
       #   travel    seconds since the last fretted note: the hand can move while an
       #             open string sounds
       #   ringing   strings still holding a note
-      sig do
+      T::Sig::WithoutRuntime.sig do
         params(
           from: T.nilable(Shape),
           hand: T.nilable(Integer),
@@ -432,7 +436,6 @@ module Mertz
           further: Integer
         )
           .returns([Float, T.nilable(Integer)])
-          .checked(:never)
       end
       def transition(from:, hand:, to:, gap:, ringing: [], travel: gap, further: 0)
         landed, cost = move(hand, shape: to, further:)
@@ -451,24 +454,24 @@ module Mertz
       private
 
       # What it costs to silence notes that should ring on, by taking their strings or by a far shift.
-      sig { params(shape: Shape, ringing: T::Array[Integer], frets: Integer).returns(Float).checked(:never) }
+      T::Sig::WithoutRuntime.sig { params(shape: Shape, ringing: T::Array[Integer], frets: Integer).returns(Float) }
       def silenced(shape, ringing:, frets:)
         cost = weight(:cut) * shape.strings.count { |string| ringing.include?(string) }
         frets.abs > FAR_SHIFT ? cost + weight(:cut) * FAR_CUT_SHARE * ringing.size : cost
       end
 
-      sig { params(name: Symbol).returns(Float).checked(:never) }
+      T::Sig::WithoutRuntime.sig { params(name: Symbol).returns(Float) }
       def weight(name) = @weights.fetch(name)
 
-      sig { params(low: Integer, high: Integer).returns(Float).checked(:never) }
-      def millimeters(low, high) = T.must(FRET_MM[high]) - T.must(FRET_MM[low])
+      T::Sig::WithoutRuntime.sig { params(low: Integer, high: Integer).returns(Float) }
+      def millimeters(low, high) = FRET_MM.fetch(high) - FRET_MM.fetch(low)
 
       # Frets above a limit, or 0.
-      sig { params(fret: Integer, limit: Integer).returns(Integer).checked(:never) }
+      T::Sig::WithoutRuntime.sig { params(fret: Integer, limit: Integer).returns(Integer) }
       def above(fret, limit) = [0, fret - limit].max
 
       # Every way to spread the pitches over the strings, one to a string.
-      sig do
+      T::Sig::WithoutRuntime.sig do
         params(
           pitches: T::Array[Integer],
           tuning: T::Array[Integer],
@@ -490,7 +493,7 @@ module Mertz
       end
 
       # The melody and the bass go last, and a doubled note first.
-      sig { params(pitches: T::Array[Integer]).returns(Integer) }
+      T::Sig::WithoutRuntime.sig { params(pitches: T::Array[Integer]).returns(Integer) }
       def least_missed(pitches)
         inner = pitches[1...-1] || []
         doubled = inner.find { |pitch|
@@ -505,7 +508,7 @@ module Mertz
 
       # How many strings the first finger has to cover, or 0. It covers its lowest
       # string and everything above, so no open string may sit there.
-      sig do
+      T::Sig::WithoutRuntime.sig do
         params(
           stopped: T::Array[[Integer, Integer]],
           opens: T::Array[Integer]
@@ -524,7 +527,7 @@ module Mertz
 
       # One finger to a fret where possible. Takes [fret, string] pairs in order and
       # returns a finger for each string, or nil when there aren't enough.
-      sig do
+      T::Sig::WithoutRuntime.sig do
         params(stopped: T::Array[[Integer, Integer]], barre: Integer).returns(
           T.nilable(T::Hash[Integer, Integer])
         )
@@ -550,7 +553,7 @@ module Mertz
       end
 
       # One finger to a fret, or others where those can't reach.
-      sig do
+      T::Sig::WithoutRuntime.sig do
         params(stopped: T::Array[[Integer, Integer]], barre: Integer, usual: T::Boolean).returns(
           T.nilable(T::Hash[Integer, Integer])
         )
@@ -564,7 +567,7 @@ module Mertz
 
       # With one finger to a fret, a wide grip can end up on fingers that are next to each other. B minor without its G,
       # x24x2, needs the little finger and not the ring finger.
-      sig do
+      T::Sig::WithoutRuntime.sig do
         params(stopped: T::Array[[Integer, Integer]], barre: Integer).returns(
           T.nilable(T::Hash[Integer, Integer])
         )
@@ -584,7 +587,7 @@ module Mertz
       end
 
       # Fingers can't cross, and neighbors can only stretch so far.
-      sig do
+      T::Sig::WithoutRuntime.sig do
         params(
           stopped: T::Array[[Integer, Integer]],
           fingers: T::Hash[Integer, Integer]
@@ -603,7 +606,7 @@ module Mertz
         end
       end
 
-      sig do
+      T::Sig::WithoutRuntime.sig do
         params(
           places: T::Array[Place],
           fingers: T::Hash[Integer, Integer],
@@ -629,7 +632,7 @@ module Mertz
       end
 
       # What it costs to be up the neck.
-      sig { params(stopped: T::Array[Place]).returns(Float) }
+      T::Sig::WithoutRuntime.sig { params(stopped: T::Array[Place]).returns(Float) }
       def height(stopped)
         frets = stopped.map { |_, _, fret| fret }
         low, high = T.must(frets.min), T.must(frets.max)
@@ -643,18 +646,18 @@ module Mertz
       end
 
       # Strings inside a chord that don't sound.
-      sig { params(places: T::Array[Place]).returns(Integer) }
+      T::Sig::WithoutRuntime.sig { params(places: T::Array[Place]).returns(Integer) }
       def skipped_strings(places)
         strings = places.map { |_, string, _| string }
         T.must(strings.max) - T.must(strings.min) + 1 - strings.size
       end
 
       # How much harder a move gets with little time for it.
-      sig { params(seconds: Float).returns(Float).checked(:never) }
+      T::Sig::WithoutRuntime.sig { params(seconds: Float).returns(Float) }
       def hurry(seconds) = 1 + [MOST_HURRY, MOVE_TIME / [seconds, SHORTEST_TIME].max].min
 
       # What it costs to have too little time.
-      sig { params(from: Shape, to: Shape, frets: Integer, seconds: Float).returns(Float).checked(:never) }
+      T::Sig::WithoutRuntime.sig { params(from: Shape, to: Shape, frets: Integer, seconds: Float).returns(Float) }
       def haste(from:, to:, frets:, seconds:)
         return 0.0 unless Haste.too_fast?(from:, to:, frets: frets.abs, seconds:)
 
@@ -662,7 +665,7 @@ module Mertz
       end
 
       # How many ways a move is out of reach: too wide for one hand, or too far to jump.
-      sig { params(from: Shape, to: Shape, gap: Float).returns(Integer).checked(:never) }
+      T::Sig::WithoutRuntime.sig { params(from: Shape, to: Shape, gap: Float).returns(Integer) }
       def impossible_moves(from:, to:, gap:)
         low, high, next_low, next_high = from.lowest, from.highest, to.lowest, to.highest
         return 0 unless low && high && next_low && next_high
@@ -678,7 +681,7 @@ module Mertz
       end
 
       # What it costs fingers to change strings while the hand stays put.
-      sig { params(from: Shape, to: Shape).returns(Float).checked(:never) }
+      T::Sig::WithoutRuntime.sig { params(from: Shape, to: Shape).returns(Float) }
       def finger_hops(from:, to:)
         before = from.fingers.invert
         crossed = to.fingers.sum { |string, finger| (before.fetch(finger, string) - string).abs }

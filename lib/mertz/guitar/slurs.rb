@@ -36,7 +36,7 @@ module Mertz
 
       # The notes of a tab to slur. fingers says whether its fingers are those of the whole piece, and not of each chord by
       # itself. Then they have to be able to do it.
-      sig {
+      T::Sig::WithoutRuntime.sig {
         params(steps: T::Array[Step], clock: Songs::Clock, measures: T::Array[Songs::Measure], fingers: T::Boolean)
           .returns(T::Set[Strike])
       }
@@ -52,7 +52,9 @@ module Mertz
 
       # Those of somebody's slurs that a fingering can play: both notes on one string, and nothing else on it between them.
       # plain are notes that are no part of a slur, such as harmonics.
-      sig { params(steps: T::Array[Step], slurs: T::Set[Strike], plain: T::Set[Strike]).returns(T::Set[Strike]) }
+      T::Sig::WithoutRuntime.sig {
+        params(steps: T::Array[Step], slurs: T::Set[Strike], plain: T::Set[Strike]).returns(T::Set[Strike])
+      }
       def self.fitting(steps, slurs:, plain: Set.new)
         return slurs if slurs.empty?
 
@@ -63,7 +65,7 @@ module Mertz
       end
 
       # Slurred note => when the note that it comes from was struck, and where that is.
-      sig {
+      T::Sig::WithoutRuntime.sig {
         params(steps: T::Array[Step], slurs: T::Set[Strike]).returns(T::Hash[Strike, [Integer, Place]])
       }
       def self.origins(steps, slurs:)
@@ -79,10 +81,8 @@ module Mertz
       end
 
       # Whether a hand can slur into a shape. held are the places that it goes on holding.
-      sig {
-        params(from: Hand::Shape, to: Hand::Shape, seconds: Float, held: T::Array[Place]).returns(T::Boolean).checked(
-          :never
-        )
+      T::Sig::WithoutRuntime.sig {
+        params(from: Hand::Shape, to: Hand::Shape, seconds: Float, held: T::Array[Place]).returns(T::Boolean)
       }
       def self.joins?(from:, to:, seconds:, held: [])
         return false unless seconds.round(Haste::DIGITS).between?(SHORTEST, QUICK) && to.places.one?
@@ -96,10 +96,9 @@ module Mertz
       end
 
       # Whether a note that should be slurred isn't on a string that was just struck at another fret.
-      sig {
+      T::Sig::WithoutRuntime.sig {
         params(from: T.nilable(Hand::Shape), to: Hand::Shape, tick: Integer, slurs: T::Set[Strike])
           .returns(T::Boolean)
-          .checked(:never)
       }
       def self.broken?(from, to, tick:, slurs:)
         return false if slurs.empty?
@@ -110,7 +109,7 @@ module Mertz
       end
 
       # Whether these two fingers can: a higher one comes down, or leaves a lower one behind. An open string has none.
-      sig { params(from: Hand::Shape, to: Hand::Shape).returns(T::Boolean).checked(:never) }
+      T::Sig::WithoutRuntime.sig { params(from: Hand::Shape, to: Hand::Shape).returns(T::Boolean) }
       def self.fingered?(from, to)
         _, string, fret = T.must(to.places.first)
         before = from.places.find { |other| other[1] == string } or return false
@@ -120,7 +119,9 @@ module Mertz
 
       # Steps in a row that could all be slurred, with the one that each row starts from. The fingers of a whole piece leave
       # what they can't hold with the note that comes, so there it is enough to look at those two.
-      sig { params(steps: T::Array[Step], clock: Songs::Clock, fingers: T::Boolean).returns(T::Array[T::Array[Step]]) }
+      T::Sig::WithoutRuntime.sig {
+        params(steps: T::Array[Step], clock: Songs::Clock, fingers: T::Boolean).returns(T::Array[T::Array[Step]])
+      }
       def self.runs(steps, clock:, fingers:)
         sounding = T.let({}, Sounding)
         rows = steps.slice_when { |one, other|
@@ -133,12 +134,12 @@ module Mertz
         rows.select { |row| row.size > 1 }
       end
 
-      sig { params(sounding: Sounding, step: Step).returns(Sounding) }
+      T::Sig::WithoutRuntime.sig { params(sounding: Sounding, step: Step).returns(Sounding) }
       def self.after(sounding, step:)
         sounding.merge(step.shape.places.to_h { |place| [place[1], [place, step.ends.fetch(place.first, step.tick)]] })
       end
 
-      sig { params(tick: Integer, measures: T::Array[Songs::Measure]).returns(Integer) }
+      T::Sig::WithoutRuntime.sig { params(tick: Integer, measures: T::Array[Songs::Measure]).returns(Integer) }
       def self.price_at(tick, measures:)
         measure = T.must(measures.bsearch { |one| one.stop > tick } || measures.last)
         into = tick - measure.start
@@ -149,7 +150,7 @@ module Mertz
 
       # Which notes of a row go to one pluck: the cheapest way to part it, with small groups before large ones. A price is
       # what a note costs plucked, and what it costs slurred.
-      sig { params(prices: T::Array[[Integer, Integer]]).returns(T::Array[T::Range[Integer]]) }
+      T::Sig::WithoutRuntime.sig { params(prices: T::Array[[Integer, Integer]]).returns(T::Array[T::Range[Integer]]) }
       def self.groups(prices)
         best = T.let([[0, []]], T::Array[[Integer, T::Array[T::Range[Integer]]]])
         prices.each_index do |last|

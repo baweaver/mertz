@@ -42,7 +42,7 @@ module Mertz
         # Seconds that a note of the tune lasts when something moves below it.
         SINGING = 0.6
 
-        sig { params(tab: Tabs::Tab).void }
+        T::Sig::WithoutRuntime.sig { params(tab: Tabs::Tab).void }
         def initialize(tab)
           @tab = tab
           @steps = T.let(tab.steps, T::Array[Guitar::Step])
@@ -50,13 +50,13 @@ module Mertz
         end
 
         # Technique => the ticks where it is needed.
-        sig { returns(T::Hash[Symbol, T::Array[Integer]]) }
+        T::Sig::WithoutRuntime.sig { returns(T::Hash[Symbol, T::Array[Integer]]) }
         def call
           {**fretting, **plucking}.reject { |_, places| places.empty? }
         end
 
         # The runs of moments that one grip covers, note by note.
-        sig { returns(T::Array[T::Array[Guitar::Step]]) }
+        T::Sig::WithoutRuntime.sig { returns(T::Array[T::Array[Guitar::Step]]) }
         def arpeggios
           @arpeggios ||= T.let(
             Guitar::Patterns.grips(@steps).select { |run|
@@ -71,7 +71,7 @@ module Mertz
         end
 
         # The plucking that comes back most in the arpeggios, such as "p i m a".
-        sig { returns(T.nilable(String)) }
+        T::Sig::WithoutRuntime.sig { returns(T.nilable(String)) }
         def pattern
           played = arpeggios.map { |run| run.map { |step| fingers(step) } }
           groups = played.flat_map { |run| run.slice_before { |letters| letters.include?("p") }.to_a }
@@ -81,7 +81,7 @@ module Mertz
         private
 
         # What the left hand has to do.
-        sig { returns(T::Hash[Symbol, T::Array[Integer]]) }
+        T::Sig::WithoutRuntime.sig { returns(T::Hash[Symbol, T::Array[Integer]]) }
         def fretting
           {
             full_barre: ticks { |step| step.shape.barre >= FULL_BARRE },
@@ -95,7 +95,7 @@ module Mertz
         end
 
         # What the right hand has to do.
-        sig { returns(T::Hash[Symbol, T::Array[Integer]]) }
+        T::Sig::WithoutRuntime.sig { returns(T::Hash[Symbol, T::Array[Integer]]) }
         def plucking
           {
             arpeggio: arpeggios.flatten.map(&:tick),
@@ -108,23 +108,25 @@ module Mertz
           }
         end
 
-        sig { params(block: T.proc.params(step: Guitar::Step).returns(T::Boolean)).returns(T::Array[Integer]) }
+        T::Sig::WithoutRuntime.sig {
+          params(block: T.proc.params(step: Guitar::Step).returns(T::Boolean)).returns(T::Array[Integer])
+        }
         def ticks(&block) = @steps.select(&block).map(&:tick)
 
-        sig { params(step: Guitar::Step).returns(String) }
+        T::Sig::WithoutRuntime.sig { params(step: Guitar::Step).returns(String) }
         def fingers(step)
           pluck = @tab.plucks[step.tick] or return ""
           step.shape.strings.sort.map { |string| pluck.finger(string) }.join
         end
 
-        sig { params(step: Guitar::Step).returns(T::Boolean) }
+        T::Sig::WithoutRuntime.sig { params(step: Guitar::Step).returns(T::Boolean) }
         def stretched?(step)
           low, high = step.shape.lowest, step.shape.highest
           !low.nil? && !high.nil? && high - low >= STRETCH
         end
 
         # Where the hand lands after a move up or down the neck.
-        sig { returns(T::Array[Integer]) }
+        T::Sig::WithoutRuntime.sig { returns(T::Array[Integer]) }
         def shifts
           hand = T.let(nil, T.nilable(Integer))
           @steps.filter_map do |step|
@@ -134,14 +136,14 @@ module Mertz
           end
         end
 
-        sig { returns(T::Array[Integer]) }
+        T::Sig::WithoutRuntime.sig { returns(T::Array[Integer]) }
         def chord_changes
           costs = Guitar::ChordChanges.costs(@steps, clock: @clock)
           @steps.zip(costs).filter_map { |step, cost| step.tick if T.must(cost) >= HARD_CHANGE }
         end
 
         # Bass notes that the thumb plays one after the other and that go somewhere.
-        sig { returns(T::Array[T::Array[Integer]]) }
+        T::Sig::WithoutRuntime.sig { returns(T::Array[T::Array[Integer]]) }
         def walks
           bass = @steps.filter_map { |step|
             low = T.must(step.shape.places.min)
@@ -154,7 +156,7 @@ module Mertz
         end
 
         # Where something moves while a note of the tune goes on sounding.
-        sig { returns(T::Array[Integer]) }
+        T::Sig::WithoutRuntime.sig { returns(T::Array[Integer]) }
         def singing
           held = T.let(nil, T.nilable([Integer, Integer]))
           @steps.filter_map do |step|
@@ -168,7 +170,7 @@ module Mertz
           end
         end
 
-        sig { returns(T::Array[Integer]) }
+        T::Sig::WithoutRuntime.sig { returns(T::Array[Integer]) }
         def quick
           @steps
             .each_cons(PASSAGE)
@@ -180,7 +182,7 @@ module Mertz
             .uniq
         end
 
-        sig { params(from: Integer, to: Integer).returns(Float) }
+        T::Sig::WithoutRuntime.sig { params(from: Integer, to: Integer).returns(Float) }
         def seconds(from, to) = [@clock.seconds_at(to) - @clock.seconds_at(from), 0.001].max
       end
     end

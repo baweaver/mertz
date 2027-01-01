@@ -41,18 +41,18 @@ module Mertz
         T::Hash[Integer, Float]
       )
 
-      sig { params(notes: T::Array[HeardNote], bpm: T.nilable(Float)).void }
+      T::Sig::WithoutRuntime.sig { params(notes: T::Array[HeardNote], bpm: T.nilable(Float)).void }
       def initialize(notes, bpm: nil)
         @activity = T.let(normalized(activity_of(notes)), T::Array[Float])
         @bpm = T.let(bpm || likeliest_tempo, Float)
       end
 
       # Beats a minute.
-      sig { returns(Float) }
+      T::Sig::WithoutRuntime.sig { returns(Float) }
       attr_reader :bpm
 
       # When each beat falls, in seconds.
-      sig { returns(T::Array[Float]) }
+      T::Sig::WithoutRuntime.sig { returns(T::Array[Float]) }
       def beats
         period = SECONDS_IN_MINUTE / bpm / STEP
         totals = T.let([], T::Array[Float])
@@ -69,7 +69,7 @@ module Mertz
       private
 
       # How much is being struck in each step.
-      sig { params(notes: T::Array[HeardNote]).returns(T::Array[Float]) }
+      T::Sig::WithoutRuntime.sig { params(notes: T::Array[HeardNote]).returns(T::Array[Float]) }
       def activity_of(notes)
         steps = (T.must(notes.map(&:stop).max) / STEP).ceil + BLUR.size
         activity = Array.new(steps, 0.0)
@@ -86,20 +86,20 @@ module Mertz
       end
 
       # Moves the average to 0 and the usual distance from it to 1.
-      sig { params(activity: T::Array[Float]).returns(T::Array[Float]) }
+      T::Sig::WithoutRuntime.sig { params(activity: T::Array[Float]).returns(T::Array[Float]) }
       def normalized(activity)
         mean = activity.sum / activity.size
         spread = Math.sqrt(activity.sum { |value| (value - mean) ** 2 } / activity.size)
         spread.zero? ? activity : activity.map { |value| (value - mean) / spread }
       end
 
-      sig { returns(Float) }
+      T::Sig::WithoutRuntime.sig { returns(Float) }
       def likeliest_tempo
         T.must(TEMPOS.max_by { |tempo| repetition_at(tempo) * naturalness_of(tempo) }).to_f
       end
 
       # How well the note starts line up with themselves one beat later.
-      sig { params(tempo: Integer).returns(Float) }
+      T::Sig::WithoutRuntime.sig { params(tempo: Integer).returns(Float) }
       def repetition_at(tempo)
         lag = (SECONDS_IN_MINUTE / tempo / STEP).round
         later = @activity.drop(lag)
@@ -107,14 +107,14 @@ module Mertz
         [together.to_f / @activity.size, 0.0].max
       end
 
-      sig { params(tempo: Integer).returns(Float) }
+      T::Sig::WithoutRuntime.sig { params(tempo: Integer).returns(Float) }
       def naturalness_of(tempo)
         doublings = Math.log2(tempo / USUAL_TEMPO)
         Math.exp(-(doublings / TEMPO_SPREAD) ** 2 / 2)
       end
 
       # The best beat to come from, and what the row of beats up to it is worth.
-      sig do
+      T::Sig::WithoutRuntime.sig do
         params(index: Integer, totals: T::Array[Float], period: Float)
           .returns([Float, T.nilable(Integer)])
       end
@@ -132,7 +132,7 @@ module Mertz
       end
 
       # Follows the row of beats back from the best one near the end.
-      sig do
+      T::Sig::WithoutRuntime.sig do
         params(
           totals: T::Array[Float],
           previous: T::Array[T.nilable(Integer)],

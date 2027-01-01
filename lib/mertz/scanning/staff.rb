@@ -25,19 +25,19 @@ module Mertz
       # Whether it is one of several that one player has.
       prop :shared, T::Boolean, default: false
 
-      sig { returns(Float) }
+      T::Sig::WithoutRuntime.sig { returns(Float) }
       def middle = (top + bottom) / 2
 
       # Whether something is between its outer lines, or that many spaces from them.
-      sig { params(mark: Mark, within: Float).returns(T::Boolean) }
+      T::Sig::WithoutRuntime.sig { params(mark: Mark, within: Float).returns(T::Boolean) }
       def beside?(mark, within:) = mark.y.between?(top - within * space, bottom + within * space)
 
       # Spaces between a mark and its outer lines.
-      sig { params(mark: Mark).returns(Float) }
+      T::Sig::WithoutRuntime.sig { params(mark: Mark).returns(Float) }
       def distance(mark) = [0.0, top - mark.y, mark.y - bottom].max / space
 
       # The number of the bar that is there, or of the nearest one.
-      sig { params(x: Float).returns(Integer) }
+      T::Sig::WithoutRuntime.sig { params(x: Float).returns(Integer) }
       def bar_at(x)
         distances = bars.map { |bar| [0.0, bar.box.left - x, x - bar.box.right].max }
         T.must(distances.each_with_index.min_by(&:first)).last

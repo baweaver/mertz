@@ -14,12 +14,12 @@ module Mertz
       const :missing, T::Array[Symbol]
       const :cost, Float
 
-      sig { returns(T::Array[Theory::Pitch]) }
+      T::Sig::WithoutRuntime.sig { returns(T::Array[Theory::Pitch]) }
       def pitches
         places.map { |midi, _, _| harmony.chord.spell(midi, signature: harmony.bar.fifths) }
       end
 
-      sig { returns(String) }
+      T::Sig::WithoutRuntime.sig { returns(String) }
       def to_s
         added = pitches.empty? ? "nothing" : pitches.join(" ")
         "bar #{harmony.bar.number}, beat " \
@@ -73,7 +73,7 @@ module Mertz
       MOVEMENT = 0.08
 
       # Chords you name yourself, one entry for each bar: ["G", "D7 G", "C"].
-      sig { params(names: T::Array[String], score: Scores::Score).returns(T::Array[Harmony]) }
+      T::Sig::WithoutRuntime.sig { params(names: T::Array[String], score: Scores::Score).returns(T::Array[Harmony]) }
       def self.harmonies_from(names, score:)
         score.bars.zip(names).flat_map do |bar, entry|
           chords = entry.to_s.split
@@ -89,7 +89,7 @@ module Mertz
         end
       end
 
-      sig do
+      T::Sig::WithoutRuntime.sig do
         params(
           score: Scores::Score,
           fretboard: Guitar::Fretboard,
@@ -106,7 +106,7 @@ module Mertz
         @fillings = T.let(nil, T.nilable(T::Array[Filling]))
       end
 
-      sig { returns(T::Array[Filling]) }
+      T::Sig::WithoutRuntime.sig { returns(T::Array[Filling]) }
       def fillings
         @fillings ||= Common::CheapestPath
           .find(@harmonies.map { |harmony| candidates(harmony) }) do |path, filling|
@@ -116,7 +116,7 @@ module Mertz
       end
 
       # The fillings as notes in one of the RHYTHMS.
-      sig { params(rhythm: Symbol).returns(T::Array[Scores::AddedNote]) }
+      T::Sig::WithoutRuntime.sig { params(rhythm: Symbol).returns(T::Array[Scores::AddedNote]) }
       def notes(rhythm: :block)
         raise Error, "Rhythm must be one of: #{RHYTHMS.join(", ")}" unless RHYTHMS.include?(rhythm)
 
@@ -135,14 +135,14 @@ module Mertz
       end
 
       # Writes the score with the new notes to a MusicXML file.
-      sig { params(path: String, rhythm: Symbol, symbols: T::Boolean).void }
+      T::Sig::WithoutRuntime.sig { params(path: String, rhythm: Symbol, symbols: T::Boolean).void }
       def write(path, rhythm: :block, symbols: true)
         Scores::Writer.new(@score).write(path, notes: notes(rhythm:), symbols: symbols ? @harmonies : [])
       end
 
       private
 
-      sig { params(harmony: Harmony).returns(T::Array[Filling]) }
+      T::Sig::WithoutRuntime.sig { params(harmony: Harmony).returns(T::Array[Filling]) }
       def candidates(harmony)
         times = [*@score.onsets(from: harmony.onset, to: harmony.finish), harmony.onset].uniq
         sonorities = times.map { |time| @score.at(time).map(&:midi).uniq }.reject(&:empty?)
@@ -161,7 +161,7 @@ module Mertz
       end
 
       # Chord tones above every bass note and below every melody note.
-      sig do
+      T::Sig::WithoutRuntime.sig do
         params(
           harmony: Harmony,
           sonorities: T::Array[T::Array[Integer]]
@@ -179,7 +179,7 @@ module Mertz
       end
 
       # The easiest single place to leave these inner notes while everything else moves.
-      sig do
+      T::Sig::WithoutRuntime.sig do
         params(
           set: T::Array[Integer],
           harmony: Harmony,
@@ -206,7 +206,7 @@ module Mertz
         fillings.min_by(&:cost)
       end
 
-      sig do
+      T::Sig::WithoutRuntime.sig do
         params(
           places: T::Array[Guitar::Place],
           harmony: Harmony,
@@ -233,18 +233,18 @@ module Mertz
       end
 
       # How many of these notes want to move somewhere.
-      sig { params(pitch_classes: T::Array[Integer], chord: Theory::Chord).returns(Integer) }
+      T::Sig::WithoutRuntime.sig { params(pitch_classes: T::Array[Integer], chord: Theory::Chord).returns(Integer) }
       def tendencies(pitch_classes, chord:)
         pitch_classes.count { |pitch_class| chord.tone(pitch_class)&.essential? }
       end
 
       # How many low intervals are close enough to blur.
-      sig { params(midis: T::Array[Integer]).returns(Integer) }
+      T::Sig::WithoutRuntime.sig { params(midis: T::Array[Integer]).returns(Integer) }
       def crowded(midis)
         Common::Neighbors.in(midis.sort).count { |low, high| low < LOW && high - low < CLOSE }
       end
 
-      sig { params(before: T.nilable(Filling), to: Filling).returns(Float) }
+      T::Sig::WithoutRuntime.sig { params(before: T.nilable(Filling), to: Filling).returns(Float) }
       def motion(before, to:)
         return 0.0 if before.nil? || before.places.empty? || to.places.empty?
 
@@ -253,12 +253,12 @@ module Mertz
 
       # --- rhythms -----------------------------------------------------------------
 
-      sig { params(filling: Filling).returns(T::Array[Scores::AddedNote]) }
+      T::Sig::WithoutRuntime.sig { params(filling: Filling).returns(T::Array[Scores::AddedNote]) }
       def block(filling)
         strike(filling, from: filling.harmony.onset, duration: filling.harmony.duration)
       end
 
-      sig { params(filling: Filling).returns(T::Array[Scores::AddedNote]) }
+      T::Sig::WithoutRuntime.sig { params(filling: Filling).returns(T::Array[Scores::AddedNote]) }
       def beats(filling)
         pulses(filling, length: filling.harmony.bar.beat_length).flat_map { |from, duration|
           strike(filling, from:, duration:)
@@ -266,7 +266,7 @@ module Mertz
       end
 
       # Leaves the first beat to the bass, the way a waltz or minuet is accompanied.
-      sig { params(filling: Filling).returns(T::Array[Scores::AddedNote]) }
+      T::Sig::WithoutRuntime.sig { params(filling: Filling).returns(T::Array[Scores::AddedNote]) }
       def offbeats(filling)
         _bass, *rest = pulses(filling, length: filling.harmony.bar.beat_length)
         return block(filling) if rest.empty?
@@ -275,7 +275,7 @@ module Mertz
       end
 
       # One inner note at a time, in half beats, starting after the bass.
-      sig { params(filling: Filling).returns(T::Array[Scores::AddedNote]) }
+      T::Sig::WithoutRuntime.sig { params(filling: Filling).returns(T::Array[Scores::AddedNote]) }
       def broken(filling)
         _bass, *rest = pulses(filling, length: filling.harmony.bar.beat_length / 2)
         return block(filling) if rest.empty?
@@ -286,7 +286,7 @@ module Mertz
         }
       end
 
-      sig do
+      T::Sig::WithoutRuntime.sig do
         params(
           filling: Filling,
           from: Rational,
@@ -303,7 +303,7 @@ module Mertz
       end
 
       # Cuts a harmony into even pulses: the start and length of each.
-      sig { params(filling: Filling, length: Rational).returns(T::Array[[Rational, Rational]]) }
+      T::Sig::WithoutRuntime.sig { params(filling: Filling, length: Rational).returns(T::Array[[Rational, Rational]]) }
       def pulses(filling, length:)
         harmony = filling.harmony
         count = (harmony.duration / length).ceil

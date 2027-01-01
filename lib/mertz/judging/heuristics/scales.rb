@@ -26,7 +26,7 @@ module Mertz
         # Steps from the first note. A natural minor scale has the notes of a major one, so each is counted once.
         SCALE = T.let([0, 2, 4, 5, 7, 9, 11].freeze, T::Array[Integer])
 
-        sig { params(bars: Bars).void }
+        T::Sig::WithoutRuntime.sig { params(bars: Bars).void }
         def initialize(bars)
           @names = T.let(
             bars.all.flat_map(&:notes).map { |note| note.last % OCTAVE }.tally,
@@ -34,7 +34,7 @@ module Mertz
           )
         end
 
-        sig { returns(T::Hash[Symbol, Float]) }
+        T::Sig::WithoutRuntime.sig { returns(T::Hash[Symbol, Float]) }
         def answers
           most = (0...OCTAVE).map { |first| SCALE.sum { |step| @names.fetch((first + step) % OCTAVE, 0) } }.max
           {scale_consistency: most.to_i.fdiv(@names.values.sum)}

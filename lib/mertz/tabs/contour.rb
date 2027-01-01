@@ -31,7 +31,7 @@ module Mertz
       LINE = "#DDDDDD"
       INK = "#444444"
 
-      sig { params(versions: T::Array[Version], measures: T.nilable(T::Range[Integer])).void }
+      T::Sig::WithoutRuntime.sig { params(versions: T::Array[Version], measures: T.nilable(T::Range[Integer])).void }
       def initialize(versions, measures: nil)
         @versions = versions
         @numbers = T.let(measures || (0..), T::Range[Integer])
@@ -43,7 +43,7 @@ module Mertz
       end
 
       # An SVG image.
-      sig { returns(String) }
+      T::Sig::WithoutRuntime.sig { returns(String) }
       def to_s
         height = HEIGHT * @versions.size
         rows = @versions.each_index.map { |index| row(index) }
@@ -53,11 +53,11 @@ module Mertz
 
       private
 
-      sig { params(version: Version).returns(T::Array[T::Hash[Symbol, T.untyped]]) }
+      T::Sig::WithoutRuntime.sig { params(version: Version).returns(T::Array[T::Hash[Symbol, T.untyped]]) }
       def measures_of(version) = version.tab[:measures].select { |measure| @numbers.cover?(measure[:number]) }
 
       # Every note with the tick it starts at.
-      sig { params(version: Version).returns(T::Array[T::Hash[Symbol, T.untyped]]) }
+      T::Sig::WithoutRuntime.sig { params(version: Version).returns(T::Array[T::Hash[Symbol, T.untyped]]) }
       def notes_of(version)
         measures = measures_of(version)
         return [] if measures.empty?
@@ -69,7 +69,7 @@ module Mertz
         }
       end
 
-      sig { params(index: Integer).returns(String) }
+      T::Sig::WithoutRuntime.sig { params(index: Integer).returns(String) }
       def row(index)
         version = T.must(@versions[index])
         color = T.must(COLORS[index % COLORS.size])
@@ -83,20 +83,20 @@ module Mertz
         ].join("\n")
       end
 
-      sig { params(tick: Integer, index: Integer).returns(Float) }
+      T::Sig::WithoutRuntime.sig { params(tick: Integer, index: Integer).returns(Float) }
       def across(tick, index:)
         measures = measures_of(T.must(@versions[index]))
         first, last = measures.fetch(0)[:start], measures.fetch(-1)[:stop]
         (LEFT + (WIDTH - LEFT - RIGHT) * (tick - first).fdiv(last - first)).round(1).to_f
       end
 
-      sig { params(pitch: Integer, index: Integer).returns(Float) }
+      T::Sig::WithoutRuntime.sig { params(pitch: Integer, index: Integer).returns(Float) }
       def down(pitch, index:)
         room = HEIGHT - TOP - BOTTOM
         (index * HEIGHT + TOP + room * (1 - (pitch - T.must(@lowest[index])).fdiv(@span))).round(1).to_f
       end
 
-      sig { params(measure: T::Hash[Symbol, T.untyped], index: Integer).returns(String) }
+      T::Sig::WithoutRuntime.sig { params(measure: T::Hash[Symbol, T.untyped], index: Integer).returns(String) }
       def barline(measure, index:)
         x, top = across(measure[:start], index:), index * HEIGHT + TOP
         bottom = (index + 1) * HEIGHT - BOTTOM
@@ -104,7 +104,9 @@ module Mertz
           "<text x=\"#{x + 4}\" y=\"#{bottom + 22}\" font-size=\"18\" fill=\"#{INK}\">#{measure[:number]}</text>"
       end
 
-      sig { params(note: T::Hash[Symbol, T.untyped], index: Integer, color: String, thick: Integer).returns(String) }
+      T::Sig::WithoutRuntime.sig {
+        params(note: T::Hash[Symbol, T.untyped], index: Integer, color: String, thick: Integer).returns(String)
+      }
       def bar(note, index:, color:, thick:)
         x = across(note[:at], index:)
         wide = [across(note[:stop], index:) - x - 2, thick / 2].max.round(1)
@@ -112,7 +114,9 @@ module Mertz
         "<rect x=\"#{x}\" y=\"#{y}\" width=\"#{wide}\" height=\"#{thick}\" rx=\"#{thick / 2}\" fill=\"#{color}\"/>"
       end
 
-      sig { params(tune: T::Array[T::Hash[Symbol, T.untyped]], index: Integer, color: String).returns(String) }
+      T::Sig::WithoutRuntime.sig {
+        params(tune: T::Array[T::Hash[Symbol, T.untyped]], index: Integer, color: String).returns(String)
+      }
       def path(tune, index:, color:)
         points = tune.map { |note| "#{across(note[:at], index:)},#{down(note[:pitch], index:)}" }
         "<polyline fill=\"none\" stroke=\"#{color}\" stroke-width=\"3\" points=\"#{points.join(" ")}\"/>"

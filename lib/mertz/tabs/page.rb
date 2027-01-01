@@ -100,7 +100,7 @@ module Mertz
       # For a title in letters that can't be printed.
       NO_TITLE = "Guitar tab"
 
-      sig { params(tab: Tab).void }
+      T::Sig::WithoutRuntime.sig { params(tab: Tab).void }
       def initialize(tab)
         @tab = tab
         @pen = T.let(Pen.new, Pen)
@@ -119,7 +119,7 @@ module Mertz
         @pattern = T.let(nil, T.untyped)
       end
 
-      sig { returns(String) }
+      T::Sig::WithoutRuntime.sig { returns(String) }
       def to_pdf
         new_page
         draw_header
@@ -136,7 +136,7 @@ module Mertz
       # --- layout ------------------------------------------------------------------
 
       # Longer notes get more room, though not in proportion.
-      sig { params(measure: Songs::Measure).returns(Box) }
+      T::Sig::WithoutRuntime.sig { params(measure: Songs::Measure).returns(Box) }
       def lay_out(measure)
         steps = @tab.steps.select { |step| measure.include?(step.tick) }
         lead = MEASURE_START + (@meters.key?(measure.start) ? METER_ROOM : 0)
@@ -157,7 +157,7 @@ module Mertz
 
       # Where an onset goes that may have a mark of the left hand, and where that mark ends. free is where the last
       # one did.
-      sig { params(tick: Integer, x: Float, free: Float).returns([Float, Float]) }
+      T::Sig::WithoutRuntime.sig { params(tick: Integer, x: Float, free: Float).returns([Float, Float]) }
       def beside_mark(tick, x:, free:)
         mark = @hands[tick] or return [x, free]
         x = [x + (mark.fingers.empty? ? 0 : FINGER_ROOM), free].max
@@ -165,14 +165,14 @@ module Mertz
       end
 
       # For the most that is printed on one string.
-      sig { params(step: Guitar::Step).returns(Float) }
+      T::Sig::WithoutRuntime.sig { params(step: Guitar::Step).returns(Float) }
       def room_for_digits(step)
         labels = step.shape.places.map { |place| @tab.fret_label(place, tick: step.tick) }
         AFTER_DIGITS + DIGIT * T.must(labels.map(&:size).max)
       end
 
       # Between two onsets, so that the letters under them stay apart.
-      sig { params(step: Guitar::Step, following: T.nilable(Guitar::Step)).returns(Float) }
+      T::Sig::WithoutRuntime.sig { params(step: Guitar::Step, following: T.nilable(Guitar::Step)).returns(Float) }
       def room_for_letters(step, following)
         letters = [step, following].compact.sum { |one|
           @pen.width_of(plucking(one.tick, one.shape.places), size: PLUCKING_SIZE)
@@ -181,20 +181,20 @@ module Mertz
       end
 
       # The letters of the plucking hand for a chord, low to high.
-      sig { params(tick: Integer, places: T::Array[Guitar::Place]).returns(String) }
+      T::Sig::WithoutRuntime.sig { params(tick: Integer, places: T::Array[Guitar::Place]).returns(String) }
       def plucking(tick, places)
         pluck = @tab.plucks[tick] or return ""
         places.map { |place| place[1] }.sort.map { |string| pluck.finger(string) }.join
       end
 
-      sig { params(ticks: Integer).returns(Float) }
+      T::Sig::WithoutRuntime.sig { params(ticks: Integer).returns(Float) }
       def room_for(ticks) = ROOM * Math.sqrt(ticks.fdiv(SIXTEENTH))
 
-      sig { returns(Integer) }
+      T::Sig::WithoutRuntime.sig { returns(Integer) }
       def music_width = WIDTH - 2 * MARGIN - LABEL_WIDTH
 
       # As many measures to a line as fit.
-      sig { params(boxes: T::Array[Box]).returns(T::Array[T::Array[Box]]) }
+      T::Sig::WithoutRuntime.sig { params(boxes: T::Array[Box]).returns(T::Array[T::Array[Box]]) }
       def lines_of(boxes)
         width = T.let(0.0, Float)
         boxes
@@ -208,7 +208,7 @@ module Mertz
       end
 
       # Stretches a line to the margin, except for a short last one.
-      sig { params(boxes: T::Array[Box], last: T::Boolean).returns(Float) }
+      T::Sig::WithoutRuntime.sig { params(boxes: T::Array[Box], last: T::Boolean).returns(Float) }
       def scale_for(boxes, last:)
         scale = music_width / boxes.sum(0.0, &:width)
         last ? [scale, MOST_STRETCH].min : [scale, MOST_SQUEEZE].max
@@ -216,13 +216,13 @@ module Mertz
 
       # --- the page ----------------------------------------------------------------
 
-      sig { void }
+      T::Sig::WithoutRuntime.sig { void }
       def new_page
         @pen.new_page
         @y = TOP
       end
 
-      sig { void }
+      T::Sig::WithoutRuntime.sig { void }
       def draw_header
         middle = WIDTH / 2.0
         title = Lettering.printable(@tab.title)
@@ -240,14 +240,14 @@ module Mertz
       end
 
       # Smaller for a title that is wider than the music.
-      sig { params(title: String).returns(Integer) }
+      T::Sig::WithoutRuntime.sig { params(title: String).returns(Integer) }
       def title_size(title)
         width = @pen.width_of(title, size: TITLE_SIZE, style: :bold)
         [TITLE_SIZE, (TITLE_SIZE * music_width / width).floor].min
       end
 
       # What to know before playing it.
-      sig { returns(T::Array[String]) }
+      T::Sig::WithoutRuntime.sig { returns(T::Array[String]) }
       def facts
         result, kept = @tab.result, @tab.kept
         lost = kept ? kept.written - kept.notes : result.dropped.size + @tab.shed
@@ -261,7 +261,7 @@ module Mertz
 
       # --- a line of music ---------------------------------------------------------
 
-      sig { params(boxes: T::Array[Box], last: T::Boolean).returns(System) }
+      T::Sig::WithoutRuntime.sig { params(boxes: T::Array[Box], last: T::Boolean).returns(System) }
       def system_of(boxes, last:)
         scale = scale_for(boxes, last:)
         placed, right = placed_in(boxes, scale:)
@@ -281,7 +281,9 @@ module Mertz
       end
 
       # Where each measure starts, and where the last one ends.
-      sig { params(boxes: T::Array[Box], scale: Float).returns([T::Array[[Box, Float]], Float]) }
+      T::Sig::WithoutRuntime.sig {
+        params(boxes: T::Array[Box], scale: Float).returns([T::Array[[Box, Float]], Float])
+      }
       def placed_in(boxes, scale:)
         left = MARGIN + LABEL_WIDTH.to_f
         placed = boxes.map { |box|
@@ -291,19 +293,21 @@ module Mertz
       end
 
       # Where words and the numbers of measures are, next to the strings.
-      sig { params(near: T::Array[Word], placed: T::Array[[Box, Float]]).returns(T::Array[Hairpins::Stretch]) }
+      T::Sig::WithoutRuntime.sig {
+        params(near: T::Array[Word], placed: T::Array[[Box, Float]]).returns(T::Array[Hairpins::Stretch])
+      }
       def stretches(near, placed:)
         near.map { |word| [word.x, word.x + width_of(word)] } +
           placed.map { |_, left| [left - NUMBER_SIZE, left + NUMBER_SIZE] }
       end
 
       # Closer together if that saves a page.
-      sig { params(systems: T::Array[System]).returns(Float) }
+      T::Sig::WithoutRuntime.sig { params(systems: T::Array[System]).returns(Float) }
       def height_for(systems)
         pages_at(systems, height: LEAST_HEIGHT) < pages_at(systems, height: SYSTEM_HEIGHT) ? LEAST_HEIGHT : SYSTEM_HEIGHT
       end
 
-      sig { params(systems: T::Array[System], height: Float).returns(Integer) }
+      T::Sig::WithoutRuntime.sig { params(systems: T::Array[System], height: Float).returns(Integer) }
       def pages_at(systems, height:)
         y = @y
         1 +
@@ -316,7 +320,7 @@ module Mertz
           }
       end
 
-      sig { params(system: System, height: Float).void }
+      T::Sig::WithoutRuntime.sig { params(system: System, height: Float).void }
       def draw_system(system, height:)
         @y -= system.raised
         new_page if @y < LOWEST
@@ -334,10 +338,10 @@ module Mertz
         @y -= height
       end
 
-      sig { returns(Float) }
+      T::Sig::WithoutRuntime.sig { returns(Float) }
       def bottom = @y - (Guitar::STRINGS - 1) * STRING_GAP
 
-      sig { params(left: Numeric, right: Float).void }
+      T::Sig::WithoutRuntime.sig { params(left: Numeric, right: Float).void }
       def draw_strings(left, right:)
         Guitar::STRINGS.times do |string|
           y = bottom + string * STRING_GAP
@@ -355,10 +359,10 @@ module Mertz
         end
       end
 
-      sig { params(x: Float, width: Float).void }
+      T::Sig::WithoutRuntime.sig { params(x: Float, width: Float).void }
       def bar_line(x, width: BAR_LINE) = @pen.line(from: [x, bottom], to: [x, @y], width:)
 
-      sig { params(x: Float).void }
+      T::Sig::WithoutRuntime.sig { params(x: Float).void }
       def final_bar_line(x)
         bar_line(x - FINAL_GAP)
         bar_line(x, width: FINAL_LINE)
@@ -368,7 +372,7 @@ module Mertz
 
       # What goes in the row next to the strings, and in the one above that: where the left hand is, and
       # everything that says how to play. Dynamics stay below if there is room for all of a line's.
-      sig do
+      T::Sig::WithoutRuntime.sig do
         params(placed: T::Array[[Box, Float]], scale: Float).returns([T::Array[Word], T::Array[Word]])
       end
       def words_above(placed, scale:)
@@ -382,13 +386,13 @@ module Mertz
       end
 
       # Whether no word runs into the next.
-      sig { params(words: T::Array[Word]).returns(T::Boolean) }
+      T::Sig::WithoutRuntime.sig { params(words: T::Array[Word]).returns(T::Boolean) }
       def apart?(words) = words.each_cons(2).all? { |one, other|
         T.must(one).x + width_of(T.must(one)) < T.must(other).x
       }
 
       # Moves each word past the end of the one before it.
-      sig { params(words: T::Array[Word]).returns(T::Array[Word]) }
+      T::Sig::WithoutRuntime.sig { params(words: T::Array[Word]).returns(T::Array[Word]) }
       def spread(words)
         free = 0.0
         words.map do |word|
@@ -398,13 +402,13 @@ module Mertz
         end
       end
 
-      sig { params(word: Word).returns(Float) }
+      T::Sig::WithoutRuntime.sig { params(word: Word).returns(Float) }
       def width_of(word)
         width = @pen.width_of(word.said, size: word.size, style: word.style)
         word.bpm ? width + Pen::NOTE_WIDTH : width
       end
 
-      sig { params(word: Word, y: Float).void }
+      T::Sig::WithoutRuntime.sig { params(word: Word, y: Float).void }
       def draw_word(word, y:)
         x = word.x
         if word.bpm
@@ -415,7 +419,7 @@ module Mertz
         @pen.text(word.said, x:, y:, size: word.size, style: word.style)
       end
 
-      sig { params(box: Box, left: Float, scale: Float).returns(T::Array[Word]) }
+      T::Sig::WithoutRuntime.sig { params(box: Box, left: Float, scale: Float).returns(T::Array[Word]) }
       def hands_in(box, left:, scale:)
         box.onsets.filter_map do |onset|
           mark = @hands[onset.tick] or next
@@ -423,7 +427,7 @@ module Mertz
         end
       end
 
-      sig { params(box: Box, left: Float, scale: Float).returns(T::Array[Word]) }
+      T::Sig::WithoutRuntime.sig { params(box: Box, left: Float, scale: Float).returns(T::Array[Word]) }
       def dynamics_in(box, left:, scale:)
         @tab.markings.cues.filter_map do |cue|
           said = cue.dynamic
@@ -435,7 +439,7 @@ module Mertz
       end
 
       # Words, and then a quarter note with its number.
-      sig { params(box: Box, left: Float, scale: Float).returns(T::Array[Word]) }
+      T::Sig::WithoutRuntime.sig { params(box: Box, left: Float, scale: Float).returns(T::Array[Word]) }
       def tempos_in(box, left:, scale:)
         words = @tab.markings.cues.select(&:words).group_by(&:tick)
         ticks = (words.keys | @tempos.keys).select { |tick| box.measure.include?(tick) }
@@ -452,7 +456,7 @@ module Mertz
 
       # --- a measure ---------------------------------------------------------------
 
-      sig { params(box: Box, left: Float, scale: Float).void }
+      T::Sig::WithoutRuntime.sig { params(box: Box, left: Float, scale: Float).void }
       def draw_box(box, left:, scale:)
         draw_meter(box.measure, left:)
         draw_holds(box, left:, scale:)
@@ -463,7 +467,7 @@ module Mertz
       end
 
       # The stems, with beams inside each beat.
-      sig { params(box: Box, left: Float, scale: Float).void }
+      T::Sig::WithoutRuntime.sig { params(box: Box, left: Float, scale: Float).void }
       def draw_beats(box, left:, scale:)
         beats = box.onsets.group_by { |onset| (onset.tick - box.measure.start) / beat_of(box.measure) }
         beats.each_value do |beat|
@@ -475,7 +479,7 @@ module Mertz
       end
 
       # Over the barline, where no note is.
-      sig { params(measure: Songs::Measure, left: Float, y: Float).void }
+      T::Sig::WithoutRuntime.sig { params(measure: Songs::Measure, left: Float, y: Float).void }
       def draw_number(measure, left:, y:)
         return unless measure.number.positive?
 
@@ -483,7 +487,7 @@ module Mertz
       end
 
       # Two numbers, one in each half of the strings.
-      sig { params(measure: Songs::Measure, left: Float).void }
+      T::Sig::WithoutRuntime.sig { params(measure: Songs::Measure, left: Float).void }
       def draw_meter(measure, left:)
         meter = @meters[measure.start] or return
         x = left + METER_ROOM / 2 + 1
@@ -493,7 +497,7 @@ module Mertz
       end
 
       # A line along the string for as long as a note of the tune is held.
-      sig { params(box: Box, left: Float, scale: Float).void }
+      T::Sig::WithoutRuntime.sig { params(box: Box, left: Float, scale: Float).void }
       def draw_holds(box, left:, scale:)
         measure = box.measure
         @holding.holds.each do |hold|
@@ -507,7 +511,7 @@ module Mertz
       end
 
       # The length that beams stay inside: three eighths in 6/8 and the like.
-      sig { params(measure: Songs::Measure).returns(Integer) }
+      T::Sig::WithoutRuntime.sig { params(measure: Songs::Measure).returns(Integer) }
       def beat_of(measure)
         compound = EIGHTHS_IN_COMPOUND_BEAT * EIGHTH
         if measure.beat_type == Scores::Bar::COMPOUND_BEAT_TYPE && (measure.length % compound).zero?
@@ -517,7 +521,7 @@ module Mertz
         end
       end
 
-      sig { params(onset: Onset, x: Float).void }
+      T::Sig::WithoutRuntime.sig { params(onset: Onset, x: Float).void }
       def draw_frets(onset, x:)
         fingers = @hands[onset.tick]&.fingers || {}
         onset.places.each do |place|
@@ -534,7 +538,7 @@ module Mertz
 
       # The letters p, i, m and a below the strings, low to high. A measure that goes on with
       # the pattern of the one before it goes without.
-      sig { params(box: Box, left: Float, scale: Float).void }
+      T::Sig::WithoutRuntime.sig { params(box: Box, left: Float, scale: Float).void }
       def draw_plucking(box, left:, scale:)
         pattern = box.onsets.map { |onset| [onset.tick - box.measure.start, @tab.plucks[onset.tick]&.grasp] }
         same = pattern == @pattern
@@ -551,14 +555,14 @@ module Mertz
       # --- the rhythm --------------------------------------------------------------
 
       # Until the next onset, or until there is silence.
-      sig { params(onset: Onset, box: Box).returns(Integer) }
+      T::Sig::WithoutRuntime.sig { params(onset: Onset, box: Box).returns(Integer) }
       def sounding(onset, box:)
         silence = box.rests.find { |start, _| start > onset.tick && start < onset.tick + onset.length }
         silence ? silence.first - onset.tick : onset.length
       end
 
       # In the row of the stems. A measure without a sound has one in its middle, whatever its length.
-      sig { params(box: Box, left: Float, scale: Float).void }
+      T::Sig::WithoutRuntime.sig { params(box: Box, left: Float, scale: Float).void }
       def draw_rests(box, left:, scale:)
         y = (stem_foot + 2).to_f
         box.rests.each do |start, stop|
@@ -578,7 +582,7 @@ module Mertz
         end
       end
 
-      sig { returns(Float) }
+      T::Sig::WithoutRuntime.sig { returns(Float) }
       def stem_foot = bottom - STEM_START - PLUCKING_ROW - STEM_LENGTH
     end
   end

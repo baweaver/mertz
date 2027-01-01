@@ -11,7 +11,7 @@ module Mertz
       COMPARED = T.let(%i[effort measures steps].freeze, T::Array[Symbol])
 
       # Nil if the command isn't one of these.
-      sig { override.params(command: String).returns(T.nilable(Answer)) }
+      T::Sig::WithoutRuntime.sig { override.params(command: String).returns(T.nilable(Answer)) }
       def answer(command)
         case command
         when "check"
@@ -25,7 +25,7 @@ module Mertz
 
       private
 
-      sig { returns(Answer) }
+      T::Sig::WithoutRuntime.sig { returns(Answer) }
       def check
         against = @options.against
         theirs = Tabs::Reader.read(against) if against
@@ -36,7 +36,7 @@ module Mertz
       end
 
       # pickup is one that was found.
-      sig { params(reader: Judging::Proofreader, pickup: T.nilable(Float)).returns(Answer) }
+      T::Sig::WithoutRuntime.sig { params(reader: Judging::Proofreader, pickup: T.nilable(Float)).returns(Answer) }
       def checked(reader, pickup:)
         doubts = reader.doubts
         Answer.new(
@@ -51,7 +51,7 @@ module Mertz
         )
       end
 
-      sig { params(doubts: T::Array[Judging::Doubt]).returns(T::Array[String]) }
+      T::Sig::WithoutRuntime.sig { params(doubts: T::Array[Judging::Doubt]).returns(T::Array[String]) }
       def doubt_lines(doubts)
         lines = doubts.map { |doubt|
           format("bar %-4s %-4s %-9s %s", doubt.measure, doubt.name, doubt.kind, doubt.reason)
@@ -60,7 +60,7 @@ module Mertz
       end
 
       # Tabs of the same music next to each other, in numbers and in a picture.
-      sig { returns(Answer) }
+      T::Sig::WithoutRuntime.sig { returns(Answer) }
       def compare
         names = @arguments.empty? ? [argument(0, what: "tabs written with -o song.json")] : @arguments
         check_outputs(@options.files, from: names, kinds: %w[.svg])
@@ -74,13 +74,13 @@ module Mertz
         )
       end
 
-      sig { params(version: Tabs::Contour::Version).returns(String) }
+      T::Sig::WithoutRuntime.sig { params(version: Tabs::Contour::Version).returns(String) }
       def numbers(version)
         hands, musicality = version.tab.fetch(:effort).values_at(:hands, :musicality)
         format("%-40s hands %.1f of 10, musicality %s", version.name, hands, musicality[:score] || "unknown")
       end
 
-      sig { params(name: String).returns(Tabs::Contour::Version) }
+      T::Sig::WithoutRuntime.sig { params(name: String).returns(Tabs::Contour::Version) }
       def version(name)
         raise Error, "#{name}: no such file" unless File.file?(name)
 
@@ -94,7 +94,7 @@ module Mertz
         raise Error, "#{name} isn't a tab that Mertz wrote with -o song.json"
       end
 
-      sig { returns(Answer) }
+      T::Sig::WithoutRuntime.sig { returns(Answer) }
       def audit
         path = argument(0, what: "a tab in MusicXML")
         # The same checks as every other score.
@@ -103,7 +103,7 @@ module Mertz
         Answer.new(lines: audit_lines(report), data: audit_data(report))
       end
 
-      sig { params(report: Judging::Audit).returns(T::Array[String]) }
+      T::Sig::WithoutRuntime.sig { params(report: Judging::Audit).returns(T::Array[String]) }
       def audit_lines(report)
         flagged = report.rows.select(&:flagged)
         hurried, impossible, grips = report.hurried, report.impossible, report.hard_grips
@@ -120,15 +120,15 @@ module Mertz
         ]
       end
 
-      sig { params(row: Judging::Audit::Row).returns(String) }
+      T::Sig::WithoutRuntime.sig { params(row: Judging::Audit::Row).returns(String) }
       def movement(row)
         "bar #{row.measure}: #{row.moves} hand moves, #{row.travel} frets of travel, #{row.leaps} string leaps"
       end
 
-      sig { params(beats: T::Array[Float]).returns(String) }
+      T::Sig::WithoutRuntime.sig { params(beats: T::Array[Float]).returns(String) }
       def beat_names(beats) = beats.map { |beat| beat_name(beat) }.join(", ")
 
-      sig { params(report: Judging::Audit).returns(T::Hash[Symbol, T.untyped]) }
+      T::Sig::WithoutRuntime.sig { params(report: Judging::Audit).returns(T::Hash[Symbol, T.untyped]) }
       def audit_data(report)
         {
           flagged: report.rows.select(&:flagged).map { |row|

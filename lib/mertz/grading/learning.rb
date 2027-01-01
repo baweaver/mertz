@@ -29,13 +29,13 @@ module Mertz
       # Spot => what the note there costs.
       Costs = T.type_alias { T::Hash[Spot, Float] }
 
-      sig { params(tab: Tabs::Tab).void }
+      T::Sig::WithoutRuntime.sig { params(tab: Tabs::Tab).void }
       def initialize(tab)
         @tab = tab
         @costs = T.let(costs, Costs)
       end
 
-      sig { returns(Float) }
+      T::Sig::WithoutRuntime.sig { returns(Float) }
       def notes
         # Each with how it looks some strings across. One that came before is only kept once.
         seen = T.let({}, T::Hash[Figure, T::Array[Figure]])
@@ -53,7 +53,7 @@ module Mertz
       private
 
       # Each measure as what is fretted where, and what that costs by itself.
-      sig { returns(T::Array[[Figure, Costs]]) }
+      T::Sig::WithoutRuntime.sig { returns(T::Array[[Figure, Costs]]) }
       def figures
         @tab.steps.group_by { |step| @tab.measure_at(step.tick) }.map do |measure, steps|
           struck = steps.flat_map { |step|
@@ -68,7 +68,7 @@ module Mertz
       end
 
       # What every note costs, going by the grips and the scales.
-      sig { returns(Costs) }
+      T::Sig::WithoutRuntime.sig { returns(Costs) }
       def costs
         found = T.let({}, Costs)
         Guitar::Patterns.grips(@tab.steps).each do |run|
@@ -87,13 +87,13 @@ module Mertz
       end
 
       # The same figure as many strings across as it may go.
-      sig { params(figure: Figure).returns(T::Array[Figure]) }
+      T::Sig::WithoutRuntime.sig { params(figure: Figure).returns(T::Array[Figure]) }
       def across(figure)
         ACROSS.map { |strings| figure.transform_keys { |tick, string| [tick, string + strings] } }
       end
 
       # What a figure costs for somebody who knows another one, which is given some strings across.
-      sig { params(figure: Figure, moved: T::Array[Figure], costs: Costs).returns(Float) }
+      T::Sig::WithoutRuntime.sig { params(figure: Figure, moved: T::Array[Figure], costs: Costs).returns(Float) }
       def beyond(figure, moved, costs:)
         nearly = NEARLY * costs.values.sum
         moved
@@ -105,7 +105,7 @@ module Mertz
       end
 
       # How far up the neck to move the other one: not at all, or as most of its notes would.
-      sig { params(figure: Figure, other: Figure).returns(T::Array[Integer]) }
+      T::Sig::WithoutRuntime.sig { params(figure: Figure, other: Figure).returns(T::Array[Integer]) }
       def frets_apart(figure, other)
         moves = figure.filter_map { |spot, fret|
           from = other[spot]
@@ -115,7 +115,7 @@ module Mertz
       end
 
       # What the notes cost that the other doesn't have. Open strings can't move.
-      sig { params(figure: Figure, other: Figure, frets: Integer, costs: Costs).returns(Float) }
+      T::Sig::WithoutRuntime.sig { params(figure: Figure, other: Figure, frets: Integer, costs: Costs).returns(Float) }
       def new_in(figure, other, frets:, costs:)
         figure.sum(0.0) do |spot, fret|
           from = other[spot]

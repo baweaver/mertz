@@ -36,7 +36,7 @@ module Mertz
       LOOSE = 6
 
       # The notes that are part of one, as where they start and their pitch. notes come in order of time.
-      sig { params(notes: T::Array[Span]).returns(T::Set[Strike]) }
+      T::Sig::WithoutRuntime.sig { params(notes: T::Array[Span]).returns(T::Set[Strike]) }
       def self.in(notes)
         singing = notes.select { |note| long?(note) }
         figures = [*runs_in(notes), *rocking(notes, singing:)].select { |run|
@@ -48,12 +48,14 @@ module Mertz
       end
 
       # Chords that a hand rocks between, over a line that sings.
-      sig { params(notes: T::Array[Span], singing: T::Array[Span]).returns(T::Array[RockingChords::Run]) }
+      T::Sig::WithoutRuntime.sig {
+        params(notes: T::Array[Span], singing: T::Array[Span]).returns(T::Array[RockingChords::Run])
+      }
       def self.rocking(notes, singing:)
         RockingChords.in(notes - singing).select { |run| RockingChords.line?(under(run, singing)) }
       end
       # Moments that follow each other quickly, each with all of its notes, if they leap.
-      sig { params(notes: T::Array[Span]).returns(T::Array[T::Array[T::Array[Span]]]) }
+      T::Sig::WithoutRuntime.sig { params(notes: T::Array[Span]).returns(T::Array[T::Array[T::Array[Span]]]) }
       def self.runs_in(notes)
         moments = notes.group_by(&:first).values
         runs = moments.slice_when { |one, other| start_of(other) - start_of(one) >= QUICK }
@@ -64,11 +66,11 @@ module Mertz
         even.select { |run| run.size >= RUN && leaping?(run) }
       end
 
-      sig { params(note: Span).returns(T::Boolean) }
+      T::Sig::WithoutRuntime.sig { params(note: Span).returns(T::Boolean) }
       def self.long?(note) = note[1] - note.first >= LONG
 
       # Without the start of something else at its end, which comes at another pace.
-      sig { params(run: T::Array[T::Array[Span]]).returns(T::Array[T::Array[Span]]) }
+      T::Sig::WithoutRuntime.sig { params(run: T::Array[T::Array[Span]]).returns(T::Array[T::Array[Span]]) }
       def self.until_it_stops(run)
         waits = run.each_cons(2).map { |one, other| start_of(T.must(other)) - start_of(T.must(one)) }
         uneven = waits.each_cons(2).to_a.reverse.take_while { |one, other| one != other }.size
@@ -76,23 +78,25 @@ module Mertz
       end
 
       # Whether each moment mostly comes as soon as the last one did. The pace may change on the way.
-      sig { params(run: T::Array[T::Array[Span]]).returns(T::Boolean) }
+      T::Sig::WithoutRuntime.sig { params(run: T::Array[T::Array[Span]]).returns(T::Boolean) }
       def self.even?(run)
         waits = run.each_cons(2).map { |one, other| start_of(T.must(other)) - start_of(T.must(one)) }
         waits.each_cons(2).count { |one, other| one == other } >= EVEN * (waits.size - 1)
       end
 
-      sig { params(moment: T::Array[Span]).returns(Integer) }
+      T::Sig::WithoutRuntime.sig { params(moment: T::Array[Span]).returns(Integer) }
       def self.start_of(moment) = moment.fetch(0).first
 
-      sig { params(run: T::Array[T::Array[Span]]).returns(T::Boolean) }
+      T::Sig::WithoutRuntime.sig { params(run: T::Array[T::Array[Span]]).returns(T::Boolean) }
       def self.leaping?(run)
         tops = run.map { |moment| T.must(moment.map(&:last).max) }
         tops.each_cons(2).count { |one, other| (T.must(other) - T.must(one)).abs <= STEP } <= STEPS * (tops.size - 1)
       end
 
       # The notes that last longer than is usual in a figure.
-      sig { params(run: T::Array[T::Array[Span]], notes: T::Array[Span]).returns(T::Array[Span]) }
+      T::Sig::WithoutRuntime.sig {
+        params(run: T::Array[T::Array[Span]], notes: T::Array[Span]).returns(T::Array[Span])
+      }
       def self.slower(run, notes)
         lengths = run.flatten(1).map { |start, stop, _| stop - start }.sort
         usual = lengths.fetch(lengths.size / 2)
@@ -100,7 +104,7 @@ module Mertz
       end
 
       # How much of the time of a figure these notes fill.
-      sig { params(run: T::Array[T::Array[Span]], notes: T::Array[Span]).returns(Float) }
+      T::Sig::WithoutRuntime.sig { params(run: T::Array[T::Array[Span]], notes: T::Array[Span]).returns(Float) }
       def self.filled(run, notes)
         from, to = start_of(run.fetch(0)), T.must(run.flatten(1).map { |_, stop, _| stop }.max)
         last = T.let(from, Integer)
@@ -114,7 +118,9 @@ module Mertz
 
       # The longer notes that lie under a figure. Under a tune that sings on top, as in a nocturne, a broken chord is
       # accompaniment that nobody takes for anything else.
-      sig { params(run: T::Array[T::Array[Span]], singing: T::Array[Span]).returns(T::Array[Span]) }
+      T::Sig::WithoutRuntime.sig {
+        params(run: T::Array[T::Array[Span]], singing: T::Array[Span]).returns(T::Array[Span])
+      }
       def self.under(run, singing)
         filling = filling(run, singing)
         singing.select { |note| lowest_near(run, note)&.then { |low| note.last <= low && !filling.include?(note) } }
@@ -122,7 +128,9 @@ module Mertz
 
       # Longer notes that the same hand holds on its way: they lie among those of the figure, and not under them, or
       # the figure would have a hole without them.
-      sig { params(run: T::Array[T::Array[Span]], singing: T::Array[Span]).returns(T::Array[Span]) }
+      T::Sig::WithoutRuntime.sig {
+        params(run: T::Array[T::Array[Span]], singing: T::Array[Span]).returns(T::Array[Span])
+      }
       def self.held_in(run, singing)
         filling = filling(run, singing)
         singing.select { |note| lowest_near(run, note)&.then { |low| note.last > low || filling.include?(note) } }
@@ -130,7 +138,9 @@ module Mertz
 
       # Notes where a figure pauses that lie nearer to it than to what sounds under them. A pianist holds the first note
       # of each beat, for one, and goes on from there.
-      sig { params(run: T::Array[T::Array[Span]], singing: T::Array[Span]).returns(T::Set[Span]) }
+      T::Sig::WithoutRuntime.sig {
+        params(run: T::Array[T::Array[Span]], singing: T::Array[Span]).returns(T::Set[Span])
+      }
       def self.filling(run, singing)
         struck = run.to_set { |moment| start_of(moment) }
         tops = singing.group_by(&:first).reject { |start, _| struck.include?(start) }.values.map { |chord|
@@ -145,14 +155,14 @@ module Mertz
       end
 
       # The highest pitch under a note that sounds when it starts.
-      sig { params(singing: T::Array[Span], note: Span).returns(T.nilable(Integer)) }
+      T::Sig::WithoutRuntime.sig { params(singing: T::Array[Span], note: Span).returns(T.nilable(Integer)) }
       def self.highest_under(singing, note)
         start, _, pitch = note
         singing.filter_map { |from, to, other| other if from <= start && to > start + LOOSE && other < pitch }.max
       end
 
       # The lowest note of a figure around the start of another one.
-      sig { params(run: T::Array[T::Array[Span]], note: Span).returns(T.nilable(Integer)) }
+      T::Sig::WithoutRuntime.sig { params(run: T::Array[T::Array[Span]], note: Span).returns(T.nilable(Integer)) }
       def self.lowest_near(run, note)
         at = run.bsearch_index { |moment| start_of(moment) >= note.first } || run.size
         near = [(run[at - 1] if at.positive?), run[at], run[at + 1]].compact

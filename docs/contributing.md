@@ -9,6 +9,8 @@ bundle exec rake format     # the layout of the code
 
 Specs run on [RSpec](https://rspec.info) and types on [Sorbet](https://sorbet.org), and every method has a signature. [rubyfmt](https://forge.external.talenet.org/fable/rubyfmt) does the layout. `bin/setup --dev` gets it from [Homebrew](https://brew.sh), and without that you install it on your own. [SimpleCov](https://github.com/simplecov-ruby/simplecov) counts what the specs run.
 
+Signatures are written with [`T::Sig::WithoutRuntime.sig`](https://sorbet.org/docs/runtime), which Sorbet checks like any other and which costs nothing when Mertz runs. Only an abstract method has a plain `sig`. In code that runs thousands of times for a piece, `fetch` is better than `T.must`, a local has no `T.let`, and a small class with readers takes the place of a `T::Struct`. An instance variable that needs a `T.let` there gets a type with a name from `T.type_alias`, and `checked: false`. [Vernier](https://github.com/jhawthorn/vernier) shows where the time goes.
+
 A class goes in the [namespace](reference.md#classes) that says what it is for. Its spec has the same path under `spec` as the class has under `lib`.
 
 The metrics are [RuboCop's](https://docs.rubocop.org/rubocop/cops_metrics.html), with the limits in [`.rubocop.yml`](https://github.com/baweaver/mertz/blob/main/.rubocop.yml). A method has at most 15 lines and [10 ways through it](https://en.wikipedia.org/wiki/Cyclomatic_complexity).

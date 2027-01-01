@@ -22,7 +22,7 @@ module Mertz
       ENDING = 4
 
       # tabs are played together.
-      sig { params(tabs: T::Array[Tab]).void }
+      T::Sig::WithoutRuntime.sig { params(tabs: T::Array[Tab]).void }
       def initialize(tabs)
         tab = T.must(tabs.first)
         @clock = T.let(tab.clock, Songs::Clock)
@@ -36,7 +36,7 @@ module Mertz
         @span = [@clock.seconds_at(from), @clock.seconds_at(last)]
       end
 
-      sig { params(tick: Integer).returns(Float) }
+      T::Sig::WithoutRuntime.sig { params(tick: Integer).returns(Float) }
       def seconds_at(tick)
         strict = @clock.seconds_at(tick)
         from, to = @span
@@ -49,13 +49,13 @@ module Mertz
       private
 
       # How long a share of the way takes, next to the time that all of it takes without braking: the sum of 1 / tempo.
-      sig { params(share: Float).returns(Float) }
+      T::Sig::WithoutRuntime.sig { params(share: Float).returns(Float) }
       def braked(share)
         power = (ROOT - 1).fdiv(ROOT)
         (1 - (1 - BRAKED * share) ** power) / (power * BRAKED)
       end
 
-      sig { params(tab: Tab, since: Integer).returns(T::Boolean) }
+      T::Sig::WithoutRuntime.sig { params(tab: Tab, since: Integer).returns(T::Boolean) }
       def changes?(tab, since:) = tab.clock.tempos.any? { |tick, _| tick > since }
     end
   end

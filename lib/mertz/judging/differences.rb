@@ -20,12 +20,12 @@ module Mertz
         const :length, Integer
       end
 
-      sig { params(ours: T::Array[Integer], theirs: T::Array[Integer]).returns(T::Array[Gap]) }
+      T::Sig::WithoutRuntime.sig { params(ours: T::Array[Integer], theirs: T::Array[Integer]).returns(T::Array[Gap]) }
       def self.between(ours, theirs)
         new(ours, theirs).in_gap(0...ours.size, 0...theirs.size)
       end
 
-      sig { params(ours: T::Array[Integer], theirs: T::Array[Integer]).void }
+      T::Sig::WithoutRuntime.sig { params(ours: T::Array[Integer], theirs: T::Array[Integer]).void }
       def initialize(ours, theirs)
         @ours = ours
         @places = T.let(
@@ -34,7 +34,7 @@ module Mertz
         )
       end
 
-      sig { params(ours: T::Range[Integer], theirs: T::Range[Integer]).returns(T::Array[Gap]) }
+      T::Sig::WithoutRuntime.sig { params(ours: T::Range[Integer], theirs: T::Range[Integer]).returns(T::Array[Gap]) }
       def in_gap(ours, theirs)
         return [] if ours.none? || theirs.none?
 
@@ -49,7 +49,7 @@ module Mertz
       private
 
       # The earliest of the longest.
-      sig do
+      T::Sig::WithoutRuntime.sig do
         params(ours: T::Range[Integer], theirs: T::Range[Integer]).returns(T.nilable(Run))
       end
       def longest_run(ours, theirs)

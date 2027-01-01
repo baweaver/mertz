@@ -39,7 +39,7 @@ module Mertz
       EDGE = T.let(EDGE_FRAMES * HOP, Integer)
       STEP = T.let(STRETCH - 2 * EDGE, Integer)
 
-      sig { params(model: String).void }
+      T::Sig::WithoutRuntime.sig { params(model: String).void }
       def initialize(model: MODEL)
         require "onnxruntime"
 
@@ -50,7 +50,7 @@ module Mertz
         raise Error, Setup::ADD_GEM
       end
 
-      sig { params(recording: Recording).returns(T::Array[Frame]) }
+      T::Sig::WithoutRuntime.sig { params(recording: Recording).returns(T::Array[Frame]) }
       def frames(recording)
         samples = Array.new(EDGE, 0.0) + recording.samples
         length = recording.samples.size.fdiv(Recording::RATE)
@@ -63,7 +63,7 @@ module Mertz
       private
 
       # The frames in the middle of one stretch.
-      sig { params(samples: T::Array[Float], from: Integer).returns(T::Array[Frame]) }
+      T::Sig::WithoutRuntime.sig { params(samples: T::Array[Float], from: Integer).returns(T::Array[Frame]) }
       def hear(samples, from:)
         padded = samples + Array.new(STRETCH - samples.size, 0.0)
         heard = @model.predict({INPUT => [padded.map { |sample| [sample] }]})

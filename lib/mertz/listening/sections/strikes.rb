@@ -77,7 +77,9 @@ module Mertz
 
         # beside hears another recording of the same song. certain says that every note was played, so that none is left
         # out.
-        sig { params(ear: Ear, grid: Timing::Grid, beside: T.nilable(Ear), certain: T::Boolean).void }
+        T::Sig::WithoutRuntime.sig {
+          params(ear: Ear, grid: Timing::Grid, beside: T.nilable(Ear), certain: T::Boolean).void
+        }
         def initialize(ear, grid:, beside: nil, certain: false)
           @ear = ear
           @grid = grid
@@ -87,7 +89,7 @@ module Mertz
         end
 
         # The notes on the steps, without those in runs and without quick repeats.
-        sig { returns(T::Array[Struck]) }
+        T::Sig::WithoutRuntime.sig { returns(T::Array[Struck]) }
         def notes
           @notes ||= T.let(
             without_strays(
@@ -105,7 +107,7 @@ module Mertz
         # thirteen songs, a third were in a second recording too, and neither loudness nor
         # evenness told which. Those that came back were as real as any note, so a flourish has to
         # come back, as a motif does, or be in the second recording.
-        sig { returns(T::Array[Run]) }
+        T::Sig::WithoutRuntime.sig { returns(T::Array[Run]) }
         def runs
           @runs ||= T.let(
             separate_runs.then { |runs|
@@ -117,7 +119,7 @@ module Mertz
         end
 
         # The other recording, if it is of the same music.
-        sig { returns(T.nilable(Checking::Second)) }
+        T::Sig::WithoutRuntime.sig { returns(T.nilable(Checking::Second)) }
         def second
           other = @beside or return
 
@@ -130,7 +132,7 @@ module Mertz
 
         private
 
-        sig { returns(T::Array[Struck]) }
+        T::Sig::WithoutRuntime.sig { returns(T::Array[Struck]) }
         def found
           Ear::PITCHES.flat_map do |pitch|
             places = @ear.starts(pitch).filter_map { |row|
@@ -145,7 +147,7 @@ module Mertz
           end
         end
 
-        sig do
+        T::Sig::WithoutRuntime.sig do
           params(pitch: Integer, at: Float, row: Integer, before: T.nilable(Integer)).returns(Struck)
         end
         def struck(pitch, at:, row:, before:)
@@ -161,7 +163,7 @@ module Mertz
         end
 
         # The step it was meant for, or halfway between two if it is clearly there.
-        sig { params(row: Integer, pitch: Integer).returns(T.nilable(Float)) }
+        T::Sig::WithoutRuntime.sig { params(row: Integer, pitch: Integer).returns(T.nilable(Float)) }
         def place_of(row, pitch:)
           return certain_place(row, pitch:) if @certain
 
@@ -176,7 +178,7 @@ module Mertz
         end
 
         # Nothing that was played is left out, and what is quicker than the pulse goes where it was meant to.
-        sig { params(row: Integer, pitch: Integer).returns(Float) }
+        T::Sig::WithoutRuntime.sig { params(row: Integer, pitch: Integer).returns(Float) }
         def certain_place(row, pitch:)
           @ornaments ||= T.let(
             Ornaments.new(
@@ -189,7 +191,7 @@ module Mertz
           @ornaments.places.fetch([time, pitch]) { @grid.step_at(time).round.to_f }
         end
 
-        sig { params(notes: T::Array[Struck]).returns(T::Array[Struck]) }
+        T::Sig::WithoutRuntime.sig { params(notes: T::Array[Struck]).returns(T::Array[Struck]) }
         def without_overtones(notes)
           together = notes.group_by(&:at)
           notes.reject do |note|
@@ -202,7 +204,7 @@ module Mertz
           end
         end
 
-        sig { params(notes: T::Array[Struck]).returns(T::Array[Struck]) }
+        T::Sig::WithoutRuntime.sig { params(notes: T::Array[Struck]).returns(T::Array[Struck]) }
         def without_shadows(notes)
           together = notes.group_by(&:at)
           notes.reject do |note|
@@ -213,7 +215,7 @@ module Mertz
           end
         end
 
-        sig { params(notes: T::Array[Struck]).returns(T::Array[Struck]) }
+        T::Sig::WithoutRuntime.sig { params(notes: T::Array[Struck]).returns(T::Array[Struck]) }
         def without_strays(notes)
           places = notes.group_by { |note| note.pitch % OCTAVE }.transform_values { |same| same.map(&:at).sort }
           notes.select do |note|
@@ -222,7 +224,7 @@ module Mertz
         end
 
         # Whether the same name is played nearby. places are where it is played, in order.
-        sig { params(note: Struck, places: T::Array[Float]).returns(T::Boolean) }
+        T::Sig::WithoutRuntime.sig { params(note: Struck, places: T::Array[Float]).returns(T::Boolean) }
         def company?(note, places:)
           measure = @grid.measure_at(note.at)
           first = places.bsearch_index { |at| at >= note.at - [COMPANY, measure].max } || 0
@@ -231,7 +233,7 @@ module Mertz
         end
 
         # The same pitch: quick repeats become one note, and a longer row of them keeps its beat.
-        sig { params(same: T::Array[Struck]).returns(T::Array[Struck]) }
+        T::Sig::WithoutRuntime.sig { params(same: T::Array[Struck]).returns(T::Array[Struck]) }
         def held(same)
           rows = same.sort_by(&:at).slice_when { |one, other|
             other.at - one.stop > STILL || apart(one, other) > @again
@@ -244,7 +246,7 @@ module Mertz
         end
 
         # Those that don't come too soon after the one before.
-        sig { params(row: T::Array[Struck]).returns(T::Array[Struck]) }
+        T::Sig::WithoutRuntime.sig { params(row: T::Array[Struck]).returns(T::Array[Struck]) }
         def spaced(row)
           row.each_with_object(T.let([], T::Array[Struck])) do |note, kept|
             before = kept.last
@@ -252,16 +254,16 @@ module Mertz
           end
         end
 
-        sig { params(one: Struck, other: Struck).returns(Float) }
+        T::Sig::WithoutRuntime.sig { params(one: Struck, other: Struck).returns(Float) }
         def apart(one, other) = @grid.time_of(other.at) - @grid.time_of(one.at)
 
-        sig { params(run: Run).returns(T::Boolean) }
+        T::Sig::WithoutRuntime.sig { params(run: Run).returns(T::Boolean) }
         def confirmed?(run)
           !@certain && (second&.run?(run) || false)
         end
 
         # The longest win where two overlap.
-        sig { returns(T::Array[Run]) }
+        T::Sig::WithoutRuntime.sig { returns(T::Array[Run]) }
         def separate_runs
           kept = T.let([], T::Array[Run])
           possible_runs.sort_by { |run| -run.size }.each do |run|
@@ -271,10 +273,10 @@ module Mertz
           kept.sort_by { |run| run.fetch(0).first }
         end
 
-        sig { params(run: Run).returns(T::Array[Integer]) }
+        T::Sig::WithoutRuntime.sig { params(run: Run).returns(T::Array[Integer]) }
         def names_of(run) = run.map { |_, pitch, _| pitch % OCTAVE }
 
-        sig { returns(T::Array[Run]) }
+        T::Sig::WithoutRuntime.sig { returns(T::Array[Run]) }
         def possible_runs
           heard = clear_starts
           runs = heard.each_index.flat_map { |index| [1, -1].map { |way| run_from(heard, index:, way:) } }
@@ -282,7 +284,7 @@ module Mertz
         end
 
         # What starts clearly, in order.
-        sig { returns(Run) }
+        T::Sig::WithoutRuntime.sig { returns(Run) }
         def clear_starts
           all = Ear::PITCHES
             .flat_map { |pitch|
@@ -301,7 +303,7 @@ module Mertz
         end
 
         # As far as notes go on in one direction, up for 1 and down for -1.
-        sig { params(heard: Run, index: Integer, way: Integer).returns(Run) }
+        T::Sig::WithoutRuntime.sig { params(heard: Run, index: Integer, way: Integer).returns(Run) }
         def run_from(heard, index:, way:)
           run = heard[index, 1] || []
           loop do
@@ -317,24 +319,24 @@ module Mertz
 
         # A flourish is struck on purpose and lands on something. Faint notes in a row are a chord
         # that was rolled, or its echo.
-        sig { params(run: Run).returns(T::Boolean) }
+        T::Sig::WithoutRuntime.sig { params(run: Run).returns(T::Boolean) }
         def meant?(run)
           onsets = run.map { |_, pitch, row| @ear.onset(pitch, row:) }
           onsets.sum(0.0) / onsets.size >= MEANT && onsets.fetch(-1) >= LANDS
         end
 
-        sig { params(run: Run).returns(T::Boolean) }
+        T::Sig::WithoutRuntime.sig { params(run: Run).returns(T::Boolean) }
         def fast?(run)
           first, last = T.must(run.first).first, T.must(run.last).first
           (last - first) / (run.size - 1) < FASTER * @grid.length_at(@grid.step_at(first))
         end
 
-        sig { params(one: Run, other: Run).returns(T::Boolean) }
+        T::Sig::WithoutRuntime.sig { params(one: Run, other: Run).returns(T::Boolean) }
         def overlap?(one, other)
           T.must(other.first).first <= T.must(one.last).first && T.must(one.first).first <= T.must(other.last).first
         end
 
-        sig { params(notes: T::Array[Struck]).returns(T::Array[Struck]) }
+        T::Sig::WithoutRuntime.sig { params(notes: T::Array[Struck]).returns(T::Array[Struck]) }
         def without_runs(notes)
           quick = runs.flatten(1).group_by { |_, pitch, _| pitch }
           notes.reject do |note|

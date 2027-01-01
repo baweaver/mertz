@@ -43,7 +43,7 @@ module Mertz
 
         # Every moment counts when it is in the recording. A tab rounds small changes of tempo, which
         # nobody hears, but which add up to a second in a whole song.
-        sig { params(tab: Tabs::Tab, reading: Sections::Reading).returns(Likeness) }
+        T::Sig::WithoutRuntime.sig { params(tab: Tabs::Tab, reading: Sections::Reading).returns(Likeness) }
         def self.of(tab, reading:)
           moments = Judging::Oddities.moments(tab).map { |one|
             Judging::Oddities::Moment.new(
@@ -57,20 +57,20 @@ module Mertz
         end
 
         # The seconds of the moments are those of the recording.
-        sig { params(moments: Moments, ear: Sections::Ear).void }
+        T::Sig::WithoutRuntime.sig { params(moments: Moments, ear: Sections::Ear).void }
         def initialize(moments, ear:)
           @moments = moments
           @ear = ear
           @starts = T.let(starts, T::Array[Start])
         end
 
-        sig { returns(Integer) }
+        T::Sig::WithoutRuntime.sig { returns(Integer) }
         def score
           (100 * PARTS.map { |part, weight| [T.must(parts[part]), LEAST].max ** weight }.reduce(1.0, :*)).round
         end
 
         # Each part from 0 to 1.
-        sig { returns(T::Hash[Symbol, Float]) }
+        T::Sig::WithoutRuntime.sig { returns(T::Hash[Symbol, Float]) }
         def parts
           @parts ||= T.let(
             begin
@@ -87,17 +87,17 @@ module Mertz
           )
         end
 
-        sig { returns(String) }
+        T::Sig::WithoutRuntime.sig { returns(String) }
         def to_s
           "#{score} (#{parts.map { |name, value| "#{name} #{(100 * value).round}" }.join(", ")})"
         end
 
         private
 
-        sig { params(value: Float, luck: Float).returns(Float) }
+        T::Sig::WithoutRuntime.sig { params(value: Float, luck: Float).returns(Float) }
         def beyond(value, luck) = ((value - luck) / (1 - luck)).clamp(0.0, 1.0)
 
-        sig { returns(T::Array[Start]) }
+        T::Sig::WithoutRuntime.sig { returns(T::Array[Start]) }
         def starts
           activity = @ear.activity
           (APART...activity.size - APART).filter_map do |row|
@@ -108,16 +108,18 @@ module Mertz
         end
 
         # Where every moment falls in the recording, or in a wrong place some seconds away.
-        sig { params(away: Float).returns(T::Array[Integer]) }
+        T::Sig::WithoutRuntime.sig { params(away: Float).returns(T::Array[Integer]) }
         def rows(away: 0.0)
           @moments.map { |moment| (@ear.row_at(moment.seconds + away)) % @ear.size }
         end
 
         # The average over the wrong places.
-        sig { params(blk: T.proc.params(rows: T::Array[Integer]).returns(Float)).returns(Float) }
+        T::Sig::WithoutRuntime.sig {
+          params(blk: T.proc.params(rows: T::Array[Integer]).returns(Float)).returns(Float)
+        }
         def luck(&blk) = ELSEWHERE.sum(0.0) { |away| blk.call(rows(away:)) } / ELSEWHERE.size
 
-        sig { params(time: Float).returns(T::Boolean) }
+        T::Sig::WithoutRuntime.sig { params(time: Float).returns(T::Boolean) }
         def start_near?(time)
           row, near = time / Sections::Ear::STEP, NEAR / Sections::Ear::STEP
           following = @starts.bsearch { |start, _| start >= row - near }
@@ -125,11 +127,11 @@ module Mertz
         end
 
         # The share of the tab's moments at which something starts.
-        sig { params(rows: T::Array[Integer]).returns(Float) }
+        T::Sig::WithoutRuntime.sig { params(rows: T::Array[Integer]).returns(Float) }
         def on_time(rows) = rows.count { |row| start_near?(row * Sections::Ear::STEP) }.fdiv(rows.size)
 
         # The share of what starts, by strength, that the tab has.
-        sig { params(rows: T::Array[Integer]).returns(Float) }
+        T::Sig::WithoutRuntime.sig { params(rows: T::Array[Integer]).returns(Float) }
         def caught(rows)
           sorted, near = rows.sort, NEAR / Sections::Ear::STEP
           hit = @starts.sum(0.0) { |row, strength|
@@ -140,7 +142,7 @@ module Mertz
         end
 
         # The share of the tab's notes that sound there, for each key it could be in.
-        sig { params(rows: T::Array[Integer]).returns(T::Array[Float]) }
+        T::Sig::WithoutRuntime.sig { params(rows: T::Array[Integer]).returns(T::Array[Float]) }
         def harmony_in(rows)
           heard = rows.map { |row| names_at(row) }
           count = @moments.sum { |moment| moment.notes.size }
@@ -154,7 +156,7 @@ module Mertz
           end
         end
 
-        sig { params(row: Integer).returns(T::Set[Integer]) }
+        T::Sig::WithoutRuntime.sig { params(row: Integer).returns(T::Set[Integer]) }
         def names_at(row)
           Sections::Ear::PITCHES
             .select { |pitch| @ear.loudest(pitch, rows: row..row + HARMONY) > HEARD }
@@ -164,7 +166,7 @@ module Mertz
         end
 
         # How much of the time the tab goes on where the recording does.
-        sig { params(rows: T::Array[Integer]).returns(Float) }
+        T::Sig::WithoutRuntime.sig { params(rows: T::Array[Integer]).returns(Float) }
         def flow(rows)
           sorted, near = rows.sort, NEAR / Sections::Ear::STEP
           stopped = sorted.each_cons(2).sum(0.0) { |one, other|

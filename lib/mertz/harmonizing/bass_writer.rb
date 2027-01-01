@@ -59,7 +59,9 @@ module Mertz
       )
       WIDE_MOTION = 0.9
 
-      sig { params(score: Scores::Score, fretboard: Guitar::Fretboard, harmonies: T.nilable(T::Array[Harmony])).void }
+      T::Sig::WithoutRuntime.sig {
+        params(score: Scores::Score, fretboard: Guitar::Fretboard, harmonies: T.nilable(T::Array[Harmony])).void
+      }
       def initialize(score, fretboard: Guitar::Fretboard.new, harmonies: nil)
         @score = score
         @fretboard = fretboard
@@ -67,7 +69,7 @@ module Mertz
       end
 
       # One entry for each harmony.
-      sig { returns(T::Array[BassNote]) }
+      T::Sig::WithoutRuntime.sig { returns(T::Array[BassNote]) }
       def notes
         last = @harmonies.size - 1
         options = @harmonies.each_with_index.map { |harmony, index|
@@ -77,7 +79,7 @@ module Mertz
       end
 
       # Writes the score with the new bass to a MusicXML file.
-      sig { params(path: String, symbols: T::Boolean).void }
+      T::Sig::WithoutRuntime.sig { params(path: String, symbols: T::Boolean).void }
       def write(path, symbols: true)
         added = notes.filter_map do |note|
           pitch = note.pitch or next
@@ -96,7 +98,7 @@ module Mertz
       private
 
       # ends: whether this is the first or last chord, where the root matters most.
-      sig { params(harmony: Harmony, ends: T::Boolean).returns(T::Array[BassNote]) }
+      T::Sig::WithoutRuntime.sig { params(harmony: Harmony, ends: T::Boolean).returns(T::Array[BassNote]) }
       def candidates(harmony, ends:)
         line = @score.between(from: harmony.onset, to: harmony.finish)
         return [silent(harmony, reason: "nothing sounds here")] if line.empty?
@@ -112,11 +114,13 @@ module Mertz
         found.empty? ? [silent(harmony, reason: "no chord tone is in reach", cost: NO_BASS)] : found
       end
 
-      sig { params(harmony: Harmony, reason: String, cost: Float).returns(BassNote) }
+      T::Sig::WithoutRuntime.sig { params(harmony: Harmony, reason: String, cost: Float).returns(BassNote) }
       def silent(harmony, reason:, cost: 0.0) = BassNote.new(harmony:, pitch: nil, reason:, cost:)
 
       # The bass note at this pitch, if it is in the chord and one hand can add it.
-      sig { params(midi: Integer, harmony: Harmony, ends: T::Boolean).returns(T.nilable(BassNote)) }
+      T::Sig::WithoutRuntime.sig {
+        params(midi: Integer, harmony: Harmony, ends: T::Boolean).returns(T.nilable(BassNote))
+      }
       def bass_note(midi, harmony:, ends:)
         tone = harmony.chord.tone(midi % OCTAVE) or return
         times = @score.onsets(from: harmony.onset, to: harmony.finish)
@@ -128,7 +132,7 @@ module Mertz
       end
 
       # A low chord tone at the start, well under what follows, is already the bass.
-      sig { params(line: T::Array[Scores::Note], harmony: Harmony).returns(T::Boolean) }
+      T::Sig::WithoutRuntime.sig { params(line: T::Array[Scores::Note], harmony: Harmony).returns(T::Boolean) }
       def states_bass?(line, harmony:)
         first = T.must(line.min_by { |note| [note.onset, note.midi] })
         next_lowest = line.map(&:midi).select { |midi| midi > first.midi }.min or return false
@@ -139,7 +143,7 @@ module Mertz
           harmony.chord.include?(first.pitch.pitch_class)
       end
 
-      sig { params(path: T::Array[BassNote], to: BassNote).returns(Float) }
+      T::Sig::WithoutRuntime.sig { params(path: T::Array[BassNote], to: BassNote).returns(Float) }
       def motion(path, to:)
         before, after = path.reverse_each.find(&:pitch)&.pitch, to.pitch
         return 0.0 unless before && after

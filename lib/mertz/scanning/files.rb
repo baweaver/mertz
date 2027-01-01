@@ -28,13 +28,13 @@ module Mertz
       # What to do about the gem where Mertz is only a library.
       ADD_GEM = "Reading printed music takes the gem #{Listening::Setup::GEM}. Add it to your Gemfile, or run: mertz setup"
 
-      sig { params(folder: String).void }
+      T::Sig::WithoutRuntime.sig { params(folder: String).void }
       def initialize(folder: FOLDER)
         @folder = folder
       end
 
       # Only the first page has to wait. install says whether it may install the gem that runs the models.
-      sig { params(install: T::Boolean).void }
+      T::Sig::WithoutRuntime.sig { params(install: T::Boolean).void }
       def prepare(install: false)
         setup = Listening::Setup.new
         raise Error, ADD_GEM unless install || setup.gem?
@@ -46,15 +46,15 @@ module Mertz
         get
       end
 
-      sig { returns(T::Boolean) }
+      T::Sig::WithoutRuntime.sig { returns(T::Boolean) }
       def here? = missing.empty?
 
       # Those that are whole already stay.
-      sig { void }
+      T::Sig::WithoutRuntime.sig { void }
       def get = missing.each(&:get)
 
       # A model that is ready to run.
-      sig { params(name: String).returns(T.untyped) }
+      T::Sig::WithoutRuntime.sig { params(name: String).returns(T.untyped) }
       def model(name)
         unless File.file?(path(name))
           raise Error, "Reading printed music takes two models (#{SIZE}). To get them: mertz setup"
@@ -69,17 +69,17 @@ module Mertz
 
       private
 
-      sig { returns(T::Array[Listening::Download]) }
+      T::Sig::WithoutRuntime.sig { returns(T::Array[Listening::Download]) }
       def missing = downloads.reject(&:here?)
 
-      sig { returns(T::Array[Listening::Download]) }
+      T::Sig::WithoutRuntime.sig { returns(T::Array[Listening::Download]) }
       def downloads
         CHECKSUMS.map do |name, checksum|
           Listening::Download.new(name:, address: "#{ADDRESS}/#{name}", checksum:, path: path(name))
         end
       end
 
-      sig { params(name: String).returns(String) }
+      T::Sig::WithoutRuntime.sig { params(name: String).returns(String) }
       def path(name) = File.join(@folder, name)
     end
   end

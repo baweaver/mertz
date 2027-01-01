@@ -50,7 +50,7 @@ module Mertz
 
       # struck is the velocity at each tick, in order. A line that is struck the same way
       # throughout has no dynamics.
-      sig do
+      T::Sig::WithoutRuntime.sig do
         params(struck: T::Array[[Integer, Integer]], scale: T::Hash[String, Integer])
           .returns(T::Array[Change])
       end
@@ -63,14 +63,14 @@ module Mertz
       end
 
       # Only the places where the name changes.
-      sig { params(named: T::Array[Change]).returns(T::Array[Change]) }
+      T::Sig::WithoutRuntime.sig { params(named: T::Array[Change]).returns(T::Array[Change]) }
       def self.merged(named)
         named.chunk_while { |one, following| one.last == following.last }.filter_map(&:first)
       end
 
       # Takes the shortest away until what is left has time to be heard. The last one lasts
       # to the end. An orchestra may have thousands.
-      sig { params(changes: T::Array[Change]).returns(T::Array[Change]) }
+      T::Sig::WithoutRuntime.sig { params(changes: T::Array[Change]).returns(T::Array[Change]) }
       def self.without_accents(changes)
         left = changes.dup
         lengths = Common::Neighbors.in(left).map { |one, following| following.first - one.first }
@@ -85,7 +85,7 @@ module Mertz
       end
 
       # The one before it lasts longer then, unless it was the last one.
-      sig { params(place: Integer, left: T::Array[Change], lengths: T::Array[Integer]).void }
+      T::Sig::WithoutRuntime.sig { params(place: Integer, left: T::Array[Change], lengths: T::Array[Integer]).void }
       def self.take_away(place, left:, lengths:)
         left.delete_at(place)
         return lengths.pop unless place < lengths.size
@@ -94,7 +94,7 @@ module Mertz
         lengths[place - 1] = T.must(lengths[place - 1]) + length if place.positive?
       end
 
-      sig { params(velocity: Integer, scale: T::Hash[String, Integer]).returns(String) }
+      T::Sig::WithoutRuntime.sig { params(velocity: Integer, scale: T::Hash[String, Integer]).returns(String) }
       def self.nearest(velocity, scale:)
         T.must(scale.min_by { |_, usual| (usual - velocity).abs }).first
       end

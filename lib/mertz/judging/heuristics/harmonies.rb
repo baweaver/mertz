@@ -38,12 +38,12 @@ module Mertz
         # Chords in a row.
         THREE = 3
 
-        sig { params(bars: Bars).void }
+        T::Sig::WithoutRuntime.sig { params(bars: Bars).void }
         def initialize(bars)
           @bars = bars
         end
 
-        sig { returns(T::Hash[Symbol, Float]) }
+        T::Sig::WithoutRuntime.sig { returns(T::Hash[Symbol, Float]) }
         def answers
           {
             pitch_clarity: -entropy(FEW),
@@ -54,7 +54,7 @@ module Mertz
 
         private
 
-        sig { params(measures: Integer).returns(Float) }
+        T::Sig::WithoutRuntime.sig { params(measures: Integer).returns(Float) }
         def entropy(measures)
           parts = @bars.all.each_cons([measures, @bars.size].min).map { |some|
             some.flat_map(&:notes).map { |note| note.last % OCTAVE }.tally.values
@@ -66,14 +66,14 @@ module Mertz
         end
 
         # The share of the threes that were there already.
-        sig { returns(Float) }
+        T::Sig::WithoutRuntime.sig { returns(Float) }
         def familiar_chords
           threes = chords.each_cons(THREE).to_a
           1 - threes.uniq.size.fdiv([threes.size, 1].max)
         end
 
         # The chord of each half of a measure, as a root and a kind, where it is another than before.
-        sig { returns(T::Array[[Integer, Integer]]) }
+        T::Sig::WithoutRuntime.sig { returns(T::Array[[Integer, Integer]]) }
         def chords
           halves = @bars.all.flat_map { |bar| bar.notes.partition { |start, _, _| start * 2 < bar.length } }
           halves
@@ -84,7 +84,7 @@ module Mertz
         end
 
         # The one that has the most of the sound. Of two that have as much, the first.
-        sig { params(notes: T::Array[Bars::Sound]).returns([Integer, Integer]) }
+        T::Sig::WithoutRuntime.sig { params(notes: T::Array[Bars::Sound]).returns([Integer, Integer]) }
         def chord(notes)
           sound = notes.each_with_object(Hash.new(0)) { |(_, length, pitch), all| all[pitch % OCTAVE] += length }
           found = (0...OCTAVE).to_a.product(CHORDS.each_index.to_a).max_by { |root, kind|

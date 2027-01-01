@@ -16,7 +16,7 @@ module Mertz
       const :notes, Integer
 
       # written is the music fingered as it stands.
-      sig { params(written: Tabs::Tab).returns(Natural) }
+      T::Sig::WithoutRuntime.sig { params(written: Tabs::Tab).returns(Natural) }
       def self.of(written)
         notes = written.note_count
         new(
@@ -27,11 +27,11 @@ module Mertz
       end
 
       # The share of all the notes that a tab has.
-      sig { params(tab: Tabs::Tab).returns(Float) }
+      T::Sig::WithoutRuntime.sig { params(tab: Tabs::Tab).returns(Float) }
       def kept(tab) = tab.steps.sum { |step| step.shape.pitches.size }.fdiv(notes)
 
       # Such as "61, with 17% of the notes out of reach".
-      sig { returns(String) }
+      T::Sig::WithoutRuntime.sig { returns(String) }
       def to_s
         lost = (100 * out_of_reach).round
         lost.zero? ? strain.round.to_s : "#{strain.round}, with #{lost}% of the notes out of reach"

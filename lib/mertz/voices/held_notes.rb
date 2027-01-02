@@ -15,7 +15,8 @@ module Mertz
       FULL = 3
 
       # So many different pitches on top of the chords under one note are a tune that goes on there, as they are in a
-      # measure for Arranging::Solo::Division. Fewer are a chord that repeats.
+      # measure for Arranging::Solo::Division. Fewer are a chord that repeats. The last of them may come when the note is
+      # about to end, as in the answer to the third bell of Rachmaninoff's Prelude in C sharp minor.
       LINE = 3
 
       # In ticks: how long two notes may sound together when one follows the other.
@@ -45,11 +46,23 @@ module Mertz
           [place, longer]
         end
 
-        singing = over.keys.group_by { |place| over[place] }.select { |note, under| note.nil? || line?(under) }
+        singing = over.keys.group_by { |place| over[place] }.select { |note, under|
+          note.nil? || line?([*under, *ending(note, places: over.keys - under)])
+        }
         singing.values.flatten.sort
       end
 
       private
+
+      # The chords over a held note that are struck too shortly before its end to accompany it.
+      T::Sig::WithoutRuntime.sig { params(held: Span, places: T::Array[Integer]).returns(T::Array[Integer]) }
+      def ending(held, places:)
+        _, stop, = held
+        places.select { |place|
+          start, = note = @notes.fetch(place)
+          start.between?(stop - HELD, stop - LOOSE) && chord_over?(note, held)
+        }
+      end
 
       # Whether the chords under one note go somewhere themselves.
       T::Sig::WithoutRuntime.sig { params(places: T::Array[Integer]).returns(T::Boolean) }
@@ -62,7 +75,13 @@ module Mertz
         chord = @struck.fetch([start, stop])
         return chord.size >= FULL && stop <= held[1] + LOOSE if pitch <= held.last
 
-        held[1] - start >= HELD && chord.count { |_, _, other| other > held.last } >= FULL
+        held[1] - start >= HELD && chord_over?(note, held)
+      end
+
+      T::Sig::WithoutRuntime.sig { params(note: Span, held: Span).returns(T::Boolean) }
+      def chord_over?(note, held)
+        start, stop, = note
+        @struck.fetch([start, stop]).count { |_, _, other| other > held.last } >= FULL
       end
     end
   end

@@ -71,7 +71,7 @@ module Mertz
         SQUEEZED = 3.0
 
         # What it costs to change octave where a phrase starts, and elsewhere. A phrase that goes on from the last one
-        # by a step or on the same note, without a rest, is elsewhere: there everybody hears it. In
+        # by a step or on the same note, with a short rest at most, is elsewhere: there everybody hears it. In
         # 80 pieces that were reviewed 51 changes tore such a step apart, and 4 do now.
         AT_REST = 90.0
         ANYWHERE = 270.0
@@ -90,9 +90,10 @@ module Mertz
         # With fewer notes a measure isn't the same as another, but only as empty.
         FEWEST = 2
 
-        # In semitones, and in ticks.
+        # In semitones, and in ticks: a step is heard as one line through a rest of half a beat. In 129 pieces that changes
+        # octave somewhere else because of it, 80 such steps are torn apart, where it was 341.
         STEP = 2
-        REST = T.let(BEAT / 4, Integer)
+        REST = T.let(BEAT / 2, Integer)
 
         # In ticks: a wait this long takes a note out of its line.
         WAIT = T.let(BAR * 3 / 2, Integer)
@@ -340,7 +341,7 @@ module Mertz
           note = @tune.find { |one| one.start >= tick }
           return ALONE if note && (alone?(note) || new_texture?(tick))
 
-          price = note.nil? || (breaths.include?(note.start) && !joined?(note)) ? AT_REST : ANYWHERE
+          price = note.nil? || far?(note) || (breaths.include?(note.start) && !joined?(note)) ? AT_REST : ANYWHERE
           running?(tick) ? IN_A_RUN * price : price
         end
 
@@ -368,12 +369,21 @@ module Mertz
           [before, after].any? { |other| other.nil? || (other.start - note.start).abs >= WAIT }
         end
 
-        # Whether it goes on from the note before it by a step, or repeats it, without a rest.
+        # Whether it lies in another register than the note before it, as an answer to a low bell does. No line is torn
+        # there, since there was none.
+        T::Sig::WithoutRuntime.sig { params(note: Sounding).returns(T::Boolean) }
+        def far?(note)
+          index = T.must(@tune.index(note))
+          before = @tune[index - 1] if index.positive?
+          !before.nil? && (note.pitch - before.pitch).abs > OCTAVE
+        end
+
+        # Whether it goes on from the note before it by a step, or repeats it, with a short rest between them at most.
         T::Sig::WithoutRuntime.sig { params(note: Sounding).returns(T::Boolean) }
         def joined?(note)
           index = T.must(@tune.index(note))
           before = @tune[index - 1] if index.positive?
-          !before.nil? && (note.pitch - before.pitch).abs <= STEP && note.start - before.stop < REST
+          !before.nil? && (note.pitch - before.pitch).abs <= STEP && note.start - before.stop <= REST
         end
 
         # Whether the tune runs up or down there without turning back.

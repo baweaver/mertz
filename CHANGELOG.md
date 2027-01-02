@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+**Fixed**
+
+- A tune in chords that begins while a low note still rings is whole. Where its last chord came just before that note ended, the chords before it were left out as an accompaniment, and the tune came in late. In Rachmaninoff's Prelude op. 3 no. 2 the answer to the third bell began with its third chord.
+- The answer to a low bell stays in one octave from its first note on. The tune could change octave in the middle of it, though not where it leaps up from the bell, so that first chord was at the eleventh and fourteenth frets and the next note a ledge below it.
+- The tune no longer changes octave between two notes a step apart when there is only a short rest between them, as in the loud return of the same prelude. That happened in 341 places of 129 pieces, and does in 80 now.
+
 ## 0.5.3 (2027-01-01)
 
 **Fixed**

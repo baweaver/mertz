@@ -45,6 +45,12 @@ module Mertz
         expect(kept([held, *chords]).map(&:last)).to(eq([70, 68, 67, 65, 65, 67]))
       end
 
+      it "keeps all of a tune in chords whose last one comes as the held note ends, as over Rachmaninoff's third bell" do
+        bell = [96, 384, 49]
+        answer = [[312, 73], [336, 76], [360, 75]].flat_map { |start, top| chord(start, 24, top, top - 5, top - 9) }
+        expect(kept([bell, *answer]).map(&:last)).to(eq([49, 73, 76, 75]))
+      end
+
       it "keeps one or two notes under it, and a chord that sounds on after it" do
         held = [0, 96, 77]
         expect(kept([held, *chord(48, 48, 69, 63)]).size).to(eq(2))

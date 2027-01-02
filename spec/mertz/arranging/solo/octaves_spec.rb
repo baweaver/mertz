@@ -56,6 +56,30 @@ module Mertz
           expect(step).not_to(include(4 * BAR))
         end
 
+        it "may change after a low bell, where the answer to it begins, though there is no rest" do
+          turn = -> (bell) {
+            tune = [
+              [0, BAR, bell],
+              *[73, 76, 75, 74].each_with_index.map { |pitch, at|
+                [BAR + at * BEAT, BAR + (at + 1) * BEAT, pitch]
+              }
+            ]
+            piece = Piece.of(blank_song.with(tracks: [tune, []]), title: "x", tune: :line)
+            described_class.new(piece.voices, measures: piece.measures, shift: 0, lowest: 40).send(:turn_at, BAR)
+          }
+          expect([turn.call(49), turn.call(69)]).to(eq([described_class::AT_REST, described_class::ANYWHERE]))
+        end
+
+        it "doesn't change between two notes a step apart with a short rest between them" do
+          joined = -> (rest) {
+            tune = [[0, BEAT, 78], [BEAT + rest, 2 * BEAT + rest, 77]]
+            piece = Piece.of(blank_song.with(tracks: [tune, []]), title: "x", tune: :line)
+            octaves = described_class.new(piece.voices, measures: piece.measures, shift: 0, lowest: 40)
+            octaves.send(:joined?, piece.voices.tune.last)
+          }
+          expect([BEAT / 2, BEAT].map(&joined)).to(eq([true, false]))
+        end
+
         it "leaves room for an accompaniment that can't go any lower" do
           tune = [[68, 71, 78, 71]] * 4
           bass = Array.new(16) { |beat| [beat * BEAT, (beat + 1) * BEAT, 45] }
